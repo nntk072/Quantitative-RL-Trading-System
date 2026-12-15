@@ -229,3 +229,14 @@ def test_discrete_bar_mode_observations_match_production_and_space() -> None:
         for key in py_obs:
             assert nat_obs[key].shape == py_obs[key].shape
             assert np.allclose(nat_obs[key], py_obs[key], atol=1e-5)
+
+
+def test_max_room_risk_frac_matches_production_step_by_step() -> None:
+    bars = _bars(5)
+    features = _discrete_features(bars)
+    reference = _env(False, bars, features, guardrail_kwargs={"max_room_risk_frac": 0.25})
+    native = _env(True, bars, features, guardrail_kwargs={"max_room_risk_frac": 0.25})
+    reference.reset(seed=5)
+    native.reset(seed=5)
+    actions = [1 if step == 0 else 0 for step in range(STEPS)]
+    assert _equity_mismatches(reference, native, actions) == []

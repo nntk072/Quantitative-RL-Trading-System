@@ -88,6 +88,7 @@ fn policy() -> RiskPolicy {
         risk_frac_high: 0.02,
         max_loss_per_trade_usd: 1e9,
         guardrail_per_trade_limit_usd: 1e9,
+        max_room_risk_frac: 0.0,
     }
 }
 

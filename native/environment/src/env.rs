@@ -1310,6 +1310,14 @@ impl TradingEnvironment {
                 ));
             }
         }
+        if !policy.max_room_risk_frac.is_finite()
+            || policy.max_room_risk_frac < 0.0
+            || policy.max_room_risk_frac > 1.0
+        {
+            return Err(EnvError::InvalidSpec(
+                "max_room_risk_frac must be in [0, 1]",
+            ));
+        }
         self.risk_policy = Some(policy);
         Ok(())
     }
@@ -1536,15 +1544,10 @@ impl TradingEnvironment {
         let point_value =
             (execution.cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64) / tick;
         let equity = self.equity_cents as f64 / MONEY_UNITS_PER_USD as f64;
-        let budget = match self.spec.repeated_payout {
+        let mut budget = match self.spec.repeated_payout {
             Some(payout) => self.repeated_payout_budget_usd(payout, &policy, risk_input, equity)?,
             None => {
-                // The per-trade guardrail is a fraction of the current equity in percent mode (Python
-                // `risk_per_trade_limit_for`).
-                let guardrail_limit = match policy.guardrail_per_trade_fraction {
-                    Some(fraction) => equity.max(0.0) * fraction,
-                    None => policy.guardrail_per_trade_limit_usd,
-                };
+                let guardrail_limit = self.guardrail_per_trade_limit_usd(&policy, equity);
                 crate::sizing::risk_budget_usd(crate::sizing::RiskBudgetInput {
                     mode: policy.mode,
                     risk_frac: risk_input,
@@ -1559,6 +1562,9 @@ impl TradingEnvironment {
                 .map_err(EnvError::InvalidAction)?
             }
         };
+        if self.spec.repeated_payout.is_some() && policy.max_room_risk_frac > 0.0 {
+            budget = budget.min(self.guardrail_per_trade_limit_usd(&policy, equity));
+        }
         let reserve_per_lot = crate::sizing::modeled_execution_reserve_usd(
             1.0,
             execution.protective_slippage_ticks as f64 * tick,
@@ -1590,6 +1596,38 @@ impl TradingEnvironment {
             ));
         }
         Ok(whole as i64)
+    }
+
+    fn guardrail_per_trade_limit_usd(
+        &self,
+        policy: &crate::sizing::RiskPolicy,
+        equity: f64,
+    ) -> f64 {
+        let base_limit = match policy.guardrail_per_trade_fraction {
+            Some(fraction) => equity.max(0.0) * fraction,
+            None => policy.guardrail_per_trade_limit_usd,
+        };
+        if policy.max_room_risk_frac <= 0.0 {
+            return base_limit;
+        }
+        let day = self.spec.day_accounting;
+        let daily_limit = day.and_then(|d| d.daily_loss_limit_cents).unwrap_or(0) as f64
+            / MONEY_UNITS_PER_USD as f64;
+        let daily_anchor = self.daily_anchor_cents(day) as f64 / MONEY_UNITS_PER_USD as f64;
+        let daily_capacity = (equity - (daily_anchor - daily_limit)).max(0.0);
+        let room = match self
+            .spec
+            .breach
+            .and_then(|breach| self.max_loss_floor_cents(&breach))
+        {
+            Some(floor) => {
+                let account_capacity =
+                    (equity - floor as f64 / MONEY_UNITS_PER_USD as f64).max(0.0);
+                daily_capacity.min(account_capacity)
+            }
+            None => daily_capacity,
+        };
+        base_limit.min(policy.max_room_risk_frac * room)
     }
 
     /// Dollar risk of a sized entry under the repeated-payout policy (Python `_risk_budget_usd` on the repeated branch,

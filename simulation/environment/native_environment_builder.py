@@ -444,6 +444,7 @@ def _risk_policy(env: Any) -> dict[str, Any]:
         "guardrail_per_trade_fraction": float(env.guardrails.risk_per_trade_limit_pct)
         if str(env.guardrails.limit_value_mode) == "percent_equity"
         else None,
+        "max_room_risk_frac": float(getattr(env.guardrails, "max_room_risk_frac", 0.0) or 0.0),
     }
 
 
