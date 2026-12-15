@@ -1,8 +1,17 @@
 # Quantitative RL Trading System — full architecture and performance modernization
 
-**Execution plan for a coding agent | 2026-11-25 | Scope: entire research-to-production platform**
+**Execution plan for a coding agent | Updated 2026-12-15 | Scope: entire research-to-production platform**
 
-Baseline: `nntk072/Quantitative-RL-Trading-System`, `main`, `6755417ee789fd82aa2c536d71dce2e3ff07c481`. [Pinned source](https://github.com/nntk072/Quantitative-RL-Trading-System/tree/6755417ee789fd82aa2c536d71dce2e3ff07c481). If HEAD has advanced, record the new SHA and diff against this baseline before applying this plan. This is a proposed implementation specification, not a claim that the proposed components already exist, that performance has been measured, or that the entire repository has been audited.
+Baseline: `nntk072/Quantitative-RL-Trading-System`, `main-native`, `73755eddd68b04fadbac1b248d9a3251928503d2` (post-PR-#60 sync with `origin/main` `60feddce`; originally authored against `6755417ee789fd82aa2c536d71dce2e3ff07c481`).
+
+### Post-Sync Architecture & Ledger Summary (2026-12-15)
+
+- **Ledger status (`work_package_ledger.json`)**: **17 of 35 work packages `accepted`**, **18 `partial`** (hardware/data/GPU/live-broker/independent-review gated), **0 `blocked`**. See [reports/FINAL_REPORT.md](reports/FINAL_REPORT.md) and [reports/BLOCKER_INVENTORY.md](reports/BLOCKER_INVENTORY.md).
+- **Implemented & verified core**: 6 Rust crates (`qrl-domain`, `qrl-decisioning`, `qrl-execution`, `qrl-environment`, `qrl-broker-f64`, `qrl-native`) with 0 repo `unsafe`; PyO3 x86_64 extension parity-verified against `main` (`60feddce`) including `max_room_risk_frac`, post-window protective tick exits, intrabar OHLC extreme breach, and `seq` observation projection; Polars/PyArrow/Parquet/DuckDB data layer; `evaluation/ledger/` retained storage & reanalysis; `orchestra/` DAG; and offline `live/` paper/mock/control-plane/operability contracts.
+- **Measured CPU performance (`pht7`)**: `35,836.0` vs `3,063.7` steps/s single-env (`11.70x`, 0 equity-cent diffs); `156,447.4` agg steps/s at 16 batched lanes; Polars `4.62 ms` / DuckDB `5.87 ms` vs Pandas `18.46 ms` on 100k Parquet rows.
+- **Remaining gated items**: `aarch64` GH200 wheel build, GPU learner/2M/20M benchmarks, full 56M-row pre-2026 CSV/tick dataset reconciliation, independent review of final research claims, and owner approval for live-broker/UI/control-plane activation.
+
+The original specification below is retained for design reference and Section 0.1 invariants.
 
 ## 0. Agent objective and execution contract
 

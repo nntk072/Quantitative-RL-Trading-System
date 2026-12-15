@@ -23,6 +23,7 @@ REPORTS = PLANNING / "reports"
 STATUS_ORDER = (
     "accepted",
     "partial",
+    "active",
     "blocked",
     "rejected_with_evidence",
     "not_applicable_with_evidence",
@@ -101,7 +102,7 @@ def blocker_inventory(rows: list[dict[str, object]]) -> str:
         "Every package that is not accepted, with its exact remaining need from the ledger.",
         "",
     ]
-    for status in ("blocked", "partial"):
+    for status in ("blocked", "partial", "active"):
         selected = [row for row in rows if row["status"] == status]
         if not selected:
             continue
