@@ -189,17 +189,20 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             cooldown = min(max(remaining, 0) / self.entry_cooldown_bars, 1.0)
         return float(left), float(cooldown)
 
-    def _session_seq_start(self) -> int:
+    def _session_seq_start(self, step_idx: int | None = None) -> int:
         """Return the first absolute bar index of the session-scoped ``seq`` window.
 
         Only bars belonging to the current ``session_id`` are kept (same-day NY context), and the
         window never starts earlier than ``obs_window`` bars before the current step. The exact
         session start is cached across consecutive steps once the true session boundary was reached.
 
+        Args:
+            step_idx: Optional bar index override; defaults to ``self.step_idx``.
+
         Returns:
             Absolute bar index; the window start when session ids are unavailable.
         """
-        step = int(self.step_idx)
+        step = int(self.step_idx if step_idx is None else step_idx)
         window_start = max(0, step - int(self.obs_window))
         session_ids = self._session_ids_arr
         if session_ids is None or not (0 <= step < len(session_ids)):
@@ -225,6 +228,56 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             self._session_seq_start_cache = None
         return i
 
+    def _seq_observation_arrays(
+        self, step_idx: int | None = None
+    ) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
+        """Build ``(seq, seq_mask)`` observation arrays at ``step_idx``.
+
+        Args:
+            step_idx: Optional bar index override; defaults to ``self.step_idx``.
+
+        Returns:
+            Padded ``(seq, seq_mask)`` float32 arrays for the observation window.
+        """
+        index = int(self.step_idx if step_idx is None else step_idx)
+        start_idx = self._session_seq_start(index)
+        if (self.mtf or self.trade_setup_actions) and self._m1_idx.size:
+            seq, _ = _prepare_rolling_window_with_cache(
+                self._obs_features_arr,
+                start_idx,
+                index,
+                self.obs_window,
+                columns=self._m1_idx,
+                include_validity=self.feature_validity_channels,
+                cache_key="m1",
+                cache=self._m1_prepared_observation_cache,
+            )
+        elif self.mtf or self.trade_setup_actions:
+            seq = self._obs_features_arr[start_idx:index]
+            seq = np.zeros((seq.shape[0], 1), dtype=np.float32)
+            seq.fill(np.nan)
+            seq = prepare_observation_feature_channels(
+                seq, include_validity=self.feature_validity_channels
+            )
+        elif not self._obs_columns:
+            seq = self._obs_features_arr[start_idx:index]
+            seq = np.full_like(seq, np.nan, dtype=np.float32)
+            seq = prepare_observation_feature_channels(
+                seq, include_validity=self.feature_validity_channels
+            )
+        else:
+            seq, _ = _prepare_rolling_window_with_cache(
+                self._obs_features_arr,
+                start_idx,
+                index,
+                self.obs_window,
+                columns=None,
+                include_validity=self.feature_validity_channels,
+                cache_key="m1",
+                cache=self._m1_prepared_observation_cache,
+            )
+        return pad_observation_window(seq, self.obs_window)
+
     def _get_observation(self) -> dict[str, np.ndarray[Any, Any]]:
         """Construct the observation dict for the current step.
 
@@ -239,43 +292,7 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
             ValueError: If the selected account observation schema requires ``normalize_account``
                 and it is off.
         """
-        start_idx = self._session_seq_start()
-        if (self.mtf or self.trade_setup_actions) and self._m1_idx.size:
-            seq, _ = _prepare_rolling_window_with_cache(
-                self._obs_features_arr,
-                start_idx,
-                self.step_idx,
-                self.obs_window,
-                columns=self._m1_idx,
-                include_validity=self.feature_validity_channels,
-                cache_key="m1",
-                cache=self._m1_prepared_observation_cache,
-            )
-        elif self.mtf or self.trade_setup_actions:
-            seq = self._obs_features_arr[start_idx : self.step_idx]
-            seq = np.zeros((seq.shape[0], 1), dtype=np.float32)
-            seq.fill(np.nan)
-            seq = prepare_observation_feature_channels(
-                seq, include_validity=self.feature_validity_channels
-            )
-        elif not self._obs_columns:
-            seq = self._obs_features_arr[start_idx : self.step_idx]
-            seq = np.full_like(seq, np.nan, dtype=np.float32)
-            seq = prepare_observation_feature_channels(
-                seq, include_validity=self.feature_validity_channels
-            )
-        else:
-            seq, _ = _prepare_rolling_window_with_cache(
-                self._obs_features_arr,
-                start_idx,
-                self.step_idx,
-                self.obs_window,
-                columns=None,
-                include_validity=self.feature_validity_channels,
-                cache_key="m1",
-                cache=self._m1_prepared_observation_cache,
-            )
-        seq, seq_mask = pad_observation_window(seq, self.obs_window)
+        seq, seq_mask = self._seq_observation_arrays()
 
         pos_dir = float(self.position.direction) if self.position is not None else 0.0
         open_pnl = float(self.account.open_pnl) if self.position is not None else 0.0

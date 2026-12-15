@@ -747,60 +747,7 @@ class NativeEpisode:
                 "seq_mask": np.asarray(observation["seq_mask"], dtype=np.float32),
                 "account": np.asarray(observation["account"], dtype=np.float32),
             }
-        from decisioning.observations import pad_observation_window
-        from simulation.environment.observations.schema import (
-            _prepare_rolling_window_with_cache,
-            prepare_observation_feature_channels,
-        )
-
-        env = self.env
-        prev_idx = getattr(env, "step_idx", None)
-        env.step_idx = self._index
-        try:
-            start_idx = int(env._session_seq_start())
-            if (
-                bool(getattr(env, "mtf", False)) or bool(getattr(env, "trade_setup_actions", False))
-            ) and env._m1_idx.size:
-                seq, _ = _prepare_rolling_window_with_cache(
-                    env._obs_features_arr,
-                    start_idx,
-                    self._index,
-                    obs_window,
-                    columns=env._m1_idx,
-                    include_validity=bool(env.feature_validity_channels),
-                    cache_key="m1",
-                    cache=env._m1_prepared_observation_cache,
-                )
-            elif bool(getattr(env, "mtf", False)) or bool(
-                getattr(env, "trade_setup_actions", False)
-            ):
-                seq = env._obs_features_arr[start_idx : self._index]
-                seq = np.zeros((seq.shape[0], 1), dtype=np.float32)
-                seq.fill(np.nan)
-                seq = prepare_observation_feature_channels(
-                    seq, include_validity=bool(env.feature_validity_channels)
-                )
-            elif not getattr(env, "_obs_columns", []):
-                seq = env._obs_features_arr[start_idx : self._index]
-                seq = np.full_like(seq, np.nan, dtype=np.float32)
-                seq = prepare_observation_feature_channels(
-                    seq, include_validity=bool(env.feature_validity_channels)
-                )
-            else:
-                seq, _ = _prepare_rolling_window_with_cache(
-                    env._obs_features_arr,
-                    start_idx,
-                    self._index,
-                    obs_window,
-                    columns=None,
-                    include_validity=bool(env.feature_validity_channels),
-                    cache_key="m1",
-                    cache=env._m1_prepared_observation_cache,
-                )
-            seq, seq_mask = pad_observation_window(seq, obs_window)
-        finally:
-            if prev_idx is not None:
-                env.step_idx = prev_idx
+        seq, seq_mask = self.env._seq_observation_arrays(self._index)
         return {
             "seq": seq,
             "seq_mask": seq_mask,

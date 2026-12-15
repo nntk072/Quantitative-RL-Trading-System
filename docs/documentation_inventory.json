@@ -3388,7 +3388,7 @@
         "../../../../tests/unit/simulation/test_environment/test_mtf_windows.py#L30",
         "../../../../simulation/environment/observations/schema.py#L45",
         "../../../../simulation/backtest/event_driven_backtest.py#L1489",
-        "../../../../simulation/environment/observations/runtime.py#L489",
+        "../../../../simulation/environment/observations/runtime.py#L506",
         "../../../../simulation/environment/observations/schema.py#L91",
         "../../../../simulation/backtest/event_driven_backtest.py#L1173",
         "../../../../simulation/environment/observation_arrays_initialization.py#L349",
