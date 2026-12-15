@@ -240,3 +240,23 @@ def test_max_room_risk_frac_matches_production_step_by_step() -> None:
     native.reset(seed=5)
     actions = [1 if step == 0 else 0 for step in range(STEPS)]
     assert _equity_mismatches(reference, native, actions) == []
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4])
+def test_random_session_reset_matches_production_step_by_step(seed: int) -> None:
+    bars = _bars(seed)
+    bars["session_id"] = np.arange(len(bars)) // 12
+    bars["session"] = "ny"
+    # Non-NY gaps between sessions so _reset_start_position sees multiple session starts
+    bars.loc[bars.index[[i for i in (11, 23, 35) if i < len(bars)]], "session"] = "london"
+    features = _discrete_features(bars)
+    reference = _env(False, bars, features, reset_start_mode="random_session")
+    native = _env(True, bars, features, reset_start_mode="random_session")
+    py_obs, _ = reference.reset(seed=seed)
+    nat_obs, _ = native.reset(seed=seed)
+    assert native.step_idx == reference.step_idx
+    for key in py_obs:
+        assert nat_obs[key].shape == py_obs[key].shape
+        assert np.allclose(nat_obs[key], py_obs[key], atol=1e-5)
+    actions = [1 if step == 0 else 0 for step in range(10)]
+    assert _equity_mismatches(reference, native, actions) == []

@@ -810,7 +810,24 @@ class NativeEpisode:
         Returns:
             Observation arrays at the first decision bar.
         """
-        self._index = self._start
+        if getattr(self.env, "reset_start_mode", "first_bar") == "random_session":
+            import gymnasium as gym
+
+            gym.Env.reset(self.env, seed=seed)
+            ny_indices = self.env._ny_indices
+            ny_pos = int(self.env._reset_start_position())
+            start = int(ny_indices[ny_pos]) if len(ny_indices) else 0
+            self.env.step_idx = start
+        else:
+            start = self._start
+        if start != self._start or getattr(self, "_last_start", self._start) != self._start:
+            try:
+                self.native.set_start_index(start)
+            except RuntimeError:
+                self.native = build_native_environment(self.env)
+                self.native.set_start_index(start)
+            self._last_start = start
+        self._index = start
         return self._observation(self.native.reset(0 if seed is None else int(seed)))
 
     def decided_action(self, action: Any) -> dict[str, Any]:
