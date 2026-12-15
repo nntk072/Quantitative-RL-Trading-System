@@ -344,7 +344,7 @@ def test_htf_confirmed_sweeps_declare_their_reference_and_candidate_columns(
 def test_session_vwap_is_declared_only_with_session_id_activity_and_the_flag(
     cfg: DictConfig,
 ) -> None:
-    session = _with(cfg, {"include_session_ohlc": True})
+    session = _with(cfg, {"include_session_ohlc": True, "vwap_session": True})
     plain = {n.node_id for n in registry_nodes(session.features)}
     assert "M1.vwap" not in plain and "M1.session_vwap" not in plain
     with_id = {n.node_id for n in registry_nodes(session.features, with_session_id=True)}
@@ -363,7 +363,7 @@ def test_session_vwap_is_declared_only_with_session_id_activity_and_the_flag(
 def test_session_vwap_distance_follows_the_stochastic_family_in_the_technical_block(
     cfg: DictConfig,
 ) -> None:
-    nodes = registry_nodes(cfg.features, with_session_id=True)
+    nodes = registry_nodes(_with(cfg, {"vwap_session": True}).features, with_session_id=True)
     ids = [node.node_id for node in nodes]
     assert ids.index("M1.vwap") == ids.index("M1.stochastic") + 1
     assert _node(nodes, "M1.vwap").outputs[0].name == "vwap_dist"
@@ -374,9 +374,10 @@ def test_session_id_build_layout_equals_the_declared_layout(
 ) -> None:
     bars = opt_in_bars.copy()
     bars["session_id"] = pd.factorize(pd.DatetimeIndex(bars.index).normalize())[0].astype(float)
-    built = build_features(bars, secondary=_secondary(bars), cfg=opt_in_cfg)
+    vwap_cfg = _with(opt_in_cfg, {"vwap_session": True})
+    built = build_features(bars, secondary=_secondary(bars), cfg=vwap_cfg)
     nodes = registry_nodes(
-        opt_in_cfg.features, with_secondary=True, with_session_id=True, with_activity=True
+        vwap_cfg.features, with_secondary=True, with_session_id=True, with_activity=True
     )
     declared = [(column.name, column.dtype) for node in nodes for column in node.outputs]
     assert [name for name, _ in declared] == list(built.columns)

@@ -17,11 +17,13 @@ from features import source_identity
 from features.context.liquidity import detect_bos
 from features.pipeline.feature_build_inputs import (
     DEFAULT_MTF_CONTEXT_TIMEFRAMES,
+    RAW_PRICE_LEVEL_COLUMNS,
     configured_feature_timeframes,
     feature_block_enabled,
 )
 from features.pipeline.feature_graph import FeatureNode, OutputColumn, implementation_hash
 from features.pipeline.opt_in_nodes import opt_in_nodes, opt_in_timeframes
+from features.pipeline.schema import UNSWEPT_SWING_SLOTS
 from features.pipeline.session_context_features import ensure_london_atr_distances
 from features.pipeline.structure_stage import htf_swing_distances
 from features.technical import indicators as ind
@@ -49,6 +51,11 @@ STRUCTURE = ("last_swing_high", "last_swing_low", "dist_to_last_high_atr", "dist
              "dist_to_nearest_swing_atr", "last_swing_side", "last_swing_size_atr",
              "bars_since_last_swing", "hh", "hl", "lh", "ll", "swing_high_event", "swing_low_event",
              *(f"swing_{side}_{i}" for i in (1, 2, 3) for side in ("high", "low")))
+UNSWEPT_SWINGS = tuple(
+    f"swing_{side}_unswept_{slot}"
+    for side in ("high", "low")
+    for slot in range(1, UNSWEPT_SWING_SLOTS + 1)
+)
 SESSION = ("asian_high", "asian_low", "london_high", "london_low", "prev_day_close")
 # Implementation functions per family; their source is hashed into node identity.
 IMPLEMENTATIONS: dict[str, tuple[Callable[..., Any], ...]] = {
@@ -136,6 +143,11 @@ UNIT_OF: dict[str, str] = {
     "swing_high_event": "flag",
     "swing_low_event": "flag",
     **{f"swing_{side}_{i}": "price" for side in ("high", "low") for i in (1, 2, 3)},
+    **{
+        f"swing_{side}_unswept_{slot}": "price"
+        for side in ("high", "low")
+        for slot in range(1, UNSWEPT_SWING_SLOTS + 1)
+    },
     "asian_high": "price",
     "asian_low": "price",
     "london_high": "price",
@@ -145,6 +157,7 @@ UNIT_OF: dict[str, str] = {
     "prev_day_low": "price",
     "volume_spike": "ratio",
     "atr_5": "price",
+    "atr_points": "price",
     "sweep_velocity_bullish": "atr_multiple",
     "sweep_velocity_bearish": "atr_multiple",
     "wick_ratio": "ratio",
@@ -194,7 +207,7 @@ def _node(family: str, tf: str, deps: Names, outputs: Columns, warmup: int,
 
 
 def _technical(
-    tf: str, f: Mapping[str, Any], *, with_session_id: bool = False
+    tf: str, f: Mapping[str, Any], *, with_session_id: bool = False, split_raw_ema: bool = False
 ) -> list[FeatureNode]:
     """Declare the eleven indicator families of ``build_indicators`` for one timeframe.
 
@@ -205,6 +218,7 @@ def _technical(
         tf: Timeframe label used as the node id prefix.
         f: Plain ``features`` configuration mapping.
         with_session_id: Whether the bars of this timeframe carry a ``session_id`` column.
+        split_raw_ema: When True on M1, omit raw EMA price levels split out before normalization.
 
     Returns:
         One node per technical family, in ``TECHNICAL`` order, with ``vwap`` after ``stochastic``
@@ -214,10 +228,20 @@ def _technical(
     horizons = [int(h) for h in f["return_horizons"]]
     k, d = int(f["stoch_k"]), int(f["stoch_d"])
     prefix = "" if tf == PRIMARY else f"{tf}_"
+    ema_outputs = tuple(
+        c
+        for p in periods
+        for c in (
+            (f"ema_{p}", "price"),
+            (f"ema_{p}_slope", "price_per_bar"),
+            (f"ema_{p}_dist", "ratio"),
+        )
+        if not (split_raw_ema and tf == PRIMARY and c[0] in RAW_PRICE_LEVEL_COLUMNS)
+    )
     # family: (outputs with units, warmup bars, configuration); warmup is the measured leading-null run.
     # fmt: off
     specs: dict[str, tuple[Columns, int, dict[str, Any]]] = {
-        "ema": (tuple(c for p in periods for c in ((f"ema_{p}", "price"), (f"ema_{p}_slope", "price_per_bar"), (f"ema_{p}_dist", "ratio"))), 2, {"periods": periods}),
+        "ema": (ema_outputs, 2, {"periods": periods}),
         "macd": ((("macd", "price"), ("macd_signal", "price"), ("macd_hist", "price")), 1, {"fast": f["macd_fast"], "slow": f["macd_slow"], "signal": f["macd_signal"]}),
         "rsi": ((("rsi", "percent"),), 5, {"period": f["rsi_period"]}),
         "atr": ((("atr", "price"),), 1, {"period": f["atr_period"]}),
@@ -277,10 +301,12 @@ def _session_vwap_node(tf: str) -> FeatureNode:
 # fmt: off
 M1_FAMILIES: dict[str, tuple[Names, Names, int, dict[str, Any], str]] = {
     "structure": ((), STRUCTURE, 33, {}, "finite_after_warmup"),
+    "unswept_swings": ((), UNSWEPT_SWINGS, 0, {}, "null_when_inactive"),
     "session_levels": ((), SESSION, 604, {}, "finite_after_warmup"),
     "prev_day_range": ((), ("prev_day_high", "prev_day_low"), 0, {}, "finite_after_prior_day"),
     "volume_spike": ((), ("volume_spike",), 0, {"window": 20}, "finite_after_warmup"),
     "atr_5": ((), ("atr_5",), 0, {"period": 5}, "finite_after_warmup"),
+    "atr_points": ((), ("atr_points",), 0, {}, "finite_after_warmup"),
     "sweep_velocity": (("session_levels", "atr_5"), ("sweep_velocity_bullish", "sweep_velocity_bearish"), 604, {"atr_period": 5}, "finite_after_warmup"),
     "wick_ratio": ((), ("wick_ratio",), 0, {}, "finite_after_warmup"),
     "london_distance": (("session_levels", "atr_5"), ("price_to_london_high_atr", "price_to_london_low_atr"), 604, {}, "finite_after_warmup"),
@@ -468,18 +494,26 @@ def registry_nodes(
     )
     nodes = [
         _node("bars", PRIMARY, (), (), 0, {}),
-        *_technical(PRIMARY, f, with_session_id=with_session_id),
+        *_technical(PRIMARY, f, with_session_id=with_session_id, split_raw_ema=True),
     ]
     nodes += opt["smt"]
     for tf in htf_tfs:
         nodes += [_node("bars", tf, (), (), 0, {}), *_technical(tf, f)]
     nodes += opt["po3_tag"]
     nodes += opt["fvg"]
+    raw_ema_cols = tuple(
+        (f"ema_{int(p)}", "price")
+        for p in f["ema_periods"]
+        if f"ema_{int(p)}" in RAW_PRICE_LEVEL_COLUMNS
+    )
+    if raw_ema_cols:
+        nodes.append(_node("raw_price_levels", PRIMARY, (f"{PRIMARY}.bars",), raw_ema_cols, 0, {}))
     # A structure timeframe outside htf_timeframes still needs its own bars node.
     for tf in structure_tfs:
         if tf not in htf_tfs:
             nodes.append(_node("bars", tf, (), (), 0, {}))
     nodes.append(_m1("structure"))
+    nodes.append(_m1("unswept_swings"))
     nodes += _htf_structure_nodes(features_cfg, structure_tfs)
     nodes += opt["order_blocks"]
     nodes += opt["po3_full"]
@@ -488,8 +522,21 @@ def registry_nodes(
         "prev_day_range",
         "volume_spike",
         "atr_5",
+        "atr_points",
     ):
         nodes.append(_m1(family))
+    atr_period = int(f.get("atr_period", 14))
+    for tf in htf_tfs:
+        nodes.append(
+            _node(
+                "atr_points",
+                tf,
+                (f"{tf}.bars",),
+                ((f"{tf}_atr_points", "price"),),
+                1,
+                {"period": atr_period},
+            )
+        )
     nodes += opt["pd"]
     nodes += [_m1("sweep_velocity"), _m1("wick_ratio")]
     nodes += opt["liquidity"]

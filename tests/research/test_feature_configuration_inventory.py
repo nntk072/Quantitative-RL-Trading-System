@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -162,8 +163,21 @@ def test_feature_prefix_audit_applies_split_overrides_to_each_profile() -> None:
     assert resolved[0][2] == {"profile_kind": "base"}
 
 
-def test_native_feature_audit_includes_configured_htf_sources() -> None:
+def test_native_feature_audit_includes_configured_htf_sources(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import research_tools.features.features.verify_real_market_feature_prefix_invariance as prefix_mod
+
     cfg = load_profile_config("base/default")
+    for dataset in cfg.data.datasets.values():
+        raw_dir = tmp_path / str(dataset.raw_dir)
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        for filename in dataset.get("m1_files", {}).values():
+            (raw_dir / str(filename)).touch()
+        for timeframe_files in dataset.get("timeframe_files", {}).values():
+            for filename in timeframe_files.values():
+                (raw_dir / str(filename)).touch()
+    monkeypatch.setattr(prefix_mod, "ROOT", tmp_path)
 
     paths = configured_native_input_paths(cfg)
 

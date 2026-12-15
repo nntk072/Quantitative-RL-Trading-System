@@ -43,6 +43,8 @@ from features.pipeline.feature_build_inputs import (
 from features.pipeline.feature_cache_identity import (
     FEATURE_CACHE_VERSION,
     feature_cache_content_hash,
+    feature_cache_logical_path,
+    feature_matrix_logical_hash,
 )
 from features.pipeline.normalization import (
     apply_rolling_zscore_state,
@@ -353,7 +355,15 @@ def build_features(
             and meta_path.exists()
             and meta_path.read_text(encoding="utf-8").strip() == expected_hash
         ):
-            return pd.read_parquet(cache_path)
+            cached = pd.read_parquet(cache_path)
+            logical_path = feature_cache_logical_path(cache_path)
+            recorded_logical = (
+                logical_path.read_text(encoding="utf-8").strip() if logical_path.is_file() else None
+            )
+            if recorded_logical is not None and recorded_logical == feature_matrix_logical_hash(
+                cached
+            ):
+                return cached
 
     if cache_required:
         raise ValueError(
@@ -971,15 +981,18 @@ def build_features(
         os.close(fd)
         temporary_path = Path(temporary_name)
         hash_path = path.with_name(path.name + ".hash")
+        logical_path = feature_cache_logical_path(path)
         try:
             feat.to_parquet(temporary_path)
             # shortcut: no lock, concurrent builds on one cache path can race, add one if needed.
             hash_path.unlink(missing_ok=True)
+            logical_path.unlink(missing_ok=True)
             os.replace(temporary_path, path)
         finally:
             temporary_path.unlink(missing_ok=True)
         if requested_reference_mode == "htf_confirmed" and sweep_audit_path is not None:
             htf_sweep_audit.to_parquet(sweep_audit_path)
+        write_text_atomic(logical_path, feature_matrix_logical_hash(feat) + "\n")
         write_text_atomic(hash_path, expected_hash + "\n")
 
     if fit_state_path is not None:

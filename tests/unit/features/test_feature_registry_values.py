@@ -146,7 +146,7 @@ def test_warmup_is_exactly_the_declared_leading_null_run(bars, cfg, base) -> Non
         # null until its first down move, a price-path event; the long-fixture module checks it.
         if node.timeframe != PRIMARY or not node.outputs or node.node_id == "M1.prev_day_range":
             continue
-        if node.validity == "finite_after_first_confirmation":
+        if node.validity in ("finite_after_first_confirmation", "null_when_inactive"):
             continue
         leads = [leading_nulls(base[column.name]) for column in node.outputs]
         assert max(leads) == node.warmup_bars, node.node_id
@@ -158,9 +158,14 @@ def test_higher_timeframe_warmup_bounds_the_leading_nulls_of_their_own_bars(bars
     for node in registry_nodes(cfg.features):
         if node.timeframe not in HTF or not node.outputs:
             continue
-        if node.validity == "finite_after_first_confirmation":
+        if node.validity in ("finite_after_first_confirmation", "null_when_inactive"):
             continue  # covered by the first-confirmation test below
-        block = ind.build_indicators(resample(bars, cast(TF, node.timeframe)), cfg.features)
+        tf_bars = resample(bars, cast(TF, node.timeframe))
+        if node.node_id.endswith(".atr_points"):
+            atr_period = int(cfg.features.atr_period)
+            block = ind.atr(tf_bars, period=atr_period).rename("atr_points").to_frame()
+        else:
+            block = ind.build_indicators(tf_bars, cfg.features)
         for column in node.outputs:
             name = column.name[len(node.timeframe) + 1 :]
             assert leading_nulls(block[name]) <= node.warmup_bars, column.name
