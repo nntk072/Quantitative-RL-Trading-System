@@ -125,40 +125,27 @@ pub fn resolve_tick_exit(
 pub fn nearest_exit_tick(
     ticks: &crate::dataset::TickSeries,
     bar: &qrl_execution::BarEvent,
-    direction: i8,
-    level: i64,
+    _direction: i8,
+    _level: i64,
     earliest_ns: Option<i64>,
     max_gap_ns: Option<i64>,
 ) -> Option<usize> {
-    let side = if direction > 0 {
-        &ticks.bid
-    } else {
-        &ticks.ask
-    };
-    let start_ns = earliest_ns.map_or(bar.key.time_ns, |earliest| bar.key.time_ns.max(earliest));
-    let start = ticks.ts_ns.partition_point(|&ts| ts < start_ns);
-    let end = ticks.ts_ns.partition_point(|&ts| ts < bar.close_time_ns);
-    if start < end {
-        return (start..end).min_by(|&a, &b| {
-            (side[a] - level as f64)
-                .abs()
-                .total_cmp(&(side[b] - level as f64).abs())
-        });
-    }
-    let mut candidates: Vec<(i64, usize)> = Vec::new();
-    if end < ticks.ts_ns.len() {
-        candidates.push((ticks.ts_ns[end] - bar.close_time_ns, end));
-    }
-    if start > 0 {
-        let before = start - 1;
-        if earliest_ns.is_none_or(|earliest| ticks.ts_ns[before] >= earliest) {
-            candidates.push((start_ns - ticks.ts_ns[before], before));
-        }
+    // Matches `market_data.loading.ticks.nearest_exit_tick_quote_with_time` (main):
+    // OHLC does not identify the intrabar trigger time, so the fill is the first executable tick
+    // at or after the bar close and entry boundary.
+    let boundary_ns = earliest_ns.map_or(bar.close_time_ns, |earliest| {
+        bar.close_time_ns.max(earliest)
+    });
+    let index = ticks.ts_ns.partition_point(|&ts| ts < boundary_ns);
+    if index >= ticks.ts_ns.len() {
+        return None;
     }
     if let Some(gap) = max_gap_ns {
-        candidates.retain(|&(distance, _)| distance <= gap);
+        if ticks.ts_ns[index] - boundary_ns > gap {
+            return None;
+        }
     }
-    candidates.into_iter().min().map(|(_, index)| index)
+    Some(index)
 }
 
 /// The quote index a protective exit fills at after the keyed execution latency (`resolve_tick_exit` in

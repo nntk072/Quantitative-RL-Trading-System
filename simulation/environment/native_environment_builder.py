@@ -757,20 +757,36 @@ class NativeEpisode:
         """
         arrays = self._arrays(observation)
         env = self.env
+        has_open_position = len(arrays["account"]) > 1 and abs(float(arrays["account"][1])) > 0.0
         if bool(getattr(env, "trade_setup_actions", False)):
             mask_key = getattr(env, "_trade_setup_mask_key", "trade_setup_mask")
-            arrays[mask_key] = np.asarray(
-                env._trade_setup_mask_for_step(self._index), dtype=np.float32
-            )
+            mask: np.ndarray[Any, Any]
+            if has_open_position:
+                mask = np.zeros(len(env._trade_setup_mask_for_step(self._index)), dtype=np.float32)
+                mask[0] = 1.0
+            else:
+                mask = np.asarray(env._trade_setup_mask_for_step(self._index), dtype=np.float32)
+            arrays[mask_key] = mask
         if bool(getattr(env, "candidate_geometry_actions", False)):
             from simulation.environment.candidate_geometry_observation import (
                 build_candidate_geometry_observation,
             )
 
-            for key, value in build_candidate_geometry_observation(
-                env, step_idx=self._index
-            ).items():
-                arrays[key] = np.asarray(value)
+            prev_pos = getattr(env, "position", None)
+            prev_idx = getattr(env, "step_idx", None)
+            if has_open_position:
+                env.step_idx = self._index
+                env.position = object()
+            try:
+                for key, value in build_candidate_geometry_observation(
+                    env, step_idx=self._index
+                ).items():
+                    arrays[key] = np.asarray(value)
+            finally:
+                if has_open_position:
+                    env.position = prev_pos
+                    if prev_idx is not None:
+                        env.step_idx = prev_idx
         return arrays
 
     def reset(self, seed: int | None = None) -> dict[str, np.ndarray[Any, Any]]:

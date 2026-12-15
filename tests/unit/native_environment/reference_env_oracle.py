@@ -335,15 +335,23 @@ class ReferenceEnvironment:
             return self.session_balance
         return self.session_equity
 
-    def _breach_reason(self, equity: int | None = None) -> str | None:
-        """The first breach of the account at ``equity`` (default: the absorbed equity) with the current peak."""
+    def _breach_reason(self, equity: int | None = None, peak: int | None = None) -> str | None:
+        """The first breach of the account at ``equity`` (default: the absorbed equity) with ``peak``."""
         if self.breach_spec is None:
             return None
         equity = self.equity if equity is None else equity
+        peak_val = self.peak if peak is None else peak
         trailing = float(self.breach_spec["trailing_dd_fraction"])
-        if trailing > 0.0 and (self.peak - equity) >= trailing * self.initial_cents:
+        if trailing > 0.0 and (peak_val - equity) >= trailing * self.initial_cents:
             return "trailing_dd"
-        floor = self.max_loss_floor()
+        mode = self.breach_spec.get("drawdown_anchor", "static")
+        if mode == "static":
+            floor_raw = self.breach_spec.get("max_loss_floor_cents")
+            floor = None if floor_raw is None else int(floor_raw)
+        else:
+            allowance = int(self.breach_spec["max_loss_allowance_cents"])
+            anchor = self.peak_eod if mode == "end_of_day" else peak_val
+            floor = min(self.initial_cents, max(self.initial_cents - allowance, anchor - allowance))
         if floor is not None and equity < floor:
             return "max_drawdown"
         if self.day is not None and self.day.get("daily_loss_limit_cents") is not None:
@@ -358,17 +366,31 @@ class ReferenceEnvironment:
     def _pre_fill_breach(self, current: int) -> str | None:
         """The breach judged on the decision bar's mark before the decision and the guard exits fill (D-111).
 
-        The open position is marked at the decision bar's close and the peak takes that mark. A breach closes the
-        position at the next bar's open and cancels a resting entry; the decision is then a hold.
+        The open position is marked at the decision bar's close and the peak takes that mark. Breach
+        evaluation also inspects the bar's favorable/adverse OHLC extremes (matching TradingEnv's
+        risk_account) without mutating the persistent peak.
         """
         if self.breach_spec is None:
             return None
         oracle = self.oracle
-        quote = oracle._close_quote({"kind": "bar", **self.bars[current]})
+        bar = self.bars[current]
+        quote = oracle._close_quote({"kind": "bar", **bar})
         mark = oracle._equity(quote)
         if oracle.lots != 0:
             self.peak = max(self.peak, mark)
-        reason = self._breach_reason(mark)
+            bar_event = {"kind": "bar", **bar}
+            bar_spread = oracle._spread_price(bar_event)
+            fav_price, adv_price = (
+                (int(bar["high"]) * TICK_PRICE, int(bar["low"]) * TICK_PRICE)
+                if oracle.lots > 0
+                else (int(bar["low"]) * TICK_PRICE, int(bar["high"]) * TICK_PRICE)
+            )
+            fav_eq = oracle._equity(oracle.cost.bar_quote(fav_price, bar_spread=bar_spread))
+            adv_eq = oracle._equity(oracle.cost.bar_quote(adv_price, bar_spread=bar_spread))
+            risk_peak = max(self.peak, fav_eq, adv_eq)
+            reason = self._breach_reason(adv_eq, risk_peak)
+        else:
+            reason = self._breach_reason(mark)
         if reason is None:
             return None
         assert oracle.last_key is not None, "the decision bar is admitted"

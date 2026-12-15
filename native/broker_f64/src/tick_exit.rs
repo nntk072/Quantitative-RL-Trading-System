@@ -141,8 +141,37 @@ pub fn adverse_tick_fill_quote(
     Ok(adjusted)
 }
 
+/// Closes the position at a tick exit with reference-based slippage capping (`_close_at_quote`).
+/// Target fills (limit) pay 0 slippage; stop fills pay `min(adverse_vs_reference, slippage)` when
+/// `reference` is given (or `slippage` when `None`).
+pub fn close_at_tick_exit_with_reference(
+    broker: &Broker,
+    account: &mut Account,
+    position: &mut Position,
+    exit: &TickExit,
+    slippage: f64,
+    reference: Option<f64>,
+) -> Result<(f64, f64), BrokerError> {
+    let applied = match exit.kind {
+        ExitKind::TakeProfit => 0.0,
+        ExitKind::StopLoss => match reference {
+            Some(level) => {
+                let adverse = if position.direction == 1 {
+                    (level - exit.quote.bid).max(0.0)
+                } else {
+                    (exit.quote.ask - level).max(0.0)
+                };
+                adverse.min(slippage)
+            }
+            None => slippage,
+        },
+    };
+    let adjusted = adverse_tick_fill_quote(exit.quote, position.direction, applied)?;
+    broker.close_position(account, position, adjusted, None)
+}
+
 /// Closes the position at a tick exit: the adverse-adjusted quote, the whole remaining size
-/// (`_close_at_quote(tick_fill=True)`). Returns `(pnl, fill)`.
+/// (`_close_at_quote(tick_fill=True)` without a reference cap). Returns `(pnl, fill)`.
 pub fn close_at_tick_exit(
     broker: &Broker,
     account: &mut Account,
