@@ -26,6 +26,14 @@ CONFIG = Path("config/base/default.yaml")
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash. It is read in 4 MiB chunks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(4 * 1024 * 1024), b""):
@@ -34,6 +42,15 @@ def sha256(path: Path) -> str:
 
 
 def write_packet(report: dict[str, Any], output: Path) -> None:
+    """Write one TickBook carry-forward packet and its checksum file beside ``output``.
+
+    Args:
+        report: JSON-serializable packet contents, written with indentation and sorted
+            keys.
+        output: Packet JSON path. Its parent directory is created if missing. The
+            ``SHA256SUMS`` file in that directory is rewritten to list the SHA-256 and name
+            of every other file there.
+    """
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     checksum_path = output.parent / "SHA256SUMS"
@@ -47,6 +64,24 @@ def write_packet(report: dict[str, Any], output: Path) -> None:
 
 
 def run(root: Path, output: Path, chunksize: int, profile_path: Path | None = None) -> None:
+    """Scan the registered tick inputs and verify the TickBook carry-forward counters.
+
+    Args:
+        root: Repository root. The default quality profile, the configuration file, and the
+            tick builder source are resolved relative to it.
+        output: Packet JSON path for the final audit. A ``SHA256SUMS`` file is written beside
+            it. A progress file is written alongside while the scan runs and removed once
+            the final packet is written.
+        chunksize: Rows per chunk passed to ``build_tick_book``. The command-line entry
+            point rejects values below 1.
+        profile_path: Quality profile JSON that registers the tick inputs and their
+            observed hashes. ``None`` uses ``root / PROFILE``.
+
+    Raises:
+        ValueError: If the quality profile does not verify its inputs, registers no tick
+            inputs, a source hash changes before or during the scan, or a row count, output
+            counter, or row class does not reconcile.
+    """
     profile_path = profile_path or root / PROFILE
     profile = json.loads(profile_path.read_text(encoding="utf-8"))
     if not profile.get("all_inputs_present") or not profile.get("all_input_hashes_match"):
@@ -208,6 +243,11 @@ def run(root: Path, output: Path, chunksize: int, profile_path: Path | None = No
 
 
 def main() -> None:
+    """Run the TickBook carry-forward audit from the command line.
+
+    Raises:
+        ValueError: If ``--chunksize`` is not positive.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path, default=OUTPUT)

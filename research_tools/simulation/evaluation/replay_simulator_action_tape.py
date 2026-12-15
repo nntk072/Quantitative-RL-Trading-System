@@ -16,6 +16,12 @@ from simulation.environment.env import TradingEnv
 
 
 def _utc_index(index: pd.Index) -> pd.DatetimeIndex:
+    """Return ``index`` as a timezone-aware UTC ``DatetimeIndex``.
+
+    Raises:
+        ValueError: If the index is not timezone-aware, or its timestamps are not strictly
+            increasing and unique.
+    """
     if not isinstance(index, pd.DatetimeIndex) or index.tz is None:
         raise ValueError("bars must use a timezone-aware DatetimeIndex")
     utc = index.tz_convert("UTC")
@@ -33,6 +39,12 @@ def _action_for_backtest(
     environment_kwargs: Mapping[str, Any],
     backtest_kwargs: Mapping[str, Any],
 ) -> int | np.ndarray[Any, Any]:
+    """Return the backtest action for one discrete environment action.
+
+    Raises:
+        ValueError: If the action is unsupported, or the frozen RR variant disagrees with the
+            backtest ``rr_ratio``.
+    """
     if isinstance(action, list):
         return np.asarray(action, dtype=np.float32)
     if action in (0, 19):
@@ -62,6 +74,11 @@ def _action_for_backtest(
 
 
 def _required_sha256(provenance: Mapping[str, Any], name: str) -> str:
+    """Return ``value`` as a 64-character SHA-256 string.
+
+    Raises:
+        ValueError: If ``value`` is not a 64-character string.
+    """
     value = provenance.get(name)
     if (
         not isinstance(value, str)
@@ -73,6 +90,12 @@ def _required_sha256(provenance: Mapping[str, Any], name: str) -> str:
 
 
 def _validated_provenance(provenance: Mapping[str, Any]) -> dict[str, str]:
+    """Validate the run provenance and return it.
+
+    Raises:
+        ValueError: If the window is not train-only, the provenance lacks a window ID, or lacks
+            source or session timezone details.
+    """
     if provenance.get("split") != "train":
         raise ValueError("action-tape simulator replay requires a train-only window")
     values = {
@@ -105,6 +128,13 @@ def _load_tapes(
     *,
     backtest_tape_path: Path | None = None,
 ) -> tuple[ActionTape, ActionTape, pd.DatetimeIndex]:
+    """Load the bar, feature, and action-tape inputs and check their alignment.
+
+    Raises:
+        ValueError: If bars and features are not aligned, an action timestamp does not match an
+            input bar, the environment and backtest
+            observation windows differ, or an action timestamp is not an eligible NY decision bar.
+    """
     utc_index = _utc_index(bars.index)
     if not bars.index.equals(features.index):
         raise ValueError("bars and features must have exactly aligned indices")
@@ -139,6 +169,13 @@ def _validate_matched_settings(
     seed: int,
     provenance: Mapping[str, Any],
 ) -> None:
+    """Check that the environment and backtest use matching settings.
+
+    Raises:
+        ValueError: If any execution, risk-fraction, RR, seed, or TickBook setting differs between
+            between the two, or a risk-fraction setting is
+            not explicit.
+    """
     pairs = {
         "initial_balance": ("initial_balance", "initial_balance", 100_000.0),
         "cost_model": ("cost_model", "cost_model", None),
@@ -198,6 +235,15 @@ def _run_environment(
     kwargs: Mapping[str, Any],
     seed: int,
 ) -> tuple[TradingEnv, list[str], list[dict[str, Any]], bool, bool]:
+    """Replay the action tape through the environment and return its trace.
+
+    Returns:
+        The environment trace.
+
+    Raises:
+        ValueError: If a step lacks an account snapshot, or the environment terminates before the
+            the full action tape is consumed.
+    """
     environment = TradingEnv(bars=bars, features=features, **dict(kwargs))
     environment.reset(seed=seed)
     environment_times: list[str] = []
@@ -350,9 +396,28 @@ def _run_backtest(
     kwargs: Mapping[str, Any],
     environment_kwargs: Mapping[str, Any],
 ) -> tuple[dict[str, Any], list[str]]:
+    """Replay the action tape through the backtest and return its trace.
+
+    Returns:
+        The backtest trace.
+
+    Raises:
+        ValueError: If the backtest decision timestamps differ from the frozen action tape.
+    """
     calls = 0
 
     def tape_policy(_observation: Any) -> int | np.ndarray[Any, Any]:
+        """Return the next action from the frozen tape.
+
+        Args:
+            _observation: Observation supplied by the backtest. It is ignored because actions are taken from the frozen tape in order.
+
+        Returns:
+            The next action from the tape, converted for the backtest by ``_action_for_backtest`` (``int`` or NumPy array).
+
+        Raises:
+            ValueError: If the backtest requests more actions than the tape contains.
+        """
         nonlocal calls
         if calls >= len(tape.actions):
             raise ValueError("backtest requested more actions than the frozen tape contains")
@@ -387,6 +452,14 @@ def _canonical_order_event(event: Mapping[str, Any]) -> dict[str, Any]:
     event_type = str(event.get("type", ""))
 
     def optional_text(key: str) -> Any:
+        """Return the event value for ``key`` unchanged, or ``None`` when it is missing or NaN.
+
+        Args:
+            key: Event field name to read.
+
+        Returns:
+            The event value unchanged, or ``None`` when the field is absent, ``None``, or NaN.
+        """
         value = event.get(key)
         missing = pd.isna(value)
         if value is None or (isinstance(missing, (bool, np.bool_)) and missing):
@@ -394,6 +467,14 @@ def _canonical_order_event(event: Mapping[str, Any]) -> dict[str, Any]:
         return value
 
     def optional_number(key: str) -> Any:
+        """Return the event value for ``key`` unchanged, or ``None`` when it is a non-finite number.
+
+        Args:
+            key: Event field name to read.
+
+        Returns:
+            The event value unchanged, or ``None`` when the field holds a non-finite number.
+        """
         value = event.get(key)
         if isinstance(value, (int, float, np.integer, np.floating)) and not np.isfinite(value):
             return None
@@ -608,6 +689,19 @@ def replay_simulator_action_tape(
 
     ``run_provenance`` must identify the frozen train-only input window and its
     bars, features, resolved configuration, and source revision hashes.
+
+    Args:
+        bars: Bar frame shared by both simulators. Its index must be aligned with ``features``, and every tape action timestamp must match one of its bars.
+        features: Feature frame with the same index as ``bars``.
+        tape_path: Frozen action tape that drives the environment replay, and the backtest unless ``backtest_tape_path`` is given.
+        environment_kwargs: Keyword arguments for the environment simulator. Settings that must match the backtest are checked by ``_validate_matched_settings``.
+        backtest_kwargs: Keyword arguments for the backtest simulator. Must agree with ``environment_kwargs`` on the matched settings, including ``obs_window``.
+        run_provenance: Provenance mapping that identifies the frozen train-only input window and the hashes of the bars, features, resolved configuration, and source revision. ``ticks_sha256`` is required when ``environment_kwargs`` sets a ``tickbook``.
+        seed: Random seed for the environment replay. It is recorded in the result and must match the matched-settings check.
+        backtest_tape_path: Optional separate action tape for the backtest. ``None`` reuses ``tape_path``.
+
+    Returns:
+        Dict with ``trace_passed`` (``True`` only when every entry in ``checks`` is ``True``), ``checks`` (boolean results for decision timing, lifecycle, event fields, order events, account-state trace, and final balance), the tape hashes and decision times for each simulator, the lifecycle and event records, the account-state parity counts, the final balances, and the environment's terminated and truncated flags.
     """
     provenance = _validated_provenance(run_provenance)
     _validate_matched_settings(environment_kwargs, backtest_kwargs, seed, run_provenance)

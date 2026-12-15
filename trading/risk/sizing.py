@@ -20,12 +20,12 @@ def stop_loss_risk_usd(
 
     Args:
         stop_distance: Entry-to-stop distance in price units.
-        lots: Numeric value used for the lots.
-        contract_size: Number specifying the contract size for this operation.
-        point_value: Numeric value used for the point value.
+        lots: Position size in lots.
+        contract_size: Units represented by one lot.
+        point_value: Account-currency value per price unit per contract-size unit.
 
     Returns:
-        Numeric result returned by ``stop_loss_risk_usd``.
+        ``abs(stop_distance) * lots * contract_size * point_value``, never negative.
     """
     return abs(float(stop_distance)) * float(lots) * float(contract_size) * float(point_value)
 
@@ -104,6 +104,9 @@ def compute_lots(
 ) -> float:
     """Compute lot size from risk budget and SL distance.
 
+    A stop distance under ``1e-8`` returns ``min_lot`` without sizing. The
+    result is not rounded to a broker lot step.
+
     Args:
         equity (float): Current account equity. Ignored when ``risk_usd`` is given.
         risk_frac (float): Fraction of equity at risk (e.g. 0.01 for 1%). Ignored when ``risk_usd``
@@ -131,7 +134,6 @@ def compute_lots(
     sl_distance = abs(entry_price - sl_price)
 
     if sl_distance < 1e-8:
-        # Avoid division by near-zero
         return min_lot
 
     lots = budget / (sl_distance * contract_size * point_value)
@@ -142,7 +144,6 @@ def compute_lots(
         max_lots_from_cap = max_loss_cap / (sl_distance * contract_size * point_value)
         lots = min(lots, max_lots_from_cap)
 
-        # Clip to [min_lot, max_lot]
     lots = np.clip(lots, min_lot, max_lot)
 
     return float(lots)
@@ -164,21 +165,30 @@ def compute_lots_with_execution_reserve(
 ) -> float:
     """Size the stop exposure so stop risk plus per-lot costs fit the budget.
 
+    Each lot costs its stop risk plus ``execution_reserve_per_lot``; the budget
+    is split in that proportion and the lots are rounded down to ``lot_step``.
+    Total risk equal to the budget is affordable.
+
     Args:
-        total_risk_budget_usd: Numeric value used for the total risk budget usd.
+        total_risk_budget_usd: Total dollar budget for stop risk plus execution reserve.
         equity: Current account equity in account currency.
-        risk_frac: Numeric value used for the risk frac.
-        entry_price: Price at which the position was opened.
-        sl_price: Numeric value used for the sl price.
-        contract_size: Number specifying the contract size for this operation.
-        execution_reserve_per_lot: Numeric value used for the execution reserve per lot.
-        min_lot: Numeric value used for the min lot.
-        max_lot: Numeric value used for the max lot.
+        risk_frac: Equity risk fraction passed through to ``compute_lots``
+            (ignored there because an explicit dollar risk is supplied).
+        entry_price: Proposed entry price.
+        sl_price: Stop price.
+        contract_size: Units represented by one lot.
+        execution_reserve_per_lot: Modeled execution cost per lot in dollars.
+        min_lot: Smallest tradable size.
+        max_lot: Largest tradable size.
         point_value: Account-currency value of one price unit per contract-size unit.
         lot_step: Broker volume increment. The result is rounded down to this step.
 
     Returns:
-        Numeric result returned by ``compute_lots_with_execution_reserve``.
+        Affordable lots rounded down to ``lot_step``; ``0.0`` when the budget,
+        stop distance or all-in risk is not positive, or the result is below ``min_lot``.
+
+    Raises:
+        ValueError: If ``lot_step`` is not finite and positive.
     """
     stop_risk_per_lot = stop_loss_risk_usd(
         float(entry_price) - float(sl_price), 1.0, contract_size, point_value
@@ -234,12 +244,12 @@ def compute_sl_tp_from_structure(
     Args:
         direction: Signed trade direction: 1 for long and -1 for short.
         entry_price: Price at which the position was opened.
-        structure_level: Numeric value used for the structure level.
-        rr_ratio: Numeric value used for the rr ratio.
-        buffer_pts: Numeric value used for the buffer pts.
+        structure_level: Swing level the stop is anchored to.
+        rr_ratio: Reward-to-risk multiple that sets the take-profit distance.
+        buffer_pts: Buffer beyond the structure level, in price points.
 
     Returns:
-        Values returned by ``compute_sl_tp_from_structure``, in the declared order.
+        ``(sl_price, tp_price)``.
 
     Raises:
         ValueError: If ``direction`` is not +/-1 or the geometry is invalid (the level is
@@ -250,9 +260,6 @@ def compute_sl_tp_from_structure(
     if direction == -1:
         return compute_sl_tp_short(entry_price, structure_level, buffer_pts, rr_ratio)
     raise ValueError(f"direction must be +1 or -1, got {direction}")
-
-    # Structural level columns probed for each liquidity target mode, in priority
-    # order. The first finite level wins; missing columns are skipped.
 
 
 _TARGET_LEVELS: dict[str, dict[int, tuple[str, ...]]] = {
@@ -267,14 +274,21 @@ def _structural_target(
 ) -> float:
     """Return a valid structural target for the direction, or NaN.
 
+    ``_TARGET_LEVELS`` lists the level columns probed for each mode in priority
+    order. The first finite level strictly beyond the entry wins; missing
+    columns are skipped.
+
     Args:
         direction: Signed trade direction: 1 for long and -1 for short.
-        target_mode: Text or path value identifying the target mode.
-        row: Row index or record being processed.
-        entry_price: Price at which the position was opened.
+        target_mode: Key of ``_TARGET_LEVELS``.
+        row: Feature row holding the level columns.
+        entry_price: Proposed entry price.
 
     Returns:
-        Numeric result returned by ``_structural_target``.
+        The level price, or NaN when no probed column qualifies.
+
+    Raises:
+        ValueError: If ``target_mode`` is not a key of ``_TARGET_LEVELS``.
     """
     per_dir = _TARGET_LEVELS.get(target_mode)
     if not per_dir:
@@ -308,13 +322,14 @@ def resolve_tp_target(
     Args:
         direction: Signed trade direction: 1 for long and -1 for short.
         entry_price: Price at which the position was opened.
-        sl_price: Numeric value used for the sl price.
-        rr_ratio: Numeric value used for the rr ratio.
-        target_mode: Text or path value identifying the target mode.
-        row: Row index or record being processed.
+        sl_price: Stop price.
+        rr_ratio: Reward-to-risk multiple for the RR target and fallback.
+        target_mode: ``rr`` or a key of ``_TARGET_LEVELS``.
+        row: Feature row holding the structural level columns.
 
     Returns:
-        Numeric result returned by ``resolve_tp_target``.
+        The take-profit price: the RR price in ``rr`` mode, else the first
+        valid structural level, else the RR price.
 
     Raises:
         ValueError: If ``target_mode`` is unknown or the RR fallback itself is invalid.

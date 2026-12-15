@@ -32,6 +32,6 @@ consumer, preserve compatibility where serialized runs rely on the old key,
 and update the package guide and relevant reference. A cache-affecting setting
 must participate in cache identity.
 
-See [configuration concepts and resolution](../docs/config.md),
-[variant catalog](../docs/model_variants.md), and the
+See [configuration concepts and resolution](../docs/concepts/configuration_resolution.md),
+[variant catalog](../docs/reference/model_variants.md), and the
 [configuration package guide](../configuration/README.md).

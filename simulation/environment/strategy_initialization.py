@@ -28,16 +28,22 @@ class StrategyInitializationMixin(RuntimeMixinBase):
         bars: pd.DataFrame | None,
         features: pd.DataFrame | None,
     ) -> None:
-        # Strategy actions opt into setup-specific behavior; baseline stays unchanged.
-        """Initialize strategy runtime.
+        """Store the strategy and reset per-decision selection and diagnostic state.
+
+        Defaults to ``BaselineStrategy``. Verifies that the feature columns the strategy needs are
+        available, and loads the reachable take-profit distances from the bundle or features when
+        strategy actions are enabled.
 
         Args:
-            strategy: Strategy used to select or evaluate trades.
-            strategy_actions: Whether to enable or require the strategy actions.
-            sl_buffer_pts: Numeric value used for the sl buffer pts.
-            bundle_data: Bundle data used by the operation described above.
-            bars: Market bars to process.
-            features: Feature values supplied to the operation.
+            strategy: Strategy to use; ``None`` selects the baseline strategy.
+            strategy_actions: Whether the strategy action schema is active.
+            sl_buffer_pts: Confirmed-swing trailing-stop buffer in price units.
+            bundle_data: Bundle supplying feature column names and arrays, or ``None``.
+            bars: Market bars for the frame-backed source.
+            features: Feature frame for the frame-backed source.
+
+        Raises:
+            ValueError: If features the strategy requires are missing.
         """
         self.strategy: TradingStrategy = strategy if strategy is not None else BaselineStrategy()
         self.strategy_actions = strategy_actions
@@ -56,6 +62,7 @@ class StrategyInitializationMixin(RuntimeMixinBase):
         self._entry_rejection_reason = ""
         self._entry_rejection_order_id: str | None = None
         self._session_entry_counts: dict[int, int] = {}
+        self._uncapped_sessions: dict[int, bool] = {}
         self._cooldown_until_bar: int = -1
         self._last_realized_close_pnl: float | None = None
         self._last_realized_close_r: float | None = None

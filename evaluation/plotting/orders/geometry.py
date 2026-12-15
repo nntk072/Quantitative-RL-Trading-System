@@ -73,14 +73,14 @@ def _feature_swing_segments(
     inside its source timeframe candle, and omit pivots outside the chart.
 
     Args:
-        features: Feature values supplied to the operation.
-        window: Tabular data used for the window.
-        timeframes: Items supplied for the timeframes, in input order.
-        lower_timeframe_swings: Items supplied for the lower timeframe swings, in input order.
+        features: Feature DataFrame indexed by bar timestamp.
+        window: Bars in the plotted window.
+        timeframes: Timeframe labels, for example ``'M5'`` or ``'H1'``.
+        lower_timeframe_swings: Swing pivots from the lower timeframes.
         bars: Market bars to process.
 
     Returns:
-        Values returned by ``_feature_swing_segments``, in the declared order.
+        Swing segments from the feature columns, one per timeframe and side.
     """
     ladder = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
     durations = {
@@ -215,15 +215,15 @@ def _feature_swing_segments(
 
 
 def _active_swing(events: OverlayEvents, t: pd.Timestamp, side: str) -> float | None:
-    """Process swing.
+    """Return the active swing price on ``side`` at time ``t``, or ``None``.
 
     Args:
-        events: Events used by the operation described above.
-        t: T used by the operation described above.
-        side: Text or path value identifying the side.
+        events: Overlay events for the chart.
+        t: Timestamp to look up.
+        side: Swing side: ``'high'`` or ``'low'``.
 
     Returns:
-        Result of process swing.
+        Price of the active swing on ``side`` at time ``t``, or ``None`` when none is active.
     """
     best_t: pd.Timestamp | None = None
     best_p: float | None = None
@@ -238,13 +238,13 @@ def _active_swing(events: OverlayEvents, t: pd.Timestamp, side: str) -> float | 
 
 
 def _candle_bounds(window: pd.DataFrame) -> tuple[float, float]:
-    """Process bounds.
+    """Return the lowest low and highest high of the window's candles.
 
     Args:
-        window: Tabular data used for the window.
+        window: Bars in the plotted window.
 
     Returns:
-        Values returned by ``_candle_bounds``, in the declared order.
+        Lowest low and highest high of the window's candles.
     """
     mask = tradable_mask(window)
     good = window.loc[mask] if mask.any() else window
@@ -252,14 +252,14 @@ def _candle_bounds(window: pd.DataFrame) -> tuple[float, float]:
 
 
 def _in_window(ts: pd.Timestamp | None, window: pd.DataFrame) -> bool:
-    """Process window.
+    """Return whether ``ts`` lies inside the window's time range.
 
     Args:
-        ts: Ts used by the operation described above.
-        window: Tabular data used for the window.
+        ts: Timestamp to convert.
+        window: Bars in the plotted window.
 
     Returns:
-        Whether in window meets the requested condition.
+        Whether ``ts`` lies inside the window's time range.
     """
     if ts is None or window.empty:
         return False
@@ -273,17 +273,17 @@ def _in_window(ts: pd.Timestamp | None, window: pd.DataFrame) -> bool:
 def _on_chart(
     price: float | None, when: pd.Timestamp | None, window: pd.DataFrame, lo: float, hi: float
 ) -> bool:
-    """Process chart.
+    """Return whether a price and time fall on the visible chart.
 
     Args:
-        price: Price used by the operation described above.
-        when: When used by the operation described above.
-        window: Tabular data used for the window.
+        price: Price to test against the visible range.
+        when: Timestamp of the point to test.
+        window: Bars in the plotted window.
         lo: Numeric value used for the lo.
         hi: Numeric value used for the hi.
 
     Returns:
-        Whether on chart meets the requested condition.
+        Whether the price and time fall within the visible chart.
     """
     if price is None:
         return False
@@ -293,15 +293,15 @@ def _on_chart(
 
 
 def _finite_at(frame: pd.DataFrame, column: str, when: pd.Timestamp) -> float | None:
-    """Process at.
+    """Return the finite value of ``column`` at ``when``, or ``None``.
 
     Args:
-        frame: Input data frame to process.
-        column: Text or path value identifying the column.
-        when: When used by the operation described above.
+        frame: Table of rows with the columns this helper reads.
+        column: Name of the column to read.
+        when: Timestamp to look up.
 
     Returns:
-        Result of process at.
+        Finite value of ``column`` at ``when``, or ``None``.
     """
     if column not in frame.columns:
         return None
@@ -320,10 +320,10 @@ def _optional_text(value: Any) -> str:
     """Return an empty string for null chart metadata without truth-testing NA.
 
     Args:
-        value: Value to process.
+        value: Value to convert.
 
     Returns:
-        Text returned by ``_optional_text``.
+        Text form of ``value``, or an empty string when it is missing.
     """
     if value is None:
         return ""
@@ -336,14 +336,14 @@ def _optional_text(value: Any) -> str:
 
 
 def _feature_position(frame: pd.DataFrame, when: object) -> int | None:
-    """Process position.
+    """Return the integer position of ``when`` in ``frame``, or ``None``.
 
     Args:
-        frame: Input data frame to process.
-        when: When used by the operation described above.
+        frame: Table of rows with the columns this helper reads.
+        when: Timestamp to look up.
 
     Returns:
-        Result of process position.
+        Integer position of ``when`` in ``frame``, or ``None``.
     """
     if frame.empty or not isinstance(frame.index, pd.DatetimeIndex):
         return None
@@ -361,13 +361,13 @@ def _feature_position(frame: pd.DataFrame, when: object) -> int | None:
 
 
 def _idea_context(open_row: pd.Series) -> tuple[set[str], Mapping[str, Any]]:
-    """Process context.
+    """Return the entry ideas of the trade and their timeframe mapping.
 
     Args:
-        open_row: Tabular data used for the open row.
+        open_row: Trade-open row from the trade ledger.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        Set of entry-idea names and the mapping from each idea to its timeframes.
     """
     raw_ideas = open_row.get("entry_ideas", ())
     if isinstance(raw_ideas, str):
@@ -386,14 +386,14 @@ def _idea_context(open_row: pd.Series) -> tuple[set[str], Mapping[str, Any]]:
 
 
 def _selected_timeframes(open_row: pd.Series, idea: str) -> tuple[str, ...]:
-    """Process timeframes.
+    """Return the timeframes selected for the trade's idea.
 
     Args:
-        open_row: Tabular data used for the open row.
-        idea: Text or path value identifying the idea.
+        open_row: Trade-open row from the trade ledger.
+        idea: Setup idea name.
 
     Returns:
-        Values returned by ``_selected_timeframes``, in the declared order.
+        Timeframes selected for ``idea`` in the open row.
     """
     ideas, timeframe_map = _idea_context(open_row)
     if "entry_ideas" in open_row.index and idea not in ideas:
@@ -419,17 +419,17 @@ def _retracement_segments(
     """Draw configured Fib-like swing levels only on attributed trades.
 
     Args:
-        features: Feature values supplied to the operation.
-        window: Tabular data used for the window.
-        open_row: Tabular data used for the open row.
-        t_open: T open used by the operation described above.
-        t_close: T close used by the operation described above.
+        features: Feature DataFrame indexed by bar timestamp.
+        window: Bars in the plotted window.
+        open_row: Trade-open row from the trade ledger.
+        t_open: Entry timestamp of the trade.
+        t_close: Exit timestamp of the trade.
         candle_lo: Numeric value used for the candle lo.
         candle_hi: Numeric value used for the candle hi.
         entry_idea_plot_config: Key-value data used for the entry idea plot config.
 
     Returns:
-        Values returned by ``_retracement_segments``, in the declared order.
+        Retracement segments drawn between the trade's open and close bars.
     """
     settings = (entry_idea_plot_config or {}).get("standard_deviation", {})
     timeframes = _selected_timeframes(open_row, "standard_deviation")
@@ -514,13 +514,13 @@ def _retracement_segments(
 
 
 def _stamp(ts: object) -> pd.Timestamp:
-    """Process the requested value.
+    """Convert ``ts`` to a ``pd.Timestamp``.
 
     Args:
-        ts: Ts used by the operation described above.
+        ts: Timestamp to convert.
 
     Returns:
-        Result of process the requested value.
+        ``ts`` as a ``pd.Timestamp``.
     """
     if isinstance(ts, pd.Timestamp):
         return ts
@@ -531,10 +531,10 @@ def _as_timeframes(raw: Any) -> tuple[str, ...]:
     """Normalize a YAML/list/scalar timeframe setting for chart filters.
 
     Args:
-        raw: Raw used by the operation described above.
+        raw: Raw value as read from a config or ledger, before normalisation.
 
     Returns:
-        Values returned by ``_as_timeframes``, in the declared order.
+        Timeframe labels parsed from ``raw``.
     """
     if isinstance(raw, str):
         raw = (raw,)
@@ -560,16 +560,16 @@ def _manipulation_marks(
     """Return PO3 manipulation and distribution context for attributed TFs.
 
     Args:
-        features: Feature values supplied to the operation.
-        window: Tabular data used for the window.
-        t_open: T open used by the operation described above.
-        t_close: T close used by the operation described above.
+        features: Feature DataFrame indexed by bar timestamp.
+        window: Bars in the plotted window.
+        t_open: Entry timestamp of the trade.
+        t_close: Exit timestamp of the trade.
         direction: Signed trade direction: 1 for long and -1 for short.
-        open_row: Tabular data used for the open row.
+        open_row: Trade-open row from the trade ledger.
         entry_idea_plot_config: Key-value data used for the entry idea plot config.
 
     Returns:
-        Values returned by ``_manipulation_marks``, in the declared order.
+        Marks for the manipulation levels that fall inside the trade's window.
     """
     observed_position = _feature_position(features, t_open)
     if observed_position is None:
@@ -609,8 +609,8 @@ def _manipulation_marks(
             """Append contiguous active intervals for one PO3 state column.
 
             Args:
-                column: Text or path value identifying the column.
-                destination: Items supplied for the destination, in input order.
+                column: Name of the column to read.
+                destination: Destination timeframe label.
             """
             if column not in aligned.columns:
                 return
@@ -694,24 +694,24 @@ def order_levels(
     """Position box, segments, and notes. A far RR target does not set the axis.
 
     Args:
-        window: Tabular data used for the window.
-        metrics: Metrics used by the operation described above.
-        events: Events used by the operation described above.
+        window: Bars in the plotted window.
+        metrics: Performance metrics for one split.
+        events: Overlay events for the chart.
         bars: Market bars to process.
-        t_open: T open used by the operation described above.
-        t_close: T close used by the operation described above.
-        open_row: Tabular data used for the open row.
+        t_open: Entry timestamp of the trade.
+        t_close: Exit timestamp of the trade.
+        open_row: Trade-open row from the trade ledger.
         show_mae_mfe: Whether to enable or require the show mae mfe.
         show_sl_tp: Whether to enable or require the show sl tp.
-        features: Feature values supplied to the operation.
-        order_block_timeframes: Items supplied for the order block timeframes, in input order.
-        fvg_timeframes: Items supplied for the fvg timeframes, in input order.
-        ifvg_timeframes: Items supplied for the ifvg timeframes, in input order.
-        swing_timeframes: Items supplied for the swing timeframes, in input order.
+        features: Feature DataFrame indexed by bar timestamp.
+        order_block_timeframes: Timeframe labels for order-block zones, for example ``'M5'``.
+        fvg_timeframes: Timeframe labels for FVG zones, for example ``'M5'``.
+        ifvg_timeframes: Timeframe labels for IFVG zones, for example ``'M5'``.
+        swing_timeframes: Timeframe labels for swing levels, for example ``'M5'``.
         entry_idea_plot_config: Key-value data used for the entry idea plot config.
 
     Returns:
-        Result of position box, segments, and notes. A far RR target does not set the axis.
+        Order-level geometry: position box, segments and notes for the trade. A far RR target does not set the axis.
     """
     lo, hi = _candle_bounds(window)
     span = max(hi - lo, 1e-6)
@@ -932,16 +932,16 @@ def order_levels(
 def _clip_band(
     entry: float, other: float | None, y0: float, y1: float
 ) -> tuple[float, float] | None:
-    """Process band.
+    """Return the ``(low, high)`` band clipped to the candle scale, or ``None``.
 
     Args:
         entry: Numeric value used for the entry.
-        other: Other used by the operation described above.
+        other: Price of the other level, or ``None``.
         y0: Numeric value used for the y0.
         y1: Numeric value used for the y1.
 
     Returns:
-        Values returned by ``_clip_band``, in the declared order.
+        ``(low, high)`` band clipped to the candle scale, or ``None`` when the band lies outside it.
     """
     if other is None:
         return None

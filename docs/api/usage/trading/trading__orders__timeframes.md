@@ -15,18 +15,18 @@ This page contains 5 public callable records owned by `trading.orders.timeframes
 - **Args:**
 
   ```text
-  timeframe: Text or path value identifying the timeframe.
+  timeframe: Timeframe label in any case, such as ``"h1"``.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``normalize_timeframe``.
+  ``str(timeframe).upper()``; membership in ``TIMEFRAME_ORDER`` is not checked.
   ```
 
 **Observed usage:**
 
-1. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L164)
+1. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L187)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -46,7 +46,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `target_menu`](../../../../trading/orders/targets.py#L129)
+2. [production caller: `target_menu`](../../../../trading/orders/targets.py#L158)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -77,25 +77,25 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Infer a reference's timeframe from its canonical source name.
 
-**Exact API:** {py:obj}`trading.orders.timeframes.reference_timeframe` · **Source:** [trading/orders/timeframes.py:32](../../../../trading/orders/timeframes.py#L32)
+**Exact API:** {py:obj}`trading.orders.timeframes.reference_timeframe` · **Source:** [trading/orders/timeframes.py:35](../../../../trading/orders/timeframes.py#L35)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  reference_name: Text or path value identifying the reference name.
+  reference_name: Canonical reference name, optionally with a ``|`` suffix.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``reference_timeframe``.
+  A label from ``TIMEFRAME_ORDER``; ``"M1"`` when no prefix matches.
   ```
 
 **Observed usage:**
 
-1. [production caller: `target_menu`](../../../../trading/orders/targets.py#L154)
+1. [production caller: `target_menu`](../../../../trading/orders/targets.py#L187)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -115,7 +115,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `source_timeframe`](../../../../trading/orders/timeframes.py#L72)
+2. [production caller: `source_timeframe`](../../../../trading/orders/timeframes.py#L80)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -140,25 +140,25 @@ def source_timeframe(reference_name: str) -> str:
 
 **Purpose:** Return the chronology rank for a named market reference.
 
-**Exact API:** {py:obj}`trading.orders.timeframes.reference_timeframe_index` · **Source:** [trading/orders/timeframes.py:75](../../../../trading/orders/timeframes.py#L75)
+**Exact API:** {py:obj}`trading.orders.timeframes.reference_timeframe_index` · **Source:** [trading/orders/timeframes.py:83](../../../../trading/orders/timeframes.py#L83)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  reference_name: Text or path value identifying the reference name.
+  reference_name: Canonical reference name, optionally with a ``|`` suffix.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``reference_timeframe_index``.
+  Position in ``TIMEFRAME_ORDER`` of ``reference_timeframe(reference_name)``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `_timeframe_rank_for_stop`](../../../../trading/orders/stops.py#L32)
+1. [production caller: `_timeframe_rank_for_stop`](../../../../trading/orders/stops.py#L33)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -178,25 +178,26 @@ def _timeframe_rank_for_stop(name: str) -> int:
 
 **Purpose:** Return a candle timeframe, leaving session/day references unlabelled.
 
-**Exact API:** {py:obj}`trading.orders.timeframes.source_timeframe` · **Source:** [trading/orders/timeframes.py:54](../../../../trading/orders/timeframes.py#L54)
+**Exact API:** {py:obj}`trading.orders.timeframes.source_timeframe` · **Source:** [trading/orders/timeframes.py:61](../../../../trading/orders/timeframes.py#L61)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  reference_name: Text or path value identifying the reference name.
+  reference_name: Canonical reference name, optionally with a ``|`` suffix.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``source_timeframe``.
+  ``""`` for an empty name and for Asian, London, ``prev_day_``, and
+  ``ctx_prev_week_`` references; otherwise ``reference_timeframe(reference_name)``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `_with_menus`](../../../../trading/orders/entries.py#L128)
+1. [production caller: `_with_menus`](../../../../trading/orders/entries.py#L173)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -234,18 +235,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - **Args:**
 
   ```text
-  timeframe: Text or path value identifying the timeframe.
+  timeframe: Timeframe label in any case.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``timeframe_index``.
+  Position of the normalized label in ``TIMEFRAME_ORDER`` (``M1`` is 0).
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the label is not in ``TIMEFRAME_ORDER``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L149)
+1. [production caller: `stop_menu`](../../../../trading/orders/stops.py#L172)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -264,7 +271,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `target_menu`](../../../../trading/orders/targets.py#L98)
+2. [production caller: `target_menu`](../../../../trading/orders/targets.py#L127)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -29,7 +29,12 @@ from trading.execution import CostModel  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse CLI arguments."""
+    """Parse CLI arguments.
+
+    Returns:
+        Parsed namespace with ``model_path``, ``bars_csv``, ``features_csv``, ``algo``, ``config``,
+        ``train_end``, ``test_start``, ``spreads``, ``slippages``, ``cost_multipliers`` and ``out``.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-path", required=True, help="Path to saved SB3 .zip")
     parser.add_argument("--bars-csv", required=True, help="Bars CSV (full or OOS-only)")
@@ -71,7 +76,15 @@ def parse_args() -> argparse.Namespace:
 
 
 def load_model(path: str, algo: str) -> Any:
-    """Load a saved SB3 model of the requested algorithm."""
+    """Load a saved SB3 model of the requested algorithm.
+
+    Args:
+        path: Path to a saved Stable-Baselines3 ``.zip`` model.
+        algo: Algorithm name. ``sac`` loads SAC; any other value loads PPO.
+
+    Returns:
+        The loaded Stable-Baselines3 model object, of type ``SAC`` or ``PPO``.
+    """
     from stable_baselines3 import PPO, SAC
 
     loader = SAC if algo == "sac" else PPO
@@ -87,7 +100,23 @@ def resolve_oos_frames(
     cfg_train_end: str | None,
     cfg_test_start: str | None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return OOS bars/features, optionally slicing via train/test dates."""
+    """Return OOS bars/features, optionally slicing via train/test dates.
+
+    Args:
+        bars: Full or out-of-sample bars DataFrame.
+        features: Feature frame aligned with ``bars``.
+        train_end: Train end date from the command line. Takes precedence over ``cfg_train_end``.
+        test_start: Test start date from the command line. Takes precedence over ``cfg_test_start``.
+        cfg_train_end: Train end date from the configuration, used when not given.
+        cfg_test_start: Test start date from the configuration, used when not given.
+
+    Returns:
+        Tuple of ``(bars, features)`` restricted to the test slice when both an end and a start date
+        are resolved. Otherwise the inputs are returned unchanged.
+
+    Raises:
+        SystemExit: If the out-of-sample slice is empty.
+    """
     end = train_end or cfg_train_end
     start = test_start or cfg_test_start
     if end and start:
@@ -99,7 +128,16 @@ def resolve_oos_frames(
 
 
 def make_cost_model(spread: float, slippage: float) -> CostModel:
-    """Build a CostModel whose fills see spread + slippage as effective spread."""
+    """Build a CostModel whose fills see spread + slippage as effective spread.
+
+    Args:
+        spread: Spread in index points, before slippage is added.
+        slippage: Slippage in index points, added into the effective spread.
+
+    Returns:
+        ``CostModel`` with ``spread_points`` set to ``spread + slippage`` and ``slippage_points``
+        set to ``slippage``.
+    """
     return CostModel(
         spread_points=float(spread) + float(slippage),
         slippage_points=float(slippage),
@@ -114,7 +152,20 @@ def eval_scenario(
     features: pd.DataFrame,
     cost_model: CostModel,
 ) -> dict[str, Any]:
-    """One deterministic OOS episode under ``cost_model``."""
+    """One deterministic OOS episode under ``cost_model``.
+
+    Args:
+        model: Trained Stable-Baselines3 model used through ``make_action_fn``.
+        algo: Algorithm name. ``sac`` uses continuous actions; any other value uses discrete
+            actions.
+        bars: Evaluation bars.
+        features: Feature frame aligned with ``bars``.
+        cost_model: Cost model applied to every fill in the episode.
+
+    Returns:
+        Run report from ``build_run_report``, extended with ``sweep_delay_breakdown`` and a ``cost``
+        record holding the spread, slippage and nominal spread.
+    """
     continuous = algo == "sac"
     env = TradingEnv(
         bars=bars,
@@ -147,7 +198,22 @@ def run_cost_grid(
     slippages: list[float],
     cost_multipliers: list[float] | None = None,
 ) -> dict[str, Any]:
-    """Evaluate every (spread, slippage[, multiplier]) and return scenarios."""
+    """Evaluate every (spread, slippage[, multiplier]) and return scenarios.
+
+    Args:
+        model: Trained Stable-Baselines3 model passed to ``eval_scenario``.
+        algo: Algorithm name passed to ``eval_scenario``.
+        bars: Evaluation bars.
+        features: Feature frame aligned with ``bars``.
+        spreads: Base spread values in index points to sweep.
+        slippages: Base slippage values in index points to sweep.
+        cost_multipliers: Factors applied to both spread and slippage. ``None`` means one factor of
+            1.0.
+
+    Returns:
+        Dict keyed by ``x{multiplier}_spread{spread}_slip{slippage}`` holding the ``eval_scenario``
+        report for each combination.
+    """
     multipliers = cost_multipliers if cost_multipliers is not None else [1.0]
     scenarios: dict[str, Any] = {}
     for mult in multipliers:

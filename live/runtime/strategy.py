@@ -52,9 +52,15 @@ def build_live_observation_schema(cfg: Any) -> ObservationSchema:
         cfg: Run configuration used by this operation.
 
     Returns:
-        Result of resolve the live observation schema using the training policy rules.
+        Observation schema resolved with the training policy rules.
+
+    Raises:
+        ValueError: If the config enables ``env.entry_budget_observation``, which live trading
+            cannot yet provide.
     """
     env_cfg = getattr(cfg, "env", None)
+    if getattr(env_cfg, "entry_budget_observation", False):
+        raise ValueError("live trading cannot yet provide env.entry_budget_observation inputs")
     version = (
         OBSERVATION_SCHEMA_REPEATED_PAYOUT
         if resolve_trading_policy(cfg).repeated_payout
@@ -98,13 +104,19 @@ class RLStrategyAdapter:
         Args:
             model: Model used for this operation.
             config_path: Path to the configuration file.
-            features_config_path: Path or filename identifying the features config.
+            features_config_path: Path of the features configuration file.
             obs_window: Numeric value used for the obs window.
             allow_legacy_observation_schema: Whether to enable or require the allow legacy observation schema.
-            provider: Provider used by the operation described above.
+            provider: Decision provider that maps observations to actions.
             normalization_state_path: Run artifact containing the train-fitted feature statistics.
             allow_runtime_normalization_fallback: Explicit diagnostic-only opt-in for callers
                 without a run's train-fitted normalization artifact.
+
+        Raises:
+            ValueError: If both or neither of ``model`` and ``provider`` are given, the provider
+                input schema differs from the live observation schema, the normalization state is
+                required but absent, or the run artifact's normalization state is unsupported.
+            FileNotFoundError: If the feature normalization state file does not exist.
         """
         if (model is None) == (provider is None):
             raise ValueError("provide exactly one of model or provider")
@@ -165,7 +177,7 @@ class RLStrategyAdapter:
             bars: Market bars to process.
 
         Returns:
-            DataFrame returned by ``_rebuild_features``.
+            Feature frame rebuilt from the bar data.
         """
         from features import build_features  # local: heavy import
 
@@ -195,7 +207,7 @@ class RLStrategyAdapter:
 
         Args:
             bars: Market bars to process.
-            secondary_bars: Market bar or price data used for feed the latest M1 bars; rebuilds features (call once per new bar).
+            secondary_bars: Secondary-symbol bars for SMT comparison, or ``None``.
         """
         self._secondary_bars = secondary_bars
         self._bars = bars
@@ -204,10 +216,10 @@ class RLStrategyAdapter:
         self._rebuild_features(bars)
 
     def _raw_columns(self) -> tuple[str, ...]:
-        """Process columns.
+        """Return the raw column names that the observation builder reads.
 
         Returns:
-            Values returned by ``_raw_columns``, in the declared order.
+            Raw column names that the observation builder reads.
         """
         env_cfg = getattr(self.cfg, "env", None)
         if not bool(getattr(env_cfg, "strategy_actions", False)):
@@ -232,7 +244,12 @@ class RLStrategyAdapter:
             account_state: Key-value data used for the account state.
 
         Returns:
-            Mapping from ``str`` keys to ``np.ndarray[Any, Any]`` values.
+            Observation dictionary matching the environment's observation contract.
+
+        Raises:
+            RuntimeError: If ``update_bars()`` has not been called first.
+            ValueError: If the normalized account schema needs complete account state that is
+                missing.
         """
         if self._features is None:
             raise RuntimeError("update_bars() must be called before build_observation()")
@@ -335,7 +352,10 @@ class RLStrategyAdapter:
             account_state: Key-value data used for the account state.
 
         Returns:
-            Result of run the provider and return its discrete id or scalar direction.
+            Discrete action id, or scalar direction, from the provider.
+
+        Raises:
+            ValueError: If the provider's decision is not discrete, scalar, or a direction.
         """
         obs = self.build_observation(account_state)
         self.last_decision = None
@@ -370,7 +390,7 @@ class RLStrategyAdapter:
                 include those features.
 
         Returns:
-            Result of return a duck-typed MT5 strategy that wraps this adapter.
+            Duck-typed MT5 strategy object that wraps this adapter.
         """
         adapter = self
 
@@ -385,7 +405,8 @@ class RLStrategyAdapter:
                 """Return the current symbol's action, or ``NONE`` on unavailable data.
 
                 Returns:
-                    Values returned by ``signal``, in the declared order.
+                    Instrument symbol and its signal: BUY for a positive action, SELL for a negative
+                    action, and HOLD otherwise.
                 """
                 symbol = self.data.get_symbol()
                 bars = self.data.get_data()
@@ -400,7 +421,6 @@ class RLStrategyAdapter:
                 except Exception as exc:  # noqa: BLE001  (live loop must not crash)
                     logger.exception("Live policy inference failed for {}: {}", symbol, exc)
                     return symbol, LiveSignal.NONE
-                    # Discrete contract: >0 → long, <0 → short, 0 → flat.
                 if action > 0:
                     return symbol, LiveSignal.BUY
                 if action < 0:

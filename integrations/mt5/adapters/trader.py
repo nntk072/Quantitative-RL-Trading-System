@@ -7,66 +7,81 @@ class Trader(ABC):
 
     @abstractmethod
     def open_position(self, *args: Any, **kwargs: Any) -> Any:
-        """Open a position; returns the broker result object or None on failure.
+        """Open a position and return the broker result.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Adapter-specific positional arguments, such as symbol, volume, and order type.
+            **kwargs: Adapter-specific keyword arguments, such as stop-loss and take-profit prices.
 
         Returns:
-            Result of open a position; returns the broker result object or None on failure.
+            Broker result object, or ``None`` when the order was not sent or failed.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
     @abstractmethod
     def close_positions(self, *args: Any, **kwargs: Any) -> Any:
-        """Close positions selected by adapter-specific filters.
+        """Close the open positions that match the adapter-specific filters.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Adapter-specific positional filter arguments.
+            **kwargs: Adapter-specific keyword filter arguments.
 
         Returns:
-            Result of close positions selected by adapter-specific filters.
+            Adapter-defined result of the close requests.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
     @abstractmethod
     def get_opened_positions(self, *args: Any, **kwargs: Any) -> Any:
-        """Return open positions matching adapter-specific filters.
+        """Return the open positions that match the adapter-specific filters.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Adapter-specific positional filter arguments.
+            **kwargs: Adapter-specific keyword filter arguments.
 
         Returns:
-            Result of return open positions matching adapter-specific filters.
+            Adapter-defined pair of match count or volume and the matching positions.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
     @abstractmethod
     def get_all_positions(self, *args: Any, **kwargs: Any) -> Any:
-        """Return all positions visible through the adapter.
+        """Return every open position that the adapter can see.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Adapter-specific positional arguments.
+            **kwargs: Adapter-specific keyword arguments.
 
         Returns:
-            Result of return all positions visible through the adapter.
+            Adapter-defined collection of open positions.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
     @abstractmethod
     def send_to_break_even(self, *args: Any, **kwargs: Any) -> Any:
-        """Adjust selected positions to their break-even stop level.
+        """Move the stop-loss of the selected positions to their break-even price.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Adapter-specific positional arguments, such as the position frame.
+            **kwargs: Adapter-specific keyword arguments, such as the profit threshold.
 
         Returns:
-            Result of adjust selected positions to their break-even stop level.
+            Adapter-defined result of the stop-loss modifications.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body
 
@@ -75,10 +90,13 @@ class Trader(ABC):
         """Calculate a broker-compatible position size for a stop distance.
 
         Args:
-            *args: Parsed command-line arguments for this operation.
-            **kwargs: Kwargs used by the operation described above.
+            *args: Adapter-specific positional arguments, such as the symbol and stop.
+            **kwargs: Adapter-specific keyword arguments, such as the risk fraction.
 
         Returns:
-            Result of calculate a broker-compatible position size for a stop distance.
+            Position size in broker lots.
+
+        Raises:
+            NotImplementedError: Always raised by this abstract method; adapters must override it.
         """
         raise NotImplementedError  # pragma: no cover - abstract interface method body

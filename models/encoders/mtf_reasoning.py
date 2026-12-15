@@ -11,7 +11,11 @@ from models.encoders.mtf import MTFEncoder
 
 
 class MTFReasoningEncoder(MTFEncoder):
-    """Preserve MTF's causal branches and add one learned cross-timeframe block."""
+    """MTF encoder whose per-stream TCN tokens are mixed by one cross-timeframe attention layer.
+
+    The stream branches are inherited from ``MTFEncoder``. The parent's concatenation
+    projection is removed, and the pooled attention output replaces it.
+    """
 
     def __init__(
         self,
@@ -24,17 +28,23 @@ class MTFReasoningEncoder(MTFEncoder):
         attention_heads: int = 4,
         feedforward_dim: int = 256,
     ) -> None:
-        """Initialize MTFReasoningEncoder and its owned state.
+        """Build the inherited stream TCNs, a timeframe embedding, and one attention layer.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            latent_dim: Number of dimensions in the learned latent representation.
-            channels: Items supplied for the channels, in input order.
-            kernel_size: Number specifying the kernel size for this operation.
-            dropout: Numeric value used for the dropout.
-            account_dim: Account dim used by the operation described above.
-            attention_heads: Numeric value used for the attention heads.
-            feedforward_dim: Numeric value used for the feedforward dim.
+            observation_space: Dict observation space with the M1 ``seq`` pair and any configured
+                higher-timeframe pairs.
+            latent_dim: Width of each stream token and of the pooled market vector.
+            channels: Output width of each block in every stream's TCN.
+            kernel_size: Temporal convolution kernel width.
+            dropout: Dropout probability in the stream TCNs and the attention layer.
+            account_dim: Expected account width, validated against the observation space.
+                ``None`` infers the width from the observation space.
+            attention_heads: Number of attention heads. Must divide ``latent_dim``.
+            feedforward_dim: Feed-forward width of the attention layer.
+
+        Raises:
+            ValueError: If ``latent_dim`` is not divisible by ``attention_heads``. The
+                ``MTFEncoder`` checks also apply.
         """
         if latent_dim % attention_heads:
             raise ValueError("latent_dim must be divisible by attention_heads")
@@ -46,7 +56,7 @@ class MTFReasoningEncoder(MTFEncoder):
             dropout=dropout,
             account_dim=account_dim,
         )
-        # The MTF concatenation projection is not used by this architecture.
+        # Cross-timeframe attention replaces the parent's concatenation projection.
         del self.fuse
         stream_order = {
             "seq": 0,
@@ -78,13 +88,18 @@ class MTFReasoningEncoder(MTFEncoder):
         self.market_norm = nn.LayerNorm(latent_dim)
 
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
-        """Encode available timeframe streams while respecting each stream's validity mask.
+        """Encode each present timeframe stream and pool the attended tokens over valid streams.
+
+        A stream is valid for a row when its mask has at least one valid timestep. Rows with
+        no valid stream keep stream 0 valid, so attention always has one unmasked token.
 
         Args:
-            observations: Mapping of timeframe sequences, masks, and account tensors.
+            observations: Mapping with each configured stream's ``seq`` ``[batch, time, features]``
+                and ``seq_mask`` ``[batch, time]`` pair, plus ``account`` ``[batch, account_dim]``.
 
         Returns:
-            Fused latent representation with account context.
+            Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the pooled cross-timeframe latent
+            followed by the account embedding.
         """
         tokens = torch.stack(
             [
@@ -97,7 +112,7 @@ class MTFReasoningEncoder(MTFEncoder):
             [observations[mask_key].sum(dim=1) > 0.0 for _, mask_key in self._keys],
             dim=1,
         )
-        # Rows with no valid stream keep stream 0 valid; done without a device sync.
+        # Tensor ops only: branching on these masks would force a device sync.
         empty_rows = ~valid.any(dim=1)
         first_stream = torch.zeros_like(valid)
         first_stream[:, 0] = True

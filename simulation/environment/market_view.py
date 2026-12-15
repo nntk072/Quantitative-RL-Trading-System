@@ -25,13 +25,16 @@ class BarView:
     spread: float = float("nan")
 
     def __getitem__(self, key: str) -> float:
-        """Process BarView.
+        """Return an OHLC or spread value by name.
 
         Args:
-            key: Text or path value identifying the key.
+            key: One of ``open``, ``high``, ``low``, ``close`` or ``spread``.
 
         Returns:
-            Numeric result returned by ``__getitem__``.
+            The value.
+
+        Raises:
+            KeyError: If ``key`` is not one of those fields.
         """
         if key == "open":
             return self.open
@@ -46,14 +49,14 @@ class BarView:
         raise KeyError(key)
 
     def get(self, key: str, default: Any = None) -> Any:
-        """Return an OHLC/spread value, using ``default`` for unknown fields.
+        """Return an OHLC or spread value, using ``default`` for unknown fields.
 
         Args:
-            key: Text or path value identifying the key.
-            default: Default used by the operation described above.
+            key: Field name.
+            default: Value returned for an unknown field.
 
         Returns:
-            Result of return an OHLC/spread value, using ``default`` for unknown fields.
+            The field value or ``default``.
         """
         try:
             return self[key]
@@ -62,10 +65,10 @@ class BarView:
 
     @property
     def index(self) -> frozenset[str]:
-        """Return names of fields available on this bar, including valid spread.
+        """Return the field names available on this bar.
 
         Returns:
-            Result of return names of fields available on this bar, including valid spread.
+            ``open``, ``high``, ``low`` and ``close``, plus ``spread`` when it is finite.
         """
         keys = {"open", "high", "low", "close"}
         if np.isfinite(self.spread):
@@ -84,12 +87,13 @@ class FeatureRow:
         col_to_idx: dict[str, int],
         decision_at_ms: int | None = None,
     ) -> None:
-        """Initialize FeatureRow and its owned state.
+        """Wrap one row of the feature matrix with its column index.
 
         Args:
-            values: Values to process, in input order.
-            col_to_idx: Key-value data used for the col to idx.
-            decision_at_ms: Decision at ms used by the operation described above.
+            values: Feature values for the row.
+            col_to_idx: Mapping from column name to position in ``values``; also exposed as ``index``
+                so strategies can test ``col in row.index``.
+            decision_at_ms: Feature time of the row in epoch milliseconds, if known.
         """
         self._values = values
         self._col_to_idx = col_to_idx
@@ -102,19 +106,19 @@ class FeatureRow:
         """Return the feature-name to column-index mapping for this row.
 
         Returns:
-            Mapping from ``str`` keys to ``int`` values.
+            Mapping from feature name to column position.
         """
         return self._index
 
     def get(self, key: str, default: Any = np.nan) -> Any:
-        """Return a feature value as float or ``default`` when the column is absent.
+        """Return a feature value as a float, or ``default`` when the column is absent.
 
         Args:
-            key: Text or path value identifying the key.
-            default: Default used by the operation described above.
+            key: Column name.
+            default: Value returned for an absent column.
 
         Returns:
-            Result of return a feature value as float or ``default`` when the column is absent.
+            The value as a float, or ``default``.
         """
         idx = self._col_to_idx.get(key)
         if idx is None:
@@ -122,25 +126,28 @@ class FeatureRow:
         return float(self._values[idx])
 
     def __getitem__(self, key: str) -> float:
-        """Process FeatureRow.
+        """Return a feature value as a float.
 
         Args:
-            key: Text or path value identifying the key.
+            key: Column name.
 
         Returns:
-            Numeric result returned by ``__getitem__``.
+            The value as a float.
+
+        Raises:
+            KeyError: If the column is absent.
         """
         idx = self._col_to_idx[key]
         return float(self._values[idx])
 
     def __contains__(self, key: object) -> bool:
-        """Process FeatureRow.
+        """Return whether ``key`` is a column of this row.
 
         Args:
-            key: Key used by the operation described above.
+            key: Column name.
 
         Returns:
-            Whether contains meets the requested condition.
+            ``True`` if the column exists.
         """
         return key in self._col_to_idx
 

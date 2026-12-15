@@ -70,8 +70,9 @@ def test_order_block_parameters_reject_invalid_values() -> None:
 
 def test_order_block_retest_requires_overlap_then_later_close_confirmation() -> None:
     bars = _bars(35)
+    bars.loc[bars.index[19], :] = [104.5, 104.8, 103.5, 104.0]
     bars.loc[bars.index[21], :] = [104.3, 104.5, 103.8, 104.2]
-    bars.loc[bars.index[22], :] = [104.2, 104.8, 104.0, 104.6]
+    bars.loc[bars.index[22], :] = [104.2, 104.95, 104.0, 104.9]
 
     result = build_order_block_features(bars, swing_period=3, impulse_atr=0.0)
 
@@ -172,3 +173,21 @@ def test_order_block_event_ledger_is_prefix_causal() -> None:
         full_ledger.loc[full_ledger["confirmation_bar"] < 120].reset_index(drop=True),
         prefix_ledger,
     )
+
+
+def test_order_block_is_dropped_once_a_body_goes_through_or_price_never_leaves() -> None:
+    bars = _bars(35)  # bullish block 103.5-104.8, created at bar 20
+    bars.loc[bars.index[19], :] = [104.5, 104.8, 103.5, 104.0]
+    bars.loc[bars.index[21], :] = [104.3, 104.5, 103.8, 104.2]
+    inside = bars.copy()
+    inside.loc[inside.index[22], :] = [104.2, 104.75, 104.0, 104.7]  # confirms inside the zone
+    through = bars.copy()
+    through.loc[through.index[22], :] = [103.0, 104.95, 102.9, 104.9]  # body opens below the zone
+
+    weak = build_order_block_features(inside, swing_period=3, impulse_atr=0.0)
+    dead = build_order_block_features(through, swing_period=3, impulse_atr=0.0)
+
+    assert weak.iloc[22]["ob_bull_active"] == 1.0
+    assert weak.iloc[22]["ob_bull_retest"] == 0.0
+    assert dead.iloc[22]["ob_bull_active"] == 0.0
+    assert dead.iloc[22]["ob_bull_retest"] == 0.0

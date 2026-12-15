@@ -16948,312 +16948,57 @@
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99425000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000120000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99675000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000180000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99575000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000240000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99850000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000300000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99550000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000360000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99775000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000420000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99825000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000480000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 100100000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000540000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 100000000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000600000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 100175000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000660000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99950000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000720000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99675000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000780000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99600000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000840000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99450000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000900000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900400000,
-      "equity_cents": 99425000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000960000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": 98850000,
+      "cash_cents": 99050000,
       "equity_cents": null,
       "fee_cents": 350000,
       "kind": "fill",
       "lots": 10,
       "order_id": 2,
       "position_lots": 0,
-      "price_ticks": 79984,
-      "realized_gross_cents": -450000,
+      "price_ticks": 79992,
+      "realized_gross_cents": -250000,
       "reason": "forced_exit",
       "seq": 1,
       "side": "sell",
-      "time_ns": 1736000960000000000
+      "time_ns": 1736000060000000000
      },
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": 98850000,
-      "equity_cents": 98850000,
+      "cash_cents": 99050000,
+      "equity_cents": 99050000,
       "fee_cents": 0,
       "kind": "mark",
       "lots": 0,
       "order_id": null,
       "position_lots": 0,
       "price_ticks": null,
-      "realized_gross_cents": -450000,
+      "realized_gross_cents": -250000,
       "reason": "none",
       "seq": 1,
       "side": null,
-      "time_ns": 1736000960000000000
+      "time_ns": 1736000060000000000
      },
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": 98850000,
-      "equity_cents": 98850000,
+      "cash_cents": 99050000,
+      "equity_cents": 99050000,
       "fee_cents": 0,
       "kind": "mark",
       "lots": 0,
       "order_id": null,
       "position_lots": 0,
       "price_ticks": null,
-      "realized_gross_cents": -450000,
+      "realized_gross_cents": -250000,
       "reason": "none",
       "seq": 0,
       "side": null,
-      "time_ns": 1736001020000000000
+      "time_ns": 1736000120000000000
      }
     ],
-    "final_decision_index": 17,
-    "final_equity_cents": 98850000,
+    "final_decision_index": 2,
+    "final_equity_cents": 99050000,
     "records": [
      {
       "action_index": 0,
@@ -17312,17 +17057,17 @@
      },
      {
       "action_index": 1,
-      "breach": null,
+      "breach": "daily_loss",
       "decision_index": 2,
-      "equity_cents": 99425000,
+      "equity_cents": 99050000,
       "observation": {
        "account": [
-        -0.005766594782471657,
-        1.0,
-        -0.0022499999031424522,
-        -0.22630123794078827,
-        0.005024811718612909,
-        0.005750000011175871
+        -0.009545412845909595,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.009499999694526196
        ],
        "decision_index": 2,
        "seq": [
@@ -17342,831 +17087,6 @@
         1.0
        ]
       },
-      "reward": -0.949388872368927,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.949388872368927
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 2,
-      "breach": null,
-      "decision_index": 3,
-      "equity_cents": 99675000,
-      "observation": {
-       "account": [
-        -0.003255292773246765,
-        1.0,
-        0.0002500000118743628,
-        0.025081515312194824,
-        0.005025062710046768,
-        0.0032500000670552254
-       ],
-       "decision_index": 3,
-       "seq": [
-        0.0,
-        0.0,
-        -0.22740599513053894,
-        -0.18738600611686707,
-        -1.963608980178833,
-        1.0883820056915283,
-        -1.172474980354309,
-        -1.690147042274475
-       ],
-       "seq_mask": [
-        0.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.918520487824496,
-      "reward_parts": [
-       [
-        "dsr",
-        1.918520487824496
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 3,
-      "breach": null,
-      "decision_index": 4,
-      "equity_cents": 99575000,
-      "observation": {
-       "account": [
-        -0.004259056877344847,
-        1.0,
-        -0.000750000006519258,
-        -0.07532010972499847,
-        0.005024372134357691,
-        0.0042500002309679985
-       ],
-       "decision_index": 4,
-       "seq": [
-        -0.22740599513053894,
-        -0.18738600611686707,
-        -1.963608980178833,
-        1.0883820056915283,
-        -1.172474980354309,
-        -1.690147042274475,
-        -0.44818800687789917,
-        1.6728570461273193
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.544891331106405,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.544891331106405
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 4,
-      "breach": null,
-      "decision_index": 5,
-      "equity_cents": 99850000,
-      "observation": {
-       "account": [
-        -0.001501126098446548,
-        1.0,
-        0.0020000000949949026,
-        0.2003004550933838,
-        0.005025125574320555,
-        0.001500000013038516
-       ],
-       "decision_index": 5,
-       "seq": [
-        -1.963608980178833,
-        1.0883820056915283,
-        -1.172474980354309,
-        -1.690147042274475,
-        -0.44818800687789917,
-        1.6728570461273193,
-        1.3038820028305054,
-        0.08288300037384033
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.54307092338766,
-      "reward_parts": [
-       [
-        "dsr",
-        1.54307092338766
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 5,
-      "breach": null,
-      "decision_index": 6,
-      "equity_cents": 99550000,
-      "observation": {
-       "account": [
-        -0.004510155413299799,
-        1.0,
-        -0.0010000000474974513,
-        -0.10045203566551208,
-        0.005024560261517763,
-        0.0044999998062849045
-       ],
-       "decision_index": 6,
-       "seq": [
-        -1.172474980354309,
-        -1.690147042274475,
-        -0.44818800687789917,
-        1.6728570461273193,
-        1.3038820028305054,
-        0.08288300037384033,
-        1.8053120374679565,
-        1.2054109573364258
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.719044401287462,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.4065444012952744
-       ],
-       [
-        "soft_daily",
-        -0.3124999999921875
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 6,
-      "breach": null,
-      "decision_index": 7,
-      "equity_cents": 99775000,
-      "observation": {
-       "account": [
-        -0.0022525349631905556,
-        1.0,
-        0.0012499999720603228,
-        0.12528188526630402,
-        0.00502443453297019,
-        0.0022499999031424522
-       ],
-       "decision_index": 7,
-       "seq": [
-        -0.44818800687789917,
-        1.6728570461273193,
-        1.3038820028305054,
-        0.08288300037384033,
-        1.8053120374679565,
-        1.2054109573364258,
-        -0.17308500409126282,
-        -1.1062029600143433
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.1966379126281845,
-      "reward_parts": [
-       [
-        "dsr",
-        1.1966379126281845
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 7,
-      "breach": null,
-      "decision_index": 8,
-      "equity_cents": 99825000,
-      "observation": {
-       "account": [
-        -0.0017515330109745264,
-        1.0,
-        0.0017500000540167093,
-        0.1753067821264267,
-        0.005023743957281113,
-        0.0017500000540167093
-       ],
-       "decision_index": 8,
-       "seq": [
-        1.3038820028305054,
-        0.08288300037384033,
-        1.8053120374679565,
-        1.2054109573364258,
-        -0.17308500409126282,
-        -1.1062029600143433,
-        -0.14963600039482117,
-        0.7144610285758972
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.2524147434765854,
-      "reward_parts": [
-       [
-        "dsr",
-        0.2524147434765854
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 8,
-      "breach": null,
-      "decision_index": 9,
-      "equity_cents": 100100000,
-      "observation": {
-       "account": [
-        0.0009995002765208483,
-        1.0,
-        0.0044999998062849045,
-        0.44955044984817505,
-        0.005023995414376259,
-        0.0
-       ],
-       "decision_index": 9,
-       "seq": [
-        1.8053120374679565,
-        1.2054109573364258,
-        -0.17308500409126282,
-        -1.1062029600143433,
-        -0.14963600039482117,
-        0.7144610285758972,
-        -1.5615010261535645,
-        1.8805290460586548
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.2411208784427714,
-      "reward_parts": [
-       [
-        "dsr",
-        1.2411208784427714
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 9,
-      "breach": null,
-      "decision_index": 10,
-      "equity_cents": 100000000,
-      "observation": {
-       "account": [
-        0.0,
-        1.0,
-        0.0035000001080334187,
-        0.3499999940395355,
-        0.00502355583012104,
-        0.0009990009712055326
-       ],
-       "decision_index": 10,
-       "seq": [
-        -0.17308500409126282,
-        -1.1062029600143433,
-        -0.14963600039482117,
-        0.7144610285758972,
-        -1.5615010261535645,
-        1.8805290460586548,
-        1.302448034286499,
-        0.8019469976425171
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.7966992759411966,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.7966992759411966
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 10,
-      "breach": null,
-      "decision_index": 11,
-      "equity_cents": 100175000,
-      "observation": {
-       "account": [
-        0.001748470589518547,
-        1.0,
-        0.005249999929219484,
-        0.5240828394889832,
-        0.005024120677262545,
-        0.0
-       ],
-       "decision_index": 11,
-       "seq": [
-        -0.14963600039482117,
-        0.7144610285758972,
-        -1.5615010261535645,
-        1.8805290460586548,
-        1.302448034286499,
-        0.8019469976425171,
-        1.8205610513687134,
-        0.27539101243019104
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.8881160286898243,
-      "reward_parts": [
-       [
-        "dsr",
-        0.8881160286898243
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 11,
-      "breach": null,
-      "decision_index": 12,
-      "equity_cents": 99950000,
-      "observation": {
-       "account": [
-        -0.0005001250538043678,
-        1.0,
-        0.003000000026077032,
-        0.300150066614151,
-        0.005024811718612909,
-        0.0022460694890469313
-       ],
-       "decision_index": 12,
-       "seq": [
-        -1.5615010261535645,
-        1.8805290460586548,
-        1.302448034286499,
-        0.8019469976425171,
-        1.8205610513687134,
-        0.27539101243019104,
-        0.6091150045394897,
-        -1.2205710411071777
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.432392067407872,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.432392067407872
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 12,
-      "breach": null,
-      "decision_index": 13,
-      "equity_cents": 99675000,
-      "observation": {
-       "account": [
-        -0.003255292773246765,
-        1.0,
-        0.0002500000118743628,
-        0.025081515312194824,
-        0.005024999845772982,
-        0.00499126547947526
-       ],
-       "decision_index": 13,
-       "seq": [
-        1.302448034286499,
-        0.8019469976425171,
-        1.8205610513687134,
-        0.27539101243019104,
-        0.6091150045394897,
-        -1.2205710411071777,
-        1.5513770580291748,
-        -1.7871309518814087
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.4585724630721648,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.302322463076071
-       ],
-       [
-        "soft_daily",
-        -0.15624999999609376
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 13,
-      "breach": null,
-      "decision_index": 14,
-      "equity_cents": 99600000,
-      "observation": {
-       "account": [
-        -0.004008021205663681,
-        1.0,
-        -0.0005000000237487257,
-        -0.05020080506801605,
-        0.005025377031415701,
-        0.005739955231547356
-       ],
-       "decision_index": 14,
-       "seq": [
-        1.8205610513687134,
-        0.27539101243019104,
-        0.6091150045394897,
-        -1.2205710411071777,
-        1.5513770580291748,
-        -1.7871309518814087,
-        0.7453719973564148,
-        -1.1308950185775757
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.30850070617985537,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.30850070617985537
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 14,
-      "breach": null,
-      "decision_index": 15,
-      "equity_cents": 99450000,
-      "observation": {
-       "account": [
-        -0.00551518052816391,
-        1.0,
-        -0.0020000000949949026,
-        -0.20110608637332916,
-        0.0050254398956894875,
-        0.007237334735691547
-       ],
-       "decision_index": 15,
-       "seq": [
-        0.6091150045394897,
-        -1.2205710411071777,
-        1.5513770580291748,
-        -1.7871309518814087,
-        0.7453719973564148,
-        -1.1308950185775757,
-        -0.09779799729585648,
-        1.3003209829330444
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.7579066952359076,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.7579066952359076
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 15,
-      "breach": null,
-      "decision_index": 16,
-      "equity_cents": 99425000,
-      "observation": {
-       "account": [
-        -0.005766594782471657,
-        1.0,
-        -0.0022499999031424522,
-        -0.22630123794078827,
-        0.0050259423442184925,
-        0.007486897986382246
-       ],
-       "decision_index": 16,
-       "seq": [
-        1.5513770580291748,
-        -1.7871309518814087,
-        0.7453719973564148,
-        -1.1308950185775757,
-        -0.09779799729585648,
-        1.3003209829330444,
-        0.6806449890136719,
-        -0.39302700757980347
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.07323961853006276,
-      "reward_parts": [
-       [
-        "dsr",
-        0.07323961853006276
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 16,
-      "breach": "daily_loss",
-      "decision_index": 17,
-      "equity_cents": 98850000,
-      "observation": {
-       "account": [
-        -0.01156663615256548,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.013226852752268314
-       ],
-       "decision_index": 17,
-       "seq": [
-        0.7453719973564148,
-        -1.1308950185775757,
-        -0.09779799729585648,
-        1.3003209829330444,
-        0.6806449890136719,
-        -0.39302700757980347,
-        -1.2699730396270752,
-        1.780580997467041
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
       "reward": -10.0,
       "reward_parts": [
        [
@@ -18177,6 +17097,81 @@
       "status": "ok",
       "terminated": true,
       "truncated": false
+     },
+     {
+      "action_index": 2,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 3,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 4,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 5,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 6,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 7,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 8,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 9,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 10,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 11,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 12,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 13,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 14,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 15,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 16,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 17,
@@ -21411,686 +20406,57 @@
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99900000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000120000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99875000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000180000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99650000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000240000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99725000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000300000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99825000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000360000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99800000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000420000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99925000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000480000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99925000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000540000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99700000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000600000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99700000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000660000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99525000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000720000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99600000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000780000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99600000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000840000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99500000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000900000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99500000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000960000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99650000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001020000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99375000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001080000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99300000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001140000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99400000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001200000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99550000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001260000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99775000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001320000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 99950000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001380000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 100150000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001440000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 100100000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001500000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 100350000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001560000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 100150000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001620000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 100450000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001680000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 100600000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001740000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 100875000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001800000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 101050000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001860000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 101275000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001920000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 101350000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001980000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 101325000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736002040000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 101050000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736002100000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 101225000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736002160000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 101200000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736002220000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 100950000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736002280000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900125000,
-      "equity_cents": 101225000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736002340000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": 100775000,
+      "cash_cents": 99525000,
       "equity_cents": null,
       "fee_cents": 350000,
       "kind": "fill",
       "lots": 10,
       "order_id": 2,
       "position_lots": 0,
-      "price_ticks": 80050,
-      "realized_gross_cents": 1475000,
-      "reason": "terminal_close",
-      "seq": 0,
+      "price_ticks": 80000,
+      "realized_gross_cents": 225000,
+      "reason": "forced_exit",
+      "seq": 1,
       "side": "sell",
-      "time_ns": 1736002340000000000
+      "time_ns": 1736000060000000000
      },
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": 100775000,
-      "equity_cents": 100775000,
+      "cash_cents": 99525000,
+      "equity_cents": 99525000,
       "fee_cents": 0,
       "kind": "mark",
       "lots": 0,
       "order_id": null,
       "position_lots": 0,
       "price_ticks": null,
-      "realized_gross_cents": 1475000,
+      "realized_gross_cents": 225000,
+      "reason": "none",
+      "seq": 1,
+      "side": null,
+      "time_ns": 1736000060000000000
+     },
+     {
+      "alt_realized_delta_cents": null,
+      "ambiguous": false,
+      "cash_cents": 99525000,
+      "equity_cents": 99525000,
+      "fee_cents": 0,
+      "kind": "mark",
+      "lots": 0,
+      "order_id": null,
+      "position_lots": 0,
+      "price_ticks": null,
+      "realized_gross_cents": 225000,
       "reason": "none",
       "seq": 0,
       "side": null,
-      "time_ns": 1736002340000000000
+      "time_ns": 1736000120000000000
      }
     ],
-    "final_decision_index": 39,
-    "final_equity_cents": 100775000,
+    "final_decision_index": 2,
+    "final_equity_cents": 99525000,
     "records": [
      {
       "action_index": 0,
@@ -22149,17 +20515,17 @@
      },
      {
       "action_index": 1,
-      "breach": null,
+      "breach": "daily_loss",
       "decision_index": 2,
-      "equity_cents": 99900000,
+      "equity_cents": 99525000,
       "observation": {
        "account": [
-        -0.0010005002841353416,
-        1.0,
-        0.0024999999441206455,
-        0.2502502501010895,
-        0.005024999845772982,
-        0.0010000000474974513
+        -0.004761317279189825,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.004749999847263098
        ],
        "decision_index": 2,
        "seq": [
@@ -22179,2063 +20545,201 @@
         1.0
        ]
       },
-      "reward": 1.8336209077375403,
+      "reward": -10.0,
       "reward_parts": [
        [
-        "dsr",
-        1.8336209077375403
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
+        "breach",
+        -10.0
        ]
       ],
       "status": "ok",
-      "terminated": false,
+      "terminated": true,
       "truncated": false
      },
      {
       "action_index": 2,
-      "breach": null,
-      "decision_index": 3,
-      "equity_cents": 99875000,
-      "observation": {
-       "account": [
-        -0.0012507819337770343,
-        1.0,
-        0.0022499999031424522,
-        0.22528159618377686,
-        0.005025565158575773,
-        0.0012499999720603228
-       ],
-       "decision_index": 3,
-       "seq": [
-        0.0,
-        0.0,
-        1.822721004486084,
-        -0.5453910231590271,
-        -0.1130720004439354,
-        0.7447109818458557,
-        1.5751889944076538,
-        -0.7117519974708557
-       ],
-       "seq_mask": [
-        0.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.13954683018825878,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.13954683018825878
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 3,
-      "breach": null,
-      "decision_index": 4,
-      "equity_cents": 99650000,
-      "observation": {
-       "account": [
-        -0.003506139386445284,
-        1.0,
-        0.0,
-        0.0,
-        0.005025377031415701,
-        0.0035000001080334187
-       ],
-       "decision_index": 4,
-       "seq": [
-        1.822721004486084,
-        -0.5453910231590271,
-        -0.1130720004439354,
-        0.7447109818458557,
-        1.5751889944076538,
-        -0.7117519974708557,
-        1.6908040046691895,
-        0.995058000087738
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.1771284219988478,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.1771284219988478
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 4,
-      "breach": null,
-      "decision_index": 5,
-      "equity_cents": 99725000,
-      "observation": {
-       "account": [
-        -0.0027537881396710873,
-        1.0,
-        0.000750000006519258,
-        0.07520681619644165,
-        0.005025125574320555,
-        0.002749999985098839
-       ],
-       "decision_index": 5,
-       "seq": [
-        -0.1130720004439354,
-        0.7447109818458557,
-        1.5751889944076538,
-        -0.7117519974708557,
-        1.6908040046691895,
-        0.995058000087738,
-        1.0505820512771606,
-        -1.0750679969787598
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.6571542220251327,
-      "reward_parts": [
-       [
-        "dsr",
-        0.6571542220251327
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 5,
-      "breach": null,
-      "decision_index": 6,
-      "equity_cents": 99825000,
-      "observation": {
-       "account": [
-        -0.0017515330109745264,
-        1.0,
-        0.0017500000540167093,
-        0.1753067821264267,
-        0.005025188438594341,
-        0.0017500000540167093
-       ],
-       "decision_index": 6,
-       "seq": [
-        1.5751889944076538,
-        -0.7117519974708557,
-        1.6908040046691895,
-        0.995058000087738,
-        1.0505820512771606,
-        -1.0750679969787598,
-        0.9523890018463135,
-        -0.8242110013961792
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.761700286072718,
-      "reward_parts": [
-       [
-        "dsr",
-        0.761700286072718
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 6,
-      "breach": null,
-      "decision_index": 7,
-      "equity_cents": 99800000,
-      "observation": {
-       "account": [
-        -0.0020020026713609695,
-        1.0,
-        0.001500000013038516,
-        0.15030060708522797,
-        0.005024874582886696,
-        0.0020000000949949026
-       ],
-       "decision_index": 7,
-       "seq": [
-        1.6908040046691895,
-        0.995058000087738,
-        1.0505820512771606,
-        -1.0750679969787598,
-        0.9523890018463135,
-        -0.8242110013961792,
-        -1.6587159633636475,
-        -0.2909969985485077
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.1861242183073572,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.1861242183073572
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 7,
-      "breach": null,
-      "decision_index": 8,
-      "equity_cents": 99925000,
-      "observation": {
-       "account": [
-        -0.0007502813823521137,
-        1.0,
-        0.002749999985098839,
-        0.27520641684532166,
-        0.005024874582886696,
-        0.000750000006519258
-       ],
-       "decision_index": 8,
-       "seq": [
-        1.0505820512771606,
-        -1.0750679969787598,
-        0.9523890018463135,
-        -0.8242110013961792,
-        -1.6587159633636475,
-        -0.2909969985485077,
-        -0.7279559969902039,
-        -1.0710910558700562
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.959507214424367,
-      "reward_parts": [
-       [
-        "dsr",
-        0.959507214424367
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 8,
-      "breach": null,
-      "decision_index": 9,
-      "equity_cents": 99925000,
-      "observation": {
-       "account": [
-        -0.0007502813823521137,
-        1.0,
-        0.002749999985098839,
-        0.27520641684532166,
-        0.0050254398956894875,
-        0.000750000006519258
-       ],
-       "decision_index": 9,
-       "seq": [
-        0.9523890018463135,
-        -0.8242110013961792,
-        -1.6587159633636475,
-        -0.2909969985485077,
-        -0.7279559969902039,
-        -1.0710910558700562,
-        0.47315898537635803,
-        -0.8433030247688293
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.08105436454486993,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.08105436454486993
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 9,
-      "breach": null,
-      "decision_index": 10,
-      "equity_cents": 99700000,
-      "observation": {
-       "account": [
-        -0.003004509024322033,
-        1.0,
-        0.0005000000237487257,
-        0.05015045031905174,
-        0.0050254398956894875,
-        0.003000000026077032
-       ],
-       "decision_index": 10,
-       "seq": [
-        -1.6587159633636475,
-        -0.2909969985485077,
-        -0.7279559969902039,
-        -1.0710910558700562,
-        0.47315898537635803,
-        -0.8433030247688293,
-        0.5133510231971741,
-        1.5815279483795166
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.5248124513890342,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.5248124513890342
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 10,
-      "breach": null,
-      "decision_index": 11,
-      "equity_cents": 99700000,
-      "observation": {
-       "account": [
-        -0.003004509024322033,
-        1.0,
-        0.0005000000237487257,
-        0.05015045031905174,
-        0.005025879479944706,
-        0.003000000026077032
-       ],
-       "decision_index": 11,
-       "seq": [
-        -0.7279559969902039,
-        -1.0710910558700562,
-        0.47315898537635803,
-        -0.8433030247688293,
-        0.5133510231971741,
-        1.5815279483795166,
-        1.1280449628829956,
-        0.495184987783432
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.12331083998927006,
-      "reward_parts": [
-       [
-        "dsr",
-        0.12331083998927006
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 11,
-      "breach": null,
-      "decision_index": 12,
-      "equity_cents": 99525000,
-      "observation": {
-       "account": [
-        -0.004761317279189825,
-        1.0,
-        -0.0012499999720603228,
-        -0.12559658288955688,
-        0.005025690887123346,
-        0.004749999847263098
-       ],
-       "decision_index": 12,
-       "seq": [
-        0.47315898537635803,
-        -0.8433030247688293,
-        0.5133510231971741,
-        1.5815279483795166,
-        1.1280449628829956,
-        0.495184987783432,
-        -1.3874690532684326,
-        -0.5634040236473083
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.1668467336682933,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.1668467336682933
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 12,
-      "breach": null,
-      "decision_index": 13,
-      "equity_cents": 99600000,
-      "observation": {
-       "account": [
-        -0.004008021205663681,
-        1.0,
-        -0.0005000000237487257,
-        -0.05020080506801605,
-        0.005025690887123346,
-        0.004000000189989805
-       ],
-       "decision_index": 13,
-       "seq": [
-        0.5133510231971741,
-        1.5815279483795166,
-        1.1280449628829956,
-        0.495184987783432,
-        -1.3874690532684326,
-        -0.5634040236473083,
-        0.3217419981956482,
-        1.6220120191574097
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.9457466835592371,
-      "reward_parts": [
-       [
-        "dsr",
-        0.9457466835592371
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 13,
-      "breach": null,
-      "decision_index": 14,
-      "equity_cents": 99600000,
-      "observation": {
-       "account": [
-        -0.004008021205663681,
-        1.0,
-        -0.0005000000237487257,
-        -0.05020080506801605,
-        0.0050259423442184925,
-        0.004000000189989805
-       ],
-       "decision_index": 14,
-       "seq": [
-        1.1280449628829956,
-        0.495184987783432,
-        -1.3874690532684326,
-        -0.5634040236473083,
-        0.3217419981956482,
-        1.6220120191574097,
-        1.876317024230957,
-        -0.7483279705047607
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.1297901537746569,
-      "reward_parts": [
-       [
-        "dsr",
-        0.1297901537746569
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 14,
-      "breach": null,
-      "decision_index": 15,
-      "equity_cents": 99500000,
-      "observation": {
-       "account": [
-        -0.005012542009353638,
-        1.0,
-        -0.001500000013038516,
-        -0.15075376629829407,
-        0.0050259423442184925,
-        0.004999999888241291
-       ],
-       "decision_index": 15,
-       "seq": [
-        -1.3874690532684326,
-        -0.5634040236473083,
-        0.3217419981956482,
-        1.6220120191574097,
-        1.876317024230957,
-        -0.7483279705047607,
-        1.6402790546417236,
-        1.0090340375900269
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.8503648347286878,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.8503648347286878
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 15,
-      "breach": null,
-      "decision_index": 16,
-      "equity_cents": 99500000,
-      "observation": {
-       "account": [
-        -0.005012542009353638,
-        1.0,
-        -0.001500000013038516,
-        -0.15075376629829407,
-        0.005025565158575773,
-        0.004999999888241291
-       ],
-       "decision_index": 16,
-       "seq": [
-        0.3217419981956482,
-        1.6220120191574097,
-        1.876317024230957,
-        -0.7483279705047607,
-        1.6402790546417236,
-        1.0090340375900269,
-        -1.170335054397583,
-        0.5849130153656006
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.21458344945432536,
-      "reward_parts": [
-       [
-        "dsr",
-        0.21458344945432536
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 16,
-      "breach": null,
-      "decision_index": 17,
-      "equity_cents": 99650000,
-      "observation": {
-       "account": [
-        -0.003506139386445284,
-        1.0,
-        0.0,
-        0.0,
-        0.005026256665587425,
-        0.0035000001080334187
-       ],
-       "decision_index": 17,
-       "seq": [
-        1.876317024230957,
-        -0.7483279705047607,
-        1.6402790546417236,
-        1.0090340375900269,
-        -1.170335054397583,
-        0.5849130153656006,
-        1.5820679664611816,
-        -1.557144045829773
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.5634781040713566,
-      "reward_parts": [
-       [
-        "dsr",
-        1.5634781040713566
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 17,
-      "breach": null,
-      "decision_index": 18,
-      "equity_cents": 99375000,
-      "observation": {
-       "account": [
-        -0.006269612815231085,
-        1.0,
-        -0.002749999985098839,
-        -0.276729553937912,
-        0.005026445258408785,
-        0.0062500000931322575
-       ],
-       "decision_index": 18,
-       "seq": [
-        1.6402790546417236,
-        1.0090340375900269,
-        -1.170335054397583,
-        0.5849130153656006,
-        1.5820679664611816,
-        -1.557144045829773,
-        1.8614100217819214,
-        0.3442629873752594
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.5983074067201233,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.5983074067201233
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 18,
-      "breach": null,
-      "decision_index": 19,
-      "equity_cents": 99300000,
-      "observation": {
-       "account": [
-        -0.007024615071713924,
-        1.0,
-        -0.0035000001080334187,
-        -0.35246726870536804,
-        0.005026193801313639,
-        0.007000000216066837
-       ],
-       "decision_index": 19,
-       "seq": [
-        -1.170335054397583,
-        0.5849130153656006,
-        1.5820679664611816,
-        -1.557144045829773,
-        1.8614100217819214,
-        0.3442629873752594,
-        -1.136296033859253,
-        0.4531030058860779
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.6499835497177471,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.42776132752021623
-       ],
-       [
-        "soft_daily",
-        -0.22222222219753085
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 19,
-      "breach": null,
-      "decision_index": 20,
-      "equity_cents": 99400000,
-      "observation": {
-       "account": [
-        -0.0060180723667144775,
-        1.0,
-        -0.0024999999441206455,
-        -0.25150904059410095,
-        0.005025816615670919,
-        0.006000000052154064
-       ],
-       "decision_index": 20,
-       "seq": [
-        1.5820679664611816,
-        -1.557144045829773,
-        1.8614100217819214,
-        0.3442629873752594,
-        -1.136296033859253,
-        0.4531030058860779,
-        1.6318860054016113,
-        1.8112889528274536
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.1190641593753936,
-      "reward_parts": [
-       [
-        "dsr",
-        1.1190641593753936
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 20,
-      "breach": null,
-      "decision_index": 21,
-      "equity_cents": 99550000,
-      "observation": {
-       "account": [
-        -0.004510155413299799,
-        1.0,
-        -0.0010000000474974513,
-        -0.10045203566551208,
-        0.005025251302868128,
-        0.0044999998062849045
-       ],
-       "decision_index": 21,
-       "seq": [
-        1.8614100217819214,
-        0.3442629873752594,
-        -1.136296033859253,
-        0.4531030058860779,
-        1.6318860054016113,
-        1.8112889528274536,
-        -0.7745239734649658,
-        -0.5231500267982483
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.239950013192028,
-      "reward_parts": [
-       [
-        "dsr",
-        1.239950013192028
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 21,
-      "breach": null,
-      "decision_index": 22,
-      "equity_cents": 99775000,
-      "observation": {
-       "account": [
-        -0.0022525349631905556,
-        1.0,
-        0.0012499999720603228,
-        0.12528188526630402,
-        0.005024811718612909,
-        0.0022499999031424522
-       ],
-       "decision_index": 22,
-       "seq": [
-        -1.136296033859253,
-        0.4531030058860779,
-        1.6318860054016113,
-        1.8112889528274536,
-        -0.7745239734649658,
-        -0.5231500267982483,
-        -1.6425950527191162,
-        1.737712025642395
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.3491757960071569,
-      "reward_parts": [
-       [
-        "dsr",
-        1.3491757960071569
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 22,
-      "breach": null,
-      "decision_index": 23,
-      "equity_cents": 99950000,
-      "observation": {
-       "account": [
-        -0.0005001250538043678,
-        1.0,
-        0.003000000026077032,
-        0.300150066614151,
-        0.005024309270083904,
-        0.0005000000237487257
-       ],
-       "decision_index": 23,
-       "seq": [
-        1.6318860054016113,
-        1.8112889528274536,
-        -0.7745239734649658,
-        -0.5231500267982483,
-        -1.6425950527191162,
-        1.737712025642395,
-        1.626188039779663,
-        0.13684800267219543
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.0241243281957768,
-      "reward_parts": [
-       [
-        "dsr",
-        1.0241243281957768
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 23,
-      "breach": null,
-      "decision_index": 24,
-      "equity_cents": 100150000,
-      "observation": {
-       "account": [
-        0.0014988761395215988,
-        1.0,
-        0.004999999888241291,
-        0.499251127243042,
-        0.00502443453297019,
-        0.0
-       ],
-       "decision_index": 24,
-       "seq": [
-        -0.7745239734649658,
-        -0.5231500267982483,
-        -1.6425950527191162,
-        1.737712025642395,
-        1.626188039779663,
-        0.13684800267219543,
-        -1.24406099319458,
-        0.6649259924888611
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.1143192049081478,
-      "reward_parts": [
-       [
-        "dsr",
-        1.1143192049081478
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 24,
-      "breach": null,
-      "decision_index": 25,
-      "equity_cents": 100100000,
-      "observation": {
-       "account": [
-        0.0009995002765208483,
-        1.0,
-        0.0044999998062849045,
-        0.44955044984817505,
-        0.005023806821554899,
-        0.000499251123983413
-       ],
-       "decision_index": 25,
-       "seq": [
-        -1.6425950527191162,
-        1.737712025642395,
-        1.626188039779663,
-        0.13684800267219543,
-        -1.24406099319458,
-        0.6649259924888611,
-        0.1562490016222,
-        0.7260680198669434
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.0302401732376951,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.0302401732376951
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 25,
-      "breach": null,
-      "decision_index": 26,
-      "equity_cents": 100350000,
-      "observation": {
-       "account": [
-        0.003493889234960079,
-        1.0,
-        0.007000000216066837,
-        0.6975585222244263,
-        0.005024309270083904,
-        0.0
-       ],
-       "decision_index": 26,
-       "seq": [
-        1.626188039779663,
-        0.13684800267219543,
-        -1.24406099319458,
-        0.6649259924888611,
-        0.1562490016222,
-        0.7260680198669434,
-        -0.4923250079154968,
-        0.24718399345874786
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.2502495867112322,
-      "reward_parts": [
-       [
-        "dsr",
-        1.2502495867112322
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 26,
-      "breach": null,
-      "decision_index": 27,
-      "equity_cents": 100150000,
-      "observation": {
-       "account": [
-        0.0014988761395215988,
-        1.0,
-        0.004999999888241291,
-        0.499251127243042,
-        0.00502355583012104,
-        0.0019930244889110327
-       ],
-       "decision_index": 27,
-       "seq": [
-        -1.24406099319458,
-        0.6649259924888611,
-        0.1562490016222,
-        0.7260680198669434,
-        -0.4923250079154968,
-        0.24718399345874786,
-        -0.8588380217552185,
-        -1.5399210453033447
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.8854770898765294,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.8854770898765294
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 27,
-      "breach": null,
-      "decision_index": 28,
-      "equity_cents": 100450000,
-      "observation": {
-       "account": [
-        0.004489905200898647,
-        1.0,
-        0.00800000037997961,
-        0.7964161038398743,
-        0.005023179110139608,
-        0.0
-       ],
-       "decision_index": 28,
-       "seq": [
-        0.1562490016222,
-        0.7260680198669434,
-        -0.4923250079154968,
-        0.24718399345874786,
-        -0.8588380217552185,
-        -1.5399210453033447,
-        -0.8246790170669556,
-        -0.27575498819351196
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.2966305433088143,
-      "reward_parts": [
-       [
-        "dsr",
-        1.2966305433088143
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 28,
-      "breach": null,
-      "decision_index": 29,
-      "equity_cents": 100600000,
-      "observation": {
-       "account": [
-        0.005982071626931429,
-        1.0,
-        0.009499999694526196,
-        0.9443339705467224,
-        0.005022488534450531,
-        0.0
-       ],
-       "decision_index": 29,
-       "seq": [
-        -0.4923250079154968,
-        0.24718399345874786,
-        -0.8588380217552185,
-        -1.5399210453033447,
-        -0.8246790170669556,
-        -0.27575498819351196,
-        -0.6924290060997009,
-        -0.1155019998550415
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.684544767751098,
-      "reward_parts": [
-       [
-        "dsr",
-        0.684544767751098
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 29,
-      "breach": null,
-      "decision_index": 30,
-      "equity_cents": 100875000,
-      "observation": {
-       "account": [
-        0.008711940608918667,
-        1.0,
-        0.012249999679625034,
-        1.2143741846084595,
-        0.0050220494158566,
-        0.0
-       ],
-       "decision_index": 30,
-       "seq": [
-        -0.8588380217552185,
-        -1.5399210453033447,
-        -0.8246790170669556,
-        -0.27575498819351196,
-        -0.6924290060997009,
-        -0.1155019998550415,
-        -1.0190949440002441,
-        0.9204519987106323
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.194308153962982,
-      "reward_parts": [
-       [
-        "dsr",
-        1.194308153962982
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 30,
-      "breach": null,
-      "decision_index": 31,
-      "equity_cents": 101050000,
-      "observation": {
-       "account": [
-        0.010445257648825645,
-        1.0,
-        0.014000000432133675,
-        1.3854527473449707,
-        0.005021485034376383,
-        0.0
-       ],
-       "decision_index": 31,
-       "seq": [
-        -0.8246790170669556,
-        -0.27575498819351196,
-        -0.6924290060997009,
-        -0.1155019998550415,
-        -1.0190949440002441,
-        0.9204519987106323,
-        -1.446599006652832,
-        -0.8874710202217102
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.8275375323084883,
-      "reward_parts": [
-       [
-        "dsr",
-        0.8275375323084883
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 31,
-      "breach": null,
-      "decision_index": 32,
-      "equity_cents": 101275000,
-      "observation": {
-       "account": [
-        0.012669403105974197,
-        1.0,
-        0.016249999403953552,
-        1.6045421361923218,
-        0.0050212969072163105,
-        0.0
-       ],
-       "decision_index": 32,
-       "seq": [
-        -0.6924290060997009,
-        -0.1155019998550415,
-        -1.0190949440002441,
-        0.9204519987106323,
-        -1.446599006652832,
-        -0.8874710202217102,
-        -0.439767986536026,
-        -0.1292639970779419
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.1578924508164212,
-      "reward_parts": [
-       [
-        "dsr",
-        1.1578924508164212
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 32,
-      "breach": null,
-      "decision_index": 33,
-      "equity_cents": 101350000,
-      "observation": {
-       "account": [
-        0.013409687206149101,
-        1.0,
-        0.017000000923871994,
-        1.6773556470870972,
-        0.00502135930582881,
-        0.0
-       ],
-       "decision_index": 33,
-       "seq": [
-        -1.0190949440002441,
-        0.9204519987106323,
-        -1.446599006652832,
-        -0.8874710202217102,
-        -0.439767986536026,
-        -0.1292639970779419,
-        1.2605140209197998,
-        -0.2228499948978424
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.1970703114240737,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.1970703114240737
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 33,
-      "breach": null,
-      "decision_index": 34,
-      "equity_cents": 101325000,
-      "observation": {
-       "account": [
-        0.013162986375391483,
-        1.0,
-        0.016750000417232513,
-        1.6530964374542236,
-        0.0050220494158566,
-        0.00024666995159350336
-       ],
-       "decision_index": 34,
-       "seq": [
-        -1.446599006652832,
-        -0.8874710202217102,
-        -0.439767986536026,
-        -0.1292639970779419,
-        1.2605140209197998,
-        -0.2228499948978424,
-        -0.9514200091362,
-        0.11433800309896469
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.3134058658918497,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.3134058658918497
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 34,
-      "breach": null,
-      "decision_index": 35,
-      "equity_cents": 101050000,
-      "observation": {
-       "account": [
-        0.010445257648825645,
-        1.0,
-        0.014000000432133675,
-        1.3854527473449707,
-        0.005021610297262669,
-        0.002960039535537362
-       ],
-       "decision_index": 35,
-       "seq": [
-        -0.439767986536026,
-        -0.1292639970779419,
-        1.2605140209197998,
-        -0.2228499948978424,
-        -0.9514200091362,
-        0.11433800309896469,
-        1.3293349742889404,
-        1.3197979927062988
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -2.148227805128869,
-      "reward_parts": [
-       [
-        "dsr",
-        -2.148227805128869
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 35,
-      "breach": null,
-      "decision_index": 36,
-      "equity_cents": 101225000,
-      "observation": {
-       "account": [
-        0.012175575830042362,
-        1.0,
-        0.01575000025331974,
-        1.555939793586731,
-        0.005021673161536455,
-        0.0012333497870713472
-       ],
-       "decision_index": 36,
-       "seq": [
-        1.2605140209197998,
-        -0.2228499948978424,
-        -0.9514200091362,
-        0.11433800309896469,
-        1.3293349742889404,
-        1.3197979927062988,
-        0.24700400233268738,
-        -0.6589149832725525
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.9009072072534393,
-      "reward_parts": [
-       [
-        "dsr",
-        0.9009072072534393
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 36,
-      "breach": null,
-      "decision_index": 37,
-      "equity_cents": 101200000,
-      "observation": {
-       "account": [
-        0.011928570456802845,
-        1.0,
-        0.01549999974668026,
-        1.5316205024719238,
-        0.005022300407290459,
-        0.001480019767768681
-       ],
-       "decision_index": 37,
-       "seq": [
-        -0.9514200091362,
-        0.11433800309896469,
-        1.3293349742889404,
-        1.3197979927062988,
-        0.24700400233268738,
-        -0.6589149832725525,
-        1.3307989835739136,
-        0.6526960134506226
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.3828521450723789,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.3828521450723789
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 37,
-      "breach": null,
-      "decision_index": 38,
-      "equity_cents": 100950000,
-      "observation": {
-       "account": [
-        0.00945515837520361,
-        1.0,
-        0.013000000268220901,
-        1.2877662181854248,
-        0.005021610297262669,
-        0.003946719225496054
-       ],
-       "decision_index": 38,
-       "seq": [
-        1.3293349742889404,
-        1.3197979927062988,
-        0.24700400233268738,
-        -0.6589149832725525,
-        1.3307989835739136,
-        0.6526960134506226,
-        -0.1945199966430664,
-        -1.1149309873580933
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.5215098178022,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.5215098178022
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 38,
-      "breach": null,
-      "decision_index": 39,
-      "equity_cents": 100775000,
-      "observation": {
-       "account": [
-        0.007720123045146465,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0056734089739620686
-       ],
-       "decision_index": 39,
-       "seq": [
-        0.24700400233268738,
-        -0.6589149832725525,
-        1.3307989835739136,
-        0.6526960134506226,
-        -0.1945199966430664,
-        -1.1149309873580933,
-        1.2813489437103271,
-        -1.1203049421310425
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.9620392933031394,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.9620392933031394
-       ],
-       [
-        "soft_daily",
-        0.0
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": true
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      }
     ],
     "reset_observation": {
@@ -28912,125 +25416,57 @@
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": -1900475000,
-      "equity_cents": 100050000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001140000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900475000,
-      "equity_cents": 100125000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001200000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900475000,
-      "equity_cents": 100025000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001260000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900475000,
-      "equity_cents": 100050000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001320000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": 99500000,
+      "cash_cents": 99675000,
       "equity_cents": null,
       "fee_cents": 350000,
       "kind": "fill",
       "lots": 10,
       "order_id": 2,
       "position_lots": 0,
-      "price_ticks": 80013,
-      "realized_gross_cents": 200000,
+      "price_ticks": 80020,
+      "realized_gross_cents": 375000,
       "reason": "forced_exit",
       "seq": 1,
       "side": "sell",
-      "time_ns": 1736001320000000000
+      "time_ns": 1736001080000000000
      },
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": 99500000,
-      "equity_cents": 99500000,
+      "cash_cents": 99675000,
+      "equity_cents": 99675000,
       "fee_cents": 0,
       "kind": "mark",
       "lots": 0,
       "order_id": null,
       "position_lots": 0,
       "price_ticks": null,
-      "realized_gross_cents": 200000,
+      "realized_gross_cents": 375000,
       "reason": "none",
       "seq": 1,
       "side": null,
-      "time_ns": 1736001320000000000
+      "time_ns": 1736001080000000000
      },
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": 99500000,
-      "equity_cents": 99500000,
+      "cash_cents": 99675000,
+      "equity_cents": 99675000,
       "fee_cents": 0,
       "kind": "mark",
       "lots": 0,
       "order_id": null,
       "position_lots": 0,
       "price_ticks": null,
-      "realized_gross_cents": 200000,
+      "realized_gross_cents": 375000,
       "reason": "none",
       "seq": 0,
       "side": null,
-      "time_ns": 1736001380000000000
+      "time_ns": 1736001140000000000
      }
     ],
-    "final_decision_index": 23,
-    "final_equity_cents": 99500000,
+    "final_decision_index": 19,
+    "final_equity_cents": 99675000,
     "records": [
      {
       "action_index": 0,
@@ -29952,17 +26388,17 @@
      },
      {
       "action_index": 18,
-      "breach": null,
+      "breach": "max_drawdown",
       "decision_index": 19,
-      "equity_cents": 100050000,
+      "equity_cents": 99675000,
       "observation": {
        "account": [
-        0.0004998750519007444,
-        1.0,
-        0.004000000189989805,
-        0.3998000919818878,
-        0.005023492965847254,
-        0.010630408301949501
+        -0.003255292773246765,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.014338689856231213
        ],
        "decision_index": 19,
        "seq": [
@@ -29982,210 +26418,6 @@
         1.0
        ]
       },
-      "reward": -0.35415218247460345,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.35415218247460345
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 19,
-      "breach": null,
-      "decision_index": 20,
-      "equity_cents": 100125000,
-      "observation": {
-       "account": [
-        0.0012492194073274732,
-        1.0,
-        0.004749999847263098,
-        0.47440698742866516,
-        0.005023743957281113,
-        0.009888751432299614
-       ],
-       "decision_index": 20,
-       "seq": [
-        0.8511769771575928,
-        -0.44690200686454773,
-        0.3156690001487732,
-        -0.38690298795700073,
-        1.5661840438842773,
-        1.2777470350265503,
-        1.395969033241272,
-        -1.1577359437942505
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.1134026285228051,
-      "reward_parts": [
-       [
-        "dsr",
-        1.1134026285228051
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 20,
-      "breach": null,
-      "decision_index": 21,
-      "equity_cents": 100025000,
-      "observation": {
-       "account": [
-        0.0002499687543604523,
-        1.0,
-        0.0037499999161809683,
-        0.3749062716960907,
-        0.005023681093007326,
-        0.010877626948058605
-       ],
-       "decision_index": 21,
-       "seq": [
-        0.3156690001487732,
-        -0.38690298795700073,
-        1.5661840438842773,
-        1.2777470350265503,
-        1.395969033241272,
-        -1.1577359437942505,
-        1.6281410455703735,
-        -1.9890819787979126
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.522661058864421,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.522661058864421
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 21,
-      "breach": null,
-      "decision_index": 22,
-      "equity_cents": 100050000,
-      "observation": {
-       "account": [
-        0.0004998750519007444,
-        1.0,
-        0.004000000189989805,
-        0.3998000919818878,
-        0.005024120677262545,
-        0.010630408301949501
-       ],
-       "decision_index": 22,
-       "seq": [
-        1.5661840438842773,
-        1.2777470350265503,
-        1.395969033241272,
-        -1.1577359437942505,
-        1.6281410455703735,
-        -1.9890819787979126,
-        0.3497210144996643,
-        1.253095030784607
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.5989896186177216,
-      "reward_parts": [
-       [
-        "dsr",
-        0.5989896186177216
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 22,
-      "breach": "max_drawdown",
-      "decision_index": 23,
-      "equity_cents": 99500000,
-      "observation": {
-       "account": [
-        -0.005012542009353638,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.01606922037899494
-       ],
-       "decision_index": 23,
-       "seq": [
-        1.395969033241272,
-        -1.1577359437942505,
-        1.6281410455703735,
-        -1.9890819787979126,
-        0.3497210144996643,
-        1.253095030784607,
-        -0.09694000333547592,
-        -0.6452839970588684
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
       "reward": -10.0,
       "reward_parts": [
        [
@@ -30196,6 +26428,26 @@
       "status": "ok",
       "terminated": true,
       "truncated": false
+     },
+     {
+      "action_index": 19,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 20,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 21,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 22,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 23,
@@ -31090,516 +27342,57 @@
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 99850000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000120000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 99950000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000180000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 99825000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000240000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 99875000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000300000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100150000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000360000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100000000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000420000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100075000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000480000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100200000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000540000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100425000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000600000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100375000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000660000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100575000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000720000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100300000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000780000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100475000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000840000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100275000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000900000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100275000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736000960000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100025000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001020000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100125000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001080000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100375000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001140000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100575000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001200000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100275000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001260000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100375000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001320000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100100000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001380000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100300000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001440000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100300000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001500000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100400000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001560000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100275000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001620000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": -1900250000,
-      "equity_cents": 100000000,
-      "fee_cents": 0,
-      "kind": "mark",
-      "lots": 0,
-      "order_id": null,
-      "position_lots": 10,
-      "price_ticks": null,
-      "realized_gross_cents": 0,
-      "reason": "none",
-      "seq": 0,
-      "side": null,
-      "time_ns": 1736001680000000000
-     },
-     {
-      "alt_realized_delta_cents": null,
-      "ambiguous": false,
-      "cash_cents": 99600000,
+      "cash_cents": 99475000,
       "equity_cents": null,
       "fee_cents": 350000,
       "kind": "fill",
       "lots": 10,
       "order_id": 2,
       "position_lots": 0,
-      "price_ticks": 80008,
-      "realized_gross_cents": 300000,
+      "price_ticks": 80003,
+      "realized_gross_cents": 175000,
       "reason": "forced_exit",
       "seq": 1,
       "side": "sell",
-      "time_ns": 1736001680000000000
+      "time_ns": 1736000060000000000
      },
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": 99600000,
-      "equity_cents": 99600000,
+      "cash_cents": 99475000,
+      "equity_cents": 99475000,
       "fee_cents": 0,
       "kind": "mark",
       "lots": 0,
       "order_id": null,
       "position_lots": 0,
       "price_ticks": null,
-      "realized_gross_cents": 300000,
+      "realized_gross_cents": 175000,
       "reason": "none",
       "seq": 1,
       "side": null,
-      "time_ns": 1736001680000000000
+      "time_ns": 1736000060000000000
      },
      {
       "alt_realized_delta_cents": null,
       "ambiguous": false,
-      "cash_cents": 99600000,
-      "equity_cents": 99600000,
+      "cash_cents": 99475000,
+      "equity_cents": 99475000,
       "fee_cents": 0,
       "kind": "mark",
       "lots": 0,
       "order_id": null,
       "position_lots": 0,
       "price_ticks": null,
-      "realized_gross_cents": 300000,
+      "realized_gross_cents": 175000,
       "reason": "none",
       "seq": 0,
       "side": null,
-      "time_ns": 1736001740000000000
+      "time_ns": 1736000120000000000
      }
     ],
-    "final_decision_index": 29,
-    "final_equity_cents": 99600000,
+    "final_decision_index": 2,
+    "final_equity_cents": 99475000,
     "records": [
      {
       "action_index": 0,
@@ -31654,17 +27447,17 @@
      },
      {
       "action_index": 1,
-      "breach": null,
+      "breach": "max_drawdown",
       "decision_index": 2,
-      "equity_cents": 99850000,
+      "equity_cents": 99475000,
       "observation": {
        "account": [
-        -0.001501126098446548,
-        1.0,
-        0.0020000000949949026,
-        0.2003004550933838,
-        0.005024497397243977,
-        0.001500000013038516
+        -0.005263829603791237,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.005249999929219484
        ],
        "decision_index": 2,
        "seq": [
@@ -31684,1383 +27477,6 @@
         1.0
        ]
       },
-      "reward": 1.7327029623704304,
-      "reward_parts": [
-       [
-        "dsr",
-        1.7327029623704304
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 2,
-      "breach": null,
-      "decision_index": 3,
-      "equity_cents": 99950000,
-      "observation": {
-       "account": [
-        -0.0005001250538043678,
-        1.0,
-        0.003000000026077032,
-        0.300150066614151,
-        0.005024811718612909,
-        0.0005000000237487257
-       ],
-       "decision_index": 3,
-       "seq": [
-        0.0,
-        0.0,
-        -0.8450700044631958,
-        0.17675399780273438,
-        -0.7925159931182861,
-        -1.4937800168991089,
-        0.6312180161476135,
-        -0.21318699419498444
-       ],
-       "seq_mask": [
-        0.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.6560196416781438,
-      "reward_parts": [
-       [
-        "dsr",
-        0.6560196416781438
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 3,
-      "breach": null,
-      "decision_index": 4,
-      "equity_cents": 99825000,
-      "observation": {
-       "account": [
-        -0.0017515330109745264,
-        1.0,
-        0.0017500000540167093,
-        0.1753067821264267,
-        0.005024685990065336,
-        0.0017500000540167093
-       ],
-       "decision_index": 4,
-       "seq": [
-        -0.8450700044631958,
-        0.17675399780273438,
-        -0.7925159931182861,
-        -1.4937800168991089,
-        0.6312180161476135,
-        -0.21318699419498444,
-        -0.8555570244789124,
-        1.1752690076828003
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.8284365060420432,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.8284365060420432
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 4,
-      "breach": null,
-      "decision_index": 5,
-      "equity_cents": 99875000,
-      "observation": {
-       "account": [
-        -0.0012507819337770343,
-        1.0,
-        0.0022499999031424522,
-        0.22528159618377686,
-        0.005023995414376259,
-        0.0012499999720603228
-       ],
-       "decision_index": 5,
-       "seq": [
-        -0.7925159931182861,
-        -1.4937800168991089,
-        0.6312180161476135,
-        -0.21318699419498444,
-        -0.8555570244789124,
-        1.1752690076828003,
-        -0.5034379959106445,
-        -1.577070951461792
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.42530895529226614,
-      "reward_parts": [
-       [
-        "dsr",
-        0.42530895529226614
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 5,
-      "breach": null,
-      "decision_index": 6,
-      "equity_cents": 100150000,
-      "observation": {
-       "account": [
-        0.0014988761395215988,
-        1.0,
-        0.004999999888241291,
-        0.499251127243042,
-        0.005024372134357691,
-        0.0
-       ],
-       "decision_index": 6,
-       "seq": [
-        0.6312180161476135,
-        -0.21318699419498444,
-        -0.8555570244789124,
-        1.1752690076828003,
-        -0.5034379959106445,
-        -1.577070951461792,
-        1.6464309692382812,
-        -0.142985001206398
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.4678000666540238,
-      "reward_parts": [
-       [
-        "dsr",
-        1.4678000666540238
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 6,
-      "breach": null,
-      "decision_index": 7,
-      "equity_cents": 100000000,
-      "observation": {
-       "account": [
-        0.0,
-        1.0,
-        0.0035000001080334187,
-        0.3499999940395355,
-        0.005024183541536331,
-        0.001497753313742578
-       ],
-       "decision_index": 7,
-       "seq": [
-        -0.8555570244789124,
-        1.1752690076828003,
-        -0.5034379959106445,
-        -1.577070951461792,
-        1.6464309692382812,
-        -0.142985001206398,
-        -1.9172070026397705,
-        -1.983996033668518
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.1247121749454678,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.1247121749454678
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 7,
-      "breach": null,
-      "decision_index": 8,
-      "equity_cents": 100075000,
-      "observation": {
-       "account": [
-        0.000749718863517046,
-        1.0,
-        0.0042500002309679985,
-        0.42468148469924927,
-        0.005023869685828686,
-        0.000748876656871289
-       ],
-       "decision_index": 8,
-       "seq": [
-        -0.5034379959106445,
-        -1.577070951461792,
-        1.6464309692382812,
-        -0.142985001206398,
-        -1.9172070026397705,
-        -1.983996033668518,
-        0.5051379799842834,
-        -1.5410710573196411
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.4791358595174546,
-      "reward_parts": [
-       [
-        "dsr",
-        0.4791358595174546
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 8,
-      "breach": null,
-      "decision_index": 9,
-      "equity_cents": 100200000,
-      "observation": {
-       "account": [
-        0.001998002640902996,
-        1.0,
-        0.005499999970197678,
-        0.5489022135734558,
-        0.0050233048386871815,
-        0.0
-       ],
-       "decision_index": 9,
-       "seq": [
-        1.6464309692382812,
-        -0.142985001206398,
-        -1.9172070026397705,
-        -1.983996033668518,
-        0.5051379799842834,
-        -1.5410710573196411,
-        1.024914026260376,
-        -0.16055700182914734
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.8050930558425381,
-      "reward_parts": [
-       [
-        "dsr",
-        0.8050930558425381
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 9,
-      "breach": null,
-      "decision_index": 10,
-      "equity_cents": 100425000,
-      "observation": {
-       "account": [
-        0.004240994341671467,
-        1.0,
-        0.00774999987334013,
-        0.7717201709747314,
-        0.005023430101573467,
-        0.0
-       ],
-       "decision_index": 10,
-       "seq": [
-        -1.9172070026397705,
-        -1.983996033668518,
-        0.5051379799842834,
-        -1.5410710573196411,
-        1.024914026260376,
-        -0.16055700182914734,
-        -0.4797450006008148,
-        0.3483319878578186
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.219696255427169,
-      "reward_parts": [
-       [
-        "dsr",
-        1.219696255427169
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 10,
-      "breach": null,
-      "decision_index": 11,
-      "equity_cents": 100375000,
-      "observation": {
-       "account": [
-        0.0037429863587021828,
-        1.0,
-        0.007249999791383743,
-        0.7222914099693298,
-        0.0050229281187057495,
-        0.0004978840006515384
-       ],
-       "decision_index": 11,
-       "seq": [
-        0.5051379799842834,
-        -1.5410710573196411,
-        1.024914026260376,
-        -0.16055700182914734,
-        -0.4797450006008148,
-        0.3483319878578186,
-        -0.542169988155365,
-        0.38109898567199707
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.7800889373514579,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.7800889373514579
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 11,
-      "breach": null,
-      "decision_index": 12,
-      "equity_cents": 100575000,
-      "observation": {
-       "account": [
-        0.005733531899750233,
-        1.0,
-        0.00925000011920929,
-        0.9197116494178772,
-        0.005023618694394827,
-        0.0
-       ],
-       "decision_index": 12,
-       "seq": [
-        1.024914026260376,
-        -0.16055700182914734,
-        -0.4797450006008148,
-        0.3483319878578186,
-        -0.542169988155365,
-        0.38109898567199707,
-        1.2379939556121826,
-        0.9226279854774475
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.1419628961345643,
-      "reward_parts": [
-       [
-        "dsr",
-        1.1419628961345643
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 12,
-      "breach": null,
-      "decision_index": 13,
-      "equity_cents": 100300000,
-      "observation": {
-       "account": [
-        0.0029955089557915926,
-        1.0,
-        0.006500000134110451,
-        0.6480558514595032,
-        0.005023179110139608,
-        0.0027342778630554676
-       ],
-       "decision_index": 13,
-       "seq": [
-        -0.4797450006008148,
-        0.3483319878578186,
-        -0.542169988155365,
-        0.38109898567199707,
-        1.2379939556121826,
-        0.9226279854774475,
-        1.9781240224838257,
-        -0.6216560006141663
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.9132115194683734,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.9132115194683734
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 13,
-      "breach": null,
-      "decision_index": 14,
-      "equity_cents": 100475000,
-      "observation": {
-       "account": [
-        0.004738754127174616,
-        1.0,
-        0.008249999955296516,
-        0.8210997581481934,
-        0.005023681093007326,
-        0.0009942828910425305
-       ],
-       "decision_index": 14,
-       "seq": [
-        -0.542169988155365,
-        0.38109898567199707,
-        1.2379939556121826,
-        0.9226279854774475,
-        1.9781240224838257,
-        -0.6216560006141663,
-        -1.2052600383758545,
-        1.5965930223464966
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.9631389734979614,
-      "reward_parts": [
-       [
-        "dsr",
-        0.9631389734979614
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 14,
-      "breach": null,
-      "decision_index": 15,
-      "equity_cents": 100275000,
-      "observation": {
-       "account": [
-        0.002746225567534566,
-        1.0,
-        0.0062500000931322575,
-        0.6232859492301941,
-        0.005023681093007326,
-        0.0029828485567122698
-       ],
-       "decision_index": 15,
-       "seq": [
-        1.2379939556121826,
-        0.9226279854774475,
-        1.9781240224838257,
-        -0.6216560006141663,
-        -1.2052600383758545,
-        1.5965930223464966,
-        0.47836199402809143,
-        0.29772600531578064
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.2772402590773555,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.2772402590773555
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 15,
-      "breach": null,
-      "decision_index": 16,
-      "equity_cents": 100275000,
-      "observation": {
-       "account": [
-        0.002746225567534566,
-        1.0,
-        0.0062500000931322575,
-        0.6232859492301941,
-        0.005024309270083904,
-        0.0029828485567122698
-       ],
-       "decision_index": 16,
-       "seq": [
-        1.9781240224838257,
-        -0.6216560006141663,
-        -1.2052600383758545,
-        1.5965930223464966,
-        0.47836199402809143,
-        0.29772600531578064,
-        -1.942726969718933,
-        1.3069920539855957
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.013133596872773783,
-      "reward_parts": [
-       [
-        "dsr",
-        0.013133596872773783
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 16,
-      "breach": null,
-      "decision_index": 17,
-      "equity_cents": 100025000,
-      "observation": {
-       "account": [
-        0.0002499687543604523,
-        1.0,
-        0.0037499999161809683,
-        0.3749062716960907,
-        0.005024057812988758,
-        0.005468555726110935
-       ],
-       "decision_index": 17,
-       "seq": [
-        -1.2052600383758545,
-        1.5965930223464966,
-        0.47836199402809143,
-        0.29772600531578064,
-        -1.942726969718933,
-        1.3069920539855957,
-        -0.11456900089979172,
-        0.3959909975528717
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.3224538891515623,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.3224538891515623
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 17,
-      "breach": null,
-      "decision_index": 18,
-      "equity_cents": 100125000,
-      "observation": {
-       "account": [
-        0.0012492194073274732,
-        1.0,
-        0.004749999847263098,
-        0.47440698742866516,
-        0.005023430101573467,
-        0.0044742729514837265
-       ],
-       "decision_index": 18,
-       "seq": [
-        0.47836199402809143,
-        0.29772600531578064,
-        -1.942726969718933,
-        1.3069920539855957,
-        -0.11456900089979172,
-        0.3959909975528717,
-        1.4593600034713745,
-        -0.9626160264015198
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.8386329255553336,
-      "reward_parts": [
-       [
-        "dsr",
-        0.8386329255553336
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 18,
-      "breach": null,
-      "decision_index": 19,
-      "equity_cents": 100375000,
-      "observation": {
-       "account": [
-        0.0037429863587021828,
-        1.0,
-        0.007249999791383743,
-        0.7222914099693298,
-        0.0050229281187057495,
-        0.001988565782085061
-       ],
-       "decision_index": 19,
-       "seq": [
-        -1.942726969718933,
-        1.3069920539855957,
-        -0.11456900089979172,
-        0.3959909975528717,
-        1.4593600034713745,
-        -0.9626160264015198,
-        -1.4223439693450928,
-        1.5331339836120605
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.400595413594225,
-      "reward_parts": [
-       [
-        "dsr",
-        1.400595413594225
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 19,
-      "breach": null,
-      "decision_index": 20,
-      "equity_cents": 100575000,
-      "observation": {
-       "account": [
-        0.005733531899750233,
-        1.0,
-        0.00925000011920929,
-        0.9197116494178772,
-        0.005023681093007326,
-        0.0
-       ],
-       "decision_index": 20,
-       "seq": [
-        -0.11456900089979172,
-        0.3959909975528717,
-        1.4593600034713745,
-        -0.9626160264015198,
-        -1.4223439693450928,
-        1.5331339836120605,
-        -0.7412899732589722,
-        -0.685600996017456
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.0224020214388594,
-      "reward_parts": [
-       [
-        "dsr",
-        1.0224020214388594
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 20,
-      "breach": null,
-      "decision_index": 21,
-      "equity_cents": 100275000,
-      "observation": {
-       "account": [
-        0.002746225567534566,
-        1.0,
-        0.0062500000931322575,
-        0.6232859492301941,
-        0.005023430101573467,
-        0.0029828485567122698
-       ],
-       "decision_index": 21,
-       "seq": [
-        1.4593600034713745,
-        -0.9626160264015198,
-        -1.4223439693450928,
-        1.5331339836120605,
-        -0.7412899732589722,
-        -0.685600996017456,
-        -0.8636500239372253,
-        -0.7460389733314514
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.651397914274052,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.651397914274052
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 21,
-      "breach": null,
-      "decision_index": 22,
-      "equity_cents": 100375000,
-      "observation": {
-       "account": [
-        0.0037429863587021828,
-        1.0,
-        0.007249999791383743,
-        0.7222914099693298,
-        0.005024120677262545,
-        0.001988565782085061
-       ],
-       "decision_index": 22,
-       "seq": [
-        -1.4223439693450928,
-        1.5331339836120605,
-        -0.7412899732589722,
-        -0.685600996017456,
-        -0.8636500239372253,
-        -0.7460389733314514,
-        -0.700439989566803,
-        -1.7278369665145874
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.5707734446687404,
-      "reward_parts": [
-       [
-        "dsr",
-        0.5707734446687404
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 22,
-      "breach": null,
-      "decision_index": 23,
-      "equity_cents": 100100000,
-      "observation": {
-       "account": [
-        0.0009995002765208483,
-        1.0,
-        0.0044999998062849045,
-        0.44955044984817505,
-        0.005023618694394827,
-        0.004722843877971172
-       ],
-       "decision_index": 23,
-       "seq": [
-        -0.7412899732589722,
-        -0.685600996017456,
-        -0.8636500239372253,
-        -0.7460389733314514,
-        -0.700439989566803,
-        -1.7278369665145874,
-        -1.8064780235290527,
-        -1.2227410078048706
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.3313453341873849,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.3313453341873849
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 23,
-      "breach": null,
-      "decision_index": 24,
-      "equity_cents": 100300000,
-      "observation": {
-       "account": [
-        0.0029955089557915926,
-        1.0,
-        0.006500000134110451,
-        0.6480558514595032,
-        0.005023618694394827,
-        0.0027342778630554676
-       ],
-       "decision_index": 24,
-       "seq": [
-        -0.8636500239372253,
-        -0.7460389733314514,
-        -0.700439989566803,
-        -1.7278369665145874,
-        -1.8064780235290527,
-        -1.2227410078048706,
-        -1.495439052581787,
-        -1.588325023651123
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 1.138993219266917,
-      "reward_parts": [
-       [
-        "dsr",
-        1.138993219266917
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 24,
-      "breach": null,
-      "decision_index": 25,
-      "equity_cents": 100300000,
-      "observation": {
-       "account": [
-        0.0029955089557915926,
-        1.0,
-        0.006500000134110451,
-        0.6480558514595032,
-        0.005023367237299681,
-        0.0027342778630554676
-       ],
-       "decision_index": 25,
-       "seq": [
-        -0.700439989566803,
-        -1.7278369665145874,
-        -1.8064780235290527,
-        -1.2227410078048706,
-        -1.495439052581787,
-        -1.588325023651123,
-        0.6722440123558044,
-        -0.0023509999737143517
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.013043010460828921,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.013043010460828921
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 25,
-      "breach": null,
-      "decision_index": 26,
-      "equity_cents": 100400000,
-      "observation": {
-       "account": [
-        0.003992021083831787,
-        1.0,
-        0.007499999832361937,
-        0.7470119595527649,
-        0.005023681093007326,
-        0.001739994972012937
-       ],
-       "decision_index": 26,
-       "seq": [
-        -1.8064780235290527,
-        -1.2227410078048706,
-        -1.495439052581787,
-        -1.588325023651123,
-        0.6722440123558044,
-        -0.0023509999737143517,
-        -0.26387301087379456,
-        0.2743949890136719
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": 0.6126895261388262,
-      "reward_parts": [
-       [
-        "dsr",
-        0.6126895261388262
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 26,
-      "breach": null,
-      "decision_index": 27,
-      "equity_cents": 100275000,
-      "observation": {
-       "account": [
-        0.002746225567534566,
-        1.0,
-        0.0062500000931322575,
-        0.6232859492301941,
-        0.005024372134357691,
-        0.0029828485567122698
-       ],
-       "decision_index": 27,
-       "seq": [
-        -1.495439052581787,
-        -1.588325023651123,
-        0.6722440123558044,
-        -0.0023509999737143517,
-        -0.26387301087379456,
-        0.2743949890136719,
-        1.7824749946594238,
-        1.9484460353851318
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -0.893793075740283,
-      "reward_parts": [
-       [
-        "dsr",
-        -0.893793075740283
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 27,
-      "breach": null,
-      "decision_index": 28,
-      "equity_cents": 100000000,
-      "observation": {
-       "account": [
-        0.0,
-        1.0,
-        0.0035000001080334187,
-        0.3499999940395355,
-        0.00502443453297019,
-        0.005717126652598381
-       ],
-       "decision_index": 28,
-       "seq": [
-        0.6722440123558044,
-        -0.0023509999737143517,
-        -0.26387301087379456,
-        0.2743949890136719,
-        1.7824749946594238,
-        1.9484460353851318,
-        -1.1936819553375244,
-        -1.5225210189819336
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
-      "reward": -1.3818627879926297,
-      "reward_parts": [
-       [
-        "dsr",
-        -1.3818627879926297
-       ],
-       [
-        "soft_year",
-        0.0
-       ],
-       [
-        "soft_trailing",
-        0.0
-       ]
-      ],
-      "status": "ok",
-      "terminated": false,
-      "truncated": false
-     },
-     {
-      "action_index": 28,
-      "breach": "max_drawdown",
-      "decision_index": 29,
-      "equity_cents": 99600000,
-      "observation": {
-       "account": [
-        -0.004008021205663681,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.009694257751107216
-       ],
-       "decision_index": 29,
-       "seq": [
-        -0.26387301087379456,
-        0.2743949890136719,
-        1.7824749946594238,
-        1.9484460353851318,
-        -1.1936819553375244,
-        -1.5225210189819336,
-        0.6464409828186035,
-        -1.6426810026168823
-       ],
-       "seq_mask": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-       ]
-      },
       "reward": -10.0,
       "reward_parts": [
        [
@@ -33071,6 +27487,141 @@
       "status": "ok",
       "terminated": true,
       "truncated": false
+     },
+     {
+      "action_index": 2,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 3,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 4,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 5,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 6,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 7,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 8,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 9,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 10,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 11,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 12,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 13,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 14,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 15,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 16,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 17,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 18,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 19,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 20,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 21,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 22,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 23,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 24,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 25,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 26,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 27,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
+     },
+     {
+      "action_index": 28,
+      "reason": "episode terminated by a breach; reset first",
+      "status": "refused"
      },
      {
       "action_index": 29,

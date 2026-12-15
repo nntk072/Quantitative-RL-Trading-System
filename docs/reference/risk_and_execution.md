@@ -89,7 +89,7 @@ existing protective exit is evaluated before a newly requested entry. Changing
 it changes the simulated contract and requires fill-parity and golden-trace
 tests.
 
-See [execution and costs](../concepts/execution_and_costs.md),
-[account limits](../concepts/risk_and_account_limits.md), and
+See [execution and costs](../subjects/trading-risk-and-execution/execution-fills-costs.md),
+[account limits](../subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md), and
 [checkpoint compatibility](checkpoint_compatibility.md) for related concepts
 and versioned model inputs.

@@ -1,3 +1,5 @@
+"""Structural-level proximity and swing-deviation projection helpers."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -10,6 +12,9 @@ def level_near_candles(
 ) -> bool:
     """Return whether a price level is within a padded candle range.
 
+    The range is ``[candle_lo - pad, candle_hi + pad]`` (inclusive), where
+    ``pad = pad_frac * max(candle_hi - candle_lo, 1e-6)``.
+
     Args:
         price: Price level being tested.
         candle_lo: Candle low.
@@ -17,7 +22,8 @@ def level_near_candles(
         pad_frac: Padding as a fraction of candle height.
 
     Returns:
-        True when the level is inside the padded range.
+        True when the level is inside the padded range; False for any
+        non-finite input.
     """
     if not np.isfinite(price) or not np.isfinite(candle_lo) or not np.isfinite(candle_hi):
         return False
@@ -29,7 +35,10 @@ def level_near_candles(
 def deviation_levels(
     swing_low: float, swing_high: float, candle_lo: float, candle_hi: float
 ) -> list[tuple[float, float]]:
-    """Find projected levels extended from the latest candle around a swing range.
+    """Project swing-range multiples that fall near the latest candle.
+
+    Each level is ``swing_low + k * (swing_high - swing_low)`` for ``k`` in
+    ``DEVIATION_KS``; it is kept when ``level_near_candles`` accepts it.
 
     Args:
         swing_low: Low endpoint of the measured swing.
@@ -38,7 +47,8 @@ def deviation_levels(
         candle_hi: High of the candle used for proximity checks.
 
     Returns:
-        Eligible projected prices in configured order.
+        ``(k, price)`` pairs in ``DEVIATION_KS`` order; empty when either
+        swing endpoint is non-finite or ``swing_high <= swing_low``.
     """
     if not np.isfinite(swing_low) or not np.isfinite(swing_high):
         return []

@@ -96,7 +96,12 @@ def _select_event_pair(
     timezone: str,
     max_hold_minutes: int,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Select an entry/exit quote pair that the current TickBook resolves exactly."""
+    """Select an entry/exit quote pair that the current TickBook resolves exactly.
+
+    Raises:
+        ValueError: If the alignment report has no valid configured price-grid increment, or the
+            selected pair is inconsistent.
+    """
     grid_info = alignment.get("price_grid_application") or {}
     increment = float(grid_info.get("increment", 0.0))
     if increment <= 0.0:
@@ -196,6 +201,11 @@ def _select_event_pairs(
     Pair selection uses timestamp-group quality and TickBook resolution only;
     it does not rank or filter pairs by reported PnL. A bounded number of pairs
     per month/direction stratum is selected, and no source event is reused.
+
+    Raises:
+        ValueError: If ``max_pairs`` or ``max_pairs_per_stratum`` is not positive, a month is not in
+            not in ``YYYY-MM`` format, or
+            ``start_month`` is later than ``end_month``.
     """
     if max_pairs < 1 or max_pairs_per_stratum < 1:
         raise ValueError("max_pairs and max_pairs_per_stratum must be positive")
@@ -318,7 +328,33 @@ def replay_local_tick_trace(
     direction: int,
     initial_balance: float = 50_000.0,
 ) -> dict[str, Any]:
-    """Run a single controlled order pair in both simulator implementations."""
+    """Run a single controlled order pair in both simulator implementations.
+
+    Args:
+        tickbook: Local tick book that supplies fill quotes to both engines.
+        bars: M1 bars indexed by timestamp. Must include the entry and exit order
+            times and their one-bar-earlier signal times. If a ``session`` column is
+            absent, every bar is treated as NY session.
+        entry_order_time: Timestamp of the entry order, on the ``bars`` index. The
+            decision bar is the bar one minute earlier.
+        exit_order_time: Timestamp of the exit order, on the ``bars`` index. Must be
+            later than ``entry_order_time``.
+        direction: ``1`` for a long pair or ``-1`` for a short pair.
+        initial_balance: Starting account balance in USD.
+
+    Returns:
+        A dict with ``trace_passed``. When the order events of either engine do not
+        match the expected open-then-close schedule, the dict reports ``False`` and a
+        ``schedule_miss`` record and stops there. Otherwise it reports both engines'
+        entry and exit fills, the per-fill comparisons, whether the close PnL and
+        ending balance match within 1e-8, and the execution settings.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``1``, the exit order does not
+            follow the entry, either order time is not on the ``bars`` index, the
+            M1 window has fewer than four bars, or a decision bar is outside the NY
+            session when session labels are present.
+    """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or 1")
     if not entry_order_time < exit_order_time:
@@ -394,6 +430,16 @@ def replay_local_tick_trace(
     policy_index = 0
 
     def policy(_observation: np.ndarray[Any, Any]) -> int:
+        """Return the execution policy used to replay one local tick trace.
+
+        Args:
+            _observation: Environment observation supplied by the backtest loop. It is
+                not read; the policy follows a precomputed list of decision times.
+
+        Returns:
+            The entry action at the entry decision bar, ``19`` at the exit decision bar,
+            and ``0`` otherwise. Each call consumes the next decision time.
+        """
         nonlocal policy_index
         decision_time = policy_times[policy_index]
         policy_index += 1
@@ -538,7 +584,39 @@ def build_report(
     start_month: str | None = None,
     end_month: str | None = None,
 ) -> dict[str, Any]:
-    """Build source-verified quote pairs and replay each through both engines."""
+    """Build source-verified quote pairs and replay each through both engines.
+
+    Args:
+        tick_path: Local tick source file. Its SHA-256 must match the alignment
+            evidence.
+        bars_path: M1 bar file, loaded for the training period only.
+        alignment_path: Quote-alignment evidence JSON. Its join timezone and recorded
+            price grid are checked and used.
+        timezone: Source timezone override. ``None`` uses the configured data timezone.
+        max_hold_minutes: Longest allowed hold between a selected entry and exit,
+            in minutes. Holds shorter than two minutes are rejected.
+        max_trace_pairs: Maximum number of pairs to replay in total.
+        max_pairs_per_stratum: Maximum pairs per source month and direction.
+        start_month: Optional first source month, as ``YYYY-MM``. ``None`` leaves the
+            start open.
+        end_month: Optional last source month, as ``YYYY-MM``. ``None`` leaves the end
+            open.
+
+    Returns:
+        A dict with ``schema_version``, ``trace_passed`` (``True`` only when every
+        pair passes), ``trace_pair_count``, ``months_covered``,
+        ``directions_covered``, ``source_event_reuse`` (always ``False``), the
+        selection rule and claim scope text, the timezone and clock fields, the
+        training-source date range, the input paths and hashes, the generator
+        identity, ``limitations``, and ``trace_pairs``, one record per replayed pair
+        with its quote evidence and replay result.
+
+    Raises:
+        ValueError: If the source clock is neither ``europe_helsinki`` nor
+            ``native``, the alignment join timezone does not match the clock, the
+            tick source hash differs from the evidence, the evidence has no valid
+            price grid, or no pair is selected.
+    """
     cfg = load_config()
     source_timezone = timezone or str(cfg.data.tz)
     source_clock_model = str(cfg.data.get("timestamp_clock", "native"))
@@ -609,6 +687,20 @@ def build_report(
         raise ValueError("no monthly direction strata matched unique full source quotes")
 
     def evidence_event(event: Mapping[str, Any]) -> dict[str, Any]:
+        """Return the evidence record for one selected event pair.
+
+        Args:
+            event: Selected alignment event record. ``_select_event_pairs`` annotates it
+                with ``_direction`` and ``_quote`` (bid, ask). Its ``timestamp_group`` is
+                the quote-group summary that ``analyze_fill_alignment`` wrote for the
+                event's timestamp.
+
+        Returns:
+            A dict with the event ledger source, event ID and type, the reported order
+            submission and tick times, the direction, the required quote side, the bid
+            and ask, the raw row count at the timestamp, whether the bid and ask were
+            carried forward, and whether the quote changed within the timestamp.
+        """
         group = event["timestamp_group"]
         return {
             "event_ledger_source": event.get("event_ledger_source"),
@@ -703,7 +795,11 @@ def build_report(
 
 
 def main() -> None:
-    """Parse command-line arguments and write the trace report."""
+    """Parse command-line arguments and write the trace report.
+
+    Raises:
+        SystemExit: If the comparison does not pass.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ticks-csv", type=Path, default=ROOT / DEFAULT_TICKS)
     parser.add_argument("--bars-csv", type=Path, default=ROOT / DEFAULT_BARS)

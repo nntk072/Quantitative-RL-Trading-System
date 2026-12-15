@@ -47,7 +47,18 @@ def _accelerator_package(name: str) -> bool:
 
 
 def dependency_profile_drift(lock: Path) -> dict[str, Any]:
-    """Report non-accelerator drift from the project's authoritative lock."""
+    """Report non-accelerator drift from the project's authoritative lock.
+
+    Args:
+        lock: Lock file of the dependency profile to compare with the project's ``uv.lock``.
+
+    Returns:
+        Dictionary with ``non_accelerator_drift``, which maps each package whose resolved
+        versions differ from the project lock (accelerator packages excluded) to its
+        ``project`` and ``profile`` version lists. It also has ``torch``, the sorted torch
+        versions in the profile, and ``accelerator_packages``, the sorted names of accelerator
+        packages in the profile other than torch.
+    """
     old, new = _profile_lock_versions(ROOT / "uv.lock"), _profile_lock_versions(lock)
     return {
         "non_accelerator_drift": {
@@ -67,7 +78,31 @@ def configure_dependency_profile(
     action: str,
     allow_drift: bool,
 ) -> dict[str, Any]:
-    """Resolve or synchronize an isolated environment only on explicit request."""
+    """Resolve or synchronize an isolated environment only on explicit request.
+
+    Args:
+        out: Output directory. Profile environments are created under ``out/envs/<profile>``.
+        timeout: Time limit in seconds for each external ``uv`` process.
+        profile: One of ``"analyzers"``, ``"cpu"``, or ``"gpu"``.
+        action: One of ``"plan"`` (report only), ``"resolve"`` (write and lock the profile
+            inputs), or ``"sync"`` (install from the resolved lock into the environment).
+        allow_drift: When ``True``, a sync proceeds even if non-accelerator packages drift
+            from the project lock. When ``False``, drift stops the sync with status
+            ``"not_run"`` until it is reviewed.
+
+    Returns:
+        Result dictionary with the profile, action, environment directory and interpreter
+        paths, the lock path, the project lock SHA-256, and ``network_may_be_used``, which is
+        ``False`` only for ``plan``. ``status`` is ``"ok"`` on success, ``"incomplete"`` when
+        a step fails or the resolved CPU lock still needs accelerators, and ``"not_run"`` when
+        drift blocks the sync.
+
+    Raises:
+        ValueError: If the dependency profile or operation is unknown, the environment location is
+            is unsafe, the CPU torch source or resolution is stale or modified, or the CPU profile
+            requires accelerators.
+        RuntimeError: If the primary project dependency configuration changes unexpectedly.
+    """
     if profile not in {"analyzers", "cpu", "gpu"} or action not in {"plan", "resolve", "sync"}:
         raise ValueError("Unknown dependency profile or operation")
     base = OUTPUT / "envs" / profile

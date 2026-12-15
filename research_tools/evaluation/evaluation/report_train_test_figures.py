@@ -54,7 +54,25 @@ def _paired_bars(
 def generate_train_test_figures(
     report: dict[str, Any], experiment_run_dir: Path, figure_dir: Path, report_dir: Path
 ) -> None:
-    """Create comparison figures and add their report-relative paths to variants."""
+    """Create comparison figures and add their report-relative paths to variants.
+
+    Args:
+        report: Evaluation report with a ``variants`` list. Each variant that has both
+            training and testing splits gets a ``comparison_figures`` mapping, which is added
+            in place.
+        experiment_run_dir: Experiment run directory. Each variant's ``run_artifact_dir`` is
+            resolved relative to it, and the ``training`` and ``testing`` equity files are
+            read from there.
+        figure_dir: Directory for generated figures. Each variant's figures are written to
+            ``figure_dir/<run_key>/training_testing_comparison``.
+        report_dir: Directory that the figure paths are made relative to when they are
+            recorded in the report.
+
+    Raises:
+        RuntimeError: If a comparison figure is missing or empty after it is written.
+        FileNotFoundError: If a split's equity data is missing.
+        ValueError: If a split's equity data is empty, malformed, or non-positive.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
@@ -66,6 +84,22 @@ def generate_train_test_figures(
     colors = {"training": "#1f5a94", "testing": "#e07b24"}
 
     def read_equity(run_dir: Path, split: str) -> Any:
+        """Read one split's equity series, checking that it is present and valid.
+
+        Args:
+            run_dir: Run artifact directory that holds one subdirectory per split.
+            split: Split name, ``"training"`` or ``"testing"``. The file read is
+                ``<run_dir>/<split>/equity.csv``.
+
+        Returns:
+            Equity series, numeric and strictly positive, indexed by ``DatetimeIndex`` as read
+            from the file's first column.
+
+        Raises:
+            FileNotFoundError: If the split's equity file is missing.
+            ValueError: If the file is empty or malformed, or its values are not finite and
+                positive.
+        """
         path = run_dir / split / "equity.csv"
         if not path.is_file():
             raise FileNotFoundError(f"required split equity data is missing: {path}")

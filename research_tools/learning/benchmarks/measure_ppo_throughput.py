@@ -69,6 +69,11 @@ class _StepTimingWrapper(gym.Wrapper[Any, Any, Any, Any]):
     """Collect per-environment step duration for a diagnostic probe."""
 
     def __init__(self, env: gym.Env[Any, Any], *, profile_steps: int = 0) -> None:
+        """Wrap ``env`` and optionally profile its first ``profile_steps`` steps.
+
+        Raises:
+            ValueError: If ``profile_steps`` is negative.
+        """
         super().__init__(env)
         if profile_steps < 0:
             raise ValueError("profile_steps must be nonnegative")
@@ -79,6 +84,16 @@ class _StepTimingWrapper(gym.Wrapper[Any, Any, Any, Any]):
         self._step_profiler = cProfile.Profile() if profile_steps else None
 
     def step(self, action: Any) -> Any:
+        """Step the wrapped environment and add the elapsed time to the step timing.
+
+        The first ``profile_steps`` steps run under ``cProfile`` when profiling is enabled.
+
+        Args:
+            action: Action passed unchanged to the wrapped environment's ``step`` method.
+
+        Returns:
+            The value returned by the wrapped environment's ``step``, unchanged.
+        """
         started = time.perf_counter()
         profiler = self._step_profiler
         should_profile = (
@@ -97,10 +112,23 @@ class _StepTimingWrapper(gym.Wrapper[Any, Any, Any, Any]):
             self._step_count += 1
 
     def get_step_timing(self) -> dict[str, float | int]:
+        """Return the accumulated step seconds and step count.
+
+        Returns:
+            Dictionary with ``seconds`` (float, accumulated wall-clock time spent in the wrapped
+            environment's ``step``, including profiler overhead for profiled steps) and ``steps``
+            (int, number of calls).
+        """
         return {"seconds": self._step_seconds, "steps": self._step_count}
 
     def get_step_profile(self) -> dict[str, int | str]:
-        """Return a bounded cProfile summary for policy-driven environment steps."""
+        """Return a bounded cProfile summary for policy-driven environment steps.
+
+        Returns:
+            Dictionary with ``profiled_steps`` (int, number of steps run under the profiler) and
+            ``top_cumulative`` (str, text of the top 30 entries sorted by cumulative time). The text
+            is empty when no profiler is attached.
+        """
         stream = io.StringIO()
         if self._step_profiler is not None:
             pstats.Stats(self._step_profiler, stream=stream).sort_stats("cumulative").print_stats(
@@ -117,7 +145,11 @@ def _timed_env_from_factory(env_factory: Any, *, profile_steps: int = 0) -> _Ste
 
 
 def _json_default(value: Any) -> Any:
-    """Convert NumPy scalar metadata to JSON-native Python values."""
+    """Convert NumPy scalar metadata to JSON-native Python values.
+
+    Raises:
+        TypeError: If ``value`` is not JSON serializable and is not a NumPy scalar or array.
+    """
     if isinstance(value, np.generic):
         return value.item()
     raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
@@ -139,6 +171,15 @@ def _time_method_calls(instance: Any, method_name: str, samples: list[float]) ->
         instance_method = vars(instance)[method_name]
 
         def timed_instance(*args: Any, **kwargs: Any) -> Any:
+            """Time one override call and append its duration to ``samples``.
+
+            Args:
+                *args: Positional arguments forwarded to ``instance_method``.
+                **kwargs: Keyword arguments forwarded to ``instance_method``.
+
+            Returns:
+                The value returned by ``instance_method``.
+            """
             started = time.perf_counter()
             try:
                 return instance_method(*args, **kwargs)
@@ -156,6 +197,16 @@ def _time_method_calls(instance: Any, method_name: str, samples: list[float]) ->
     original_method = getattr(owner, method_name)
 
     def timed_method(target: Any, *args: Any, **kwargs: Any) -> Any:
+        """Time one call to the class method and record the duration in ``samples``.
+
+        Args:
+            target: Instance passed as the first argument to ``original_method``.
+            *args: Positional arguments forwarded to ``original_method``.
+            **kwargs: Keyword arguments forwarded to ``original_method``.
+
+        Returns:
+            The value returned by ``original_method``.
+        """
         started = time.perf_counter()
         try:
             return original_method(target, *args, **kwargs)
@@ -305,6 +356,11 @@ def _prepare_bundle(
     Building a bundle from scratch loads the whole train-split frame set (which
     peaked around 473 GiB and OOMs below 256 GiB), so a throughput probe that
     only needs the training loop can point at an already-built bundle instead.
+
+    Raises:
+        SystemExit: If a bundle directory is missing, custom configs or overrides are given without
+            without a
+            bundle directory, or the variant's algorithm is not PPO.
     """
     strategy = "baseline"
     algo, arch = "ppo", "tcn"
@@ -386,7 +442,13 @@ def _apply_profile_overrides(
 
 
 def _scale_profile_config(cfg: Any, device: Any, arch: str) -> None:
-    """Use production's exact-geometry contract when scaling a benchmark config."""
+    """Use production's exact-geometry contract when scaling a benchmark config.
+
+    Raises:
+        ValueError: If ``n_envs`` is pinned exactly and the configured environment count does not
+            not match
+            the requested count.
+    """
     requested_n_envs = int(cfg.env.n_envs)
     exact_n_envs = bool(cfg.get("quality_execution", {}).get("exact_n_envs", False))
     scale_training_cfg(
@@ -422,6 +484,45 @@ def _train_probe(
     warmup_rollouts: int = 0,
     profile_env_steps: int = 0,
 ) -> dict[str, Any]:
+    """Measure PPO training throughput for one configuration and write the report JSON.
+
+    The probe builds the shared bundle environment, applies the production hardware scaling,
+    optionally
+    wraps the environment to time steps and to count per-method calls, runs the training loop, and
+    records
+    configured and effective values together with wall-clock, CPU, memory, and GPU measurements.
+
+    Args:
+        n_envs: Environment count, or ``None`` to keep the configured value.
+        rollout_steps_per_env: Rollout length per environment, or ``None`` for the configured value.
+        total_timesteps: Timestep budget for the measured run, or ``None`` for the configured value.
+        device: Torch device string; ``"cuda"`` requires CUDA to be available.
+        output: JSON file that receives the report.
+        bundle_dir: Shared environment bundle directory, or ``None`` for the default bundle.
+        variant: Variant name to resolve, or ``None``.
+        config_path: Custom config file, or ``None``.
+        overrides: Config override strings applied after the variant and config.
+        seed: Random seed for the policy and environments.
+        batch_size: PPO minibatch size, or ``None`` for the configured value.
+        torch_compile_mode: ``torch.compile`` mode for the policy, or ``None``. Requires
+            ``device="cuda"``.
+        matmul_precision: Float32 matmul precision setting, or ``None`` to leave it unchanged.
+        measure_env_steps: Whether to time each environment step through the wrapper.
+        update_semaphore_dir: Directory for the update semaphore, required with a positive slot
+            count.
+        update_semaphore_slots: Number of concurrent PPO update slots; ``0`` disables the semaphore.
+        warmup_rollouts: Rollouts run before measurement starts.
+        profile_env_steps: Number of initial environment steps to profile with ``cProfile``.
+
+    Returns:
+        The throughput report that was written to ``output``.
+
+    Raises:
+        RuntimeError: If ``device`` is ``"cuda"`` and CUDA is not available.
+        TypeError: If the environment does not expose a ``Dict`` observation space.
+        ValueError: If ``torch_compile_mode`` is set on a non-CUDA device, or a probe setting is
+            invalid.
+    """
     import torch
 
     if device == "cuda" and not torch.cuda.is_available():
@@ -534,7 +635,6 @@ def _train_probe(
     logical_envs_per_worker = getattr(vec_env, "logical_envs_per_shard", None)
     vecenv_bytes = _cgroup_memory_bytes()
 
-    # n_steps is split by n_envs inside build_agent (n_steps // n_envs per env).
     rollout_steps_per_env = int(model.n_steps)
     nominal_env_steps = int(model.n_envs * model.n_steps)
 
@@ -800,6 +900,12 @@ def _train_probe(
 
 
 def main() -> None:
+    """Run the throughput probe with the parsed command-line settings and print the report as JSON.
+
+    Raises:
+        SystemExit: If a count or setting is out of range, or the semaphore options are not given
+            together.
+    """
     args = _parse_args()
     if (
         (args.n_envs is not None and args.n_envs < 1)

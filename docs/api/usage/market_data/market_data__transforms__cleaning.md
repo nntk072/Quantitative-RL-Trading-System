@@ -15,7 +15,7 @@ This page contains 1 public callable records owned by `market_data.transforms.cl
 - **Args:**
 
   ```text
-  df: Raw bar DataFrame from :func:`market_data.loading.bars.load_bars`.
+  df: Raw bar DataFrame from :func:`market_data.loading.bars.load_bars`. It is not modified.
   tz: Timezone used to carry naive source wall-clock labels in the index.
       It is not an absolute-timezone claim when the source clock observes DST.
   ```
@@ -44,7 +44,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert clean(bars).attrs["source_diagnostics"] == bars.attrs["source_diagnostics"]
 ```
 
-2. [production caller: `run_pipeline`](../../../../market_data/loading/market_data_ingestion.py#L273)
+2. [production caller: `run_pipeline`](../../../../market_data/loading/market_data_ingestion.py#L306)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

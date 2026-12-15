@@ -43,11 +43,14 @@ def _worker_command(seed: int, output: Path, resolved: dict[str, Any]) -> list[s
 
     Args:
         seed: Training seed selected for the worker.
-        output: Directory receiving the run's artifacts.
+        output: Directory that receives the run's artifacts.
         resolved: Validated variant settings returned by the resolver.
 
     Returns:
-        Command and arguments for one training process.
+        The command and arguments for one training process.
+
+    Raises:
+        ValueError: When ``QUANT_RL_DATA_SOURCE`` is set to an unsupported value or ``QUANT_RL_ALLOW_OOS_SELECTION`` is not ``0`` or ``1``.
     """
     args = train_args(resolved, seed)
     resume = os.getenv("RESUME_CHECKPOINT")
@@ -85,10 +88,13 @@ def _worker_command(seed: int, output: Path, resolved: dict[str, Any]) -> list[s
 
 
 def main() -> int:
-    """Resolve worker settings, run selected seeds, and record completion.
+    """Resolve the worker settings from the environment, run the selected seeds, and record completion.
 
     Returns:
-        Zero when all selected runs succeed, otherwise the last failure code.
+        ``0`` when all selected runs succeed, otherwise the last failure code.
+
+    Raises:
+        ValueError: When ``VARIANT`` is not set.
     """
     variant = os.getenv("VARIANT", "").strip()
     if not variant:

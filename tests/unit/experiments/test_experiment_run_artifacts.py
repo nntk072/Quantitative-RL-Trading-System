@@ -431,6 +431,121 @@ def test_verify_run_artifacts(
         )[0]
 
 
+@pytest.mark.parametrize(
+    ("development_only", "test_numbers_present", "expected"),
+    [
+        (True, False, True),  # development-only run: test replay withheld, no test numbers
+        (True, True, False),  # development-only run that carries test numbers is refused
+        (False, False, False),  # locked report run without test numbers is refused
+    ],
+)
+def test_verify_run_artifacts_admits_development_only_runs_without_test_numbers(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    development_only: bool,
+    test_numbers_present: bool,
+    expected: bool,
+) -> None:
+    run = tmp_path / "one" / "timestamped-run"
+    run.mkdir(parents=True)
+    config_text = (
+        json.dumps(
+            {"env": {"normalize": True}, "evaluation": {"development_only": development_only}}
+        )
+        + "\n"
+    )
+    (run / "config.yaml").write_text(config_text, encoding="utf-8")
+    cache_path = tmp_path / "feature-cache.parquet"
+    cache_path.write_bytes(b"verified feature cache bytes")
+    cache_hash = "a" * 16
+    Path(str(cache_path) + ".hash").write_text(cache_hash + "\n", encoding="utf-8")
+    (tmp_path / "one" / "resolved_config.json").write_text(
+        json.dumps({"variant": "variant", "seed": 7, "steps": 8192}), encoding="utf-8"
+    )
+    identity = {"jobs": ["variant__seed7"], "steps": 8192}
+    fingerprint = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    (tmp_path / "attempt_provenance.json").write_text(
+        json.dumps(
+            {
+                "run_key": "variant__seed7",
+                "variant": "variant",
+                "seed": 7,
+                "requested_timesteps": 8192,
+                "attempt": 1,
+                "experiment_run_fingerprint": fingerprint,
+                "identity": identity,
+            }
+        ),
+        encoding="utf-8",
+    )
+    feature_columns = ["close", "volume"]
+    test_value = 0.5 if test_numbers_present else None
+    payload = {
+        "timesteps_completed": 8192,
+        "timesteps": 8192,
+        "seed": 7,
+        "algo": "ppo",
+        "oos_role": "development_only" if development_only else "final_report_only",
+        "test_evaluation_status": "not_run",
+        "test_sharpe": test_value,
+        "test_max_dd": test_value,
+        "test_trades": 12 if test_numbers_present else None,
+        "test_return": test_value,
+        "test_survived_full_year": True if test_numbers_present else None,
+        "train_equity_ok": True,
+        "feature_cache_hash": cache_hash,
+        "feature_cache_name": cache_path.name,
+        "run_manifests": ["run_manifest.json"],
+        "feature_columns": feature_columns,
+        "feature_schema_sha256": hashlib.sha256(
+            json.dumps(feature_columns, separators=(",", ":")).encode()
+        ).hexdigest(),
+        "effective_config_sha256": hashlib.sha256(config_text.encode()).hexdigest(),
+        "action_space_width": 2,
+        "observation_space_shapes": {"observation": [3]},
+        "env_flags": {"normalize": True},
+    }
+    (run / "training_log.json").write_text(json.dumps(payload), encoding="utf-8")
+    (run / "model").mkdir()
+    model_file = run / "model" / "ppo_final.zip"
+    with zipfile.ZipFile(model_file, "w") as archive:
+        archive.writestr("checkpoint", b"checkpoint")
+    cache_sha256 = hashlib.sha256(cache_path.read_bytes()).hexdigest()
+    (run / "run_manifest.json").write_text(
+        json.dumps(
+            {
+                "feature_cache": {
+                    "path": str(cache_path),
+                    "identity": cache_path.name,
+                    "sha256": cache_hash,
+                    "file_sha256": cache_sha256,
+                },
+                "checkpoint": {"sha256": hashlib.sha256(model_file.read_bytes()).hexdigest()},
+                "config": {"sha256": hashlib.sha256(config_text.encode()).hexdigest()},
+            }
+        ),
+        encoding="utf-8",
+    )
+    fake_model = SimpleNamespace(
+        num_timesteps=8192,
+        action_space=SimpleNamespace(shape=(2,)),
+        observation_space=SimpleNamespace(spaces={"observation": SimpleNamespace(shape=(3,))}),
+    )
+    from stable_baselines3 import PPO
+
+    monkeypatch.setattr(PPO, "load", staticmethod(lambda *args, **kwargs: fake_model))
+    success, reason = controller.verify_run_artifacts(
+        tmp_path,
+        "variant__seed7",
+        8192,
+        expected_fingerprint=fingerprint,
+        expected_attempt=1,
+    )
+    assert success is expected, reason
+    if not expected:
+        assert reason == "missing valid training record/checkpoint at requested 8192 steps"
+
+
 def test_verify_run_artifacts_invalid_json(tmp_path: Path) -> None:
     run = tmp_path / "one" / "timestamped-run"
     run.mkdir(parents=True)

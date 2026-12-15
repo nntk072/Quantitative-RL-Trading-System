@@ -11,12 +11,12 @@ Learning code composes model components with policies and value functions.
 | Policy components | Reusable heads and distributions where exposed by the current model registry. |
 
 Supported encoder IDs and their actual configured combinations are listed in
-the generated [model and experiment catalog](../docs/model_variants.md). An
+the generated [model and experiment catalog](../docs/reference/model_variants.md). An
 encoder ID is not an algorithm or a complete agent. Checkpoint class paths and
 observation schemas are compatibility concerns; preserve old imports when
 serialized checkpoints require them.
 
-See the [model guide](../docs/modules/models.md),
+See the [model guide](../docs/reference/packages/models.md),
 [model architecture](../docs/architecture/model_and_policy_architecture.md),
 and [checkpoint compatibility](../docs/reference/checkpoint_compatibility.md).
 

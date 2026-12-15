@@ -27,6 +27,18 @@ _TF_CODE = dict(_TF_MINUTES)
 
 @dataclass
 class _PivotReference:
+    """One higher-timeframe swing pivot and the instant it is confirmed.
+
+    Attributes:
+        side: ``"high"`` or ``"low"``.
+        timeframe: Timeframe the pivot was detected on.
+        level: Pivot price.
+        pivot_time: Open time of the pivot bar.
+        confirmed_at: Instant the bar that confirms the pivot has ended.
+        overshoot: Sweep distance beyond the level in ATR units, NaN until a sweep is evaluated.
+        qualifies: Whether a sweep of this pivot passed the distance limit.
+    """
+
     side: str
     timeframe: str
     level: float
@@ -36,13 +48,18 @@ class _PivotReference:
     qualifies: bool = False
 
     def __getitem__(self, key: str) -> Any:
-        """Keep the small mapping-style inspection API used by audit tests.
+        """Return the attribute named ``key``.
+
+        Keeps the small mapping-style inspection API used by audit tests.
 
         Args:
-            key: Text or path value identifying the key.
+            key: Attribute name.
 
         Returns:
-            Result of keep the small mapping-style inspection API used by audit tests.
+            The attribute value.
+
+        Raises:
+            AttributeError: If the attribute does not exist.
         """
         return getattr(self, key)
 
@@ -51,10 +68,13 @@ def _coerce_reference(reference: _PivotReference | dict[str, object]) -> _PivotR
     """Normalize test/audit mapping inputs into a typed internal record.
 
     Args:
-        reference: Key-value data used for the reference.
+        reference: A ``_PivotReference`` or a mapping with its fields.
 
     Returns:
-        Result of normalize test/audit mapping inputs into a typed internal record.
+        The reference as a ``_PivotReference``.
+
+    Raises:
+        KeyError: If a required key is missing from a mapping.
     """
     if isinstance(reference, _PivotReference):
         return reference
@@ -72,21 +92,26 @@ def _coerce_reference(reference: _PivotReference | dict[str, object]) -> _PivotR
 def _pivot_references(bars: pd.DataFrame, timeframe: str) -> list[_PivotReference]:
     """Return pivot references with the instant their full confirming bar ends.
 
+    A trailing resampled bar that is not complete at the last M1 bar is dropped, so it cannot
+    confirm a pivot.
+
     Args:
-        bars: Market bars to process.
-        timeframe: Text or path value identifying the timeframe.
+        bars: M1 bars.
+        timeframe: Higher timeframe label, such as ``"M5"`` or ``"H1"``.
 
     Returns:
-        Values returned by ``_pivot_references``, in the declared order.
+        Pivot references with their confirmation instants.
     """
     minutes = _TF_MINUTES[timeframe]
     tf = resample(bars, timeframe)  # type: ignore[arg-type]
     if tf.empty:
         return []
 
-        # The trailing resampled bar may be partial. It must not participate in
-        # right-hand confirmation, even if it happens to contain an apparent pivot.
+    # The trailing resampled bar may be partial. It must not participate in
+    # right-hand confirmation, even if it happens to contain an apparent pivot.
     last_m1_end = pd.Timestamp(bars.index[-1]) + pd.Timedelta(minutes=1)
+    # A bar completes at its successor's start, so shift(-1) supplies each bar's completion time;
+    # the final bar uses its timeframe length.
     bar_ends = pd.Series(tf.index, index=tf.index, dtype="object").shift(-1)
     if timeframe == "D1":
         final_bar_end = tf.index[-1] + pd.DateOffset(days=1)

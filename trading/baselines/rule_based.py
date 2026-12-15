@@ -13,14 +13,14 @@ from features.technical.indicators import rsi as _rsi
 
 
 def _sma(series: pd.Series, period: int) -> pd.Series:
-    """Simple moving average.
+    """Return the trailing simple moving average of ``series``.
 
     Args:
-        series: Tabular data used for the series.
-        period: Numeric value used for the period.
+        series: Input series.
+        period: Window length in rows.
 
     Returns:
-        Result of simple moving average.
+        Rolling mean aligned to ``series``; the first ``period - 1`` values are NaN.
     """
     return series.rolling(window=period).mean()
 
@@ -38,9 +38,9 @@ def ema_crossover(
     signal. Stop and risk exits are owned by the selected execution engine.
 
     Args:
-        bars: Market bars to process.
-        fast: Numeric value used for the fast.
-        slow: Numeric value used for the slow.
+        bars: Market bars with a ``close`` column.
+        fast: Fast EMA span.
+        slow: Slow EMA span.
         atr_period: Legacy compatibility argument; unused by the signal.
         atr_stop_mult: Legacy compatibility argument; unused by the signal.
 
@@ -58,13 +58,14 @@ def ema_crossover(
 
 
 def macd_baseline(bars: pd.DataFrame) -> pd.Series:
-    """MACD histogram sign → signal.
+    """Return the sign of the MACD histogram as a per-bar position signal.
 
     Args:
-        bars: Market bars to process.
+        bars: Market bars with a ``close`` column.
 
     Returns:
-        Result of mACD histogram sign → signal.
+        Integer series aligned to ``bars.index``: ``+1`` where the histogram is
+        positive, ``-1`` where negative, ``0`` otherwise.
     """
     m = _macd(bars["close"])
     signal = pd.Series(0, index=bars.index, dtype=int)
@@ -83,6 +84,9 @@ def macd_ema50_baseline(
 ) -> pd.Series:
     """MACD+EMA50 baseline with cross-only entry/exit and 5-bar cooldown.
 
+    The signal line is an SMA of the MACD line, not an EMA. A cross compares
+    bar ``t - 1`` with bar ``t``, so only completed bars are used.
+
     Rules:
     - Long entry: close > EMA50 AND bullish MACD cross
     - Long exit: bearish MACD cross (go flat)
@@ -99,73 +103,62 @@ def macd_ema50_baseline(
     - 2: explicit exit event (bar the position is closed, go flat)
 
     Args:
-        bars: Market bars to process.
-        fast: Numeric value used for the fast.
-        slow: Numeric value used for the slow.
-        signal_period: Numeric value used for the signal period.
-        ema50_period: Numeric value used for the ema50 period.
-        cooldown_bars: Market bar or price data used for mACD+EMA50 baseline with cross-only entry/exit and 5-bar cooldown.
+        bars: Market bars with a ``close`` column.
+        fast: Fast EMA span of the MACD line.
+        slow: Slow EMA span of the MACD line.
+        signal_period: SMA window of the MACD signal line.
+        ema50_period: Span of the trend-filter EMA.
+        cooldown_bars: Bars after an exit before the next entry is allowed;
+            the earliest re-entry is this many bars after the exit bar.
 
     Returns:
-        Result of mACD+EMA50 baseline with cross-only entry/exit and 5-bar cooldown.
+        Integer event series aligned to ``bars.index`` with values in
+        ``{-1, 0, 1, 2}`` as listed above.
     """
     close = bars["close"]
 
-    # Compute MACD with SMA(9) signal line (not EMA)
     fast_ema = ema(close, fast)
     slow_ema = ema(close, slow)
     macd_line = fast_ema - slow_ema
     signal_line = _sma(macd_line, signal_period)
     ema50 = ema(close, ema50_period)
 
-    # Detect crosses (causal: t-1 vs t)
     bullish_cross = (macd_line.shift(1) <= signal_line.shift(1)) & (macd_line > signal_line)
     bearish_cross = (macd_line.shift(1) >= signal_line.shift(1)) & (macd_line < signal_line)
 
-    # Initialize action series
     actions = pd.Series(0, index=bars.index, dtype=int)
-    position = 0  # 0=flat, 1=long, -1=short
+    position = 0
     cooldown_counter = 0
 
     for i in range(len(bars)):
-        # Decrement cooldown
         if cooldown_counter > 0:
             cooldown_counter -= 1
 
-        current_action = 0  # default: hold
+        current_action = 0
 
         if position == 0:
-            # Flat: check for entry
             if cooldown_counter == 0:
                 if close.iloc[i] > ema50.iloc[i] and bullish_cross.iloc[i]:
-                    # Long entry
                     current_action = 1
                     position = 1
                 elif close.iloc[i] < ema50.iloc[i] and bearish_cross.iloc[i]:
-                    # Short entry
                     current_action = -1
                     position = -1
 
         elif position == 1:
-            # In long: check for exit
             if bearish_cross.iloc[i]:
-                # Exit signal
                 current_action = 2
                 position = 0
                 cooldown_counter = cooldown_bars
             else:
-                # Hold long (event-based: no repeated entry action)
                 current_action = 0
 
         elif position == -1:
-            # In short: check for exit
             if bullish_cross.iloc[i]:
-                # Exit signal
                 current_action = 2
                 position = 0
                 cooldown_counter = cooldown_bars
             else:
-                # Hold short (event-based: no repeated entry action)
                 current_action = 0
 
         actions.iloc[i] = current_action
@@ -186,10 +179,10 @@ def rsi_mean_reversion(
     signal. Stop and risk exits are owned by the selected execution engine.
 
     Args:
-        bars: Market bars to process.
-        period: Numeric value used for the period.
-        oversold: Numeric value used for the oversold.
-        overbought: Numeric value used for the overbought.
+        bars: Market bars with a ``close`` column.
+        period: RSI lookback in bars.
+        oversold: Enter long when RSI is strictly below this level.
+        overbought: Enter short when RSI is strictly above this level.
         atr_period: Legacy compatibility argument; unused by the signal.
 
     Returns:

@@ -16,13 +16,13 @@ _CACHE_FILE_HASHES: dict[tuple[str, int, int, int], str] = {}
 
 
 def sha256_file(path: pathlib.Path) -> str:
-    """Return the SHA-256 digest of a file without loading it all into memory.
+    """Return the SHA-256 hex digest of a file, read in chunks so large files are not loaded whole.
 
     Args:
-        path: Path to the input file or directory.
+        path: File to hash.
 
     Returns:
-        Text returned by ``sha256_file``.
+        The lowercase hexadecimal digest.
     """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -34,14 +34,14 @@ def sha256_file(path: pathlib.Path) -> str:
 def experiment_run_data_inputs(
     data_config: dict[str, Any], *, root: pathlib.Path = ROOT
 ) -> dict[str, str]:
-    """Fingerprint the exact split bar/tick inputs and date-level calendar.
+    """Fingerprint the exact split bar and tick inputs and the date-level calendar.
 
     Args:
-        data_config: Key-value data used for the data config.
-        root: Root directory for the operation.
+        data_config: Data configuration whose inputs are fingerprinted.
+        root: Root directory against which the input paths are resolved.
 
     Returns:
-        Mapping from ``str`` keys to ``str`` values.
+        Mapping from input name to its fingerprint string.
     """
     data_inputs: dict[str, str] = {}
     configured_datasets = data_config.get("datasets")
@@ -80,13 +80,15 @@ def experiment_run_data_inputs(
 
 
 def cached_sha256_file(path: pathlib.Path) -> str:
-    """Hash a shared experiment run cache once per unchanged file identity.
+    """Return the SHA-256 digest of a file, computing it once per unchanged file identity.
+
+    The identity is the resolved path, inode, size, and modification time, so a changed file is rehashed.
 
     Args:
-        path: Path to the input file or directory.
+        path: File to hash.
 
     Returns:
-        Text returned by ``cached_sha256_file``.
+        The lowercase hexadecimal digest.
     """
     stat = path.stat()
     identity = (str(path.resolve()), stat.st_ino, stat.st_size, stat.st_mtime_ns)
@@ -98,14 +100,17 @@ def cached_sha256_file(path: pathlib.Path) -> str:
 
 
 def action_space_matches_width(action_space: Any, width: int) -> bool:
-    """Check vector and legacy discrete action spaces without conflating them.
+    """Return whether an action space has the expected width, for both vector and legacy discrete spaces.
+
+    A discrete space matches when its ``n`` equals ``width`` and it is scalar. Any other space matches when its shape is
+    exactly ``(width,)``.
 
     Args:
-        action_space: Action space used by the operation described above.
-        width: Numeric value used for the width.
+        action_space: Environment action space.
+        width: Expected action width.
 
     Returns:
-        Whether action space matches width meets the requested condition.
+        ``True`` when the space matches the width.
     """
     discrete_width = getattr(action_space, "n", None)
     if isinstance(discrete_width, numbers.Integral):
@@ -116,14 +121,14 @@ def action_space_matches_width(action_space: Any, width: int) -> bool:
 def experiment_run_source_files(
     root: pathlib.Path, experiment_run_spec: pathlib.Path | None = None
 ) -> list[pathlib.Path]:
-    """Return tracked and untracked source inputs hashed into experiment run identity.
+    """Return the tracked and untracked source files hashed into the experiment run identity.
 
     Args:
-        root: Root directory for the operation.
-        experiment_run_spec: Experiment run spec used by the operation described above.
+        root: Repository root that the Git listings are taken from.
+        experiment_run_spec: Optional experiment run spec file to include.
 
     Returns:
-        Path returned by ``experiment_run_source_files``.
+        Sorted existing file paths under the source pathspecs, plus the run spec when given.
     """
     pathspecs = [
         "configuration",
@@ -174,14 +179,19 @@ def write_experiment_run_source_snapshot(
     """Archive the exact hashed experiment run inputs before any worker is launched.
 
     Args:
-        root: Root directory for the operation.
-        source_files: Items supplied for the source files, in input order.
-        destination: Text or path value identifying the destination.
-        git_sha: Text or path value identifying the git sha.
-        expected_source_hashes: Key-value data used for the expected source hashes.
+        root: Repository root that the source paths are resolved against.
+        source_files: Files to archive; each must be inside ``root``.
+        destination: Archive path to write.
+        git_sha: Source commit recorded in the manifest.
+        expected_source_hashes: Expected SHA-256 digest of each archived file, keyed by relative path.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with the archive path, its SHA-256 digest, and the manifest digest.
+
+    Raises:
+        ValueError: When a source is outside the repository or the snapshot is empty.
+        FileNotFoundError: When a source disappears before it is archived.
+        RuntimeError: When a file changes while the snapshot is created, or the written archive fails verification.
     """
     root = root.resolve()
     records: dict[str, str] = {}
@@ -260,14 +270,14 @@ def write_experiment_run_source_snapshot(
 def verify_experiment_run_source_snapshot(
     archive_path: pathlib.Path, record: object
 ) -> tuple[bool, str]:
-    """Check an archived experiment run source bundle against its experiment run manifest.
+    """Check an archived experiment run source bundle against the record in its experiment run manifest.
 
     Args:
-        archive_path: Path or filename identifying the archive.
-        record: Record used by the operation described above.
+        archive_path: Archive written by ``write_experiment_run_source_snapshot``.
+        record: Snapshot record from the run manifest.
 
     Returns:
-        Whether verify experiment run source snapshot meets the requested condition.
+        ``(True, "verified")`` when every check passes; otherwise ``(False, reason)`` naming the first failed check.
     """
     if not isinstance(record, dict):
         return False, "source snapshot record is invalid"

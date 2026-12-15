@@ -15,17 +15,26 @@ This page contains 2 public callable records owned by `market_data.loading.tick_
 - **Args:**
 
   ```text
-  cfg: Run configuration used by this operation.
-  force: Whether to enable or require the force.
-  symbols: Items supplied for the symbols, in input order.
-  datasets: Items supplied for the datasets, in input order.
-  end_inclusive: Optional last local calendar date returned to the caller.
+  cfg: Run configuration; ``data.*`` and ``costs.use_tick_execution`` are read.
+  force: Rebuild every book instead of loading a valid cache.
+  symbols: Optional subset of configured symbols to load; duplicates are ignored.
+  datasets: Optional subset of configured dataset names to include.
+  end_inclusive: Optional last local calendar date returned to the caller. When given, the
+      cache is bypassed and books are cut at that date.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``TickBook | None`` values.
+  Mapping from each selected symbol to its ``TickBook``, or ``None`` when unavailable.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If a requested symbol or dataset is not configured, or a symbol's tick
+      partitions overlap or are out of order.
+  UnorderedTickSourceError: If a cutoff-bounded tick source is not chronological.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -60,17 +69,26 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  cfg: Run configuration used by this operation.
-  force: Whether to enable or require the force.
-  symbols: Items supplied for the symbols, in input order.
-  datasets: Items supplied for the datasets, in input order.
-  end_inclusive: Optional last local calendar date returned to the caller.
+  cfg: Run configuration; ``data.*`` and ``costs.use_tick_execution`` are read.
+  force: Rebuild every book instead of loading a valid cache.
+  symbols: Optional subset of configured symbols to load; duplicates are ignored.
+  datasets: Optional subset of configured dataset names to include.
+  end_inclusive: Optional last local calendar date returned to the caller. When given, the
+      cache is bypassed and books are cut at that date.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``TickBook | None`` values.
+  Mapping from each selected symbol to its ``TickBook``, or ``None`` when unavailable.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If a requested symbol or dataset is not configured, or a symbol's tick
+      partitions overlap or are out of order.
+  UnorderedTickSourceError: If a cutoff-bounded tick source is not chronological.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

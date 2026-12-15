@@ -8,7 +8,7 @@ This page contains 5 public callable records owned by `live.runtime.strategy`. S
 
 **Purpose:** Wraps a trained SB3 model as a live-trading strategy.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter` · **Source:** [live/runtime/strategy.py:72](../../../../live/runtime/strategy.py#L72)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter` · **Source:** [live/runtime/strategy.py:78](../../../../live/runtime/strategy.py#L78)
 
 **Observed usage:**
 
@@ -69,7 +69,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a duck-typed MT5 strategy that wraps this adapter.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.as_strategy` · **Source:** [live/runtime/strategy.py:359](../../../../live/runtime/strategy.py#L359)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.as_strategy` · **Source:** [live/runtime/strategy.py:379](../../../../live/runtime/strategy.py#L379)
 
 **Inputs and outputs:**
 
@@ -85,7 +85,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Result of return a duck-typed MT5 strategy that wraps this adapter.
+  Duck-typed MT5 strategy object that wraps this adapter.
   ```
 
 **Observed usage:**
@@ -140,7 +140,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Construct the dict observation with the same contract as the env.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.build_observation` · **Source:** [live/runtime/strategy.py:226](../../../../live/runtime/strategy.py#L226)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.build_observation` · **Source:** [live/runtime/strategy.py:238](../../../../live/runtime/strategy.py#L238)
 
 **Inputs and outputs:**
 
@@ -153,7 +153,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``np.ndarray[Any, Any]`` values.
+  Observation dictionary matching the environment's observation contract.
+  ```
+
+- **Raises:**
+
+  ```text
+  RuntimeError: If ``update_bars()`` has not been called first.
+  ValueError: If the normalized account schema needs complete account state that is
+      missing.
   ```
 
 **Observed usage:**
@@ -240,7 +248,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Run the provider and return its discrete id or scalar direction.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.predict_signal` · **Source:** [live/runtime/strategy.py:331](../../../../live/runtime/strategy.py#L331)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.predict_signal` · **Source:** [live/runtime/strategy.py:348](../../../../live/runtime/strategy.py#L348)
 
 **Inputs and outputs:**
 
@@ -253,7 +261,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Result of run the provider and return its discrete id or scalar direction.
+  Discrete action id, or scalar direction, from the provider.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the provider's decision is not discrete, scalar, or a direction.
   ```
 
 **Observed usage:**
@@ -306,7 +320,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Feed the latest M1 bars; rebuilds features (call once per new bar).
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.update_bars` · **Source:** [live/runtime/strategy.py:193](../../../../live/runtime/strategy.py#L193)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.update_bars` · **Source:** [live/runtime/strategy.py:205](../../../../live/runtime/strategy.py#L205)
 
 **Inputs and outputs:**
 
@@ -314,7 +328,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   bars: Market bars to process.
-  secondary_bars: Market bar or price data used for feed the latest M1 bars; rebuilds features (call once per new bar).
+  secondary_bars: Secondary-symbol bars for SMT comparison, or ``None``.
   ```
 
 **Observed usage:**

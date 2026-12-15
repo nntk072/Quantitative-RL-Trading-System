@@ -1,4 +1,4 @@
-"""Shared, small helpers for the experimental efficient MTF encoders."""
+"""Shared helpers for the efficient M1+HTF reasoning encoders."""
 
 from __future__ import annotations
 
@@ -30,13 +30,19 @@ _TIMEFRAME_IDS = {
 
 
 def observation_streams(observation_space: Any) -> tuple[tuple[str, str, int, int], ...]:
-    """Return the complete ordered M1+HTF stream contract from a Dict space.
+    """Return the ordered M1+HTF stream contract declared by a Dict observation space.
 
     Args:
-        observation_space: Observation space used by the operation described above.
+        observation_space: Dict observation space that must hold every ``seq``/``seq_mask``
+            pair in ``_MTF_STREAMS`` and an ``account`` key.
 
     Returns:
-        Values returned by ``observation_streams``, in the declared order.
+        Tuple of ``(seq_key, mask_key, window, features)`` entries in ``_MTF_STREAMS`` order.
+
+    Raises:
+        TypeError: If the space is not a Dict, or a ``seq`` entry is not a 2-D ``(window, features)`` Box.
+        ValueError: If a stream or its mask is missing, a mask shape differs from ``(window,)``,
+            or ``account`` is missing.
     """
     spaces_map = getattr(observation_space, "spaces", None)
     if not isinstance(spaces_map, Mapping):
@@ -58,15 +64,21 @@ def observation_streams(observation_space: Any) -> tuple[tuple[str, str, int, in
 
 
 def batch_mask(mask: torch.Tensor, batch_size: int, timesteps: int) -> torch.Tensor:
-    """Normalize an observation mask to a boolean ``(B,T)`` tensor.
+    """Normalize a validity mask to a boolean ``[batch_size, timesteps]`` tensor.
+
+    A 1-D mask is treated as one row, and a single-row mask is broadcast to ``batch_size``.
 
     Args:
-        mask: Boolean eligibility mask aligned with the input rows.
-        batch_size: Number specifying the batch size for this operation.
-        timesteps: Numeric value used for the timesteps.
+        mask: Validity mask whose last dimension is the window length.
+        batch_size: Expected batch size.
+        timesteps: Expected window length.
 
     Returns:
-        Result of normalize an observation mask to a boolean ``(B,T)`` tensor.
+        Boolean tensor of shape ``[batch_size, timesteps]``.
+
+    Raises:
+        ValueError: If the mask length differs from ``timesteps``, or its row count is neither
+            ``batch_size`` nor a single broadcastable row.
     """
     if mask.ndim == 1:
         mask = mask.unsqueeze(0)
@@ -82,14 +94,19 @@ def batch_mask(mask: torch.Tensor, batch_size: int, timesteps: int) -> torch.Ten
 def latest_two_valid(
     values: torch.Tensor, mask: torch.Tensor
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Return latest, previous, and any-valid values without host synchronization.
+    """Select the latest and previous valid timesteps per row without a host sync.
+
+    Rows with no valid timestep, or no earlier valid timestep, get zeros in the corresponding
+    output. The row-wise indices are computed on the device, so no ``.item()`` call is made.
 
     Args:
-        values: Values to process, in input order.
-        mask: Boolean eligibility mask aligned with the input rows.
+        values: Sequence tensor ``[batch, time, features]``.
+        mask: Boolean validity mask ``[batch, time]``. A 1-D mask is treated as one row.
 
     Returns:
-        Values returned by ``latest_two_valid``, in the declared order.
+        Tuple ``(last, previous, has_last)``: the features at the latest valid step
+        ``[batch, features]``, the features at the step before it ``[batch, features]``,
+        and a boolean ``[batch]`` tensor that is true where any step is valid.
     """
     batch, timesteps, _ = values.shape
     valid = batch_mask(mask, batch, timesteps).to(device=values.device)
@@ -122,15 +139,19 @@ class MTFReasoningOutput(BaseFeaturesExtractor):
         feedforward_dim: int,
         dropout: float,
     ) -> None:
-        """Initialize MTFReasoningOutput and its owned state.
+        """Build the timeframe embedding, one cross-timeframe attention layer, and the account embedding.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            latent_dim: Number of dimensions in the learned latent representation.
-            account_dim: Account dim used by the operation described above.
-            attention_heads: Numeric value used for the attention heads.
-            feedforward_dim: Numeric value used for the feedforward dim.
-            dropout: Numeric value used for the dropout.
+            observation_space: Dict observation space with the nine M1+HTF streams and ``account``.
+            latent_dim: Width of each timeframe token and of the pooled market vector.
+            account_dim: Expected account width, validated against the observation space.
+                ``None`` infers the width from the observation space.
+            attention_heads: Number of heads in the cross-timeframe attention.
+            feedforward_dim: Feed-forward width of the attention layer.
+            dropout: Dropout probability inside the attention layer.
+
+        Raises:
+            ValueError: If ``latent_dim`` is not divisible by ``attention_heads``.
         """
         if latent_dim % attention_heads:
             raise ValueError("latent_dim must be divisible by attention_heads")
@@ -160,22 +181,25 @@ class MTFReasoningOutput(BaseFeaturesExtractor):
     def finish(
         self, tokens: torch.Tensor, valid: torch.Tensor, account: torch.Tensor
     ) -> torch.Tensor:
-        """Apply D-shaped timeframe attention, masked pooling, and account embedding.
+        """Attend across the nine timeframe tokens, pool over the valid ones, and add the account embedding.
 
         Args:
-            tokens: Tokens used by the operation described above.
-            valid: Valid used by the operation described above.
-            account: Account used by the operation described above.
+            tokens: Timeframe token embeddings ``[batch, 9, latent_dim]``, ordered as ``_TIMEFRAME_IDS``.
+            valid: Boolean validity per token ``[batch, 9]``.
+            account: Account vector ``[batch, account_dim]``.
 
         Returns:
-            Result of apply D-shaped timeframe attention, masked pooling, and account embedding.
+            Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the normalized pooled market vector
+            followed by the account embedding.
+
+        Raises:
+            ValueError: If ``tokens`` is not ``[batch, 9, latent_dim]``, or ``valid`` is not ``[batch, 9]``.
         """
         if tokens.ndim != 3 or tokens.shape[1:] != (len(_TIMEFRAME_IDS), self.latent_dim):
             raise ValueError("MTF tokens must have shape (batch, 9, latent_dim)")
         if valid.shape != tokens.shape[:2]:
             raise ValueError("MTF validity mask must have shape (batch, 9)")
-            # Transformer attention cannot accept a row with every token masked. Use a
-            # neutral M1 placeholder only for those rows; no missing stream is exposed.
+        # Attention cannot take a row with every token masked, so such rows attend to a zeroed M1 token.
         empty = ~valid.any(dim=1)
         tokens = torch.where(empty[:, None, None], torch.zeros_like(tokens), tokens)
         valid = valid.clone()

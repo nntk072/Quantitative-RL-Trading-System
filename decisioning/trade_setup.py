@@ -1,4 +1,9 @@
-"""Canonical trade-setup categories and wire schemas for policy and environment."""
+"""Canonical trade-setup categories and wire schemas for policy and environment.
+
+``TRADE_SETUP_DIRECTIONS`` lists long (``1``) before short (``-1``). Candidate
+IDs are assigned in catalog order: ID 0 is no-trade, then direction, idea, and
+timeframe vary from slowest to fastest.
+"""
 
 from __future__ import annotations
 
@@ -41,7 +46,7 @@ TRADE_SETUP_IDEAS = (
     "ifvg_unretested",
 )
 TRADE_SETUP_TIMEFRAMES = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
-TRADE_SETUP_DIRECTIONS = (1, -1)  # long, short
+TRADE_SETUP_DIRECTIONS = (1, -1)
 NO_TRADE_ID = 0
 
 
@@ -59,6 +64,10 @@ def candidate_geometry_slot(candidate_id: int | float, entry_type: str) -> int:
 
     Returns:
         Stable action slot for the setup and entry-type pair.
+
+    Raises:
+        ValueError: If ``candidate_id`` is not an integer in the executable
+            range ``[1, TRADE_SETUP_CATEGORY_COUNT)`` or ``entry_type`` is unsupported.
     """
     if (
         isinstance(candidate_id, bool)
@@ -89,7 +98,10 @@ def candidate_geometry_slot_semantics(slot: int | float) -> tuple[int, str]:
         slot: Candidate-geometry action slot to decode.
 
     Returns:
-        Setup identifier and entry type; slot zero maps to no-trade.
+        Setup identifier and entry type; slot zero maps to ``(NO_TRADE_ID, "market")``.
+
+    Raises:
+        ValueError: If ``slot`` is not an integer within the slot count.
     """
     slot_count = candidate_geometry_slot_count()
     if isinstance(slot, bool) or int(slot) != slot or not 0 <= int(slot) < slot_count:
@@ -112,7 +124,8 @@ def candidate_geometry_observation_schema(
         completed_htf_history_enabled: Whether completed HTF history is part of the policy input.
 
     Returns:
-        Schema fields for candidate IDs, features, eligibility mask, and entry types.
+        Schema fields for candidate IDs, features, eligibility mask, and entry
+        types. Only candidates whose setup timeframe is listed are eligible.
     """
     return {
         "version": CANDIDATE_GEOMETRY_OBSERVATION_VERSION,
@@ -155,7 +168,14 @@ def _decode_mode_coordinate(value: float, default: str, defer_threshold: float) 
 
 @dataclass(frozen=True)
 class TradeSetupCandidate:
-    """One stable policy choice: idea, setup timeframe, direction, or no-trade."""
+    """One stable policy choice: idea, setup timeframe, direction, or no-trade.
+
+    Attributes:
+        candidate_id: Stable catalog ID; ``NO_TRADE_ID`` for no-trade.
+        idea: Entry idea name, or ``None`` for no-trade.
+        setup_timeframe: Timeframe the setup is built on, or ``None`` for no-trade.
+        direction: ``1`` long, ``-1`` short, ``0`` for no-trade.
+    """
 
     candidate_id: int
     idea: str | None
@@ -167,14 +187,20 @@ class TradeSetupCandidate:
         """Return whether this candidate represents the no-trade choice.
 
         Returns:
-            Whether is no trade meets the requested condition.
+            True when ``candidate_id`` equals ``NO_TRADE_ID``.
         """
         return self.candidate_id == NO_TRADE_ID
 
 
 @dataclass(frozen=True)
 class TradeSetupExecutionChoice:
-    """Decoded market/limit choice and its conditional limit controls."""
+    """Decoded market/limit choice and its conditional limit controls.
+
+    Attributes:
+        order_type: ``"market"`` or ``"limit"``.
+        limit_offset_atr: Limit distance from the reference price in ATR units.
+        ttl_bars: Limit order lifetime in M1 bars.
+    """
 
     order_type: str
     limit_offset_atr: float
@@ -183,7 +209,21 @@ class TradeSetupExecutionChoice:
 
 @dataclass(frozen=True)
 class TradeSetupGeometryChoice:
-    """Decoded stop/target geometry and position-management coordinates."""
+    """Decoded stop/target geometry and position-management coordinates.
+
+    Attributes:
+        stop_anchor_fraction: Stop anchor scale in ``[0, 2]``.
+        target_fraction: Target selection in ``[0, 1]`` (the TP3 coordinate under multi-TP).
+        target_selections: Three target selections in ``[0, 1]``, or ``None`` without multi-TP.
+        simplex_logits: Two simplex coordinates mapped to ``[0, 1]``, or ``None``.
+        exit_mode: ``"ema_21"`` or ``"structural"``.
+        sl_mode: Stop management mode.
+        sl_mode_explicit: Whether the policy chose ``sl_mode`` rather than deferring.
+        has_sl_mode: Whether the schema carries a stop-mode coordinate.
+        tp_mode: Target management mode.
+        tp_mode_explicit: Whether the policy chose ``tp_mode`` rather than deferring.
+        has_tp_mode: Whether the schema carries a target-mode coordinate.
+    """
 
     stop_anchor_fraction: float
     target_fraction: float
@@ -200,7 +240,17 @@ class TradeSetupGeometryChoice:
 
 @dataclass(frozen=True)
 class TradeSetupActionSchema:
-    """Versioned Box action layout whose first coordinate selects a setup."""
+    """Versioned Box action layout whose first coordinate selects a setup.
+
+    Attributes:
+        names: Coordinate names in action-vector order.
+        has_sl_mode: Whether a stop-mode coordinate is present.
+        has_tp_mode: Whether a target-mode coordinate is present.
+        has_multi_tp: Whether three target-selection coordinates are present.
+        has_simplex: Whether the two simplex coordinates are present.
+        has_entry_execution: Whether market/limit coordinates are present.
+        version: Action schema version.
+    """
 
     names: tuple[str, ...]
     has_sl_mode: bool
@@ -215,7 +265,7 @@ class TradeSetupActionSchema:
         """Return the number of action coordinates.
 
         Returns:
-            Numeric result returned by ``width``.
+            ``len(names)``.
         """
         return len(self.names)
 
@@ -224,7 +274,8 @@ class TradeSetupActionSchema:
         """Map each action-coordinate name to its ordered index.
 
         Returns:
-            Mapping from ``str`` keys to ``int`` values.
+            Coordinate name mapped to its index. With multi-TP, ``target`` is
+            an alias for ``tp1_sel``.
         """
         result = {name: index for index, name in enumerate(self.names)}
         if self.has_multi_tp:
@@ -236,7 +287,7 @@ class TradeSetupActionSchema:
         """Return the canonical key for the configured coordinate flags.
 
         Returns:
-            Text returned by ``key``.
+            ``"trade_setup:"`` followed by the coordinate names joined with ``_``.
         """
         return "trade_setup:" + "_".join(self.names)
 
@@ -244,7 +295,9 @@ class TradeSetupActionSchema:
         """Return the versioned action contract as JSON-compatible data.
 
         Returns:
-            Mapping from ``str`` keys to ``object`` values.
+            JSON-safe mapping with kind, version, key, width, coordinate
+            names, categorical and conditional coordinates, feature flags, and
+            the entry-execution semantics (``None`` when not enabled).
         """
         return {
             "kind": "trade_setup_overlay",
@@ -298,14 +351,18 @@ def build_trade_setup_action_schema(
     """Create the versioned action layout for primary trade-setup selection.
 
     Args:
-        has_sl_mode: Whether to enable or require the has sl mode.
-        has_tp_mode: Whether to enable or require the has tp mode.
-        has_multi_tp: Whether to enable or require the has multi tp.
-        has_simplex: Whether to enable or require the has simplex.
+        has_sl_mode: Include a stop-mode coordinate.
+        has_tp_mode: Include a target-mode coordinate.
+        has_multi_tp: Include three target-selection coordinates.
+        has_simplex: Include simplex coordinates ``z1`` and ``z2``.
         has_entry_execution: Whether the policy chooses market or limit entry.
 
     Returns:
-        Result of create the versioned action layout for primary trade-setup selection.
+        Schema whose first coordinate is ``trade_setup`` and last is ``exit``;
+        the entry-execution layout uses its own version.
+
+    Raises:
+        ValueError: If ``has_simplex`` is set without ``has_multi_tp``.
     """
     if has_simplex and not has_multi_tp:
         raise ValueError("simplex fractions require multi-TP targets")
@@ -356,7 +413,14 @@ def decode_trade_setup_execution_choice(
         max_limit_ttl_bars: Largest allowed order lifetime in M1 bars.
 
     Returns:
-        Chosen order type, ATR offset, and integer TTL.
+        Chosen order type, ATR offset, and integer TTL. A raw
+        ``entry_execution`` value below zero selects market; zero or above
+        selects limit.
+
+    Raises:
+        ValueError: If the schema has no entry-execution coordinates, either
+            maximum is invalid, the action width differs from the schema, or an
+            action value is non-finite or outside ``[-1, 1]``.
     """
     if not schema.has_entry_execution:
         raise ValueError("entry execution coordinates are not enabled in this schema")
@@ -411,7 +475,14 @@ def decode_trade_setup_geometry_choice(
         tp_mode_defer_threshold: Center-band width that defers the target-mode choice.
 
     Returns:
-        Decoded stop, target, exit, and management-mode settings.
+        Decoded stop, target, exit, and management-mode settings. A mode is
+        explicit only when its coordinate lies at least the defer threshold
+        from the center; the exit coordinate selects ``ema_21`` at or above
+        the midpoint when EMA exits are allowed.
+
+    Raises:
+        ValueError: If the action width differs from the schema, or a value is
+            non-finite or outside ``[-1, 1]``.
     """
     values = [float(value) for value in action]
     if len(values) != schema.width:
@@ -478,10 +549,10 @@ def decode_trade_setup_geometry_choice(
 
 
 def _catalog() -> tuple[TradeSetupCandidate, ...]:
-    """Process the requested value.
+    """Build the ordered setup catalog.
 
     Returns:
-        Values returned by ``_catalog``, in the declared order.
+        No-trade first, then one candidate per direction, idea, and timeframe.
     """
     candidates = [TradeSetupCandidate(NO_TRADE_ID, None, None, 0)]
     for direction in TRADE_SETUP_DIRECTIONS:
@@ -502,10 +573,14 @@ def trade_setup_candidate(candidate_id: int) -> TradeSetupCandidate:
     """Return a setup entry by ID, rejecting unknown IDs.
 
     Args:
-        candidate_id: Numeric value used for the candidate id.
+        candidate_id: Catalog ID; must be a non-bool integer.
 
     Returns:
-        Result of return a setup entry by ID, rejecting unknown IDs.
+        The catalog entry for ``candidate_id``.
+
+    Raises:
+        TypeError: If ``candidate_id`` is not an integer.
+        ValueError: If it is outside the catalog.
     """
     if isinstance(candidate_id, bool) or not isinstance(candidate_id, int):
         raise TypeError("trade setup candidate ID must be an integer")
@@ -518,12 +593,15 @@ def trade_setup_candidate_id(idea: str, setup_timeframe: str, direction: int) ->
     """Resolve an exact idea/timeframe/direction tuple to its stable ID.
 
     Args:
-        idea: Text or path value identifying the idea.
-        setup_timeframe: Text or path value identifying the setup timeframe.
+        idea: Entry idea name from ``TRADE_SETUP_IDEAS``.
+        setup_timeframe: Setup timeframe; case-insensitive.
         direction: Signed trade direction: 1 for long and -1 for short.
 
     Returns:
-        Numeric result returned by ``trade_setup_candidate_id``.
+        The stable catalog ID.
+
+    Raises:
+        ValueError: If the combination is not in the catalog.
     """
     key = (str(idea), str(setup_timeframe).upper(), int(direction))
     try:
@@ -537,10 +615,14 @@ def trade_setup_center(candidate_id: int) -> float:
     """Encode an ID at the center of its equal-width Box interval.
 
     Args:
-        candidate_id: Numeric value used for the candidate id.
+        candidate_id: Catalog ID.
 
     Returns:
-        Numeric result returned by ``trade_setup_center``.
+        ``2 * (id + 0.5) / count - 1``, the interval center in ``[-1, 1]``.
+
+    Raises:
+        TypeError: If ``candidate_id`` is not an integer.
+        ValueError: If it is outside the catalog.
     """
     trade_setup_candidate(candidate_id)
     return 2.0 * (candidate_id + 0.5) / TRADE_SETUP_CATEGORY_COUNT - 1.0
@@ -550,10 +632,14 @@ def trade_setup_id_from_box(value: float) -> int:
     """Decode a finite normalized Box value to its stable category.
 
     Args:
-        value: Value to process.
+        value: Box coordinate in ``[-1, 1]``.
 
     Returns:
-        Numeric result returned by ``trade_setup_id_from_box``.
+        Category ID from splitting ``[-1, 1]`` into equal-width intervals; the
+        upper edge maps to the last category.
+
+    Raises:
+        ValueError: If ``value`` is non-finite or outside ``[-1, 1]``.
     """
     numeric = float(value)
     if not math.isfinite(numeric):
@@ -576,7 +662,8 @@ def trade_setup_observation_schema(
         completed_htf_history_enabled: Whether completed HTF history is part of the policy input.
 
     Returns:
-        Mapping from ``str`` keys to ``object`` values.
+        Schema fields for the eligible candidate IDs and the mask semantics;
+        no-trade is always eligible.
     """
     return {
         "version": TRADE_SETUP_OBSERVATION_VERSION,
@@ -601,8 +688,11 @@ def validate_trade_setup_observation_schema(
     """Reject checkpoints whose setup eligibility semantics differ from config.
 
     Args:
-        actual_schema: Actual schema used by the operation described above.
-        expected_schema: Key-value data used for the expected schema.
+        actual_schema: Schema recorded on the checkpoint.
+        expected_schema: Schema required by the configured environment.
+
+    Raises:
+        ValueError: If the two schemas are not equal.
     """
     if actual_schema != expected_schema:
         raise ValueError(
@@ -623,6 +713,9 @@ def validate_candidate_geometry_observation_schema(
     Args:
         actual_schema: Candidate-geometry schema recorded on the checkpoint.
         expected_schema: Candidate-geometry schema required by the configured environment.
+
+    Raises:
+        ValueError: If the two schemas are not equal.
     """
     if actual_schema != expected_schema:
         raise ValueError(

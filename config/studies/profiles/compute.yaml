@@ -20,11 +20,11 @@ caller_paths:
 - experiments/runs/dag_bridge.py
 - tests/unit/compute/test_worker_visible_device_tokens.py
 - experiments/runs/execution.py
-- experiments/runs/preflight_migration.py
 - experiments/runs/task_controller.py
 - experiments/runs/task_dispatch.py
 - experiments/runs/task_graph.py
 - experiments/variants/run_graph.py
+- experiments/runs/identity_migration.py
 - learning/rl/agent.py
 - tests/integration/test_device.py
 - tests/unit/compute/test_admission_control.py

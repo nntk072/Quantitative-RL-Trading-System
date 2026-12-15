@@ -67,17 +67,22 @@ def compare_matched_returns(
     differ between arms; every other required field still has to match.
 
     Args:
-        treatment: Tabular data used for the treatment.
-        control: Tabular data used for the control.
+        treatment: Treatment-arm return series.
+        control: Control-arm return series.
         treatment_provenance: Key-value data used for the treatment provenance.
         control_provenance: Key-value data used for the control provenance.
-        intervention_field: Intervention field used by the operation described above.
+        intervention_field: Name of the intervention field declared in the provenance, or ``None``.
         n_boot: Numeric value used for the n boot.
         level: Numeric value used for the level.
         rng_seed: Numeric value used for the rng seed.
 
     Returns:
-        Result of paired mean return difference only when the declared conditions match.
+        Paired mean return difference, computed only when the declared provenance conditions match.
+
+    Raises:
+        ValueError: If the intervention field is unsupported, the provenance is missing, duplicated,
+            or mismatched, the series do not have aligned timestamp indexes, the declared evaluation
+            period does not match the return endpoints, or ``n_boot`` or ``level`` is out of range.
     """
     if intervention_field is not None and intervention_field not in INTERVENTION_FIELDS:
         raise ValueError(f"Unsupported comparison intervention field: {intervention_field}")
@@ -184,6 +189,10 @@ def paired_equity_metric_differences(
 
     Returns:
         Confidence intervals for paired differences in return and drawdown metrics.
+
+    Raises:
+        ValueError: If ``periods_per_year`` is not positive or fewer than two aligned bar returns
+            exist.
     """
     if periods_per_year <= 0:
         raise ValueError("periods_per_year must be positive")

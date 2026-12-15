@@ -20,10 +20,16 @@ def decode_tp_mode(
 ) -> tuple[str, bool]:
     """Decode TP mode from continuous action.
 
+    The action is clipped and mapped to ``u`` in ``[0, 1]``. Inside the defer
+    band (``abs(u - 0.5) < defer_threshold``, strict) the default mode is
+    returned and the choice is not explicit; otherwise ``u`` is split into
+    thirds: fixed, breakeven, trailing.
+
     Args:
         action_val: Action value in [-1, 1] (or [0, 1] if is_unit=True).
         default_mode: Fallback mode when within defer threshold.
-        defer_threshold: Band around neutral (0.5 for unit, 0.0 for raw).
+        defer_threshold: Half-width of the defer band around ``u = 0.5``, in
+            the mapped ``[0, 1]`` scale for both input conventions.
         is_unit: If True, action_val is in [0, 1]. If False, action_val is in [-1, 1].
 
     Returns:
@@ -44,15 +50,22 @@ def decode_tp_mode(
 
 
 def _decode_single_slot(val: Any, menu_size: int, continuous: bool | None = None) -> int | None:
-    """Decode single slot.
+    """Decode one raw slot selection into a menu index.
+
+    Integers are clamped to ``menu_size - 1``; negative integers, NaN, negative
+    floats, ``None`` and other types disable the slot. A float is read as a
+    unit coordinate (``int(val * menu_size)``) when ``continuous`` is true, or
+    when ``continuous`` is ``None`` and ``val <= 1.0``; otherwise it is
+    truncated to an index.
 
     Args:
-        val: Val used by the operation described above.
-        menu_size: Number specifying the menu size for this operation.
-        continuous: Continuous used by the operation described above.
+        val: Raw selection: integer index, float, or ``None``.
+        menu_size: Number of targets in the menu; must be positive.
+        continuous: Force (True) or forbid (False) the unit-coordinate reading
+            of floats; ``None`` infers it from the value.
 
     Returns:
-        Result of decode single slot.
+        Menu index in ``[0, menu_size - 1]``, or ``None`` when disabled.
     """
     if val is None or val is DISABLED:
         return None
@@ -80,7 +93,18 @@ def decode_tp_selections(
 ) -> tuple[int | None, int | None, int | None]:
     """Decode raw TP selections into deterministic, slot-preserving menu indices.
 
-    Preserves slot identity and maximum valid ordered subset.
+    Preserves slot identity and the maximum valid ordered subset. Rules,
+    applied in order:
+
+    1. All slots disabled: the nearest target (index 0) becomes the sole TP,
+       in the TP3 slot.
+    2. TP3 disabled: the valid slot with the highest menu index (ties go to
+       slot 2) is promoted to TP3; the remaining slot is kept only if its
+       index is strictly below TP3.
+    3. Equal indices are removed by disabling the nearer slot.
+    4. Indices must strictly increase from TP1 to TP3; an out-of-order nearer
+       slot is disabled.
+    5. TP3 is always active; if still disabled it falls back to index 0.
 
     Args:
         tp1_raw: Raw selection for slot TP1 (int index, float continuous, or sentinel).
@@ -91,6 +115,7 @@ def decode_tp_selections(
 
     Returns:
         tuple of (tp1_idx, tp2_idx, tp3_idx) where each is int or None (DISABLED).
+        ``(None, None, None)`` when ``menu_size <= 0``; otherwise TP3 is never ``None``.
     """
     if menu_size <= 0:
         return None, None, None
@@ -99,30 +124,23 @@ def decode_tp_selections(
     s2 = _decode_single_slot(tp2_raw, menu_size, continuous)
     s3 = _decode_single_slot(tp3_raw, menu_size, continuous)
 
-    # 1. All-DISABLED fallback: activate nearest valid target as sole TP (TP3)
     if s1 is None and s2 is None and s3 is None:
         return None, None, 0
 
-        # 2. Maximum-valid-subset repair & TP3 requirement:
-        # If TP3 is disabled, promote the furthest valid candidate to TP3
     if s3 is None:
         candidates = [(slot, val) for slot, val in [(1, s1), (2, s2)] if val is not None]
         if candidates:
-            # Pick highest menu index (break tie by preferring slot 2)
             promoted_slot, promoted_val = max(candidates, key=lambda item: (item[1], item[0]))
             s3 = promoted_val
             if promoted_slot == 1:
                 s1 = None
-                # Check if s2 can remain active and strictly precede s3
                 if s2 is not None and s2 >= s3:
                     s2 = None
             else:
                 s2 = None
-                # Check if s1 can remain active and strictly precede s3
                 if s1 is not None and s1 >= s3:
                     s1 = None
 
-                    # 3. Remove duplicates: disable nearer slot
     if s1 is not None and s2 is not None and s1 == s2:
         s1 = None
     if s2 is not None and s3 is not None and s2 == s3:
@@ -130,7 +148,6 @@ def decode_tp_selections(
     if s1 is not None and s3 is not None and s1 == s3:
         s1 = None
 
-        # 4. Enforce monotonic index ordering: idx(tp1) < idx(tp2) < idx(tp3)
     if s1 is not None and s2 is not None and s1 >= s2:
         s1 = None
     if s2 is not None and s3 is not None and s2 >= s3:
@@ -138,7 +155,6 @@ def decode_tp_selections(
     if s1 is not None and s3 is not None and s1 >= s3:
         s1 = None
 
-        # 5. Ensure TP3 remains active
     if s3 is None:
         s3 = 0
 
@@ -159,7 +175,12 @@ def decode_tp_fractions(
             which of (TP1, TP2, TP3) are active.
 
     Returns:
-        tuple of normalized fractions summing to 1.0 for the active slots.
+        tuple of normalized fractions summing to 1.0 for the active slots, in
+        slot order. With ``active_slots=None`` all three fractions are returned.
+        With no active slot the result is ``(1.0,)``.
+
+    Raises:
+        ValueError: If ``active_slots`` is given and its length is not 3.
     """
     m = max(float(z1), float(z2), 0.0)
     e1 = math.exp(float(z1) - m)
@@ -207,6 +228,11 @@ def validate_tp_levels(
     Long:  SL < Entry <= TP1 < TP2 < TP3
     Short: TP3 < TP2 < TP1 <= Entry < SL
 
+    In slot order TP1 is closest to entry and TP3 furthest, so active shorts
+    must satisfy ``active[0] > active[1] > active[2]``. ``None`` TPs are
+    skipped. A ``direction`` other than ``+1`` or ``-1`` is not checked and
+    returns True.
+
     Args:
         direction: Trade direction (+1 long, -1 short).
         entry_price: Entry price.
@@ -216,6 +242,9 @@ def validate_tp_levels(
 
     Returns:
         True if all invariants hold, False otherwise.
+
+    Raises:
+        ValueError: If ``raise_exc`` is true and an invariant is violated.
     """
     active = [float(p) for p in tp_prices if p is not None]
 
@@ -254,8 +283,6 @@ def validate_tp_levels(
                 if raise_exc:
                     raise ValueError(f"Short TP {p} must be < SL {sl_price}")
                 return False
-                # In slot order (TP1, TP2, TP3), TP1 is closest to entry (highest),
-                # TP3 is furthest (lowest). So active[0] > active[1] > active[2].
         for i in range(len(active) - 1):
             if active[i] <= active[i + 1]:
                 if raise_exc:

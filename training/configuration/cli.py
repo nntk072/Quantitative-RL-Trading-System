@@ -30,11 +30,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _validate_confirmatory_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
-    """Fail closed unless a confirmatory launch matches its registered protocol arm.
+    """Validate that the campaign and confirmatory arguments form a consistent launch.
 
     Args:
-        parser: Parser used to report invalid launch arguments.
+        parser: Parser used to report invalid combinations.
         args: Parsed arguments for the requested training launch.
+
+    Raises:
+        SystemExit: Through ``parser.error`` on the first invalid combination, such as a campaign directory without
+            a phase, a seed or fold that does not match its phase, or campaign identity without a bounded phase.
     """
     if not args.confirmatory:
         if (
@@ -117,10 +121,10 @@ def _validate_confirmatory_args(parser: argparse.ArgumentParser, args: argparse.
 
 
 def parse_train_args() -> argparse.Namespace:
-    """Parse CLI arguments for the RL training entrypoint.
+    """Parse the training command-line arguments and validate the campaign and confirmatory combinations.
 
     Returns:
-        Result of parse CLI arguments for the RL training entrypoint.
+        The parsed arguments.
     """
     parser = build_train_parser()
     args = parser.parse_args()
@@ -169,16 +173,19 @@ def parse_train_args() -> argparse.Namespace:
 
 
 def load_merged_config(args: argparse.Namespace) -> DictConfig:
-    """Load base config and resolve one experiment variant if requested.
+    """Load the base configuration, then apply the strategy overlay, the resolved variant, and the CLI overrides.
 
-    CLI ``overrides`` apply *after* the declarative variant resolution so an
-    explicit command-line override remains the final value.
+    CLI ``overrides`` apply after the variant resolution, so an explicit command-line override remains the final value.
 
     Args:
-        args: Parsed command-line arguments for this operation.
+        args: Parsed command-line arguments.
 
     Returns:
-        Result of load base config and resolve one experiment variant if requested.
+        The resolved run configuration.
+
+    Raises:
+        ValueError: When a locked report-only period is requested for selection, or a quality variant is combined with a
+            historical variant or a non-baseline strategy.
     """
     resolved = getattr(args, "resolved_variant", None)
     if getattr(args, "variant", None) and resolved is None:
@@ -195,15 +202,13 @@ def load_merged_config(args: argparse.Namespace) -> DictConfig:
     cfg = load_config(None, config_path=config_path)
     selected_strategy = str(resolved["strategy"] if resolved is not None else args.strategy)
 
-    # Merge the selected strategy overlay exactly once. Baseline leaves cfg untouched.
+    # Baseline has no overlay, so cfg is returned unchanged.
     variant_path = strategy_overlay_path(selected_strategy)
     cfg = merge_strategy_config(cfg, selected_strategy)
     if variant_path is not None:
         log.info("Merged strategy config: %s", variant_path)
 
-    # Use the same fully explicit override set as experiment run launchers. This
-    # keeps reward, architecture-related flags, risk policy, and variant
-    # config_overrides from acquiring a second runtime interpretation.
+    # Same explicit override set as the experiment run launchers, so reward and risk settings are not interpreted twice.
     if resolved is not None:
         cfg = apply_overrides(cfg, list(resolved["overrides"]))
         log.info(

@@ -15,14 +15,14 @@ _StopGroup = tuple[str, str, str | None]
 
 
 def _on(row: pd.Series, col: str) -> bool:
-    """Process the requested value.
+    """Return whether the numeric flag column ``col`` is strictly positive.
 
     Args:
-        row: Row index or record being processed.
-        col: Text or path value identifying the col.
+        row: Feature row.
+        col: Flag column name; a missing or NaN value counts as off.
 
     Returns:
-        Whether on meets the requested condition.
+        True when ``row[col] > 0``.
     """
     return float(row.get(col, 0.0) or 0.0) > 0.0
 
@@ -34,16 +34,20 @@ def _ifvg_groups(
     area: str,
     origin: str,
 ) -> tuple[tuple[_StopGroup, ...], tuple[_StopGroup, ...]]:
-    """Live-zone stop triples, lower timeframes before higher ones.
+    """Group inverse-gap columns into live-zone stop triples by timeframe.
+
+    A group exists for every column matching ``active`` whose same-prefix
+    ``area`` column is present. Groups on M1, M5, M15 or the unprefixed
+    timeframe are "lower" and sorted by that rank; all others are "higher".
 
     Args:
-        columns: Items supplied for the columns, in input order.
-        active: Text or path value identifying the active.
-        area: Text or path value identifying the area.
-        origin: Text or path value identifying the origin.
+        columns: Column labels of the feature frame.
+        active: Active-flag column stem.
+        area: Zone-edge column stem.
+        origin: Zone-origin column stem; ``None`` in the triple when absent.
 
     Returns:
-        Values returned by ``_ifvg_groups``, in the declared order.
+        ``(lower, higher)`` tuples of ``(active_col, area_col, origin_col_or_None)``.
     """
     names = {str(col) for col in columns}
     lower: list[tuple[tuple[int, str], _StopGroup]] = []
@@ -114,14 +118,20 @@ class DistributionStrategy(TradingStrategy):
         previous_session_pd_gate: bool = False,
         variant_id: str = "distribution_legacy",
     ):
-        """Initialize DistributionStrategy and its owned state.
+        """Configure the entry mode, gates, and unbound stop-column caches.
 
         Args:
-            enforce_gate: Whether to enable or require the enforce gate.
-            entry_mode: Text or path value identifying the entry mode.
-            candidate_max_age_bars: Market bar or price data used for initialize DistributionStrategy and its owned state.
-            previous_session_pd_gate: Whether to enable or require the previous session pd gate.
-            variant_id: Text or path value identifying the variant id.
+            enforce_gate: Whether entries require ``distribution_ready``.
+            entry_mode: ``legacy``, ``confirmed_first_eligible`` or ``confirmed_retest``.
+            candidate_max_age_bars: Maximum age in bars of a retest candidate
+                (``confirmed_retest`` mode); must be at least 1.
+            previous_session_pd_gate: Whether entries must lie on the discount
+                (long) or premium (short) side of the previous session midpoint.
+            variant_id: Identifier recorded for this variant.
+
+        Raises:
+            ValueError: If ``entry_mode`` is unsupported or
+                ``candidate_max_age_bars`` is below 1.
         """
         allowed = {"legacy", "confirmed_first_eligible", "confirmed_retest"}
         if entry_mode not in allowed:
@@ -142,7 +152,7 @@ class DistributionStrategy(TradingStrategy):
         """Resolve inverse-gap stop columns once for the step loop.
 
         Args:
-            columns: Items supplied for the columns, in input order.
+            columns: Column labels of the feature frame the environment will serve.
         """
         self._lower_bull, self._higher_bull = _ifvg_groups(
             columns, active="ifvg_bull_active", area="ifvg_bull_low", origin="ifvg_bull_origin"
@@ -156,10 +166,11 @@ class DistributionStrategy(TradingStrategy):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Whether validate entry meets the requested condition.
+            True when the distribution gate (if enforced) and the previous-session
+            premium/discount gate (if enabled) both pass.
         """
         if self.enforce_gate and not self.distribution_ready(row, direction):
             return False
@@ -170,10 +181,13 @@ class DistributionStrategy(TradingStrategy):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Text returned by ``entry_rejection_reason``.
+            ``missing_previous_session`` when the midpoint or decision close is
+            not finite, ``premium_block`` for a long at or above the midpoint,
+            ``discount_block`` for a short at or below it, else ``entry_gate``.
+            Only the previous-session gate yields the first three labels.
         """
         if self.previous_session_pd_gate:
             midpoint = float(row.get("previous_session_midpoint", np.nan))
@@ -190,11 +204,13 @@ class DistributionStrategy(TradingStrategy):
         """Per-entry strict discount/premium check; equality is ineligible.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
             direction: Signed trade direction: 1 for long and -1 for short.
 
         Returns:
-            Whether previous session pd eligible meets the requested condition.
+            True when the gate is off; otherwise True only for a long strictly
+            below, or a short strictly above, the previous session midpoint,
+            and False when either value is not finite or ``direction`` is invalid.
         """
         if not self.previous_session_pd_gate:
             return True
@@ -214,10 +230,10 @@ class DistributionStrategy(TradingStrategy):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Selected swept level for the trade direction.
+            The sweep low level for a long, else the sweep high level; ``None`` when not finite.
         """
         col = "sweep_low_level" if direction == 1 else "sweep_high_level"
         level = float(row.get(col, np.nan))
@@ -228,20 +244,21 @@ class DistributionStrategy(TradingStrategy):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Mapping from ``str`` keys to ``float`` values.
+            Mode name mapped to a level (NaN when missing): liquidity at the
+            sweep level and the previous-day extreme on the profit side.
         """
 
         def _get(col: str) -> float:
-            """Return DistributionStrategy.
+            """Read a finite level from the row.
 
             Args:
-                col: Text or path value identifying the col.
+                col: Level column name.
 
             Returns:
-                Numeric result returned by ``_get``.
+                The value, or NaN when not finite.
             """
             value = float(row.get(col, np.nan))
             return value if np.isfinite(value) else np.nan
@@ -263,10 +280,10 @@ class DistributionStrategy(TradingStrategy):
         later fair-value-gap retest is not required.
 
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Numeric result returned by ``context_direction``.
+            ``1`` when long distribution is ready, else ``-1`` when short is, else ``0``.
         """
         return (
             1
@@ -277,12 +294,19 @@ class DistributionStrategy(TradingStrategy):
     def distribution_ready(self, row: pd.Series, direction: int) -> bool:
         """True on a distribution bar after the matching inverse gap printed.
 
+        Requires a positive ``po3_distribution`` flag and a distribution
+        direction and higher-timeframe day bias that both match ``direction``.
+        The ``entry_mode`` then decides the last condition: confirmation of
+        the inverse gap on the bar, a retest with age in
+        ``[1, candidate_max_age_bars]``, or (legacy) the after-gap flag.
+
         Args:
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
             direction: Signed trade direction: 1 for long and -1 for short.
 
         Returns:
-            Whether distribution ready meets the requested condition.
+            True when the distribution leg is ready; False for any other
+            ``direction``.
         """
         if direction not in (1, -1):
             return False
@@ -316,10 +340,13 @@ class DistributionStrategy(TradingStrategy):
 
         Args:
             direction: Signed trade direction: 1 for long and -1 for short.
-            row: Row index or record being processed.
+            row: Feature row of the decision bar.
 
         Returns:
-            Values returned by ``sl_candidates``, in the declared order.
+            ``(name, price)`` finite stop levels: swing, sweep and session
+            extremes, live inverse-gap zone edges, and, outside legacy mode,
+            the inverse-gap far edge and through-zone extreme. Empty for any
+            other ``direction``.
         """
         if direction == 1:
             cols = (

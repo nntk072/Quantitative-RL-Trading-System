@@ -152,10 +152,10 @@ def _equity_paths(drift: float) -> tuple[list[float], list[float], float | None,
     )
     accepted = [entry for entry in out["ledger_delta"] if entry["kind"] == "accepted"]
     native_lots = float(accepted[0]["lots"]) if accepted else None
-    nat_path = [out["equity_cents"] / 100.0]
+    nat_path = [out["equity_cents"] / 10_000.0]
     for _ in range(BARS - 2):
         out = native.step({"kind": "hold"})
-        nat_path.append(out["equity_cents"] / 100.0)
+        nat_path.append(out["equity_cents"] / 10_000.0)
     return py_path, nat_path, py_lots, native_lots
 
 

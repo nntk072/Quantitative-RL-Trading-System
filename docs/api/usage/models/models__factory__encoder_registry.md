@@ -6,22 +6,28 @@ This page contains 1 public callable records owned by `models.factory.encoder_re
 
 **Kind:** function · **Status:** stable · **Owner:** `models.factory.encoder_registry`
 
-**Purpose:** Resolve a declared encoder ID, failing closed for unknown names.
+**Purpose:** Return the encoder class for a declared architecture identifier.
 
-**Exact API:** {py:obj}`models.factory.encoder_registry.encoder_for` · **Source:** [models/factory/encoder_registry.py:40](../../../../models/factory/encoder_registry.py#L40)
+**Exact API:** {py:obj}`models.factory.encoder_registry.encoder_for` · **Source:** [models/factory/encoder_registry.py:44](../../../../models/factory/encoder_registry.py#L44)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  architecture: Text or path value identifying the architecture.
+  architecture: Identifier from ``ENCODER_ARCHITECTURE_IDS``.
   ```
 
 - **Returns:**
 
   ```text
-  Result of resolve a declared encoder ID, failing closed for unknown names.
+  The encoder class registered under ``architecture`` in ``ENCODER_TYPES``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``architecture`` is not a registered encoder identifier.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

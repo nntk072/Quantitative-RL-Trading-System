@@ -109,7 +109,10 @@ def main() -> int:
     """Validate a continuation handoff from command-line path arguments.
 
     Returns:
-        Zero after printing the target run and source paths.
+        Zero after printing the target run ID, spec path, and source run path.
+
+    Raises:
+        ValueError: If the handoff does not validate (from ``resolve_handoff``).
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True, type=Path)

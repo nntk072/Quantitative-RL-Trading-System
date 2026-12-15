@@ -99,11 +99,11 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
     flag_rows = [row for row in rows if row["record_type"] == "setup_entry_idea_flag"]
 
     assert summary["schema_version"] == 2
-    assert summary["public_feature_function_count"] == 189
+    assert summary["public_feature_function_count"] == 162
     assert summary["upstream_time_session_function_count"] == 12
     assert summary["setup_entry_idea_flag_count"] == 108
     assert summary["supported_setup_entry_idea_flag_count"] == 24
-    assert len(function_rows) == 189
+    assert len(function_rows) == 162
     assert len(upstream_rows) == 12
     assert any(
         row["source_path"] == "market_data/transforms/sessions.py"
@@ -121,6 +121,7 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
     assert set(reviewed) == {
         ("features/context/entry_ideas.py", "build_entry_idea_features"),
         ("features/context/entry_ideas.py", "entry_idea_context"),
+        ("features/context/entry_ideas.py", "setup_zone_bounds"),
         ("features/context/liquidity.py", "detect_bos"),
         ("features/context/liquidity.py", "detect_liquidity_sweeps"),
         ("features/context/liquidity.py", "detect_liquidity_sweeps_retained"),
@@ -153,21 +154,12 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("features/context/trade_setup_candidates.py", "trade_setup_event_identity_record"),
         ("features/context/trade_setup_candidates.py", "trade_setup_event_is_current"),
         ("features/input_view.py", "input_view_from_frame"),
-        ("features/pipeline/block_node_store.py", "block_storage_key"),
-        ("features/pipeline/block_node_store.py", "run_block_jobs"),
-        ("features/pipeline/block_node_store.py", "source_digest"),
-        ("features/pipeline/context_stage_nodes.py", "decision_close_column"),
-        ("features/pipeline/context_stage_nodes.py", "entry_idea_flag_columns"),
-        ("features/pipeline/context_stage_nodes.py", "htf_distance_columns"),
-        ("features/pipeline/context_stage_nodes.py", "london_distance_columns"),
-        ("features/pipeline/context_stage_nodes.py", "ltf_structure_columns"),
-        ("features/pipeline/context_stage_nodes.py", "pd_context_columns"),
-        ("features/pipeline/context_stage_nodes.py", "trader_context_columns"),
         ("features/pipeline/feature_build_inputs.py", "configured_feature_timeframes"),
         ("features/pipeline/feature_build_inputs.py", "feature_block_enabled"),
         ("features/pipeline/feature_build_inputs.py", "resample_market_pair"),
         ("features/pipeline/feature_build_inputs.py", "source_timeframe_training_mask"),
         ("features/pipeline/feature_build_inputs.py", "split_raw_fvg_features"),
+        ("features/pipeline/feature_build_inputs.py", "split_raw_price_levels"),
         ("features/pipeline/feature_cache_identity.py", "feature_cache_content_hash"),
         ("features/pipeline/feature_cache_identity.py", "feature_cache_logical_path"),
         ("features/pipeline/feature_cache_identity.py", "feature_cache_path"),
@@ -204,23 +196,10 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("features/pipeline/opt_in_nodes.py", "strategy_sweep_nodes"),
         ("features/pipeline/opt_in_nodes.py", "trader_context_nodes"),
         ("features/pipeline/po3_stage.py", "append_po3_state_features"),
-        ("features/pipeline/po3_stage_nodes.py", "asian_range_columns"),
-        ("features/pipeline/po3_stage_nodes.py", "build_ifvg_config"),
-        ("features/pipeline/po3_stage_nodes.py", "build_po3_timeframe_state"),
-        ("features/pipeline/po3_stage_nodes.py", "htf_sweep_nodes"),
-        ("features/pipeline/po3_stage_nodes.py", "ifvg_params"),
-        ("features/pipeline/po3_stage_nodes.py", "ifvg_stage"),
-        ("features/pipeline/po3_stage_nodes.py", "mtf_state_block"),
-        ("features/pipeline/po3_stage_nodes.py", "po3_full_columns"),
-        ("features/pipeline/po3_stage_nodes.py", "po3_tag_columns"),
-        ("features/pipeline/primary_family_nodes.py", "build_primary_families"),
         ("features/pipeline/schema.py", "select_legacy_obs_columns"),
         ("features/pipeline/schema.py", "select_obs_columns"),
         ("features/pipeline/session_context_features.py", "ensure_london_atr_distances"),
         ("features/pipeline/session_stage.py", "append_session_features"),
-        ("features/pipeline/stage_nodes.py", "new_columns"),
-        ("features/pipeline/stage_nodes.py", "select_columns"),
-        ("features/pipeline/stage_nodes.py", "unprefix"),
         ("features/pipeline/structure_stage.py", "append_structure_features"),
         ("features/pipeline/structure_stage.py", "candidate_count"),
         ("features/pipeline/structure_stage.py", "htf_structure_block"),
@@ -229,19 +208,6 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("features/pipeline/structure_stage.py", "m1_structure_block"),
         ("features/pipeline/structure_stage.py", "m1_structure_params"),
         ("features/pipeline/structure_stage.py", "observation_window"),
-        ("features/pipeline/technical_node_store.py", "bars_source_hash"),
-        ("features/pipeline/technical_node_store.py", "build_technical_blocks"),
-        ("features/pipeline/technical_node_store.py", "check_workers"),
-        ("features/pipeline/technical_node_store.py", "map_bounded"),
-        ("features/pipeline/technical_node_store.py", "node_storage_key"),
-        ("features/pipeline/timeframe_block_nodes.py", "entry_idea_job"),
-        ("features/pipeline/timeframe_block_nodes.py", "fvg_job"),
-        ("features/pipeline/timeframe_block_nodes.py", "htf_pd_distance_job"),
-        ("features/pipeline/timeframe_block_nodes.py", "htf_structure_job"),
-        ("features/pipeline/timeframe_block_nodes.py", "liquidity_jobs"),
-        ("features/pipeline/timeframe_block_nodes.py", "m1_structure_job"),
-        ("features/pipeline/timeframe_block_nodes.py", "order_block_job"),
-        ("features/pipeline/timeframe_block_nodes.py", "smt_job"),
         ("features/pipeline/walkforward_feature_fitting.py", "build_walkforward_fold_features"),
         ("features/po3/entries.py", "build_po3_phase_features"),
         ("features/po3/fvg.py", "build_fvg_zone_features"),
@@ -321,8 +287,8 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("market_data/transforms/sessions.py", "ny_session_mask"),
         ("market_data/transforms/sessions.py", "session_reference_index"),
     }
-    assert summary["reviewed_function_metadata_count"] == 201
-    assert summary["unassessed_function_metadata_count"] == 0
+    assert summary["reviewed_function_metadata_count"] == 167
+    assert summary["unassessed_function_metadata_count"] == 7
     reachability_adapter = reviewed[("features/context/reachability.py", "attach_reachable_r")]
     assert "optional reachable_r_valid" in reachability_adapter["output_features"]
     assert "opt_in_validity_mask_tested" in reachability_adapter["evidence_status"]

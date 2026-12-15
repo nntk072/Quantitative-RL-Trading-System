@@ -131,12 +131,12 @@ PO3_TAG = (
 FVG_ZONE = (
     _f("fvg_in_bull", "flag", "data"),
     _f("fvg_in_bear", "flag", "data"),
-    _f("fvg_bull_dist", "atr_multiple", "data"),
-    _f("fvg_bear_dist", "atr_multiple", "data"),
     _f("fvg_bull_retest_confirmed_at_time_ns", "epoch_ns", "sparse"),
     _f("fvg_bear_retest_confirmed_at_time_ns", "epoch_ns", "sparse"),
 )
 FVG_RAW = (
+    _f("fvg_bull_dist", "atr_multiple", "data"),
+    _f("fvg_bear_dist", "atr_multiple", "data"),
     _f("fvg_retest_bull", "flag", "data"),
     _f("fvg_retest_bear", "flag", "data"),
     _f("fvg_bull_active", "flag", "data"),
@@ -662,6 +662,17 @@ def fvg_nodes(cfg: DictConfig, htf_timeframes: Sequence[str]) -> list[FeatureNod
         )
         for tf in timeframes
     ]
+    if PRIMARY in timeframes:
+        nodes.append(
+            _node(
+                "fvg_raw_unprefixed",
+                PRIMARY,
+                FVG_RAW,
+                prefix="",
+                config=config,
+                implementation=implementation,
+            )
+        )
     return nodes
 
 

@@ -701,8 +701,20 @@ fn stop_menu(
                     );
                 }
             }
-        } else if let Some(level) = row.level(&format!("{tf_up}_{swing}")) {
-            raw.push((format!("{tf_up}_{swing}"), level));
+        } else {
+            let level = row
+                .level(&format!("{tf_up}_{swing}"))
+                .or_else(|| (tf_up == "M1").then(|| row.level(swing)).flatten());
+            if let Some(level) = level {
+                raw.push((format!("{tf_up}_{swing}"), level));
+            }
+            if tf_up == "M1" {
+                for slot in 1..=24 {
+                    if let Some(older) = row.level(&format!("swing_{side}_unswept_{slot}")) {
+                        raw.push((format!("M1_swing_{side}_unswept_{slot}"), older));
+                    }
+                }
+            }
         }
     }
     let side_names: [&str; 7] = if long {

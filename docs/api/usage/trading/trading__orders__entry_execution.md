@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `trading.orders.entry_exec
 
 **Purpose:** Return the inclusive expiry timestamp for an M1-bar TTL.
 
-**Exact API:** {py:obj}`trading.orders.entry_execution.limit_order_expiry` · **Source:** [trading/orders/entry_execution.py:51](../../../../trading/orders/entry_execution.py#L51)
+**Exact API:** {py:obj}`trading.orders.entry_execution.limit_order_expiry` · **Source:** [trading/orders/entry_execution.py:60](../../../../trading/orders/entry_execution.py#L60)
 
 **Inputs and outputs:**
 
@@ -24,6 +24,14 @@ This page contains 2 public callable records owned by `trading.orders.entry_exec
 
   ```text
   Time at which the order's final eligible bar expires.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``ttl_bars`` is not a positive integer, ``bar_duration``
+      is not a positive ``pandas.Timedelta``, or ``submission_time`` is
+      timezone-naive.
   ```
 
 **Observed usage:**
@@ -84,6 +92,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Passive limit price rounded to the instrument's price grid.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction`` is not ``-1`` or ``+1``, any input is
+      non-finite, ``reference_price``, ``atr`` or ``point_size`` is not
+      positive, ``offset_atr`` is negative, or the unrounded price is not
+      positive.
   ```
 
 **Observed usage:**

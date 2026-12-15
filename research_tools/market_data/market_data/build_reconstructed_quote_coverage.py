@@ -46,6 +46,14 @@ PROFILES = {
 
 
 def sha256(path: Path) -> str:
+    """Return the SHA-256 hex digest of ``path``.
+
+    Args:
+        path: File to hash, read in 8 MiB blocks.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest of the file bytes.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
@@ -54,7 +62,23 @@ def sha256(path: Path) -> str:
 
 
 def fixed_offset_minutes(index: pd.DatetimeIndex, timezone: str) -> int:
-    """Avoid assuming GMT offsets or silently mishandling DST."""
+    """Avoid assuming GMT offsets or silently mishandling DST.
+
+    Args:
+        index: Timezone-naive source-minute timestamps. The first, middle, and last entries are used
+            to derive the offset, so a zone change within the index is rejected.
+        timezone: Zone name used to localize the source timestamps, as configured in
+            ``cfg.data.tz``.
+
+    Returns:
+        Whole-minute offset from UTC to the source-local clock, in minutes. It is added to UTC
+        minute keys to obtain source-local minute keys.
+
+    Raises:
+        ValueError: If the source-minute index is empty or timezone-aware, the offset is not a whole
+            whole number of minutes, or the source
+            timezone changes across events.
+    """
     if index.empty or index.tz is not None:
         raise ValueError("source-minute index must be nonempty and timezone-naive")
     offsets = []
@@ -80,6 +104,23 @@ def book_minute_counts(
     Out-of-M1 book ticks are ignored but never treated as evidence of an M1 row.
     The same production TickBook instance used by conditional outcome replay is
     the sole source of reconstructed bid/ask observations.
+
+    Args:
+        book: Production TickBook whose timestamp, bid, and ask arrays are scanned in chunks.
+        source_minutes: Sorted, unique, minute-aligned timezone-naive source-minute index that the
+            counts are aligned to.
+        timezone: Zone name passed to ``fixed_offset_minutes``.
+        chunk_rows: Number of TickBook rows processed per chunk, which bounds memory use. Must be
+            positive.
+
+    Returns:
+        Tuple of two int64 arrays aligned to ``source_minutes``: the count of TickBook rows per
+        source minute, and the count of those rows that are non-finite, non-positive, or crossed.
+
+    Raises:
+        ValueError: If ``chunk_rows`` is not positive, the source-minute index is not sorted and
+            unique, or timestamps are not minute
+            aligned.
     """
     if chunk_rows <= 0:
         raise ValueError("chunk_rows must be positive")
@@ -94,7 +135,6 @@ def book_minute_counts(
     for start in range(0, len(book), chunk_rows):
         end = min(len(book), start + chunk_rows)
         local_minutes = np.floor_divide(book._ts[start:end], MINUTE_NS) + shift
-        # Group first, then look up only distinct minutes (not every tick).
         distinct, inverse, group_counts = np.unique(
             local_minutes, return_inverse=True, return_counts=True
         )
@@ -118,7 +158,24 @@ def classify_coverage(
     book_rows: np.ndarray[Any, Any],
     book_invalid: np.ndarray[Any, Any],
 ) -> pd.DataFrame:
-    """Retain strict raw labels and add two independently named sensitivities."""
+    """Retain strict raw labels and add two independently named sensitivities.
+
+    Args:
+        original: Strict coverage frame with ``source_tick_rows``, ``m1_tickvol``,
+            ``valid_two_sided_quotes``, and ``quote_complete`` columns.
+        book_rows: TickBook row count per minute, aligned to the rows of ``original``.
+        book_invalid: Invalid TickBook row count per minute, aligned to the rows of ``original``.
+
+    Returns:
+        Copy of ``original`` with the strict label kept as ``strict_raw_quote_complete`` and added
+        columns ``production_tickbook_rows``, ``production_tickbook_invalid_rows``,
+        ``production_tickbook_complete``, and ``production_tickbook_count_checked``.
+
+    Raises:
+        ValueError: If the strict coverage file lacks fields, the TickBook counts do not match the
+            the strict index, counts are negative,
+            the strict labels fail their contract, or TickBook counts exceed the source audit.
+    """
     required = {"source_tick_rows", "m1_tickvol", "valid_two_sided_quotes", "quote_complete"}
     if missing := required.difference(original.columns):
         raise ValueError(f"strict coverage file lacks fields: {sorted(missing)}")
@@ -151,6 +208,11 @@ def classify_coverage(
 
 
 def _verify_checksums(packet: Path) -> None:
+    """Verify each input evidence file in a packet against its checksum manifest.
+
+    Raises:
+        ValueError: If a file's checksum does not match its manifest entry.
+    """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, filename = line.split(maxsplit=1)
         if sha256(packet / filename.strip()) != expected:
@@ -165,7 +227,29 @@ def build_packets(
     output_root: Path,
     chunk_rows: int = 2_000_000,
 ) -> dict[str, Any]:
-    """Write two immutable-by-convention sensitivity packets to a NEW directory."""
+    """Write two immutable-by-convention sensitivity packets to a NEW directory.
+
+    Args:
+        config_path: Research config YAML supplying the symbol, timezone, training window, and raw
+            file names.
+        strict_coverage: Strict raw quote-coverage packet directory, verified against its checksums
+            and manifest.
+        proposal_dir: Candidate proposal ledger directory, verified against its checksums and
+            manifest.
+        output_root: New directory to create for the two profile packets. It must not exist.
+        chunk_rows: Number of TickBook rows processed per chunk when counting minutes. Must be
+            positive.
+
+    Returns:
+        Dict mapping each profile name to its coverage manifest summary.
+
+    Raises:
+        FileExistsError: If the output root already exists.
+        ValueError: If the symbol, a configured raw file, the training window, or the strict
+            coverage row count does not match the
+            strict packet, the configured TickBook is unavailable, or its digest differs from the
+            proposal ledger.
+    """
     if output_root.exists():
         raise FileExistsError(f"output root already exists; refusing overwrite: {output_root}")
     _verify_checksums(strict_coverage)
@@ -273,6 +357,7 @@ def build_packets(
 
 
 def main() -> None:
+    """Build the reconstructed quote coverage packets from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--strict-coverage-dir", type=Path, default=DEFAULT_COVERAGE)
@@ -282,6 +367,14 @@ def main() -> None:
     args = parser.parse_args()
 
     def resolve(path: Path) -> Path:
+        """Resolve ``path`` against the repository root when it is relative.
+
+        Args:
+            path: Path given on the command line, absolute or relative to the repository root.
+
+        Returns:
+            ``path`` unchanged when absolute, otherwise the path joined to the repository root.
+        """
         return path if path.is_absolute() else ROOT / path
 
     print(

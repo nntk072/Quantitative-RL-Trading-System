@@ -367,7 +367,15 @@ def _classify_trades(
             losers.append(trade)
 
     def typical(items: list[dict[str, Any]], center: float) -> list[dict[str, Any]]:
-        # Pick trades closest to the group's median outcome, then restore time order.
+        """Return the trades closest to the group's median outcome, in time order.
+
+        Args:
+            items: Trades in one outcome group, each with ``net_pnl`` and ``entry_time``.
+            center: Target net PnL. The caller passes the group median.
+
+        Returns:
+            At most five trades whose ``net_pnl`` is closest to ``center``, ties broken by ``entry_time``, returned in ``entry_time`` order.
+        """
         ordered = sorted(
             items,
             key=lambda item: (abs(float(item["net_pnl"]) - center), str(item.get("entry_time"))),
@@ -433,6 +441,11 @@ def _trade_chart(
 
 
 def _trade_outcome_caption(category: str, split: str, rank: int, trade: dict[str, Any]) -> str:
+    """Return the caption for one selected trade in its outcome category.
+
+    Raises:
+        ValueError: If the category is not winners, losers, or breakeven.
+    """
     labels = {
         "winners": "WINNER",
         "losers": "LOSER",
@@ -448,7 +461,12 @@ def _trade_outcome_caption(category: str, split: str, rank: int, trade: dict[str
 
 
 def _annotate_trade_outcome(chart_path: Path, caption: str, category: str) -> None:
-    """Put the selected outcome label on the individual candle chart itself."""
+    """Put the selected outcome label on the individual candle chart itself.
+
+    Raises:
+        ValueError: If the category is unknown, or the rendered chart is malformed.
+        FileNotFoundError: If the candidle chart is missing or empty.
+    """
     import matplotlib.image as mpimg
     import matplotlib.pyplot as plt
 
@@ -494,6 +512,14 @@ def _split_report(
     example_split: bool,
     peak_dd_limit: float,
 ) -> dict[str, Any]:
+    """Build the report section for one split of an experiment run.
+
+    Returns:
+        The split's report dict, including its exit outcome and risk summaries.
+
+    Raises:
+        ValueError: If the split's artifacts are invalid.
+    """
     split_dir = run_dir / split
     metrics = _json(split_dir / "metrics.json")
     positions = _rows(split_dir / "positions.csv")
@@ -534,6 +560,14 @@ def _split_report(
         outcomes[category].append(trade)
 
     def exit_outcomes(items: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+        """Count trades by exit reason, keyed by outcome category.
+
+        Args:
+            items: Trades with ``net_pnl`` and ``exit_reason``. Trades with no ``net_pnl`` are skipped; a missing reason is counted as ``"unavailable"``.
+
+        Returns:
+            Mapping from outcome category (``"winning"``, ``"losing"``, ``"breakeven"``) to a dict of exit-reason counts sorted by reason. Categories follow the enclosing split's break-even tolerance and explicit break-even reason rule.
+        """
         result: dict[str, Counter[str]] = {name: Counter() for name in outcomes}
         for item in items:
             pnl = item.get("net_pnl")
@@ -554,6 +588,14 @@ def _split_report(
         return {name: dict(sorted(counts.items())) for name, counts in result.items()}
 
     def risk_by_outcome(key: str) -> dict[str, dict[str, float | int | None]]:
+        """Summarize the risk fields of the trades in each outcome category, keyed by ``key``.
+
+        Args:
+            key: Name of a field inside each trade's ``risk`` mapping, such as ``"requested_usd"`` or ``"approved_usd"``. Missing or non-numeric values are excluded.
+
+        Returns:
+            Mapping from outcome category (``"winning"``, ``"losing"``, ``"breakeven"``) to a distribution dict with ``count``, ``min``, ``median``, ``mean``, and ``max``. With no usable values the statistics are ``None`` and ``count`` is 0.
+        """
         result: dict[str, dict[str, float | int | None]] = {}
         for group, group_trades in outcomes.items():
             values = [_number(trade.get("risk", {}).get(key)) for trade in group_trades]
@@ -717,6 +759,17 @@ def _split_report(
 
 
 def _training_report(run_dir: Path, resolved: dict[str, Any] | None) -> dict[str, Any]:
+    """Build the training section from the run's training log, config, and resolved config.
+
+    Returns:
+        The training report dict.
+
+    Raises:
+        FileNotFoundError: If the training log has no CSV rows.
+        ValueError: If no training curve has samples, the configured breach limit is outside ``[0,
+            ``[0, 1)``, or the training
+            gate record is inconsistent.
+    """
     log = _json(run_dir / "training_log.json") or {}
     protocol = log.get("training_protocol") or log.get("training_config") or {}
     try:
@@ -813,7 +866,15 @@ def _training_report(run_dir: Path, resolved: dict[str, Any] | None) -> dict[str
 def _validate_training_gate_policy(
     gate: dict[str, Any] | None, configured_limit: float, run_dir: Path
 ) -> str:
-    """Ensure saved training metrics reflect the configured peak-DD policy."""
+    """Ensure saved training metrics reflect the configured peak-DD policy.
+
+    Raises:
+        FileNotFoundError: If the training policy-fit record is missing.
+        ValueError: If the record lacks evidence, has a malformed breach or hard-risk flag, has
+            conflicting hard-risk flags,
+            disagrees with the expected gate outcome, or records a breach limit that differs from
+            the configured limit.
+    """
     if gate is None:
         raise FileNotFoundError(
             f"training policy-fit record is missing: {run_dir / 'train_equity_gate.json'}"
@@ -916,7 +977,12 @@ def _markdown_metric(detail: dict[str, Any] | None, name: str) -> str:
 def _markdown_config_results(
     report: dict[str, Any], be_tolerance: float, report_dir: Path, experiment_run_dir: Path
 ) -> str:
-    """Render a short local-preview report centered on effective config and outcomes."""
+    """Render a short local-preview report centered on effective config and outcomes.
+
+    Raises:
+        ValueError: If the config-results report has no variants.
+        RuntimeError: If a figure link is missing for a variant and split.
+    """
     evidence_rows = report.get("project_context", {}).get("run_evidence", [])
     evidence = {str(item.get("variant")): item for item in evidence_rows if isinstance(item, dict)}
     variants = report.get("variants", [])
@@ -1397,6 +1463,11 @@ def _markdown_config_results(
 
 
 def _markdown(report: dict[str, Any], experiment_run_dir: Path, be_tolerance: float) -> str:
+    """Render the full variant-details report as Markdown.
+
+    Raises:
+        RuntimeError: If a required chart is missing.
+    """
     lines = [
         "# Project, training, and evaluation report",
         "",
@@ -1728,6 +1799,23 @@ def build_report(
     example_split: str,
     report_dir: Path,
 ) -> dict[str, Any]:
+    """Build the variant-details report for an experiment run.
+
+    Args:
+        experiment_run_dir: Experiment run directory that holds ``experiment_run.json`` and the per-attempt run artifacts under ``runs/attempts``.
+        be_tolerance: Break-even tolerance in account currency. Trades with an absolute net PnL at or below this value are classed as breakeven.
+        example_split: Split whose trades become chart examples: ``"training"``, ``"testing"``, or ``"both"``. Any other value leaves ``examples`` as ``None``.
+        report_dir: Directory the report will be written to. Figure links are made relative to it.
+
+    Returns:
+        The report dict for all variants.
+
+    Raises:
+        FileNotFoundError: If a required split or results file is missing.
+        ValueError: If the experiment run manifest or job list is invalid, a split's metrics are
+            missing, or no variant is
+            found.
+    """
     experiment_run = _json(experiment_run_dir / "experiment_run.json")
     if experiment_run is None:
         raise ValueError(
@@ -1870,6 +1958,14 @@ def build_report(
     }
 
     def variant_order(item: dict[str, Any]) -> tuple[int, str]:
+        """Return a sort key that orders variants by their configured position, then by name.
+
+        Args:
+            item: Variant record whose ``variant`` name is split on underscores.
+
+        Returns:
+            Sort key ``(rank, variant)``. ``rank`` is the position of the first underscore-separated token found in the ladder order (``a0`` through ``a4b``); names with no ladder token rank last.
+        """
         parts = str(item["variant"]).split("_")
         rank = next(
             (ladder_order[part] for part in parts if part in ladder_order), len(ladder_order)
@@ -1911,7 +2007,14 @@ def _load_chart_bars(
     project_root: Path,
     bars_cache: dict[tuple[str, str, str], Any],
 ) -> Any:
-    """Load the exact configured primary M1 source for selected trade figures."""
+    """Load the exact configured primary M1 source for selected trade figures.
+
+    Raises:
+        ValueError: If the run config cannot be read, is not a mapping, or lacks the required data,
+            data, M1, or price-grid
+            settings; or if the configured bars do not overlap the split's equity timestamps.
+        FileNotFoundError: If the configured M1 bars or the equity file are missing.
+    """
     import pandas as pd
 
     from market_data.loading.bars import load_bars
@@ -1983,7 +2086,13 @@ def _write_equity_figures(
     title: str,
     peak_dd_limit: float,
 ) -> dict[str, Path]:
-    """Create report-owned equity and drawdown figures from the split CSV."""
+    """Create report-owned equity and drawdown figures from the split CSV.
+
+    Raises:
+        FileNotFoundError: If a split's equity data is missing.
+        ValueError: If a split's equity data is empty, malformed, or has invalid values.
+        RuntimeError: If a figure is missing or empty after it is written.
+    """
     import matplotlib.dates as mdates
     import matplotlib.pyplot as plt
     import numpy as np
@@ -2061,7 +2170,12 @@ def _write_equity_figures(
 def _plot_training_diagnostics(
     report: dict[str, Any], experiment_run_dir: Path, figure_dir: Path, report_dir: Path
 ) -> None:
-    """Generate the same learner diagnostic figure for every reported run."""
+    """Generate the same learner diagnostic figure for every reported run.
+
+    Raises:
+        ValueError: If the training log has no plottable learner diagnostics.
+        RuntimeError: If a diagnostic figure is missing or empty after it is written.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
@@ -2136,7 +2250,13 @@ def _plot_training_diagnostics(
 def _plot_variant_figures(
     report: dict[str, Any], experiment_run_dir: Path, figure_dir: Path, report_dir: Path
 ) -> None:
-    """Create one small set of comparable diagnostic figures per variant/split."""
+    """Create one small set of comparable diagnostic figures per variant/split.
+
+    Raises:
+        FileNotFoundError: If a selected trade event file is missing.
+        ValueError: If there are no event chunks to plot.
+        RuntimeError: If a chart is not produced.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
@@ -2177,6 +2297,16 @@ def _plot_variant_figures(
                 out_dir: Any = out_dir,
                 charts: Any = charts,
             ) -> None:
+                """Save one bar chart of ``counts`` to ``out_dir / filename``.
+
+                Args:
+                    title: Chart title.
+                    counts: Mapping from label to count. Only the twelve largest entries are drawn, ties ordered by label.
+                    filename: Output file name written under ``out_dir``. Its stem is the key used in ``charts``.
+                    color: Bar color passed to matplotlib.
+                    out_dir: Directory that receives the PNG. Keyword-only; defaults to the enclosing variant and split directory.
+                    charts: Mapping updated in place with ``charts[Path(filename).stem] = path``. Keyword-only; defaults to the enclosing mapping.
+                """
                 fig, ax = plt.subplots(figsize=(10, 5.5))
                 items = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))[:12]
                 if items:
@@ -2496,7 +2626,13 @@ def _plot_variant_figures(
 
 
 def _validate_report_figures(report: dict[str, Any], report_dir: Path) -> None:
-    """Fail report creation if any required or linked figure is missing or empty."""
+    """Fail report creation if any required or linked figure is missing or empty.
+
+    Raises:
+        RuntimeError: If a required training, comparison, ensemble, or learner-diagnostic figure is
+            is missing.
+        FileNotFoundError: If a referenced figure file is missing.
+    """
     required_split_figures = {
         "equity_curve",
         "peak_drawdown",
@@ -2593,7 +2729,14 @@ def _validate_report_figures(report: dict[str, Any], report_dir: Path) -> None:
 def _attach_stochastic_ensemble(
     report: dict[str, Any], ensemble_dir: Path, report_dir: Path
 ) -> None:
-    """Attach complete, hash-checked stochastic ensemble figures to report variants."""
+    """Attach complete, hash-checked stochastic ensemble figures to report variants.
+
+    Raises:
+        ValueError: If the stochastic ensemble is incomplete, unrecognized, lacks its source,
+            summary, or figure records, or
+            a figure's hash does not match its file.
+        FileNotFoundError: If a referenced ensemble file is missing.
+    """
     manifest_path = ensemble_dir / "ensemble_manifest.json"
     manifest = _json(manifest_path)
     if not manifest or manifest.get("complete") is not True:
@@ -2697,7 +2840,12 @@ def _attach_stochastic_ensemble(
 
 
 def _validate_markdown_images(markdown: str, report_dir: Path) -> None:
-    """Check relative or absolute Markdown image references before saving."""
+    """Check relative or absolute Markdown image references before saving.
+
+    Raises:
+        RuntimeError: If the report contains no image links.
+        FileNotFoundError: If a linked image file is missing.
+    """
     links = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", markdown)
     if not links:
         raise RuntimeError("results report has no figures")
@@ -2715,6 +2863,14 @@ def _validate_markdown_images(markdown: str, report_dir: Path) -> None:
 
 
 def main() -> int:
+    """Build and write the variant-details report for an experiment run.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        RuntimeError: If the pipeline architecture diagram is missing or empty.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-dir", required=True, type=Path)
     parser.add_argument(

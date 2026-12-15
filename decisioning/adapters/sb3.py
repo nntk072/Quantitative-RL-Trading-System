@@ -28,12 +28,19 @@ class SB3DecisionProvider:
         input_schema_version: str,
         provider_id: str = "sb3-policy",
     ) -> None:
-        """Initialize SB3DecisionProvider and its owned state.
+        """Resolve the action schema from the model and build the metadata.
 
         Args:
-            model: Model used for this operation.
-            input_schema_version: Text or path value identifying the input schema version.
-            provider_id: Text or path value identifying the provider id.
+            model: SB3-compatible model with ``predict`` and ``action_space``;
+                a persisted ``_action_schema`` dict is required.
+            input_schema_version: Observation schema version this provider accepts.
+            provider_id: Identifier recorded in the metadata.
+
+        Raises:
+            ValueError: If the model lacks a persisted action schema or the
+                schema is incomplete or has the wrong width.
+            TypeError: If the action space is neither a one-dimensional
+                ``Box`` nor ``Discrete``.
         """
         self._model = model
         self._input_schema_version = input_schema_version
@@ -51,7 +58,8 @@ class SB3DecisionProvider:
         """Return the checkpoint identity and action schema resolved at setup.
 
         Returns:
-            Result of return the checkpoint identity and action schema resolved at setup.
+            Metadata with the provider id, model class name, ``reinforcement_learning``
+            paradigm, input schema version, and resolved action schema.
         """
         return self._metadata
 
@@ -64,9 +72,11 @@ class SB3DecisionProvider:
 
         Returns:
             A decision carrying the action schema resolved from the checkpoint.
+            The model sees only ``input.observation``, built at the decision bar.
 
         Raises:
-            ValueError: If the observation schema differs from the provider contract.
+            ValueError: If the observation schema differs from the provider
+                contract, or the model action does not fit the action schema.
         """
         if input.schema_version != self._input_schema_version:
             raise ValueError(
@@ -80,13 +90,19 @@ class SB3DecisionProvider:
         )
 
     def _decode_action(self, action: Any) -> DiscreteAction | ContinuousAction | StructuredAction:
-        """Decode action.
+        """Convert a raw SB3 action into a typed decision action.
 
         Args:
-            action: Action to apply to the current state.
+            action: Raw array-like action returned by ``model.predict``.
 
         Returns:
-            Result of decode action.
+            A ``DiscreteAction`` for a discrete schema, a ``ContinuousAction``
+            for a single-coordinate schema, else a ``StructuredAction`` keyed by
+            coordinate name.
+
+        Raises:
+            ValueError: If a discrete action is not one finite in-range integer,
+                or a continuous action has the wrong width or non-finite values.
         """
         if self._action_schema.kind == "discrete":
             values = np.asarray(action).reshape(-1)
@@ -119,13 +135,20 @@ class SB3DecisionProvider:
 
     @staticmethod
     def _resolve_action_schema(model: Any) -> ActionSchemaRef:
-        """Resolve action schema.
+        """Build the action schema reference from the model's space and saved schema.
 
         Args:
-            model: Model used for this operation.
+            model: SB3-compatible model with ``action_space`` and a persisted
+                ``_action_schema`` dict (``kind``, ``coordinates``, ``version``, ``key``).
 
         Returns:
-            Result of resolve action schema.
+            Schema reference of kind ``discrete`` or ``continuous``.
+
+        Raises:
+            ValueError: If the persisted schema is missing, incomplete, or its
+                coordinate count differs from the action space.
+            TypeError: If the action space is neither a one-dimensional ``Box``
+                nor ``Discrete``.
         """
         action_space = getattr(model, "action_space", None)
         saved = getattr(model, "_action_schema", None)

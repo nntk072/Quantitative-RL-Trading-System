@@ -59,4 +59,4 @@ Add venue-specific translation in an integration adapter, not to `Broker`.
 Test long/short entry and exit sides, invalid quotes, partial closes, cash/equity
 reconciliation, and cost accounting. Focused tests are under
 `tests/unit/trading/`, `tests/unit/simulation/`, and `tests/integration/backtest/`.
-See [execution and costs](../../docs/concepts/execution_and_costs.md).
+See [execution and costs](../../docs/subjects/trading-risk-and-execution/execution-fills-costs.md).

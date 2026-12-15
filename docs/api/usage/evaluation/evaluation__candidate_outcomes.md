@@ -8,11 +8,11 @@ This page contains 7 public callable records owned by `evaluation.candidate_outc
 
 **Purpose:** Resolved binary label with its decision and outcome-end timestamps.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateBinaryLabel` · **Source:** [evaluation/candidate_outcomes.py:241](../../../../evaluation/candidate_outcomes.py#L241)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateBinaryLabel` · **Source:** [evaluation/candidate_outcomes.py:246](../../../../evaluation/candidate_outcomes.py#L246)
 
 **Observed usage:**
 
-1. [production caller: `candidate_supervised_label`](../../../../evaluation/candidate_outcomes.py#L304)
+1. [production caller: `candidate_supervised_label`](../../../../evaluation/candidate_outcomes.py#L318)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -61,7 +61,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     return CandidateConditionalOutcome(**values)  # type: ignore[arg-type]
 ```
 
-2. [production caller: `replay_candidate_proposal`](../../../../evaluation/candidate_execution.py#L331)
+2. [production caller: `replay_candidate_proposal`](../../../../evaluation/candidate_execution.py#L336)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -100,11 +100,11 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Chronological candidate labels, retaining rows excluded by outcome timing.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateLabelSplit` · **Source:** [evaluation/candidate_outcomes.py:267](../../../../evaluation/candidate_outcomes.py#L267)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateLabelSplit` · **Source:** [evaluation/candidate_outcomes.py:277](../../../../evaluation/candidate_outcomes.py#L277)
 
 **Observed usage:**
 
-1. [production caller: `partition_candidate_labels`](../../../../evaluation/candidate_outcomes.py#L374)
+1. [production caller: `partition_candidate_labels`](../../../../evaluation/candidate_outcomes.py#L392)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -138,7 +138,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Measure each label's inverse-concurrency share within caller-frozen strata.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_interval_uniqueness_weights` · **Source:** [evaluation/candidate_outcomes.py:386](../../../../evaluation/candidate_outcomes.py#L386)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_interval_uniqueness_weights` · **Source:** [evaluation/candidate_outcomes.py:404](../../../../evaluation/candidate_outcomes.py#L404)
 
 **Inputs and outputs:**
 
@@ -153,6 +153,13 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   Uniqueness weights aligned with ``labels``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the strata do not give one non-empty stratum per label, an outcome ends
+      before it starts, or the concurrency sweep goes negative.
   ```
 
 **Observed usage:**
@@ -202,7 +209,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Create a label only when the fixed replay outcome is fully resolved.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_supervised_label` · **Source:** [evaluation/candidate_outcomes.py:278](../../../../evaluation/candidate_outcomes.py#L278)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_supervised_label` · **Source:** [evaluation/candidate_outcomes.py:288](../../../../evaluation/candidate_outcomes.py#L288)
 
 **Inputs and outputs:**
 
@@ -217,6 +224,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   A binary label for a resolved outcome, or ``None`` for other statuses.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the proposal and outcome identities differ, or the outcome ends before the
+      proposal's decision time.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -244,7 +258,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Split resolved labels by decision time and purge any label ending past its horizon.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.partition_candidate_labels` · **Source:** [evaluation/candidate_outcomes.py:313](../../../../evaluation/candidate_outcomes.py#L313)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.partition_candidate_labels` · **Source:** [evaluation/candidate_outcomes.py:327](../../../../evaluation/candidate_outcomes.py#L327)
 
 **Inputs and outputs:**
 
@@ -262,6 +276,13 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   Split labels, including cross-boundary rows kept in explicit purge groups.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If a training or validation boundary is out of order: training starts after it
+      ends, training ends at or after validation starts, or validation starts after it ends.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -289,7 +310,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return a JSON-compatible, versioned outcome record.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateConditionalOutcome.to_record` · **Source:** [evaluation/candidate_outcomes.py:231](../../../../evaluation/candidate_outcomes.py#L231)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateConditionalOutcome.to_record` · **Source:** [evaluation/candidate_outcomes.py:236](../../../../evaluation/candidate_outcomes.py#L236)
 
 **Inputs and outputs:**
 

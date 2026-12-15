@@ -28,18 +28,20 @@ def max_tp_distance(
     Uses only NY sessions that have already closed before the bar. Until one
     session has closed, the value is NaN and the caller must not refuse a trade
     for reach. With fewer than ``n_sessions`` closed sessions the quantile is
-    expanding.
+    expanding. The quantile of past session range per ATR is scaled by the current ATR.
 
     Args:
-        bars: Market bars to process.
-        atr: Tabular data used for the atr.
-        n_sessions: Numeric value used for the n sessions.
-        quantile: Numeric value used for the quantile.
+        bars: Bars with ``high`` and ``low`` columns.
+        atr: ATR series aligned to ``bars``.
+        n_sessions: Number of most recent closed sessions in the quantile window.
+        quantile: Quantile of the session range-to-ATR ratio, between 0 and 1.
         session_tz: IANA session timezone; ``None`` keeps legacy fixed-clock behavior.
         source_clock_model: Interpretation of source index wall labels.
 
     Returns:
-        Result of price distance a take-profit may sit from entry at each bar.
+        Series named ``max_tp_distance``, in price units, indexed like ``bars``. NaN where no
+        session
+        has closed or the ATR is not positive.
     """
     idx = pd.DatetimeIndex(bars.index)
     atr_a = pd.to_numeric(atr.reindex(idx), errors="coerce").to_numpy(dtype=float)
@@ -95,14 +97,20 @@ def _reachable_r_values(
 ) -> tuple[pd.Series, pd.Series]:
     """Return causal reachable reward room and whether its value is known.
 
+    The ratio is the take-profit distance cap divided by the structural stop, clipped to ``[0,
+    20]``.
+
     Args:
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
+        bars: Bars with a ``close`` column.
+        features: Feature frame with ``atr_5``; manipulation low/high, distribution direction and
+            higher-timeframe day bias refine the stop and side when present.
         session_tz: IANA session timezone; ``None`` keeps legacy fixed-clock behavior.
         source_clock_model: Interpretation of source index wall labels.
 
     Returns:
-        Reachable reward-room values and a boolean validity series.
+        Reachable reward-room values and a boolean validity series. Without ``atr_5`` or ``close``
+        the
+        values are 0 and every row is invalid.
     """
     idx = bars.index
     if "atr_5" not in features.columns or "close" not in bars.columns:
@@ -174,13 +182,13 @@ def reachable_r_series(
     The ratio is scale-free, so it can sit in the model sequence.
 
     Args:
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
+        bars: Bars with a ``close`` column.
+        features: Feature frame with ``atr_5`` and optional PO3 and day-bias columns.
         session_tz: IANA session timezone; ``None`` keeps legacy fixed-clock behavior.
         source_clock_model: Interpretation of source index wall labels.
 
     Returns:
-        Result of causal reward room: max take-profit distance divided by structural stop.
+        Series named ``reachable_r`` indexed like ``bars``; the raw ratio clipped to ``[0, 20]``.
     """
     return _reachable_r_values(
         bars,
@@ -202,15 +210,16 @@ def attach_reachable_r(
     """Append ``reachable_r`` after raw price columns have been dropped.
 
     Args:
-        obs: Tabular data used for the obs.
-        bars: Market bars to process.
-        features: Feature values supplied to the operation.
+        obs: Observation frame; it is not modified.
+        bars: Bars with a ``close`` column.
+        features: Feature frame with ``atr_5`` and optional PO3 and day-bias columns.
         include_validity_mask: Append a sequence feature marking known reachability values.
         session_tz: IANA session timezone; ``None`` keeps legacy fixed-clock behavior.
         source_clock_model: Interpretation of source index wall labels.
 
     Returns:
-        DataFrame returned by ``attach_reachable_r``.
+        Copy of ``obs`` with ``reachable_r`` as ``sign(x) * log1p(|x|)`` of the raw ratio, and
+        ``reachable_r_valid`` when requested.
     """
     out = obs.copy()
     reachable, valid = _reachable_r_values(
@@ -219,27 +228,33 @@ def attach_reachable_r(
         session_tz=session_tz,
         source_clock_model=source_clock_model,
     )
-    out["reachable_r"] = reachable.reindex(obs.index).fillna(0.0).astype(float)
+    # The observed value is compressed like the other heavy-tailed columns so it cannot
+    # dominate the model input.
+    # ``reachable_r_series`` keeps the raw ratio for callers that compare it.
+    observed = reachable.reindex(obs.index).fillna(0.0).astype(float)
+    out["reachable_r"] = np.sign(observed) * np.log1p(observed.abs())
     if include_validity_mask:
         out["reachable_r_valid"] = valid.reindex(obs.index).fillna(False).astype(float)
     return out
 
 
 def rr_reaches(entry: float, sl: float, rr_ratio: float, max_distance: float) -> bool:
-    """True when ``rr_ratio * |entry - sl|`` fits inside ``max_distance``.
+    """Return whether ``rr_ratio * |entry - sl|`` fits inside ``max_distance``.
 
     A non-finite cap means no completed session yet, so the trade is allowed.
 
     Args:
-        entry: Numeric value used for the entry.
-        sl: Numeric value used for the sl.
-        rr_ratio: Numeric value used for the rr ratio.
-        max_distance: Numeric value used for the max distance.
+        entry: Entry price.
+        sl: Stop-loss price.
+        rr_ratio: Reward-to-risk multiple of the target.
+        max_distance: Largest allowed target distance in price units; non-finite means no cap.
 
     Returns:
-        Whether rr reaches meets the requested condition.
+        ``True`` when the target distance does not exceed ``max_distance`` or no cap exists.
     """
     if not np.isfinite(max_distance):
         return True
     risk = abs(float(entry) - float(sl))
+    # The 1e-9 tolerance absorbs float rounding in rr_ratio * risk so a target exactly at the
+    # distance limit is not rejected.
     return float(rr_ratio) * risk <= float(max_distance) + 1e-9

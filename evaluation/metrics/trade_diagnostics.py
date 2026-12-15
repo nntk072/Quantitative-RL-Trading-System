@@ -20,10 +20,10 @@ def closed_trades_table(trades: pd.DataFrame) -> pd.DataFrame:
     """One row per completed trade: times, PnL, side, lots, close type.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
 
     Returns:
-        DataFrame returned by ``closed_trades_table``.
+        Table of the closed trades with their exit fields.
     """
     if trades.empty:
         return pd.DataFrame()
@@ -71,14 +71,14 @@ def mae_mfe_table(
 
     Args:
         bars: Market bars to process.
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
         lots: Numeric value used for the lots.
         contract_size: Number specifying the contract size for this operation.
-        max_loss_per_trade_usd: Max loss per trade usd used by the operation described above.
-        take_profit_per_trade_usd: Take profit per trade usd used by the operation described above.
+        max_loss_per_trade_usd: Maximum loss per trade in USD.
+        take_profit_per_trade_usd: Take-profit per trade in USD.
 
     Returns:
-        DataFrame returned by ``mae_mfe_table``.
+        Table with the MAE and MFE of each trade in USD and whether SL or TP was reached.
     """
     if trades.empty or bars.empty:
         return pd.DataFrame()
@@ -134,11 +134,11 @@ def rolling_win_rate(closed: pd.DataFrame, window: int = 20) -> pd.Series:
     """Rolling win rate in percent, indexed by trade number (1-based).
 
     Args:
-        closed: Tabular data used for the closed.
+        closed: Closed-trade table, one row per completed trade.
         window: Numeric value used for the window.
 
     Returns:
-        Result of rolling win rate in percent, indexed by trade number (1-based).
+        Rolling win rate in percent, indexed by 1-based trade number.
     """
     if closed.empty or "win" not in closed.columns:
         return pd.Series(dtype=float)
@@ -155,10 +155,10 @@ def weekday_hour_pnl(
     """Sum PnL heatmap: rows = weekdays, columns = hours that appear in the log.
 
     Args:
-        closed: Tabular data used for the closed.
+        closed: Closed-trade table, one row per completed trade.
 
     Returns:
-        Array returned by ``weekday_hour_pnl``.
+        PnL grid of weekday by entry hour, with the weekday and hour labels.
     """
     if closed.empty:
         return np.full((7, 0), np.nan), list(_WEEKDAYS), []

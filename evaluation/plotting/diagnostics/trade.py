@@ -22,6 +22,12 @@ from evaluation.metrics.trade_diagnostics import (
     weekday_hour_pnl,
 )
 from evaluation.plotting.plots import LONG_COLOR, SHORT_COLOR, _apply_style, _save
+from evaluation.plotting.shared.figure_output import (
+    DENSE_SIZE,
+    NOTE_SIZE,
+    figure_size,
+    figure_style,
+)
 
 try:
     import plotly.graph_objects as go
@@ -31,20 +37,21 @@ except ImportError:
     _PLOTLY = False
 
 
+@figure_style
 def _empty_mpl(title: str, msg: str, out_path: Path | str | None, dpi: int) -> Figure:
-    """Process mpl.
+    """Return a figure that shows ``msg`` in place of a chart.
 
     Args:
-        title: Text or path value identifying the title.
-        msg: Text or path value identifying the msg.
-        out_path: Path or filename identifying the out.
+        title: Plot or section title.
+        msg: Message shown on the figure.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of process mpl.
+        Figure with ``msg`` centred in place of a chart, saved to ``out_path`` when one is given.
     """
     _apply_style()
-    fig, ax = plt.subplots(figsize=(8, 4))
+    fig, ax = plt.subplots(figsize=figure_size(8, 4))
     ax.text(0.5, 0.5, msg, ha="center", va="center", transform=ax.transAxes)
     ax.set_title(title, fontweight="bold")
     ax.set_axis_off()
@@ -53,6 +60,7 @@ def _empty_mpl(title: str, msg: str, out_path: Path | str | None, dpi: int) -> F
     return fig
 
 
+@figure_style
 def plot_mae_mfe(
     table: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -61,17 +69,17 @@ def plot_mae_mfe(
     """Scatter of MAE vs MFE in USD; marker shows whether SL/TP was reached.
 
     Args:
-        table: Tabular data used for the table.
-        out_path: Path or filename identifying the out.
+        table: Table of trade rows for the chart or report.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of scatter of MAE vs MFE in USD; marker shows whether SL/TP was reached.
+        Figure with a scatter of MAE against MFE in USD; markers show whether SL or TP was reached.
     """
     if table.empty:
         return _empty_mpl("MAE vs MFE", "No MAE/MFE data", out_path, dpi)
     _apply_style()
-    fig, ax = plt.subplots(figsize=(8, 7))
+    fig, ax = plt.subplots(figsize=figure_size(8, 7))
     for _, row in table.iterrows():
         color = LONG_COLOR if row["win"] else SHORT_COLOR
         if row["sl_reached"]:
@@ -96,14 +104,14 @@ def plot_mae_mfe(
     ax.set_title("MAE vs MFE", fontweight="bold")
     ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
     ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
-    ax.legend(fontsize=8, loc="upper left")
+    ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_hold_time_pnl(
     closed: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -112,17 +120,17 @@ def plot_hold_time_pnl(
     """Hold duration versus realized PnL.
 
     Args:
-        closed: Tabular data used for the closed.
-        out_path: Path or filename identifying the out.
+        closed: Closed-trade table, one row per completed trade.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of hold duration versus realized PnL.
+        Figure with the hold duration against the realised PnL.
     """
     if closed.empty:
         return _empty_mpl("Hold time vs PnL", "No closed trades", out_path, dpi)
     _apply_style()
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, ax = plt.subplots(figsize=figure_size(10, 5))
     colors = [LONG_COLOR if w else SHORT_COLOR for w in closed["win"]]
     ax.scatter(closed["hold_min"], closed["pnl"], c=colors, s=28, zorder=3)
     ax.axhline(0, color="#777777", linewidth=0.7)
@@ -132,14 +140,14 @@ def plot_hold_time_pnl(
     ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
     ax.scatter([], [], c=LONG_COLOR, label="Win")
     ax.scatter([], [], c=SHORT_COLOR, label="Loss")
-    ax.legend(fontsize=8, loc="best")
+    ax.legend(fontsize=NOTE_SIZE, loc="best")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_rolling_winrate(
     closed: pd.DataFrame,
     window: int = 20,
@@ -149,19 +157,19 @@ def plot_rolling_winrate(
     """Rolling win rate across consecutive closed trades.
 
     Args:
-        closed: Tabular data used for the closed.
+        closed: Closed-trade table, one row per completed trade.
         window: Numeric value used for the window.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of rolling win rate across consecutive closed trades.
+        Figure with the rolling win rate across consecutive closed trades.
     """
     roll = rolling_win_rate(closed, window=window)
     if roll.empty:
         return _empty_mpl("Rolling win rate", "No closed trades", out_path, dpi)
     _apply_style()
-    fig, ax = plt.subplots(figsize=(12, 4))
+    fig, ax = plt.subplots(figsize=figure_size(12, 4))
     ax.plot(
         roll.index,
         roll.to_numpy(),
@@ -174,14 +182,14 @@ def plot_rolling_winrate(
     ax.set_xlabel("Trade number")
     ax.set_ylabel("Win rate (%)")
     ax.set_title(f"Rolling {window}-trade win rate", fontweight="bold")
-    ax.legend(fontsize=8, loc="lower left")
+    ax.legend(fontsize=NOTE_SIZE, loc="lower left")
     ax.grid(True)
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
+@figure_style
 def plot_tod_heatmap(
     closed: pd.DataFrame,
     out_path: Path | str | None = None,
@@ -190,18 +198,18 @@ def plot_tod_heatmap(
     """Weekday × hour-of-entry heatmap of summed PnL.
 
     Args:
-        closed: Tabular data used for the closed.
-        out_path: Path or filename identifying the out.
+        closed: Closed-trade table, one row per completed trade.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of weekday × hour-of-entry heatmap of summed PnL.
+        Figure with a weekday by entry-hour heatmap of summed PnL.
     """
     matrix, weekdays, hours = weekday_hour_pnl(closed)
     if closed.empty or len(hours) == 0:
         return _empty_mpl("Time-of-day PnL", "No closed trades", out_path, dpi)
     _apply_style()
-    fig, ax = plt.subplots(figsize=(max(8, len(hours) * 0.55), 4.5))
+    fig, ax = plt.subplots(figsize=figure_size(max(8, len(hours) * 0.55), 4.5))
     finite = matrix[np.isfinite(matrix)]
     vabs = float(np.max(np.abs(finite))) if finite.size else 1.0
     im = ax.imshow(matrix, aspect="auto", cmap="RdYlGn", vmin=-vabs, vmax=vabs)
@@ -220,24 +228,23 @@ def plot_tod_heatmap(
                 f"{v:.0f}",
                 ha="center",
                 va="center",
-                fontsize=7,
+                fontsize=DENSE_SIZE,
                 color="#000" if abs(v) < vabs * 0.6 else "#fff",
             )
     plt.colorbar(im, ax=ax, fraction=0.03, label="Sum PnL (USD)")
     ax.set_xlabel("Hour of entry")
     ax.set_title("Weekday × hour PnL", fontweight="bold")
-    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig
 
 
 def _save_html(fig: Any, path: Path | str) -> None:
-    """Save html.
+    """Write ``fig`` to ``path`` as a standalone HTML file.
 
     Args:
-        fig: Fig used by the operation described above.
-        path: Path to the input file or directory.
+        fig: Figure to draw on.
+        path: Destination file path.
     """
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     fig.write_html(str(path), include_plotlyjs="cdn")
@@ -247,11 +254,14 @@ def plot_mae_mfe_html(table: pd.DataFrame, out_path: Path | str | None = None) -
     """Interactive MAE vs MFE scatter.
 
     Args:
-        table: Tabular data used for the table.
-        out_path: Path or filename identifying the out.
+        table: Table of trade rows for the chart or report.
+        out_path: Destination file path. ``None`` skips writing to disk.
 
     Returns:
-        Result of interactive MAE vs MFE scatter.
+        Interactive Plotly scatter of MAE against MFE.
+
+    Raises:
+        ImportError: If plotly is not installed.
     """
     if not _PLOTLY:
         raise ImportError("plotly is required")
@@ -311,11 +321,14 @@ def plot_hold_time_pnl_html(closed: pd.DataFrame, out_path: Path | str | None = 
     """Interactive hold time vs PnL scatter.
 
     Args:
-        closed: Tabular data used for the closed.
-        out_path: Path or filename identifying the out.
+        closed: Closed-trade table, one row per completed trade.
+        out_path: Destination file path. ``None`` skips writing to disk.
 
     Returns:
-        Result of interactive hold time vs PnL scatter.
+        Interactive Plotly scatter of hold time against PnL.
+
+    Raises:
+        ImportError: If plotly is not installed.
     """
     if not _PLOTLY:
         raise ImportError("plotly is required")
@@ -357,12 +370,15 @@ def plot_rolling_winrate_html(
     """Interactive rolling win rate.
 
     Args:
-        closed: Tabular data used for the closed.
+        closed: Closed-trade table, one row per completed trade.
         window: Numeric value used for the window.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
 
     Returns:
-        Result of interactive rolling win rate.
+        Interactive Plotly figure of the rolling win rate.
+
+    Raises:
+        ImportError: If plotly is not installed.
     """
     if not _PLOTLY:
         raise ImportError("plotly is required")
@@ -400,11 +416,14 @@ def plot_tod_heatmap_html(closed: pd.DataFrame, out_path: Path | str | None = No
     """Interactive weekday × hour PnL heatmap.
 
     Args:
-        closed: Tabular data used for the closed.
-        out_path: Path or filename identifying the out.
+        closed: Closed-trade table, one row per completed trade.
+        out_path: Destination file path. ``None`` skips writing to disk.
 
     Returns:
-        Result of interactive weekday × hour PnL heatmap.
+        Interactive Plotly weekday by entry-hour PnL heatmap.
+
+    Raises:
+        ImportError: If plotly is not installed.
     """
     if not _PLOTLY:
         raise ImportError("plotly is required")
@@ -455,16 +474,16 @@ def write_trade_diagnostics(
     """Write hold-time, win-rate, heatmap, and MAE/MFE charts into *split_dir*.
 
     Args:
-        split_dir: Text or path value identifying the split dir.
-        trades: Trade records used to calculate the requested report or metric.
+        split_dir: Split directory the artifacts are written to.
+        trades: Trade table, one row per trade.
         bars: Market bars to process.
         dpi: Resolution of generated plots, in dots per inch.
         save_plots: Whether to enable or require the save plots.
         save_html: Whether to enable or require the save html.
         lots: Numeric value used for the lots.
         contract_size: Number specifying the contract size for this operation.
-        max_loss_per_trade_usd: Max loss per trade usd used by the operation described above.
-        take_profit_per_trade_usd: Take profit per trade usd used by the operation described above.
+        max_loss_per_trade_usd: Maximum loss per trade in USD.
+        take_profit_per_trade_usd: Take-profit per trade in USD.
     """
     closed = closed_trades_table(trades)
     if save_plots:

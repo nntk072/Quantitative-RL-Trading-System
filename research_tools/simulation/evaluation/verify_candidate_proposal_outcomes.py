@@ -62,7 +62,12 @@ def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
 
 
 def _selected_bracket_names(proposals: pd.DataFrame) -> dict[str, tuple[str, str]]:
-    """Return each proposal's fixed stop/target names after menu validation."""
+    """Return each proposal's fixed stop/target names after menu validation.
+
+    Raises:
+        ValueError: If a proposal has an unknown bracket, or the packet contains duplicate proposal
+            proposal IDs.
+    """
     selected: dict[str, tuple[str, str]] = {}
     for proposal in _records(proposals):
         proposal_id = str(proposal["proposal_id"])
@@ -116,6 +121,11 @@ def _limit_fill_price_bound_audit(
 
 
 def _verify_packet(packet: Path) -> None:
+    """Verify each file in an outcome packet against its checksum manifest.
+
+    Raises:
+        ValueError: If a file's checksum does not match its manifest entry.
+    """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
         if _sha256(packet / name.strip()) != expected:
@@ -136,7 +146,12 @@ def _independently_recompute_resolved_values(
     limit_require_trade_through: bool = False,
     server_side_protective_orders: bool = False,
 ) -> dict[str, Any]:
-    """Check every resolved fill against source quotes and independently recompute net R."""
+    """Check every resolved fill against source quotes and independently recompute net R.
+
+    Raises:
+        ValueError: If resolved outcomes are missing, TickBook arrays are inconsistent, or a
+            proposal's stop or target choice data is invalid.
+    """
     resolved = outcomes.loc[outcomes["status"].eq("filled_resolved")].copy()
     if resolved.empty:
         raise ValueError("independent arithmetic audit requires resolved outcomes")
@@ -359,6 +374,26 @@ def _independently_recompute_resolved_values(
 def verify_outcome_packet(
     *, config_path: Path, proposal_dir: Path, coverage_dir: Path, outcome_dir: Path
 ) -> dict[str, Any]:
+    """Verify a candidate outcome packet against its proposal packet and replay sources.
+
+    Args:
+        config_path: Configuration used to rebuild the resolved-config hash and training cutoff.
+        proposal_dir: Candidate proposal packet directory that the outcomes reference.
+        coverage_dir: Quote-coverage packet directory that the outcomes reference.
+        outcome_dir: Outcome packet directory to verify. The verification report and checksums are
+            written there.
+
+    Returns:
+        The verification report dict.
+
+    Raises:
+        ValueError: If the packet is not verifiable: it is a pilot, references a different proposal,
+            proposal, quote-coverage, or TickBook identity,
+            its config, local-data, or cutoff does not verify, its row, ID, key, count, hash, or
+            source inventory checks fail, or any
+            outcome fill, exit, or observation falls after the training cutoff or otherwise violates
+            the replay invariants.
+    """
     _verify_packet(proposal_dir)
     _verify_packet(coverage_dir)
     _verify_packet(outcome_dir)
@@ -798,6 +833,7 @@ def verify_outcome_packet(
 
 
 def main() -> None:
+    """Verify a candidate outcome packet from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--proposal-dir", type=Path, default=DEFAULT_PROPOSALS)

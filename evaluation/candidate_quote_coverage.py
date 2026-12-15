@@ -29,6 +29,11 @@ class CandidateQuoteCoverage:
 
         Returns:
             Dense minute coverage index for interval gap lookups.
+
+        Raises:
+            ValueError: If the CSV has no rows or no ``quote_complete`` column, its index is not
+                naive source wall-clock time, its minutes are unsorted or duplicated, or its
+                timestamps are not whole minutes.
         """
         frame = pd.read_csv(path, parse_dates=[0])
         if frame.empty or "quote_complete" not in frame:
@@ -60,6 +65,9 @@ class CandidateQuoteCoverage:
 
         Returns:
             First uncovered minute in UTC, or ``None`` when the interval is complete.
+
+        Raises:
+            ValueError: If the coverage interval bounds are not timezone-aware.
         """
         start_utc = pd.Timestamp(start)
         end_utc = pd.Timestamp(end)

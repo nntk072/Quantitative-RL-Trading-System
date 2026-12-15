@@ -20,3 +20,4 @@ performs the configuration checks.
 | Module | Reason |
 | --- | --- |
 | `variant_registry.py` | The typed registry, identity digests and manifest expansion read the same resolved facts; splitting them changes digest inputs and needs a separate review. |
+| `survival_gate.py` | Holds the survival evidence gate: qualification identity, per-seed evidence checks, and portfolio-gate validation share one definition of the qualified configuration and must fail closed together. |

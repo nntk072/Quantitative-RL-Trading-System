@@ -46,7 +46,7 @@ schema metadata on the model. SAC requires a continuous Box action space;
 masked trade-setup distributions are PPO-only. See the
 [models/learning API](../api/domains/models.md),
 [agent builder](../../learning/rl/agent.py), and
-[foundation guide](../learn/foundations.md).
+[foundation guide](../tutorials/foundations.md).
 
 ## Read a transition
 

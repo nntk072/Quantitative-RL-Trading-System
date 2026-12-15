@@ -19,7 +19,17 @@ GENERATED_PARTS = {"generated", "_build"}
 
 
 def source_text(path: Path) -> tuple[str, dict[str, Any]]:
-    """Return searchable source text and notebook metadata for a page."""
+    """Return searchable source text and notebook metadata for a page.
+
+    Args:
+        path: Markdown or notebook page under ``docs/``.
+
+    Returns:
+        A ``(text, metadata)`` tuple. For ``.ipynb`` pages, ``text`` is the joined
+        ``source`` of every cell in order and ``metadata`` is the notebook's
+        ``metadata`` mapping. For any other file, ``text`` is the full file contents
+        and ``metadata`` is an empty dict.
+    """
     if path.suffix == ".ipynb":
         notebook = json.loads(path.read_text(encoding="utf-8"))
         sources = [
@@ -33,7 +43,12 @@ def source_text(path: Path) -> tuple[str, dict[str, Any]]:
 
 
 def document_paths() -> tuple[Path, ...]:
-    """Return maintained Markdown and notebook pages, excluding generated API."""
+    """Return maintained Markdown and notebook pages, excluding generated API.
+
+    Returns:
+        A sorted tuple of paths under ``DOCS`` with a ``.md`` or ``.ipynb`` suffix,
+        omitting any path that has a component in ``GENERATED_PARTS``.
+    """
     return tuple(
         sorted(
             path
@@ -46,7 +61,19 @@ def document_paths() -> tuple[Path, ...]:
 
 
 def resolve_docname(source: Path, reference: str) -> Path | None:
-    """Resolve an extensionless toctree document reference when it exists."""
+    """Resolve an extensionless toctree document reference when it exists.
+
+    Args:
+        source: Page that contains the toctree or link being resolved. Relative
+            references are resolved against its parent directory.
+        reference: Raw toctree entry. Only the first whitespace-separated token is
+            used.
+
+    Returns:
+        The existing file the token names, or ``None`` when the token is empty,
+        starts with ``_`` or ``http``, or no candidate file exists. A token with no
+        suffix is tried as given and then with ``.md``, ``.ipynb``, and ``.rst``.
+    """
     token = reference.strip().split(maxsplit=1)[0]
     if not token or token.startswith("_") or token.startswith("http"):
         return None
@@ -61,7 +88,16 @@ def resolve_docname(source: Path, reference: str) -> Path | None:
 
 
 def toctree_targets(path: Path) -> set[Path]:
-    """Return document targets referenced by Sphinx toctrees on one page."""
+    """Return document targets referenced by Sphinx toctrees on one page.
+
+    Args:
+        path: Page whose toctree directives are read.
+
+    Returns:
+        The set of resolved document paths named by toctree entries on the page.
+        Option lines (starting with ``:``) and comment lines (starting with ``#``)
+        are skipped, and entries that do not resolve to a file are dropped.
+    """
     text, _metadata = source_text(path)
     targets: set[Path] = set()
     for block in TOCTREE_PATTERN.findall(text):
@@ -76,13 +112,29 @@ def toctree_targets(path: Path) -> set[Path]:
 
 
 def toctree_blocks(path: Path) -> list[str]:
-    """Return Sphinx toctree directive bodies from one page."""
+    """Return Sphinx toctree directive bodies from one page.
+
+    Args:
+        path: Page whose source is scanned for toctree directives.
+
+    Returns:
+        The raw body text of each toctree directive, in order of appearance. Option
+        lines are included unchanged.
+    """
     text, _metadata = source_text(path)
     return TOCTREE_PATTERN.findall(text)
 
 
 def primary_navigation_owners() -> dict[Path, set[str]]:
-    """Map pages in visible section trees to their primary root navigation."""
+    """Map pages in visible section trees to their primary root navigation.
+
+    Returns:
+        A mapping from each page reachable through the non-hidden toctrees of the
+        root ``index.md`` to the set of navigation labels that reach it. Labels come
+        from the section names ``learn``, ``framework``, ``api``, ``research``,
+        ``reproduce``, and ``operations``; any other section name is title-cased.
+        Hidden toctrees are not followed.
+    """
     owners: dict[Path, set[str]] = {}
     root_page = DOCS / "index.md"
     labels = {
@@ -126,7 +178,18 @@ def primary_navigation_owners() -> dict[Path, set[str]]:
 
 
 def local_links(path: Path, text: str) -> list[str]:
-    """Return local or external Markdown link targets in one page."""
+    """Return local or external Markdown link targets in one page.
+
+    Args:
+        path: Page the links belong to. The current implementation does not read
+            it; it is accepted for call-site consistency.
+        text: Markdown source to scan with ``LINK_PATTERN``.
+
+    Returns:
+        The target of each Markdown link, in order of appearance, with surrounding
+        angle brackets and any link title removed. Local and external targets are
+        both returned; empty targets are skipped.
+    """
     links: list[str] = []
     for match in LINK_PATTERN.finditer(text):
         raw = match.group(1).strip().split(maxsplit=1)[0].strip("<>")
@@ -137,7 +200,18 @@ def local_links(path: Path, text: str) -> list[str]:
 
 
 def title_for(path: Path, text: str, metadata: dict[str, Any]) -> str:
-    """Return a page title from notebook metadata or the first Markdown heading."""
+    """Return a page title from notebook metadata or the first Markdown heading.
+
+    Args:
+        path: Page path. Its stem is the fallback title.
+        text: Page source scanned for the first line that starts with ``# ``.
+        metadata: Notebook metadata. A non-blank string ``title`` takes precedence.
+
+    Returns:
+        The stripped notebook title if present. Otherwise the text of the first
+        level-1 heading. Otherwise the file stem with underscores and hyphens
+        replaced by spaces and title-cased.
+    """
     notebook_title = metadata.get("title")
     if isinstance(notebook_title, str) and notebook_title.strip():
         return notebook_title.strip()
@@ -148,7 +222,17 @@ def title_for(path: Path, text: str, metadata: dict[str, Any]) -> str:
 
 
 def page_type(path: Path) -> str:
-    """Classify a page by its reader-facing role."""
+    """Classify a page by its reader-facing role.
+
+    Args:
+        path: Page path under ``DOCS``.
+
+    Returns:
+        One of ``"reproduction"``, ``"tutorial"``, ``"reference"``, ``"research"``,
+        ``"how-to"``, ``"developer"``, ``"operations"``, or ``"explanation"``.
+        Notebooks are ``"reproduction"`` under ``reproduce/`` and ``"tutorial"``
+        otherwise. Pages outside the known sections are ``"developer"``.
+    """
     parts = path.relative_to(DOCS).parts
     if path.suffix == ".ipynb":
         return "reproduction" if parts[0] == "reproduce" else "tutorial"
@@ -172,7 +256,17 @@ def page_type(path: Path) -> str:
 
 
 def page_status(path: Path) -> str:
-    """Classify operational and historical pages separately from current guides."""
+    """Classify operational and historical pages separately from current guides.
+
+    Args:
+        path: Page path under ``DOCS``.
+
+    Returns:
+        ``"historical/internal"`` for paths containing ``migrations/``,
+        ``"operational"`` for paths under ``operations/``,
+        ``"research status is stated on page"`` for paths under ``research/``, and
+        ``"current"`` otherwise.
+    """
     relative = path.relative_to(DOCS).as_posix()
     if "migrations/" in relative:
         return "historical/internal"
@@ -184,7 +278,15 @@ def page_status(path: Path) -> str:
 
 
 def build_inventory() -> dict[str, Any]:
-    """Build a deterministic inventory with page role, links, and orphan status."""
+    """Build a deterministic inventory with page role, links, and orphan status.
+
+    Returns:
+        A dict with ``schema_version`` (currently ``1``), ``page_count``, and
+        ``pages``. Each page entry holds ``path`` (relative to the repository root),
+        ``title``, ``section``, ``type``, ``status``, ``links``, ``orphan_status``
+        (``"orphan"`` or ``"in toctree"``), and ``primary_navigation_owner`` (a
+        sorted list). Pages appear in the order of ``document_paths()``.
+    """
     paths = document_paths()
     tree_targets = {target for source in paths for target in toctree_targets(source)}
     owners = primary_navigation_owners()
@@ -211,7 +313,14 @@ def build_inventory() -> dict[str, Any]:
 
 
 def main() -> int:
-    """Write the current inventory or fail when the committed file is stale."""
+    """Write the current inventory or fail when the committed file is stale.
+
+    Returns:
+        ``0`` after writing the inventory with ``--write``, or when the committed
+        inventory matches the current build, has no orphan pages, and has no page
+        with more than one primary navigation owner. ``1`` when the committed file
+        is stale, orphan pages exist, or a page has multiple owners.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--write", action="store_true")

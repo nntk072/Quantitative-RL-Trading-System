@@ -17,8 +17,8 @@ implementation of trading behavior: consumers own the semantics of the keys
 they read. When adding a setting, define and validate it here, document its
 owner, and test both defaults and overrides.
 
-See the [configuration guide](../docs/modules/configuration.md),
-[configuration reference](../docs/config.md), and
+See the [configuration guide](../docs/reference/packages/configuration.md),
+[configuration reference](../docs/concepts/configuration_resolution.md), and
 [system architecture](../docs/architecture/README.md).
 
 ## Resolution flow

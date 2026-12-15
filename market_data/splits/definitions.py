@@ -68,11 +68,17 @@ class ChronologicalIntervalSplit:
     def to_manifest(self, *, sample_ids: Sequence[str] | None = None) -> dict[str, object]:
         """Serialize resolved boundaries, counts, and row dispositions.
 
+        The payload ends with a ``content_sha256`` hash over its canonical JSON.
+
         Args:
             sample_ids: Optional stable identities aligned to assignments.
 
         Returns:
             JSON-compatible split manifest.
+
+        Raises:
+            ValueError: If ``sample_ids`` is given and does not hold one unique non-empty string per
+                assignment.
         """
         if sample_ids is not None and (
             len(sample_ids) != len(self.assignments)
@@ -141,6 +147,9 @@ def _utc_timestamp(value: TimestampInput, field: str) -> pd.Timestamp:
 
     Returns:
         The timestamp converted to UTC.
+
+    Raises:
+        ValueError: If ``value`` cannot be parsed, is missing, or is timezone-naive.
     """
     try:
         result = pd.Timestamp(value)
@@ -170,6 +179,11 @@ def split_chronological_intervals(
     Returns:
         Immutable assignments, resolved UTC boundaries, and exact counts.
 
+    Raises:
+        ValueError: If the two timestamp sequences differ in length, ``roles`` is empty, role names
+            are blank or repeated, a role window is empty or overlaps the previous one, any
+            timestamp
+            is missing or timezone-naive, or an outcome ends before its decision.
     """
     if len(decision_times) != len(outcome_end_times):
         raise ValueError("decision_times and outcome_end_times must have equal lengths")
@@ -266,12 +280,10 @@ def split_train_test(
         Tuple of ``train_bars``, ``test_bars``, ``train_features``, and
         ``test_features`` in that order.
     """
-    # Align to common index first
     common = bars.index.intersection(features.index)
     b = bars.loc[common]
     f = features.loc[common]
 
-    # Build timezone-aware boundary timestamps matching the index tz
     tz = cast(pd.DatetimeIndex, b.index).tz
 
     train_end_ts = pd.Timestamp(train_end)
@@ -315,13 +327,14 @@ def split_bars(
     """Split a single bar frame on the same date boundaries as ``split_train_test``.
 
     Args:
-        bars: Market bars to process.
-        train_end: Text or path value identifying the train end.
-        test_start: Text or path value identifying the test start.
-        train_start: Train start used by the operation described above.
+        bars: Market bars indexed by timestamp.
+        train_end: Last date included in the training set (inclusive, full local calendar day).
+        test_start: First date included in the test set (inclusive, midnight).
+        train_start: Optional first date of the training set; earlier rows are excluded from both
+            returned frames.
 
     Returns:
-        DataFrame returned by ``split_bars``.
+        ``(train_bars, test_bars)``.
     """
     train, test, _, _ = split_train_test(bars, bars, train_end, test_start, train_start)
     return train, test
@@ -358,10 +371,11 @@ def get_split_config(cfg: Any) -> tuple[str, str]:
     """Extract *train_end* / *test_start* from config with fallback defaults.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration; ``data.split.train_end`` and ``data.split.test_start`` are read.
 
     Returns:
-        Values returned by ``get_split_config``, in the declared order.
+        ``(train_end, test_start)`` as strings. A missing key falls back to ``"2025-12-31"`` and
+        ``"2026-01-01"`` respectively.
     """
     try:
         train_end = str(cfg.data.split.train_end)
@@ -378,10 +392,10 @@ def get_train_start_config(cfg: Any) -> str | None:
     """Read the optional first train date without changing legacy split config.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration; ``data.split.train_start`` is read.
 
     Returns:
-        Result of read the optional first train date without changing legacy split config.
+        The date as a string, or ``None`` when the key is missing, null, or blank.
     """
     try:
         value = cfg.data.split.train_start
@@ -395,15 +409,18 @@ def make_train_mask(
     train_end: str,
     train_start: str | None = None,
 ) -> pd.Series:
-    """Boolean mask for the inclusive configured training date range.
+    """Return a boolean mask for the inclusive configured training date range.
+
+    ``train_end`` includes its whole local calendar day, measured up to the next local midnight.
+    Naive boundaries are localized to the index timezone.
 
     Args:
-        index: Position or label identifying the requested item.
-        train_end: Text or path value identifying the train end.
-        train_start: Train start used by the operation described above.
+        index: Bar timestamps, aligned with the returned mask.
+        train_end: Last date of the training range, inclusive.
+        train_start: Optional first date of the training range.
 
     Returns:
-        Result of boolean mask for the inclusive configured training date range.
+        Boolean series indexed by ``index``; ``True`` marks training rows.
     """
     tz = index.tz
     train_end_ts = pd.Timestamp(train_end)

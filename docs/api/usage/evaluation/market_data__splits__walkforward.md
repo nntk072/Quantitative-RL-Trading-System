@@ -8,13 +8,13 @@ This page contains 2 public callable records owned by `market_data.splits.walkfo
 
 **Purpose:** Indices and metadata for one purged walk-forward fold.
 
-**Exact API:** {py:obj}`market_data.splits.walkforward.WFSplit` · **Source:** [market_data/splits/walkforward.py:23](../../../../market_data/splits/walkforward.py#L23)
+**Exact API:** {py:obj}`market_data.splits.walkforward.WFSplit` · **Source:** [market_data/splits/walkforward.py:22](../../../../market_data/splits/walkforward.py#L22)
 
 **Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `purged_walk_forward`](../../../../market_data/splits/walkforward.py#L83)
+1. [production caller: `purged_walk_forward`](../../../../market_data/splits/walkforward.py#L89)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -28,7 +28,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         yield WFSplit(train_idx=train_idx, test_idx=test_idx, fold=fold)
 ```
 
-2. [production caller: `purged_walk_forward_legacy`](../../../../market_data/splits/walkforward.py#L132)
+2. [production caller: `purged_walk_forward_legacy`](../../../../market_data/splits/walkforward.py#L144)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -53,7 +53,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Yield expanding walk-forward splits with non-overlapping test folds.
 
-**Exact API:** {py:obj}`market_data.splits.walkforward.purged_walk_forward` · **Source:** [market_data/splits/walkforward.py:37](../../../../market_data/splits/walkforward.py#L37)
+**Exact API:** {py:obj}`market_data.splits.walkforward.purged_walk_forward` · **Source:** [market_data/splits/walkforward.py:36](../../../../market_data/splits/walkforward.py#L36)
 
 **Inputs and outputs:**
 
@@ -68,16 +68,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
   label_horizon: Extra purge bars for label/episode horizon (added to ``purge_bars``).
   ```
 
+- **Returns:**
+
+  ```text
+  Lazy ``Generator[WFSplit, None, None]``; it returns no final value. The splits are
+  described under ``Yields``.
+  ```
+
 - **Yields:**
 
   ```text
-  Each purged walk forward value, yielded in processing order.
-  The value managed within the operation's context.
+  :class:`WFSplit` per fold, in chronological order. Nothing is yielded when ``n_splits``
+  or ``test_size`` is not positive, ``n`` is not positive, or the leading train region is
+  shorter than the purge plus embargo.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_purge_and_embargo_guarantees_of_the_existing_splitter`](../../../../tests/unit/features/test_feature_registry_values.py#L188)
+1. [test fixture: `test_purge_and_embargo_guarantees_of_the_existing_splitter`](../../../../tests/unit/features/test_feature_registry_values.py#L193)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

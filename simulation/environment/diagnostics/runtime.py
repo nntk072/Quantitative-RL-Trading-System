@@ -35,7 +35,7 @@ class DiagnosticsRuntimeMixin(RuntimeMixinBase):
         """Return the counters since the last flush and start a new window.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Summary of the finished window; empty when debug tracing is off.
         """
         if not self._debug_trace or self._debug_window is None:
             return {}
@@ -47,39 +47,43 @@ class DiagnosticsRuntimeMixin(RuntimeMixinBase):
         """Reward and risk settings this env was built with.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Wiring summary from :func:`wiring_from_env`.
         """
         return wiring_from_env(self)
 
     def _note_session_open(self, session_id: int, feat_row: FeatureRow | pd.Series) -> None:
-        """Remember the first bar of this session and a post-open manip end.
+        """Record the session's first step index and whether PO3 manipulation has ended.
 
         Args:
-            session_id: Numeric value used for the session id.
-            feat_row: Feature values for the current market bar.
+            session_id: Session identifier.
+            feat_row: Feature row; a positive ``po3_manipulation_end`` marks the session as confirmed.
         """
         self._session_open_idx.setdefault(session_id, self.step_idx)
         if float(feat_row.get("po3_manipulation_end", 0.0) or 0.0) > 0.0:
             self._ny_manip_confirmed.add(session_id)
 
     def _arm_po3_confirm(self, session_id: int) -> None:
-        """Allow PO3 entries only after this session's manipulation ends.
+        """Set the PO3 strategy's confirmation flag from this session's manipulation state.
+
+        Does nothing unless the active strategy is ``po3_ifvg``.
 
         Args:
-            session_id: Numeric value used for the session id.
+            session_id: Session identifier.
         """
         if getattr(self.strategy, "name", "") != "po3_ifvg":
             return
         self.strategy._session_manip_confirmed = session_id in self._ny_manip_confirmed
 
     def _entry_action_requested(self, discrete_action: int) -> bool:
-        """Interpret whether the decoded policy action requests entry execution.
+        """Return whether the decoded policy action requests an entry.
 
         Args:
-            discrete_action: Numeric value used for the discrete action.
+            discrete_action: Decoded direction, ``1`` or ``-1`` for an entry.
 
         Returns:
-            Whether entry action requested meets the requested condition.
+            Without strategy actions, ``True`` for a long or short direction. With strategy actions,
+            ``True`` when the decoded entry intensity is finite and at least
+            ``entry_intensity_threshold``.
         """
         if not self.strategy_actions:
             return discrete_action in (-1, 1)
@@ -87,7 +91,7 @@ class DiagnosticsRuntimeMixin(RuntimeMixinBase):
         return bool(np.isfinite(intensity) and intensity >= self.entry_intensity_threshold)
 
     def entry_evidence_context(self, feat_row: FeatureRow | pd.Series) -> EntryEvidence:
-        """Translate shared strategy predicates into one causal evidence record.
+        """Build the causal entry evidence record for the current step.
 
         Args:
             feat_row: Current feature values used by strategy entry predicates.
@@ -117,26 +121,27 @@ class DiagnosticsRuntimeMixin(RuntimeMixinBase):
         *,
         entry_candidate: EntryCandidate | None = None,
     ) -> tuple[int, float]:
-        """During an open manipulation, keep only the side the strategy already offers.
+        """During an unconfirmed (adverse) manipulation, keep only the side the strategy offers.
 
-        A direction override, or a side invented when the strategy has none,
-        becomes no trade. The strategy's own sweep or swing entry stays.
+        A direction override, or a side invented when the strategy has none, becomes no trade and
+        is rejected as ``manipulation_unconfirmed``. The strategy's own sweep or swing entry, an
+        active entry idea, and the state machine's candidate direction are kept.
 
         Args:
-            discrete_action: Numeric value used for the discrete action.
+            discrete_action: Decoded direction.
             feat_row: Feature values for the current market bar.
-            risk_frac: Numeric value used for the risk frac.
-            entry_candidate: Entry candidate used by the operation described above.
+            risk_frac: Decoded risk fraction.
+            entry_candidate: Candidate carried by the entry state machine, if any.
 
         Returns:
-            Values returned by ``_lock_unconfirmed_side``, in the declared order.
+            ``(direction, risk_frac)``, which is ``(0, 0.0)`` when the entry is refused.
         """
         if not self.strategy_actions or discrete_action == 0:
             return discrete_action, risk_frac
         if manipulation_state(feat_row) != "against":
             return discrete_action, risk_frac
-            # PO3 manipulation state must not veto a separately active idea such as
-            # an Order Block reaction, FVG retest, or swing retracement.
+        # PO3 manipulation state must not veto a separately active idea such as
+        # an Order Block reaction, FVG retest, or swing retracement.
         if cached_entry_idea_context(self, feat_row, discrete_action)["ideas"]:
             return discrete_action, risk_frac
         if (
@@ -152,14 +157,16 @@ class DiagnosticsRuntimeMixin(RuntimeMixinBase):
         return 0, 0.0
 
     def _reject(self, reason: str) -> None:
-        """Refuse an entry: bump its counter and stamp the reason, atomically.
+        """Refuse an entry: bump its counter and stamp the reason together.
 
-        The mapping lives in :data:`_REJECTION_COUNTERS`. An unregistered
-        reason raises ``KeyError`` here rather than silently producing a ratio
-        or trade-log entry with no backing bucket.
+        The reason-to-counter mapping lives in ``_REJECTION_COUNTERS``. A refusal after PPO
+        requested an ARMED trigger also counts as a trigger refusal.
 
         Args:
-            reason: Text or path value identifying the reason.
+            reason: Registered rejection reason.
+
+        Raises:
+            KeyError: If ``reason`` is not registered, so no unbacked bucket is produced.
         """
         self._entry_diag[_REJECTION_COUNTERS[reason]] += 1
         # A refusal that arrives after PPO requested an ARMED trigger counts as
@@ -170,13 +177,14 @@ class DiagnosticsRuntimeMixin(RuntimeMixinBase):
         self._entry_rejection_decision_id = self._current_decision_id
 
     def _in_open_blackout(self, session_id: int) -> bool:
-        """Process open blackout.
+        """Return whether the current step is inside the session-open blackout.
 
         Args:
-            session_id: Numeric value used for the session id.
+            session_id: Session identifier.
 
         Returns:
-            Whether in open blackout meets the requested condition.
+            ``True`` while fewer than ``open_manipulation_bars`` steps have passed since the
+            session's first step; always ``False`` when that setting is not positive.
         """
         if self.open_manipulation_bars <= 0:
             return False
@@ -215,11 +223,11 @@ class DiagnosticsRuntimeMixin(RuntimeMixinBase):
 
         Reads the FSM's own counters (never infers them from feature data), so
         the reporting surface is owned by the object that owns the lifecycle.
-        Returns an empty dict when the FSM is off (A3), so callers can merge
+        Returns an empty dict when the FSM is off, so callers can merge
         unconditionally.
 
         Returns:
-            Mapping from ``str`` keys to ``Any`` values.
+            Lifecycle counters by name; empty when the entry state machine is off.
         """
         machine = self.entry_state_machine
         if machine is None:

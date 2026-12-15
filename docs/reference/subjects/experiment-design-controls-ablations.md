@@ -1,6 +1,5 @@
 # Experiment design, controls and ablations contract
 
-**Status:** draft
 **Scope:** Conditions for paired return analysis and matched setup baselines.
 
 ## Matched returns
@@ -34,4 +33,14 @@ Sources are `evaluation/metrics/matched_comparison.py`,
 `config/research/prospective_research_protocol.yaml`.
 `tests/integration/test_matched_comparison.py` directly exercises provenance,
 timestamp and intervention checks in `compare_matched_returns`.
-See the [subject guide](../../subjects/E_evaluation_research/experiment-design-controls-ablations.md).
+See the [subject guide](../../subjects/evaluation-and-research/experiment-design-controls-ablations.md).
+
+## Contract details
+
+| Item | Meaning | Source |
+|---|---|---|
+| Primary comparator | Always-no-trade after the treatment qualifies on survival | `config/research/prospective_research_protocol.yaml::primary_statistics` |
+| Paired design | Match declared provenance and full ordered timestamp index | `evaluation/metrics/matched_comparison.py::compare_matched_returns` |
+| Intervention | One supported field with distinct values across arms | `evaluation/metrics/matched_comparison.py::INTERVENTION_FIELDS` |
+| Setup baseline replay | Same inputs and common settings, fresh environment per arm | `evaluation/rollout/matched_setup_baselines.py::evaluate_tier0_setup_baselines` |
+| Absolute setup risk ceiling | Required explicitly for a non-synthetic role | `evaluation/rollout/matched_setup_baselines.py::evaluate_tier0_setup_baselines` |

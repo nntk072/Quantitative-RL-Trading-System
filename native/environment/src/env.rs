@@ -484,6 +484,8 @@ impl TradingEnvironment {
             self.balance_cents(),
             self.engine.ledger().len(),
         ));
+        let had_position_at_start = self.engine.account().position().lots() != 0;
+        let entry_ns_on_bar = self.entry_on_decision_bar;
         if let Err(error) = self.protect_decision_bar(self.current) {
             self.phase = Phase::Closed;
             return Err(error);
@@ -496,7 +498,7 @@ impl TradingEnvironment {
         }
         // The breach of the decision bar's mark decides the step first: a breach cancels the decision (its close is not
         // booked), so the decision becomes a hold.
-        self.pre_breach = match self.pre_fill_breach() {
+        self.pre_breach = match self.pre_fill_breach(entry_ns_on_bar) {
             Ok(reason) => reason,
             Err(error) => {
                 self.phase = Phase::Closed;
@@ -513,8 +515,16 @@ impl TradingEnvironment {
         let action = self.resolve_decided(action)?;
         action.validate()?;
         // A trade-setup action is decoded and placed into an entry (or a hold); the placed modes travel with it.
+        // Python captures `_offered_trade_setup_mask` before the bar's protective exits: if a position was open at
+        // step start, only NO_TRADE_ID was offered, so no same-bar re-entry can open after an intrabar exit.
         let (action, setup_modes) = match action {
-            Action::TradeSetup { raw } => self.resolve_trade_setup(raw.as_slice())?,
+            Action::TradeSetup { raw } => {
+                if had_position_at_start {
+                    (Action::Hold, None)
+                } else {
+                    self.resolve_trade_setup(raw.as_slice())?
+                }
+            }
             Action::Strategy {
                 direction,
                 sl_fraction,
@@ -938,11 +948,33 @@ impl TradingEnvironment {
             return Ok(None);
         }
         self.deferred_entry = None;
-        let quote = Quote {
+        let mut quote = Quote {
             bid: series.bid[lo].round() as i64,
             ask: series.ask[lo].round() as i64,
         };
         let long = entry.side == Side::Buy;
+        let cap = self.spec.execution.market_slippage_ticks;
+        if cap > 0 {
+            let open_ref = bar.open;
+            let spread_in = if long { quote.ask - quote.bid } else { 0 };
+            let adverse_in = if long {
+                quote.bid - open_ref
+            } else {
+                open_ref - quote.bid
+            }
+            .max(0);
+            if spread_in + adverse_in > cap {
+                self.pending_stop = None;
+                self.deferred_ladder = None;
+                return Ok(Some(tick_ns));
+            }
+            let slip = adverse_in.min(cap);
+            if long {
+                quote.ask += slip;
+            } else {
+                quote.bid -= slip;
+            }
+        }
         let entry_ticks = executable(entry.side, quote);
         let stop = entry.stop_ticks;
         // Production tests `sl_already_hit` against the untransacted side: a long compares the stop with the bid, a short
@@ -1182,6 +1214,22 @@ impl TradingEnvironment {
         Ok((tick_ns, quote))
     }
 
+    /// Adverse tick slippage in ticks for a market exit against `reference_ticks`, capped at `market_slippage_ticks`.
+    /// Mirrors `trading.execution.quotes.adverse_points_vs_reference` (closing) + per-fill cap.
+    fn tick_exit_slippage(&self, quote: Quote, reference_ticks: i64) -> i64 {
+        let cap = self.spec.execution.market_slippage_ticks;
+        if cap <= 0 {
+            return 0;
+        }
+        let lots = self.engine.account().position().lots();
+        let adverse = if lots > 0 {
+            reference_ticks - quote.bid
+        } else {
+            quote.ask - reference_ticks
+        };
+        adverse.max(0).min(cap)
+    }
+
     /// Closes the open position at the executable tick quote of `bar` (order at its open, inside its window).
     fn close_at_tick_quote(
         &mut self,
@@ -1195,7 +1243,9 @@ impl TradingEnvironment {
             time_ns,
             seq: bar.key.seq + 1,
         })?;
-        self.engine.close_at_quote_at(key, quote, reason)?;
+        let slippage = self.tick_exit_slippage(quote, bar.close);
+        self.engine
+            .close_at_quote_with_slippage_at(key, quote, reason, slippage)?;
         Ok(())
     }
 
@@ -2089,24 +2139,52 @@ impl TradingEnvironment {
     /// `_enforce_step_constraints` precedes `_execute_step_action`). A breach cancels the decision. An open position
     /// closes at the next bar's open in bar mode, and in the step's tail at the next bar's first tick in tick mode
     /// (D-97).
-    fn pre_fill_breach(&mut self) -> Result<Option<BreachReason>, EnvError> {
+    fn pre_fill_breach(
+        &mut self,
+        entry_ns_on_bar: Option<i64>,
+    ) -> Result<Option<BreachReason>, EnvError> {
         let tick_mode = self.exit_layer.is_some_and(|layer| layer.tick_exits);
         let current = self.current;
-        let decision_quote = self
-            .engine
-            .close_quote_of(&MarketEvent::Bar(*self.dataset.bar(current)))?;
+        let bar = *self.dataset.bar(current);
+        let decision_quote = self.engine.close_quote_of(&MarketEvent::Bar(bar))?;
         // Python marks the open position at the decision bar's close before any decision or guard exit fills, so the
         // peak sees that mark even when the decision then closes the position at the next open. The mark is not a
         // ledger entry: the ledger holds the fills and the marks of the next bar, as before.
         let mark = self.engine.equity_at_quote(decision_quote)? - self.withdrawn_cents;
-        if self.engine.account().position().lots() != 0 {
+        let lots = self.engine.account().position().lots();
+        if lots != 0 {
             self.peak_cents = self.peak_cents.max(mark);
         }
         if self.year_failed {
             return Ok(None);
         }
-        let equity = mark;
-        let reason = self.breach_reason_at(equity, self.peak_cents.max(equity));
+        // Match Python's risk_account: check both OHLC extremes when the position was open for the
+        // full bar (`entry_timestamp <= bar_time`), without mutating the persistent peak_cents.
+        let full_bar_open = entry_ns_on_bar.is_none_or(|entry_ns| entry_ns <= bar.key.time_ns);
+        let reason = if lots != 0 && full_bar_open {
+            let spread = bar
+                .spread_ticks
+                .unwrap_or(self.spec.execution.default_spread_ticks);
+            let (fav_bid, adv_bid) = if lots > 0 {
+                (bar.high, bar.low)
+            } else {
+                (bar.low, bar.high)
+            };
+            let fav_quote = Quote {
+                bid: fav_bid,
+                ask: fav_bid + spread,
+            };
+            let adv_quote = Quote {
+                bid: adv_bid,
+                ask: adv_bid + spread,
+            };
+            let fav_eq = self.engine.equity_at_quote(fav_quote)? - self.withdrawn_cents;
+            let adv_eq = self.engine.equity_at_quote(adv_quote)? - self.withdrawn_cents;
+            let risk_peak = self.peak_cents.max(fav_eq).max(adv_eq);
+            self.breach_reason_at(adv_eq, risk_peak)
+        } else {
+            self.breach_reason_at(mark, self.peak_cents.max(mark))
+        };
         if reason.is_some() {
             // Tick mode: an open position's forced close fills at the next bar's first tick, in the tail of this step.
             if self.engine.account().position().lots() != 0 && !tick_mode {
@@ -2197,7 +2275,15 @@ impl TradingEnvironment {
                     time_ns: hit.time_ns,
                     seq: bar.key.seq + 2,
                 };
-                self.engine.close_at_quote_at(key, quote, hit.reason)?;
+                let slippage = match hit.reason {
+                    Reason::TakeProfit => 0,
+                    Reason::StopLoss => stop
+                        .map(|level| self.tick_exit_slippage(quote, level))
+                        .unwrap_or(0),
+                    _ => self.tick_exit_slippage(quote, bar.close),
+                };
+                self.engine
+                    .close_at_quote_with_slippage_at(key, quote, hit.reason, slippage)?;
             } else {
                 range_only = true;
             }
@@ -2250,33 +2336,42 @@ impl TradingEnvironment {
             _ => None,
         };
         if let Some((level, reason)) = touch {
-            if let Some(index) = crate::exits::nearest_exit_tick(
-                series,
-                bar,
-                direction,
-                level,
-                entry_ns,
-                Some(self.tick_quote_wait_ns),
-            ) {
+            if let Some(index) =
+                crate::exits::nearest_exit_tick(series, bar, direction, level, entry_ns, None)
+            {
                 let quote = qrl_execution::model::Quote {
                     bid: series.bid[index].round() as i64,
                     ask: series.ask[index].round() as i64,
                 };
-                let exit_price = if direction > 0 { quote.bid } else { quote.ask };
-                let tick_is_worse = if direction > 0 {
-                    exit_price <= level
-                } else {
-                    exit_price >= level
+                // Python `_untriggered_level_execution` fills at the selected post-window tick
+                // quote even when it improves on the protective level (with 0 slippage on TP or
+                // favorable SL). Key at `bar.key.time_ns` so the monotonic clock admits the next bar.
+                let key = self.after_last_key(EventKey {
+                    time_ns: bar.key.time_ns,
+                    seq: bar.key.seq + 2,
+                })?;
+                let slippage = match reason {
+                    Reason::TakeProfit => 0,
+                    Reason::StopLoss => self.tick_exit_slippage(quote, level),
+                    _ => self.tick_exit_slippage(quote, bar.close),
                 };
-                if tick_is_worse {
-                    let key = self.after_last_key(EventKey {
-                        time_ns: series.ts_ns[index],
-                        seq: bar.key.seq + 2,
-                    })?;
-                    self.engine.close_at_quote_at(key, quote, reason)?;
-                    return Ok(());
-                }
+                self.engine
+                    .close_at_quote_with_slippage_at(key, quote, reason, slippage)?;
+                return Ok(());
             }
+            // No tick in the window is worse than the level: fill at the level with zero adverse
+            // slippage (mirrors Python `_check_sl_tp` when `_untriggered_level_execution` is None).
+            let key = self.after_last_key(EventKey {
+                time_ns: bar.key.time_ns,
+                seq: bar.key.seq + 2,
+            })?;
+            let quote = qrl_execution::model::Quote {
+                bid: level,
+                ask: level,
+            };
+            self.engine
+                .close_at_quote_with_slippage_at(key, quote, reason, 0)?;
+            return Ok(());
         }
         self.engine.protect_bar_after_last(*bar)?;
         Ok(())

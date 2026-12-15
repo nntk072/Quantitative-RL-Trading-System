@@ -2,8 +2,9 @@
 
 Usage
 -----
-Construct policies inside the canonical training workflow so survival and
-provenance gates are enforced before portfolio-reward training.
+Construct policies inside the canonical training workflow. ``build_agent`` checks the survival
+objective config, the encoder and action-schema contracts, and the hybrid-policy requirements
+before building the learner.
 
     from learning.rl.agent import build_agent
     model = build_agent(env, cfg)                    # default PPO with TCN
@@ -56,13 +57,17 @@ try:
     from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
     class _FastSerialVecEnv(DummyVecEnv):
-        """Serial DummyVecEnv avoiding per-step deepcopy of fresh info dicts."""
+        """Serial ``DummyVecEnv`` that tags each step's info dicts for the environment wrappers."""
 
         def step_wait(self) -> Any:
-            """Step all serial environments and return fresh info dict references.
+            """Step every serial environment, auto-resetting any that finished.
+
+            Each info dict gets ``TimeLimit.truncated`` (truncated and not terminated). A finished
+            environment's last observation is stored as ``terminal_observation`` before its reset.
 
             Returns:
-                Tuple of observations, rewards, dones, and shallow-copied info list.
+                ``(observations, rewards, dones, infos)``, where ``infos`` is a new list that holds
+                the step's info dicts.
             """
             for env_idx in range(self.num_envs):
                 obs, self.buf_rews[env_idx], terminated, truncated, self.buf_infos[env_idx] = (
@@ -98,13 +103,26 @@ def build_vector_env(
     wraps the supplied raw environment in a single-env ``DummyVecEnv``, even
     when the resolved config requests many parallel environments.
 
+    The backend comes from ``env.vector_backend``: ``serial``, ``subproc``, or
+    ``sharded_bundle``. With ``n_envs <= 1`` or no ``env_fn``, a serial env wraps ``env`` directly.
+    Parallel workers run with one thread each (BLAS and torch), and the ``forkserver`` start method
+    is used for bundle data.
+
     Args:
-        env: Environment whose state is read or updated.
-        cfg: Run configuration used by this operation.
-        env_fn: Env fn used by the operation described above.
+        env: Environment used directly when the vector env is serial with one environment or
+            ``env_fn`` is None.
+        cfg: Run configuration. Reads ``env.n_envs``, ``env.vector_backend``, ``env.data_source``,
+            and ``env.vector_shards``.
+        env_fn: Zero-argument factory used to build the parallel environments. Ignored when the
+            vector env is serial with one environment.
 
     Returns:
-        Result of build the VecEnv described by config for fresh or resumed PPO runs.
+        SB3 ``VecEnv`` holding the configured number of environments.
+
+    Raises:
+        ImportError: If stable-baselines3 is not installed.
+        ValueError: If ``env.vector_backend`` is unknown, ``sharded_bundle`` is requested without
+            ``env.data_source='bundle'``, or ``env.vector_shards`` is outside ``[1, n_envs]``.
     """
     if not _SB3_AVAILABLE:
         raise ImportError("stable-baselines3 is required: pip install stable-baselines3")
@@ -132,10 +150,12 @@ def build_vector_env(
         )
 
     def _thread_capped_env_fn() -> Any:
-        """Process capped env fn.
+        """Cap BLAS and torch threads at one, then build the environment.
+
+        Runs inside each worker process, so parallel workers do not oversubscribe the CPU.
 
         Returns:
-            Result of process capped env fn.
+            The environment returned by ``env_fn``.
         """
         import os as _os
 
@@ -173,33 +193,37 @@ class LegacyFourToFiveActionAdapter:
     """Append the explicit structural-exit coordinate for a legacy 4D policy."""
 
     def __init__(self, model: Any) -> None:
-        """Initialize LegacyFourToFiveActionAdapter and its owned state.
+        """Wrap a legacy model whose actions have four values.
 
         Args:
-            model: Model used for this operation.
+            model: Loaded SB3 model with a four-value action space.
         """
         self.model = model
 
     def __getattr__(self, name: str) -> Any:
-        """Process LegacyFourToFiveActionAdapter.
+        """Delegate every attribute that the adapter does not define to the wrapped model.
 
         Args:
-            name: Name used to identify the requested file, artifact, or item.
+            name: Attribute name.
 
         Returns:
-            Result of process LegacyFourToFiveActionAdapter.
+            The wrapped model's attribute of that name.
         """
         return getattr(self.model, name)
 
     def predict(self, observation: Any, *, deterministic: bool = True) -> tuple[Any, Any]:
-        """Append the structural-exit coordinate to a legacy four-value action.
+        """Predict with the wrapped model, then append a constant structural-exit value of -1.0.
 
         Args:
             observation: Batch or single observation passed to the wrapped model.
             deterministic: Whether the wrapped policy selects its modal action.
 
         Returns:
-            Adapted action values and the wrapped model's state.
+            ``(actions, state)``. ``actions`` has five values in its last axis. ``state`` is the
+            wrapped model's state.
+
+        Raises:
+            ValueError: If the wrapped policy does not return four values in its last axis.
         """
         action, state = self.model.predict(observation, deterministic=deterministic)
         values = np.asarray(action)
@@ -210,12 +234,20 @@ class LegacyFourToFiveActionAdapter:
 
 
 def validate_model_architecture(model: Any, expected_arch: str, *, use_vae: bool = False) -> None:
-    """Fail closed when a checkpoint encoder differs from the requested lineage.
+    """Fail closed when a checkpoint's encoder differs from the requested architecture.
+
+    For architectures in the TCN, MTF, and reasoning families the encoder must be exactly the
+    expected class. For every other architecture an ``isinstance`` check is used. The regime
+    architecture also requires the stored regime observation schema to match the current one.
 
     Args:
-        model: Model used for this operation.
-        expected_arch: Text or path value identifying the expected arch.
-        use_vae: Whether to enable or require the use vae.
+        model: Loaded SB3 model whose ``policy.features_extractor`` is checked.
+        expected_arch: Architecture name requested for the run.
+        use_vae: When True the check is skipped, because the VAE path has no encoder lineage.
+
+    Raises:
+        ValueError: If the model has no feature extractor, the extractor does not match the
+            architecture, or the regime observation schema differs from the current one.
     """
     if use_vae:
         return
@@ -270,28 +302,37 @@ def build_agent(
 ) -> Any:
     """Build an SB3 PPO or SAC agent wired to the sequence encoder.
 
+    The encoder is chosen by ``encoder_for(arch)``. When ``use_vae`` is set and the observation
+    space has ``vae_z``, the VAE feature extractor is used instead. Trade-setup and candidate-geometry
+    actions require their matching PPO distribution. ``ppo.overlap_collect`` builds a second agent
+    from the same config as a collection-only snapshot.
+
     Args:
         env: A :class:`simulation.environment.env.TradingEnv` instance.
         cfg: Full OmegaConf config.
-        arch: ``"tcn"`` (default), ``"transformer"``, ``"gru"``, or ``"mtf"``.
-        algo: ``"ppo"`` (default) or ``"sac"``.
-        use_vae: If True, use the VAE feature extractor (default: False).
-        vae: A trained :class:`models.auxiliary.vae.VAE` instance.  Required when
-            ``use_vae`` is ``True``.
-        device: Torch device to place the policy on (e.g. ``"cpu"``, ``"cuda"``).
-            ``None`` lets SB3 auto-detect.
-        env_fn: Optional factory ``() -> TradingEnv`` used when ``cfg.env.n_envs > 1``
-            to spawn parallel environments via ``SubprocVecEnv``.  When omitted or
-            when ``n_envs == 1``, falls back to ``DummyVecEnv`` (sequential,
-            single-env — the original behaviour).
-        seed: Optional random seed used to initialize the agent and policy.
+        arch: Encoder name accepted by ``encoder_for``, for example ``"tcn"`` (default),
+            ``"transformer"``, ``"gru"``, ``"lite_tcn"``, ``"tcn_regime"``, or an ``mtf`` variant.
+            The ``mtf`` variants require an environment built with ``mtf=True``.
+        algo: ``"ppo"`` (default) or ``"sac"``. Trade-setup actions require ``"ppo"``.
+        use_vae: If True and the observation space has ``vae_z``, use the VAE feature extractor.
+        vae: A trained :class:`models.auxiliary.vae.VAE` instance. Required when ``use_vae`` is
+            ``True``.
+        device: Torch device to place the policy on (e.g. ``"cpu"``, ``"cuda"``). None lets SB3
+            auto-detect. On CUDA, PPO's optimizer is fused and capturable.
+        env_fn: Factory ``() -> TradingEnv`` used to build parallel environments when
+            ``cfg.env.n_envs > 1``. When it is omitted, or ``n_envs`` is 1, a single serial
+            environment is used. With a factory, PPO's ``n_steps`` is divided by ``n_envs``.
+        seed: Random seed used to initialize the agent and policy.
 
     Returns:
-        ``stable_baselines3.PPO`` or ``stable_baselines3.SAC`` ready to call:
-        ``.learn()``.:
+        ``stable_baselines3.PPO`` or ``stable_baselines3.SAC``, ready for ``.learn()``.
 
     Raises:
-        ValueError: If ``use_vae`` is ``True`` but ``vae`` is ``None``.
+        ImportError: If stable-baselines3 is not installed.
+        ValueError: If ``use_vae`` is ``True`` but ``vae`` is None; the regime architecture and its
+            observation branch do not match; the configured PPO distribution, actor head, or action
+            schema contradicts the environment's action mode; a Box-only option is used with a
+            Discrete action space; or the survival objective config is invalid.
     """
     if not _SB3_AVAILABLE:
         raise ImportError("stable-baselines3 is required: pip install stable-baselines3")
@@ -309,7 +350,6 @@ def build_agent(
             "architectures must not receive it"
         )
 
-        # Infer F from the env's observation space
     n_features: int = env.observation_space["seq"].shape[1]
     account_dim: int = int(env.observation_space["account"].shape[0])
     agent_cfg = cfg.get("agent", {})
@@ -346,7 +386,6 @@ def build_agent(
             "trade_setup_candidate_geometry_v1 requires env.candidate_geometry_actions=true"
         )
 
-        # Choose feature extractor based on architecture / VAE use
     extractor_cls: Any
     if use_vae and "vae_z" in env.observation_space.spaces:
         extractor_cls = VAEFeatureExtractor
@@ -427,7 +466,7 @@ def build_agent(
                 account_dim=account_dim,
             )
 
-            # Two hidden layers after the encoder. SAC uses ``qf`` for the critic.
+    # SAC names its critic head ``qf``; PPO names its value head ``vf``.
     head_cfg = agent_cfg.get("head_arch", {})
     head_arch = [int(value) for value in head_cfg.get(arch, [256, 128])]
     if algo == "sac":
@@ -456,7 +495,6 @@ def build_agent(
     vec_env = build_vector_env(env, cfg, env_fn)
 
     if algo == "sac":
-        # SAC requires continuous action space
         if not isinstance(env.action_space, spaces.Box):
             raise ValueError("SAC requires continuous action space (Box)")
 
@@ -494,7 +532,6 @@ def build_agent(
 
         install_single_copy_replay_add(model.replay_buffer)
         return _finalize_cuda_policy(model, device, _autocast_override(cfg))
-        # Default to PPO
     ppo_n_steps = cfg.ppo.n_steps
     if n_envs > 1 and env_fn is not None:
         ppo_n_steps = max(1, ppo_n_steps // n_envs)
@@ -566,7 +603,7 @@ def build_agent(
 
     install_single_copy_add(ppo_model.rollout_buffer)
     install_pinned_rollout_obs(ppo_model)
-    # CUDA graphs need a GPU; on other devices the same eager path runs, so one config serves both.
+    # Graph features need CUDA. Other devices run the eager path, so one config serves both.
     on_cuda = device is not None and torch.device(device).type == "cuda"
     if bool(cfg.ppo.get("rollout_feature_graph", False)) and on_cuda:
         enable_feature_graph = getattr(ppo_model.policy, "enable_feature_graph", None)
@@ -591,12 +628,16 @@ def build_agent(
         from learning.rl.update_graph import install_graphed_update
 
         install_graphed_update(ppo_model)
+    if bool(cfg.ppo.get("skip_zero_reward_updates", False)):
+        from learning.rl.update_guards import install_zero_reward_update_skip
+
+        install_zero_reward_update_skip(ppo_model)
     if bool(cfg.ppo.get("overlap_collect", False)):
         from omegaconf import OmegaConf
 
         from learning.rl.overlap_collect import install_overlap_collect
 
-        # Separate snapshot policy for collection: built from the same config, never trained.
+        # The snapshot is built from the same config and is used only for collection.
         snapshot_cfg = cast(DictConfig, OmegaConf.create(OmegaConf.to_container(cfg, resolve=True)))
         snapshot_cfg.ppo.overlap_collect = False
         snapshot = build_agent(
@@ -607,20 +648,28 @@ def build_agent(
 
 
 def _validate_survival_objective_config(cfg: DictConfig, algo: str) -> None:
-    """Require undiscounted learning for the terminal survival objective.
+    """Require undiscounted learning when the reward is the terminal survival objective.
+
+    Applies only when ``env.reward_mode`` is ``survival``. PPO then needs ``gamma`` and
+    ``gae_lambda`` of 1, and zero-reward update skipping must be off. SAC needs ``gamma`` of 1.
 
     Args:
         cfg: Effective run configuration.
-        algo: Selected learner algorithm.
+        algo: Selected learner algorithm, ``"ppo"`` or ``"sac"``.
 
     Raises:
-        ValueError: If discounting would change the binary path-survival objective.
+        ValueError: If discounting would change the binary path-survival objective, zero-reward
+            skipping is enabled with survival rewards, or ``algo`` is unsupported for survival.
     """
     if str(cfg.env.get("reward_mode", "dsr")).strip().lower() != "survival":
         return
     if algo == "ppo":
         if float(cfg.ppo.gamma) != 1.0 or float(cfg.ppo.gae_lambda) != 1.0:
             raise ValueError("survival reward requires PPO gamma=1 and gae_lambda=1")
+        if bool(cfg.ppo.get("skip_zero_reward_updates", False)):
+            raise ValueError(
+                "survival reward is sparse and terminal; ppo.skip_zero_reward_updates must be false"
+            )
     elif algo == "sac":
         sac_cfg = cfg.get("sac", cfg.get("ppo", {}))
         if float(sac_cfg.get("gamma", 0.99)) != 1.0:
@@ -636,17 +685,31 @@ def _ppo_policy_and_ent_coef(
     action_schema: ActionSchema | TradeSetupActionSchema | None = None,
     observation_space: spaces.Space[Any] | None = None,
 ) -> tuple[Any, dict[str, Any], float]:
-    """Box overlay: clamp Gaussian std. Discrete: keep categorical entropy coef.
+    """Choose the SB3 policy, its keyword arguments, and the entropy coefficient for the action space.
+
+    A ``Discrete`` action space uses SB3's ``MultiInputPolicy`` with ``ent_coef`` unchanged. A
+    ``Box`` space uses the configured ``policy_distribution``. The hybrid and trade-setup
+    distributions require the matching action schema and observation keys. The clamped diagonal
+    Gaussian uses ``ClampedStdMultiInputPolicy``, or ``SemanticClampedStdMultiInputPolicy`` with
+    ``actor_arch: semantic_heads``. Box policies use ``ent_coef_continuous``.
 
     Args:
-        cfg: Run configuration used by this operation.
-        policy_kwargs: Key-value data used for the policy kwargs.
-        action_space: Action space used by the operation described above.
-        action_schema: Action schema used by the operation described above.
-        observation_space: Observation space used by the operation described above.
+        cfg: Run configuration.
+        policy_kwargs: Base policy keyword arguments. Copied, not modified.
+        action_space: Environment action space.
+        action_schema: Declared action schema of the environment, or None.
+        observation_space: Environment observation space, used to check the required keys.
 
     Returns:
-        Mapping from ``str`` keys to ``Any], float`` values.
+        ``(policy, policy_kwargs, ent_coef)``. ``policy`` is a policy class, or the string
+        ``"MultiInputPolicy"`` for a Discrete space. ``policy_kwargs`` is the updated copy.
+
+    Raises:
+        ValueError: If a non-Box space uses a non-default distribution; a hybrid distribution is
+            combined with ``actor_arch`` other than ``shared``, is missing its action schema or
+            required observation keys, or has no entry-execution coordinate; a hybrid policy uses an
+            exit coordinate while ``env.allow_ema_exit`` is false; or the distribution or actor
+            architecture is unknown.
     """
     ent_coef = float(cfg.ppo.ent_coef)
     if not isinstance(action_space, spaces.Box):
@@ -769,13 +832,13 @@ def _ppo_policy_and_ent_coef(
 
 
 def _autocast_override(cfg: Any) -> str:
-    """Read the GPU-specific autocast override (``compute.autocast_dtype``, default auto).
+    """Read the GPU autocast override from ``compute.autocast_dtype``.
 
     Args:
         cfg: Run configuration mapping.
 
     Returns:
-        The configured autocast dtype name, ``auto`` when unset.
+        The configured dtype name, or ``"auto"`` when unset or when ``compute`` is not a mapping.
     """
     compute = cfg.get("compute", {}) if hasattr(cfg, "get") else {}
     return str(compute.get("autocast_dtype", "auto")) if hasattr(compute, "get") else "auto"
@@ -784,15 +847,21 @@ def _autocast_override(cfg: Any) -> str:
 def _finalize_cuda_policy(
     model: Any, device: str | torch.device | None, autocast: str = "auto"
 ) -> Any:
-    """Enable bf16 encoder autocast when the policy lives on CUDA.
+    """Enable encoder autocast and record the rollout buffer's dtype when the policy lives on CUDA.
+
+    Does nothing when ``device`` is None or not CUDA. On CUDA, the chosen dtype is stored on the
+    rollout buffer, and autocast is enabled for every feature extractor the model owns. PPO has one
+    extractor on its policy. SAC has separate extractors on its actor, critic, and target critic.
+    Each extractor is handled once.
 
     Args:
-        model: Model used for this operation.
-        device: Compute device on which to perform the operation.
-        autocast: Encoder autocast override from compute.autocast_dtype (auto keeps the default).
+        model: Built PPO or SAC model. Modified in place.
+        device: Compute device the model is placed on.
+        autocast: Encoder autocast override from ``compute.autocast_dtype``. ``"auto"`` keeps the
+            default choice.
 
     Returns:
-        Result of enable bf16 encoder autocast when the policy lives on CUDA.
+        The same model.
     """
     if device is None:
         return model
@@ -803,8 +872,6 @@ def _finalize_cuda_policy(
     if policy is None:
         return model
 
-        # PPO exposes one extractor on the policy. SAC keeps separate feature
-        # extractors on its actor, critic, and target critic instead.
     extractors = [getattr(policy, "features_extractor", None)]
     for component_name in ("actor", "critic", "critic_target"):
         component = getattr(policy, component_name, None)

@@ -14,7 +14,7 @@ This page contains 3 public callable records owned by `trading.policy.repeated_p
 
 **Observed usage:**
 
-1. [production caller: `evaluate_payout`](../../../../trading/policy/repeated_payout.py#L48)
+1. [production caller: `evaluate_payout`](../../../../trading/policy/repeated_payout.py#L52)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -45,7 +45,7 @@ def evaluate_payout(
 
 **Purpose:** Build the shared realized-balance payout event when a flat cycle qualifies.
 
-**Exact API:** {py:obj}`trading.policy.repeated_payout.build_payout_reset_event` · **Source:** [trading/policy/repeated_payout.py:51](../../../../trading/policy/repeated_payout.py#L51)
+**Exact API:** {py:obj}`trading.policy.repeated_payout.build_payout_reset_event` · **Source:** [trading/policy/repeated_payout.py:55](../../../../trading/policy/repeated_payout.py#L55)
 
 **Inputs and outputs:**
 
@@ -62,7 +62,15 @@ def evaluate_payout(
 - **Returns:**
 
   ```text
-  Payout reset record when due, or ``None`` when policy or balance is ineligible.
+  Payout reset record when due, or ``None`` when policy or balance is
+  ineligible. The payout share is 1.0 for ``static`` and 0.5 otherwise.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If repeated payouts are enabled and ``max_drawdown_mode``
+      is not ``static``, ``eod`` or ``intraday_trailing``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -106,12 +114,19 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  Decision with eligibility and nonnegative payout amount.
+  Decision with eligibility and nonnegative payout amount. The amount
+  is zero unless ``balance >= target_balance`` (inclusive).
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``payout_fraction`` is outside ``[0, 1]``.
   ```
 
 **Observed usage:**
 
-1. [production caller: `build_payout_reset_event`](../../../../trading/policy/repeated_payout.py#L80)
+1. [production caller: `build_payout_reset_event`](../../../../trading/policy/repeated_payout.py#L89)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

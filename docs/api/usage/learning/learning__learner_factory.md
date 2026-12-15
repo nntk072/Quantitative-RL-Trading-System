@@ -15,14 +15,20 @@ This page contains 1 public callable records owned by `learning.learner_factory`
 - **Args:**
 
   ```text
-  backend: Text or path value identifying the backend.
-  **options: Options used by the operation described above.
+  backend: ``"stable_baselines3"`` or ``"supervised_torch_reference"``.
+  **options: Keyword arguments forwarded to the selected backend's builder.
   ```
 
 - **Returns:**
 
   ```text
-  Result of construct one supported learner backend behind the stable learner port.
+  Learner returned by ``build_sb3_learner`` or ``build_reference_torch_learner``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``backend`` is not a supported learning backend.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

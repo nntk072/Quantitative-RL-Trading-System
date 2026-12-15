@@ -8,7 +8,7 @@ This page contains 12 public callable records owned by `evaluation.reporting.run
 
 **Purpose:** Aggregate per-seed :class:`PerformanceMetrics` into a summary DataFrame.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.aggregate_seeds` · **Source:** [evaluation/reporting/run_summary.py:60](../../../../evaluation/reporting/run_summary.py#L60)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.aggregate_seeds` · **Source:** [evaluation/reporting/run_summary.py:59](../../../../evaluation/reporting/run_summary.py#L59)
 
 **Inputs and outputs:**
 
@@ -74,21 +74,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a two-column Train vs Test comparison table.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_comparison_table` · **Source:** [evaluation/reporting/run_summary.py:393](../../../../evaluation/reporting/run_summary.py#L393)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_comparison_table` · **Source:** [evaluation/reporting/run_summary.py:395](../../../../evaluation/reporting/run_summary.py#L395)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  train_m: Train m used by the operation described above.
-  test_m: Test m used by the operation described above.
+  train_m: Performance metrics for the training split.
+  test_m: Performance metrics for the test split, or ``None`` when there is none.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``build_comparison_table``.
+  Comparison table text for the train metrics and, when given, the test metrics.
   ```
 
 **Observed usage:**
@@ -133,7 +133,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the JSON-serialisable report block for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_run_report` · **Source:** [evaluation/reporting/run_summary.py:458](../../../../evaluation/reporting/run_summary.py#L458)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_run_report` · **Source:** [evaluation/reporting/run_summary.py:460](../../../../evaluation/reporting/run_summary.py#L460)
 
 **Inputs and outputs:**
 
@@ -204,20 +204,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a human-readable text table of a single PerformanceMetrics.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_summary_table` · **Source:** [evaluation/reporting/run_summary.py:372](../../../../evaluation/reporting/run_summary.py#L372)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_summary_table` · **Source:** [evaluation/reporting/run_summary.py:374](../../../../evaluation/reporting/run_summary.py#L374)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  m: M used by the operation described above.
+  m: Performance metrics for one split.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``build_summary_table``.
+  Summary table text for the metrics.
   ```
 
 **Observed usage:**
@@ -263,7 +263,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Print a describe()-style summary of an aggregated seed DataFrame.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.print_report` · **Source:** [evaluation/reporting/run_summary.py:92](../../../../evaluation/reporting/run_summary.py#L92)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.print_report` · **Source:** [evaluation/reporting/run_summary.py:91](../../../../evaluation/reporting/run_summary.py#L91)
 
 **Inputs and outputs:**
 
@@ -306,17 +306,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Persist metrics plus account endpoints when supplied by the evaluator.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.save_metrics_json` · **Source:** [evaluation/reporting/run_summary.py:435](../../../../evaluation/reporting/run_summary.py#L435)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.save_metrics_json` · **Source:** [evaluation/reporting/run_summary.py:437](../../../../evaluation/reporting/run_summary.py#L437)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  m: M used by the operation described above.
-  path: Path to the input file or directory.
-  initial_balance: Initial balance used by the operation described above.
-  final_equity: Final equity used by the operation described above.
+  m: Performance metrics for one split.
+  path: Destination file path.
+  initial_balance: Starting account balance in USD.
+  final_equity: Final account equity in USD, or ``None``.
   ```
 
 **Observed usage:**
@@ -371,7 +371,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Aggregate per-seed :class:`PerformanceMetrics` into a summary DataFrame.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.aggregate_seeds` · **Source:** [evaluation/reporting/run_summary.py:60](../../../../evaluation/reporting/run_summary.py#L60)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.aggregate_seeds` · **Source:** [evaluation/reporting/run_summary.py:59](../../../../evaluation/reporting/run_summary.py#L59)
 
 **Inputs and outputs:**
 
@@ -437,21 +437,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a two-column Train vs Test comparison table.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_comparison_table` · **Source:** [evaluation/reporting/run_summary.py:393](../../../../evaluation/reporting/run_summary.py#L393)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_comparison_table` · **Source:** [evaluation/reporting/run_summary.py:395](../../../../evaluation/reporting/run_summary.py#L395)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  train_m: Train m used by the operation described above.
-  test_m: Test m used by the operation described above.
+  train_m: Performance metrics for the training split.
+  test_m: Performance metrics for the test split, or ``None`` when there is none.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``build_comparison_table``.
+  Comparison table text for the train metrics and, when given, the test metrics.
   ```
 
 **Observed usage:**
@@ -496,7 +496,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the JSON-serialisable report block for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_run_report` · **Source:** [evaluation/reporting/run_summary.py:458](../../../../evaluation/reporting/run_summary.py#L458)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_run_report` · **Source:** [evaluation/reporting/run_summary.py:460](../../../../evaluation/reporting/run_summary.py#L460)
 
 **Inputs and outputs:**
 
@@ -567,20 +567,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a human-readable text table of a single PerformanceMetrics.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_summary_table` · **Source:** [evaluation/reporting/run_summary.py:372](../../../../evaluation/reporting/run_summary.py#L372)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.build_summary_table` · **Source:** [evaluation/reporting/run_summary.py:374](../../../../evaluation/reporting/run_summary.py#L374)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  m: M used by the operation described above.
+  m: Performance metrics for one split.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``build_summary_table``.
+  Summary table text for the metrics.
   ```
 
 **Observed usage:**
@@ -626,7 +626,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Print a describe()-style summary of an aggregated seed DataFrame.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.print_report` · **Source:** [evaluation/reporting/run_summary.py:92](../../../../evaluation/reporting/run_summary.py#L92)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.print_report` · **Source:** [evaluation/reporting/run_summary.py:91](../../../../evaluation/reporting/run_summary.py#L91)
 
 **Inputs and outputs:**
 
@@ -669,17 +669,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Persist metrics plus account endpoints when supplied by the evaluator.
 
-**Exact API:** {py:obj}`evaluation.reporting.run_summary.save_metrics_json` · **Source:** [evaluation/reporting/run_summary.py:435](../../../../evaluation/reporting/run_summary.py#L435)
+**Exact API:** {py:obj}`evaluation.reporting.run_summary.save_metrics_json` · **Source:** [evaluation/reporting/run_summary.py:437](../../../../evaluation/reporting/run_summary.py#L437)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  m: M used by the operation described above.
-  path: Path to the input file or directory.
-  initial_balance: Initial balance used by the operation described above.
-  final_equity: Final equity used by the operation described above.
+  m: Performance metrics for one split.
+  path: Destination file path.
+  initial_balance: Starting account balance in USD.
+  final_equity: Final account equity in USD, or ``None``.
   ```
 
 **Observed usage:**

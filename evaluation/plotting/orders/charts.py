@@ -16,6 +16,13 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
 from evaluation.metrics.trade_pairs import pair_trades as _pair_trades
+from evaluation.plotting.shared.figure_output import (
+    DENSE_SIZE,
+    NOTE_SIZE,
+    TITLE_SIZE,
+    figure_size,
+    figure_style,
+)
 
 from ..shared.rendering import (
     _NOTE_FONT_PT,
@@ -34,6 +41,7 @@ from .window import _structure_anchors as _structure_anchors
 log = logging.getLogger(__name__)
 
 
+@figure_style
 def plot_price_with_orders(
     bars: pd.DataFrame,
     trades: pd.DataFrame | None,
@@ -49,14 +57,14 @@ def plot_price_with_orders(
 
     Args:
         bars: Market bars to process.
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
         max_points: Numeric value used for the max points.
-        candle_tf: Text or path value identifying the candle tf.
-        out_path: Path or filename identifying the out.
+        candle_tf: Candle timeframe label, for example ``'5min'``.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of candlestick chart with buy/sell/close markers.
+        Figure with the candlestick chart and the buy, sell and close markers.
     """
     try:
         import mplfinance as mpf
@@ -65,7 +73,6 @@ def plot_price_with_orders(
 
     _apply_style()
 
-    # Resample to target timeframe
     ohlcv = bars[["open", "high", "low", "close"]].copy()
     if "volume" in bars.columns:
         ohlcv["volume"] = bars["volume"]
@@ -86,7 +93,6 @@ def plot_price_with_orders(
     if len(ohlcv) > max_points:
         ohlcv = ohlcv.iloc[-max_points:]
 
-        # Build addplots for orders — candle-interval binning via floor to candle_tf
     addplots = []
     if trades is not None and not trades.empty and "time" in trades.columns:
         opens = trades[trades["type"] == "open"].copy()
@@ -101,17 +107,16 @@ def plot_price_with_orders(
             """Floor timestamp to candle bin and drop markers outside the plotted window.
 
             Args:
-                ts: Ts used by the operation described above.
+                ts: Timestamp to convert.
 
             Returns:
-                Result of floor timestamp to candle bin and drop markers outside the plotted window.
+                Candle-bin timestamp of ``ts``, or ``None`` when it lies outside the plotted window.
             """
             if ts < min_ts or ts > max_ts:
                 return None
             binned = ts.floor(candle_tf)
             if binned in ohlcv.index:
                 return binned
-                # fallback: nearest right candle within range
             loc = int(ohlcv.index.searchsorted(ts, side="left"))
             if loc >= len(ohlcv):
                 return None
@@ -124,11 +129,11 @@ def plot_price_with_orders(
             """Create series.
 
             Args:
-                subset: Tabular data used for the subset.
+                subset: Subset of trades to summarise.
                 direction: Signed trade direction: 1 for long and -1 for short.
 
             Returns:
-                Result of create series.
+                Series of the marker prices for ``direction``, or ``None`` when there are no markers.
             """
             mask = (
                 (subset["direction"] == direction)
@@ -225,6 +230,7 @@ def plot_price_with_orders(
     return fig
 
 
+@figure_style
 def _plot_price_line_fallback(
     bars: pd.DataFrame,
     trades: pd.DataFrame | None,
@@ -236,20 +242,20 @@ def _plot_price_line_fallback(
 
     Args:
         bars: Market bars to process.
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
         max_points: Numeric value used for the max points.
-        out_path: Path or filename identifying the out.
+        out_path: Destination file path. ``None`` skips writing to disk.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of fallback to a simple line chart when mplfinance is not installed.
+        Figure with a simple line chart, used when mplfinance is not installed.
     """
     _apply_style()
     close = bars["close"].copy()
     if len(close) > max_points:
         close = close.iloc[-max_points:]
 
-    fig, ax = plt.subplots(figsize=(14, 5))
+    fig, ax = plt.subplots(figsize=figure_size(14, 5))
     ax.plot(close.index, close.to_numpy(), color=EQUITY_COLOR, linewidth=0.8, label="Close")
 
     if trades is not None and not trades.empty and "time" in trades.columns:
@@ -307,10 +313,9 @@ def _plot_price_line_fallback(
     ax.set_title("Price + Orders", fontweight="bold")
     ax.set_xlabel("Date")
     ax.set_ylabel("Price")
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=NOTE_SIZE)
     ax.grid(True)
     fig.autofmt_xdate()
-    fig.tight_layout()
 
     if out_path:
         _save(fig, out_path, dpi)
@@ -328,11 +333,11 @@ def _per_trade_equity(
     missing — reindex is unsafe when equity timestamps were misaligned.
 
     Args:
-        pairs: Tabular data used for the pairs.
+        pairs: ``(open_row, close_row)`` pairs in trade order.
         equity: Current account equity in account currency.
 
     Returns:
-        Array returned by ``_per_trade_equity``.
+        Per-trade equity timestamps and values, from the trade-closing equity.
     """
     # Trades can combine timestamps emitted by different market-data paths,
     # some naive and some timezone-aware. Normalize them before constructing
@@ -357,10 +362,10 @@ def _candle_body_days(index: pd.DatetimeIndex) -> float:
     """Body width of one bar, in matplotlib day units.
 
     Args:
-        index: Position or label identifying the requested item.
+        index: Timestamp index of the bars.
 
     Returns:
-        Numeric result returned by ``_candle_body_days``.
+        Candle body width in days, derived from the bar spacing.
     """
     if len(index) < 2:
         step = pd.Timedelta("1min")
@@ -377,10 +382,10 @@ def _axis_date_format(window: pd.DataFrame) -> str:
     """``%H:%M`` for a single calendar day; include month/day otherwise.
 
     Args:
-        window: Tabular data used for the window.
+        window: Bars in the plotted window.
 
     Returns:
-        Text returned by ``_axis_date_format``.
+        ``strftime`` format for the x-axis labels of ``window``.
     """
     idx = pd.DatetimeIndex(window.index)
     if len(idx) == 0:
@@ -393,11 +398,11 @@ def _close_time_label(t_open: pd.Timestamp, t_close: pd.Timestamp) -> str:
     """Close time for chart titles; include the date when it differs from open.
 
     Args:
-        t_open: T open used by the operation described above.
-        t_close: T close used by the operation described above.
+        t_open: Entry timestamp of the trade.
+        t_close: Exit timestamp of the trade.
 
     Returns:
-        Text returned by ``_close_time_label``.
+        Caption label for the trade's open and close times.
     """
     if pd.Timestamp(t_open).normalize() == pd.Timestamp(t_close).normalize():
         return pd.Timestamp(t_close).strftime("%H:%M")
@@ -418,13 +423,13 @@ def _trade_filename(
 
     Args:
         idx: Numeric value used for the idx.
-        open_row: Tabular data used for the open row.
-        close_row: Tabular data used for the close row.
-        ext: Text or path value identifying the ext.
-        pnl_override: Pnl override used by the operation described above.
+        open_row: Trade-open row from the trade ledger.
+        close_row: Trade-close row from the trade ledger.
+        ext: File extension, for example ``'png'``.
+        pnl_override: PnL to show in the file name instead of the trade's PnL.
 
     Returns:
-        Text returned by ``_trade_filename``.
+        File name for the trade's chart, built from its index, times and PnL.
     """
     t_open = pd.Timestamp(open_row["time"])
     t_close = pd.Timestamp(close_row["time"])
@@ -454,13 +459,13 @@ def _position_events(
     """Return lifecycle rows for one position, including partials and SL changes.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        open_row: Tabular data used for the open row.
-        close_row: Tabular data used for the close row.
+        trades: Trade table, one row per trade.
+        open_row: Trade-open row from the trade ledger.
+        close_row: Trade-close row from the trade ledger.
         breakeven_buffer_pts: Numeric value used for the breakeven buffer pts.
 
     Returns:
-        DataFrame returned by ``_position_events``.
+        Position-event table for the trade, one row per fill, stop update or target update.
     """
     position_id = open_row.get("position_id")
     if position_id is not None and pd.notna(position_id) and "position_id" in trades.columns:
@@ -511,17 +516,17 @@ def _position_events(
 def _position_pnl_from_fills(
     events: pd.DataFrame, direction: int, entry: float, initial_lots: float, contract: float
 ) -> float:
-    """Process pnl from fills.
+    """Return the PnL of the position from its fills.
 
     Args:
-        events: Tabular data used for the events.
+        events: Position events for the trade, one row per fill or stop update.
         direction: Signed trade direction: 1 for long and -1 for short.
         entry: Numeric value used for the entry.
         initial_lots: Numeric value used for the initial lots.
         contract: Numeric value used for the contract.
 
     Returns:
-        Numeric result returned by ``_position_pnl_from_fills``.
+        PnL of the position from its fills, in account currency.
     """
     exits = events.loc[events["type"].isin(_EXIT_TYPES)]
     logged = (
@@ -537,13 +542,13 @@ def _position_pnl_from_fills(
 
 
 def _clock_label(value: object) -> str:
-    """Process label.
+    """Return the ``HH:MM`` clock label for an event time.
 
     Args:
-        value: Value to process.
+        value: Value to convert.
 
     Returns:
-        Text returned by ``_clock_label``.
+        ``HH:MM`` label for an event time.
     """
     text = str(value)
     return text[11:23] if len(text) >= 19 else text
@@ -553,8 +558,8 @@ def _draw_position_fills(ax: Any, events: pd.DataFrame) -> None:
     """Mark actual logged partial/final fills and stop changes distinctly.
 
     Args:
-        ax: Ax used by the operation described above.
-        events: Tabular data used for the events.
+        ax: Matplotlib axes to draw on.
+        events: Position events for the trade, one row per fill or stop update.
     """
     for _, event in events.iterrows():
         event_type = event.get("type")
@@ -577,8 +582,8 @@ def _draw_target_updates(ax: Any, events: pd.DataFrame) -> None:
     """Show changed structural targets through their matching partial fill.
 
     Args:
-        ax: Ax used by the operation described above.
-        events: Tabular data used for the events.
+        ax: Matplotlib axes to draw on.
+        events: Position events for the trade, one row per fill or stop update.
     """
     if "type" not in events or "tp_slot" not in events:
         return
@@ -618,11 +623,12 @@ def _draw_target_updates(ax: Any, events: pd.DataFrame) -> None:
             xy=(start, price),
             xytext=(5, 7),
             textcoords="offset points",
-            fontsize=7,
+            fontsize=DENSE_SIZE,
             color="#00695c",
         )
 
 
+@figure_style
 def plot_per_trade_orders(
     bars: pd.DataFrame,
     trades: pd.DataFrame,
@@ -805,16 +811,14 @@ def plot_per_trade_orders(
         )
         close_type = str(close_row["type"])
 
-        # Create 2-panel figure: price + dual-axis MACD/RSI
         fig, (ax_price, ax_osc) = plt.subplots(
             2,
             1,
-            figsize=(14, 9),
+            figsize=figure_size(14, 9),
             gridspec_kw={"height_ratios": [2, 1]},
             sharex=True,
         )
 
-        # --- Top panel: Candlesticks + EMA50 + Entry/Exit + MAE/MFE/SL/TP ---
         colors_up = [
             LONG_COLOR if o <= c else SHORT_COLOR
             for o, c in zip(window["open"], window["close"], strict=False)
@@ -823,14 +827,12 @@ def plot_per_trade_orders(
         body_width = _candle_body_days(pd.DatetimeIndex(window.index))
         for i, (idx, row) in enumerate(window.iterrows()):
             hl_color = colors_up[i]
-            # High-low line
             ax_price.plot(
                 [idx, idx],
                 [row["low"], row["high"]],
                 color=hl_color,
                 linewidth=0.5,
             )
-            # Open-close body
             body_height = abs(row["close"] - row["open"])
             body_bottom = min(row["open"], row["close"])
             x0 = mdates.date2num(cast(pd.Timestamp, idx)) - body_width / 2  # type: ignore[no-untyped-call]
@@ -844,7 +846,6 @@ def plot_per_trade_orders(
             )
             ax_price.add_patch(rect)
 
-            # EMA50
         ema = overlays.get("ema50")
         if ema is not None:
             ax_price.plot(
@@ -894,12 +895,10 @@ def plot_per_trade_orders(
             mdates.date2num(pd.Timestamp(window.index[-1])) + pad,  # type: ignore[no-untyped-call]
         )
 
-        # Formatting
         ax_price.set_ylabel("Price")
         ax_price.grid(True, alpha=0.3)
 
-        # Format x-axis in the bars' own timezone. Use month/day when the
-        # window spans multiple calendar days so labels cannot collide.
+        # Show month and day when the window spans several calendar days, so labels cannot collide.
         axis_tz = pd.DatetimeIndex(window.index).tz
         date_fmt = _axis_date_format(window)
         ax_price.xaxis.set_major_formatter(
@@ -910,7 +909,6 @@ def plot_per_trade_orders(
         )
         plt.setp(ax_price.xaxis.get_majorticklabels(), rotation=45, ha="right")
 
-        # --- Bottom panel: MACD (left) + RSI (right) ---
         legend_axes = [ax_price, ax_osc]
         if {"macd", "signal", "histogram", "rsi"}.issubset(overlays):
             legend_axes.append(draw_macd_rsi_mpl(ax_osc, window, overlays))
@@ -932,7 +930,7 @@ def plot_per_trade_orders(
                 loc="lower center",
                 bbox_to_anchor=(0.5, 0.015),
                 ncol=min(6, len(legend_labels)),
-                fontsize=7,
+                fontsize=DENSE_SIZE,
                 frameon=True,
             )
         ax_osc.set_xlabel("Time (M1)")
@@ -944,7 +942,6 @@ def plot_per_trade_orders(
         )
         plt.setp(ax_osc.xaxis.get_majorticklabels(), rotation=45, ha="right")
 
-        # --- Compact trade note inside the price panel ---
         lots_val = float(open_row.get("lots", 1.0)) if pd.notna(open_row.get("lots")) else 1.0
         close_reason_detail = (
             str(close_row.get("reason")) if pd.notna(close_row.get("reason")) else close_type
@@ -977,7 +974,6 @@ def plot_per_trade_orders(
             bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "alpha": 0.9},
         )
 
-        # --- Title ---
         dir_label = "Long" if direction == 1 else "Short"
         close_reason = close_type if close_type != "close" else "normal"
         title = (
@@ -985,12 +981,10 @@ def plot_per_trade_orders(
             f"→ Close {_close_time_label(t_open, t_close)} | "
             f"PnL: {pnl:+.2f} | {close_reason}"
         )
-        fig.suptitle(title, fontsize=11, fontweight="bold")
+        fig.suptitle(title, fontsize=TITLE_SIZE, fontweight="bold")
 
-        # Save
         fname = _trade_filename(seq_i + 1, open_row, close_row_for_plot, "png", pnl_override=pnl)
         try:
-            fig.tight_layout(rect=(0.008, 0.14, 0.995, 0.94))
             fig.savefig(str(orders_dir / fname), dpi=dpi, bbox_inches="tight")
             plt.close(fig)
         except Exception as exc:

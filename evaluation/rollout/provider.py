@@ -25,15 +25,15 @@ def make_provider_action_fn(
     environment's established scalar or coordinate-vector representation.
 
     Args:
-        provider: Provider used by the operation described above.
-        input_schema_version: Text or path value identifying the input schema version.
+        provider: Decision provider that maps observations to actions.
+        input_schema_version: Schema version the observations must match.
         deterministic: Whether to enable or require the deterministic.
         continuous_actions: Whether to enable or require the continuous actions.
         strategy_actions: Whether to enable or require the strategy actions.
         decision_callback: Optional receiver for the typed result from this inference.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]], int | float | np.ndarray[Any, Any]`` values.
+        Callable that maps an observation to an action for the rollout.
     """
 
     def action_fn(observation: dict[str, Any]) -> int | float | np.ndarray[Any, Any]:
@@ -43,7 +43,7 @@ def make_provider_action_fn(
             observation: Current observation supplied to the policy or environment.
 
         Returns:
-            Array returned by ``action_fn``.
+            Action for the observation, shaped as the configured action space requires.
         """
         decision = provider.predict(
             DecisionInput(observation=observation, schema_version=input_schema_version),

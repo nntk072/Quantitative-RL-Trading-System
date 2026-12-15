@@ -29,6 +29,12 @@ This page contains 2 public callable records owned by `evaluation.rollout.episod
   Metrics computed over the collected equity curve and trades.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If the episode produced no steps, so its equity curve is empty.
+  ```
+
 **Observed usage:**
 
 1. [test fixture: `test_evaluation_counts_two_fills_as_one_completed_position`](../../../../tests/integration/test_position_fill_accounting.py#L87)
@@ -100,6 +106,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Metrics computed over the collected equity curve and trades.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the episode produced no steps, so its equity curve is empty.
   ```
 
 **Observed usage:**

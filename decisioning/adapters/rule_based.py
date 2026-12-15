@@ -15,11 +15,12 @@ class RuleBasedDecisionProvider:
         rule: Callable[[DecisionInput], Decision],
         metadata: PredictorMetadata,
     ) -> None:
-        """Initialize RuleBasedDecisionProvider and its owned state.
+        """Store the rule and the metadata it must satisfy.
 
         Args:
-            rule: Rule used by the operation described above.
-            metadata: Metadata used by the operation described above.
+            rule: Pure function from a ``DecisionInput`` to a ``Decision``; it
+                must not read information beyond the input observation.
+            metadata: Input schema version and action schema the rule promises.
         """
         self._rule = rule
         self._metadata = metadata
@@ -29,7 +30,7 @@ class RuleBasedDecisionProvider:
         """Return the schema and identity advertised by the wrapped rule.
 
         Returns:
-            Result of return the schema and identity advertised by the wrapped rule.
+            The ``PredictorMetadata`` given at construction.
         """
         return self._metadata
 

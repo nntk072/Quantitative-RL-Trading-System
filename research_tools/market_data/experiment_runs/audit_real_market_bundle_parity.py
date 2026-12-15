@@ -49,7 +49,16 @@ def _digest(path: Path) -> str:
 
 
 def _raw_input_hashes(cfg: Any) -> dict[str, str]:
-    """Hash configured M1 and tick inputs directly, without experiment run artifacts."""
+    """Hash the configured raw market input files.
+
+    Returns:
+        The SHA-256 hex digest of each configured input, keyed by its repository-relative path.
+
+    Raises:
+        ValueError: If a configured input escapes the repository root, or no configured M1 or tick
+            tick input exists to hash.
+        FileNotFoundError: If a configured input file is missing.
+    """
     raw_dir = (ROOT / str(cfg.data.raw_dir)).resolve()
     filenames: set[str] = set()
     for field in ("m1_files", "tick_files"):
@@ -151,7 +160,15 @@ def _runtime_manifest() -> dict[str, Any]:
 
 
 def _compare(left: Any, right: Any, path: str = "root", *, atol: float = 1e-12) -> float:
-    """Raise on the first mismatch and return the largest scalar difference."""
+    """Recursively compare two values and return the largest absolute array difference.
+
+    Returns:
+        The largest absolute difference found between numeric arrays, or 0.0 when none differs.
+
+    Raises:
+        AssertionError: If any compared pair of values differs in shape, keys, length, timestamps,
+            timestamps, or content.
+    """
     if isinstance(left, np.ndarray) or isinstance(right, np.ndarray):
         a, b = np.asarray(left), np.asarray(right)
         if a.shape != b.shape:
@@ -294,6 +311,14 @@ def _trace_pair(
 
 
 def main() -> int:
+    """Audit that the real-market bundle matches its parity reference and write the evidence.
+
+    Returns:
+        Process exit status: 1 when any compared variant failed, otherwise 0.
+
+    Raises:
+        AssertionError: If the market data bundles differ in any compared field.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--bundle-cache", type=Path, required=True)

@@ -51,7 +51,16 @@ MAX_MATCHES = 500
 
 
 class _ReadableBinary(Protocol):
-    def read(self, size: int = -1) -> bytes: ...
+    def read(self, size: int = -1) -> bytes:
+        """Read up to ``size`` bytes, or everything when ``size`` is negative.
+
+        Args:
+            size: Maximum number of bytes to read. A negative value reads everything.
+
+        Returns:
+            The bytes read (``bytes``).
+        """
+        ...
 
 
 def _scan_stream(stream: _ReadableBinary, *, label: str, matches: list[dict[str, str]]) -> int:
@@ -158,6 +167,15 @@ def _scan_gzip(path: Path, member_matches: list[dict[str, str]]) -> dict[str, An
 
 
 def main() -> int:
+    """Audit candidate holdout exposure in the archive and write the report.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        FileExistsError: If the report already exists. Reports are never replaced.
+        FileNotFoundError: If a replacement source file is missing.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()

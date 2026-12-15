@@ -13,7 +13,14 @@ ObservationValue: TypeAlias = np.ndarray[Any, Any] | float | int
 
 @dataclass(frozen=True)
 class ActionSchemaRef:
-    """Names and version of the action layout used by a decision."""
+    """Names and version of the action layout used by a decision.
+
+    Attributes:
+        version: Action schema version.
+        key: Stable identity key of the schema.
+        coordinates: Category names (discrete) or coordinate names (continuous), in order.
+        kind: ``"discrete"`` or ``"continuous"``.
+    """
 
     version: str
     key: str
@@ -23,7 +30,12 @@ class ActionSchemaRef:
 
 @dataclass(frozen=True)
 class DecisionInput:
-    """An observation plus its versioned semantic schema."""
+    """An observation plus its versioned semantic schema.
+
+    Attributes:
+        observation: Named observation arrays built from information available at the decision bar.
+        schema_version: Observation schema version the values follow.
+    """
 
     observation: Mapping[str, ObservationValue]
     schema_version: str
@@ -31,7 +43,12 @@ class DecisionInput:
 
 @dataclass(frozen=True)
 class DiscreteAction:
-    """A categorical choice with its stable category name."""
+    """A categorical choice with its stable category name.
+
+    Attributes:
+        index: Zero-based category index.
+        name: Category name; must equal the schema coordinate at ``index``.
+    """
 
     index: int
     name: str
@@ -39,14 +56,22 @@ class DiscreteAction:
 
 @dataclass(frozen=True)
 class ContinuousAction:
-    """A scalar continuous action in the provider's declared action schema."""
+    """A scalar continuous action in the provider's declared action schema.
+
+    Attributes:
+        value: The scalar action value.
+    """
 
     value: float
 
 
 @dataclass(frozen=True)
 class StructuredAction:
-    """Named continuous coordinates from a versioned action schema."""
+    """Named continuous coordinates from a versioned action schema.
+
+    Attributes:
+        coordinates: Value per schema coordinate name.
+    """
 
     coordinates: Mapping[str, float]
 
@@ -56,7 +81,12 @@ DecisionAction: TypeAlias = DiscreteAction | ContinuousAction | StructuredAction
 
 @dataclass(frozen=True)
 class Decision:
-    """A semantic action and the schema that defines its meaning."""
+    """A semantic action and the schema that defines its meaning.
+
+    Attributes:
+        action: The decoded action.
+        action_schema: Schema that gives the action its meaning.
+    """
 
     action: DecisionAction
     action_schema: ActionSchemaRef
@@ -64,7 +94,15 @@ class Decision:
 
 @dataclass(frozen=True)
 class PredictorMetadata:
-    """Backend-neutral description of a provider's input and output."""
+    """Backend-neutral description of a provider's input and output.
+
+    Attributes:
+        provider_id: Identifier of the provider.
+        model_family: Model class or family name.
+        training_paradigm: How the model was trained, such as ``reinforcement_learning``.
+        input_schema_version: Observation schema version accepted.
+        action_schema: Action schema produced.
+    """
 
     provider_id: str
     model_family: str
@@ -75,7 +113,13 @@ class PredictorMetadata:
 
 @dataclass(frozen=True)
 class DecisionArtifactRef:
-    """Stable identifier for a persisted provider or model bundle."""
+    """Stable identifier for a persisted provider or model bundle.
+
+    Attributes:
+        uri: Location of the bundle.
+        format: Serialization format name.
+        version: Optional bundle version.
+    """
 
     uri: str
     format: str
@@ -90,7 +134,7 @@ class DecisionProvider(Protocol):
         """Describe the input and output contract implemented by this provider.
 
         Returns:
-            Result of describe the input and output contract implemented by this provider.
+            Provider id, input schema version, and action schema.
         """
         ...
 
@@ -111,10 +155,17 @@ def to_policy_action(decision: Decision) -> int | np.ndarray[Any, Any]:
     """Convert a decision back to the action representation expected by Gym.
 
     Args:
-        decision: Decision used by the operation described above.
+        decision: Decision whose action must agree with its action schema.
 
     Returns:
-        Array returned by ``to_policy_action``.
+        The integer category index for a discrete decision, otherwise a float32
+        array ordered by the schema coordinates.
+
+    Raises:
+        ValueError: If the schema lacks a version, key, or coordinates, has
+            duplicate coordinates, does not match the action type, or the
+            action has an out-of-range index, a mismatched name or coordinate
+            set, or non-finite values.
     """
     action = decision.action
     schema = decision.action_schema

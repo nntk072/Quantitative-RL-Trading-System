@@ -22,17 +22,22 @@ from numpy.typing import NDArray
 class CalibrationReport:
     """Binned reliability data + summary scores."""
 
-    bin_centers: NDArray[np.float64]  # mean predicted prob per bin
-    bin_win_rates: NDArray[np.float64]  # observed win rate per bin
-    bin_counts: NDArray[np.int64]  # samples per bin
-    ece: float  # expected calibration error (weighted |gap|)
-    brier: float  # Brier score (lower is better, 0 = perfect)
+    #: Mean predicted probability per bin.
+    bin_centers: NDArray[np.float64]
+    #: Observed win rate per bin.
+    bin_win_rates: NDArray[np.float64]
+    #: Number of samples per bin.
+    bin_counts: NDArray[np.int64]
+    #: Expected calibration error: the sample-weighted absolute gap between confidence and accuracy.
+    ece: float
+    #: Brier score; lower is better, and 0 is perfect.
+    brier: float
 
     def summary(self) -> str:
         """Return a compact, human-readable calibration summary.
 
         Returns:
-            Text returned by ``summary``.
+            One-line summary of the ECE and Brier score.
         """
         return (
             f"ECE={self.ece:.4f}  Brier={self.brier:.4f}  "
@@ -53,7 +58,10 @@ def calibration_report(
         n_bins: Number of equal-width bins. Bins with zero samples are dropped.
 
     Returns:
-        Result of bin predictions into ``n_bins`` equal-width bins over [0, 1].
+        Calibration report with the per-bin means, win rates and counts, ECE and Brier score.
+
+    Raises:
+        ValueError: If ``predicted_probs`` and ``outcomes`` differ in length.
     """
     p = np.asarray(predicted_probs, dtype=np.float64).ravel()
     y = np.asarray(outcomes, dtype=np.float64).ravel()
@@ -100,11 +108,11 @@ def plot_reliability_diagram(
     """Draw the reliability diagram; returns the matplotlib Axes.
 
     Args:
-        report: Report used by the operation described above.
-        ax: Ax used by the operation described above.
+        report: Report object to render.
+        ax: Matplotlib axes to draw on.
 
     Returns:
-        Result of draw the reliability diagram; returns the matplotlib Axes.
+        Matplotlib axes with the reliability curve and the diagonal reference.
     """
     import matplotlib.pyplot as plt
 

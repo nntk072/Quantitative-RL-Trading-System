@@ -6,27 +6,36 @@ This page contains 2 public callable records owned by `training.configuration.va
 
 **Kind:** function · **Status:** stable · **Owner:** `training.configuration.variant_resolution`
 
-**Purpose:** Resolve one variant into a fully explicit, validated configuration.
+**Purpose:** Resolve one experiment variant into a fully explicit, validated configuration.
 
-**Exact API:** {py:obj}`training.configuration.variant_resolution.resolve_variant` · **Source:** [training/configuration/variant_resolution.py:214](../../../../training/configuration/variant_resolution.py#L214)
+**Exact API:** {py:obj}`training.configuration.variant_resolution.resolve_variant` · **Source:** [training/configuration/variant_resolution.py:169](../../../../training/configuration/variant_resolution.py#L169)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  name: Name used to identify the requested file, artifact, or item.
-  experiments_path: Path or filename identifying the experiments.
-  steps: Number of environment or optimization steps to run.
-  seeds: Items supplied for the seeds, in input order.
-  vae_path: Path or filename identifying the vae.
-  config_overrides: Items supplied for the config overrides, in input order.
+  name: Name of the variant in the experiments file.
+  experiments_path: Experiments YAML path; defaults to ``config/experiments.yaml``.
+  steps: Training steps overriding the variant's default; must be positive when given.
+  seeds: Seeds overriding the variant's default; at least one is required.
+  vae_path: VAE checkpoint path, required when the variant uses a VAE.
+  config_overrides: Run-scoped ``key=value`` overrides, applied after the variant's declared overrides.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Mapping with the variant name, algorithm, architecture, VAE settings, steps, seeds, strategy, feature profile,
+  reward mode, and the ordered ``overrides`` list.
+  ```
+
+- **Raises:**
+
+  ```text
+  VariantError: When the variant is not defined exactly once, its base config or settings are invalid or
+      unsupported, an override is malformed, or its action settings are inconsistent (for example trade-setup
+      actions without a masked setup distribution, or candidate geometry without agent entry execution).
   ```
 
 **Observed usage:**
@@ -73,23 +82,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `training.configuration.variant_resolution`
 
-**Purpose:** Arguments for ``python -m training.runner.training`` for one seed.
+**Purpose:** Return the ``training.runner.training`` argument list for one seed.
 
-**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:608](../../../../training/configuration/variant_resolution.py#L608)
+**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:561](../../../../training/configuration/variant_resolution.py#L561)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  resolved: Key-value data used for the resolved.
-  seed: Random seed used to make sampling reproducible.
+  resolved: Resolved variant mapping from ``resolve_variant``.
+  seed: Seed passed as ``--seed``.
   ```
 
 - **Returns:**
 
   ```text
-  Values returned by ``train_args``, in the declared order.
+  The argument list, ending with the variant's overrides.
   ```
 
 **Observed usage:**

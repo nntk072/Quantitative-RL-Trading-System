@@ -68,7 +68,7 @@ The current catalog has six entry ideas, nine setup timeframes, two
 directions, and one explicit no-trade category (109 categories total). The
 eligibility mask is applied before selection and during PPO action evaluation;
 invalid categories must have zero probability. See the
-[trade-setup concept](../concepts/trade_setups.md).
+[trade-setup concept](../subjects/market-structure-and-setups/trade-setups.md).
 
 ## Schema and compatibility rules
 

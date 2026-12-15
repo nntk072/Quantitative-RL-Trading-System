@@ -12,6 +12,12 @@ from typing import Any
 
 
 def _load_summary(path: Path, *, variant: str) -> dict[str, Any]:
+    """Load one experiment run summary and return the single job for ``variant``.
+
+    Raises:
+        ValueError: If the file is not an experiment run summary object, or does not contain exactly
+            exactly one job for the variant.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected an experiment run summary object in {path}")
@@ -41,6 +47,11 @@ def _metrics(
 
 
 def _check_match(control: dict[str, Any], treatment: dict[str, Any]) -> None:
+    """Check that a control and treatment run are matched on the fields that must agree.
+
+    Raises:
+        ValueError: If any matched field differs between the two runs.
+    """
     fields = (
         "requested_steps_per_variant",
         "seed",
@@ -94,7 +105,18 @@ def _fmt_delta(value: float, *, kind: str) -> str:
 
 
 def render_comparison(control_path: Path, treatment_path: Path) -> str:
-    """Return a compact train/test comparison with treatment-minus-control deltas."""
+    """Return a compact train/test comparison with treatment-minus-control deltas.
+
+    Args:
+        control_path: Experiment summary JSON for the control arm.
+        treatment_path: Experiment summary JSON for the treatment arm. Its settings must match the
+            control summary.
+
+    Returns:
+        Markdown text. It holds the run identity table for both arms, the matched settings, and
+        train and test metric tables in which each delta is the treatment minus the control. It also
+        lists coverage and the interpretation limits of a single-seed comparison.
+    """
     variant = "sustainable_growth_ppo_dsr"
     control = _load_summary(control_path, variant=variant)
     treatment = _load_summary(treatment_path, variant=variant)
@@ -206,6 +228,11 @@ def render_comparison(control_path: Path, treatment_path: Path) -> str:
 
 
 def main() -> int:
+    """Compare the control and treatment experiment run summaries and print the result.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--control", type=Path, required=True)
     parser.add_argument("--treatment", type=Path, required=True)

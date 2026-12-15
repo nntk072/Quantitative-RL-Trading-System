@@ -6,7 +6,7 @@ This page contains 3 public callable records owned by `models.encoders.mtf_m1_ht
 
 **Kind:** class · **Status:** stable · **Owner:** `models.encoders.mtf_m1_htf_snapshot_reasoning`
 
-**Purpose:** Keep D's M1 TCN and encode only each HTF's latest valid feature row.
+**Purpose:** M1 TCN plus one snapshot token per higher timeframe, built from its latest valid row.
 
 **Exact API:** {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder` · **Source:** [models/encoders/mtf_m1_htf_snapshot_reasoning.py:19](../../../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L19)
 
@@ -42,16 +42,18 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `models.encoders.mtf_m1_htf_snapshot_reasoning`
 
-**Purpose:** Return architecture identifiers and snapshot-stream details for checkpoint provenance.
+**Purpose:** Describe this encoder's architecture and snapshot stream for checkpoint provenance.
 
-**Exact API:** {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.encoder_provenance` · **Source:** [models/encoders/mtf_m1_htf_snapshot_reasoning.py:79](../../../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L79)
+**Exact API:** {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.encoder_provenance` · **Source:** [models/encoders/mtf_m1_htf_snapshot_reasoning.py:92](../../../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L92)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Dict with ``encoder_id``, ``adapter_width``, ``branch_count``, ``shared_core``,
+  ``token_dim``, ``latent_dim``, ``attention_heads``, ``attention_feedforward_dim``,
+  and ``htf_summary_type`` (``"latest_valid_snapshot_shared_mlp"``).
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -65,7 +67,7 @@ instance = M1TCNHTFSnapshotReasoningEncoder(...)
 value = instance.encoder_provenance
 ```
 
-**Lifecycle context:** This callable participates in `M1TCNHTFSnapshotReasoningEncoder`: Keep D's M1 TCN and encode only each HTF's latest valid feature row. Related public lifecycle methods: {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.encoder_provenance`, {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.forward`
+**Lifecycle context:** This callable participates in `M1TCNHTFSnapshotReasoningEncoder`: M1 TCN plus one snapshot token per higher timeframe, built from its latest valid row. Related public lifecycle methods: {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.encoder_provenance`, {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.forward`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -78,22 +80,25 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `models.encoders.mtf_m1_htf_snapshot_reasoning`
 
-**Purpose:** Encode M1 history and aligned higher-timeframe snapshots.
+**Purpose:** Encode the M1 history and attend over the M1 and higher-timeframe snapshot tokens.
 
-**Exact API:** {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.forward` · **Source:** [models/encoders/mtf_m1_htf_snapshot_reasoning.py:97](../../../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L97)
+**Exact API:** {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.forward` · **Source:** [models/encoders/mtf_m1_htf_snapshot_reasoning.py:112](../../../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L112)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Mapping of sequence, snapshot, mask, and account tensors.
+  observations: Mapping with the M1 ``seq`` ``[batch, time, features]`` and
+      ``seq_mask`` pair, each higher-timeframe ``seq_<tf>``/``mask_<tf>`` pair, and
+      ``account`` ``[batch, account_dim]``.
   ```
 
 - **Returns:**
 
   ```text
-  Fused policy feature tensor for the observation batch.
+  Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the fused token latent followed by the
+  account embedding.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -107,7 +112,7 @@ instance = M1TCNHTFSnapshotReasoningEncoder(...)
 result = instance.forward(observations=...)
 ```
 
-**Lifecycle context:** This callable participates in `M1TCNHTFSnapshotReasoningEncoder`: Keep D's M1 TCN and encode only each HTF's latest valid feature row. Related public lifecycle methods: {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.encoder_provenance`, {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.forward`
+**Lifecycle context:** This callable participates in `M1TCNHTFSnapshotReasoningEncoder`: M1 TCN plus one snapshot token per higher timeframe, built from its latest valid row. Related public lifecycle methods: {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.encoder_provenance`, {py:obj}`models.encoders.mtf_m1_htf_snapshot_reasoning.M1TCNHTFSnapshotReasoningEncoder.forward`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 

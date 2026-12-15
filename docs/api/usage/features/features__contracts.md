@@ -12,6 +12,13 @@ This page contains 2 public callable records owned by `features.contracts`. Stat
 
 **Inputs and outputs:**
 
+- **Raises:**
+
+  ```text
+  ValueError: From construction when the schema id, version, or columns are empty, or the
+      columns are not unique.
+  ```
+
 **Observed usage:**
 
 1. [test fixture: `test_distinct_input_representations_share_one_schema_contract`](../../../../tests/unit/market_data/test_input_view_contract.py#L15)
@@ -52,7 +59,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Named view of values supplied to a model input.
 
-**Exact API:** {py:obj}`features.contracts.InputView` · **Source:** [features/contracts.py:35](../../../../features/contracts.py#L35)
+**Exact API:** {py:obj}`features.contracts.InputView` · **Source:** [features/contracts.py:46](../../../../features/contracts.py#L46)
 
 **Inputs and outputs:**
 

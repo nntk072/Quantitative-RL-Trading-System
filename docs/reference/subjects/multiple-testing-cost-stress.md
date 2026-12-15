@@ -1,6 +1,5 @@
 # Multiple testing and cost stress contract
 
-**Status:** draft
 **Scope:** Trial family, Sharpe input units and fill-ledger reconciliation.
 
 ## Inference fields
@@ -30,4 +29,14 @@ Sources are `evaluation/metrics/deflated_sharpe.py`,
 `evaluation/reporting/cost_decomposition.py`,
 `scripts/research/analysis/evidence/analyze_paired_seed_results.py` and
 `config/research/prospective_research_protocol.yaml`.
-See the [subject guide](../../subjects/E_evaluation_research/multiple-testing-cost-stress.md).
+See the [subject guide](../../subjects/evaluation-and-research/multiple-testing-cost-stress.md).
+
+## Contract details
+
+| Item | Meaning | Source |
+|---|---|---|
+| Holm adjustment | Ordered raw p-values weighted by remaining family size, then running maximum capped at one | `scripts/research/analysis/evidence/analyze_paired_seed_results.py::_holm_adjust` |
+| Deflation benchmark | Cross-trial Sharpe dispersion and recorded number of compared configurations | `evaluation/metrics/deflated_sharpe.py::expected_maximum_sharpe` |
+| Deflation probability | Per-observation Sharpe, benchmark, observation count, skew and non-excess kurtosis | `evaluation/metrics/deflated_sharpe.py::deflated_sharpe_probability` |
+| Cost reconciliation | Completed positions with identity, fill costs and explicit closure | `evaluation/reporting/cost_decomposition.py::decompose_fill_costs` |
+| Finalist stress | Declared cost stress and missing-quote stress requirements | `config/research/prospective_research_protocol.yaml::robustness` |

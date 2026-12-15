@@ -542,3 +542,19 @@ def test_bars_since_last_swing_scales_by_obs_window() -> None:
     assert since.iloc[30] == pytest.approx(0.5)
     assert since.iloc[60] == pytest.approx(1.0)
     assert float(since.max()) <= 1.0
+
+
+def test_stop_levels_keep_every_pivot_until_a_close_goes_through_it() -> None:
+    from features.pipeline.structure_stage import _unswept_levels
+    from features.technical.structure import detect_pivots
+
+    low = [10.0, 9, 8, 7, 8, 9, 10, 9.5, 9, 8.5, 9, 9.5, 10, 6, 10]
+    bars = pd.DataFrame(
+        {"open": low, "high": [v + 1 for v in low], "low": low, "close": [v + 0.5 for v in low]},
+        index=pd.date_range("2025-01-02 10:00", periods=len(low), freq="1min", tz="UTC"),
+    )
+    bars.loc[bars.index[13], "close"] = 7.5  # closes below 8.5, not below 7
+    levels = _unswept_levels(detect_pivots(bars, left=3, right=3), bars)
+    # Two pivot lows are known before bar 13: 8.5 (newest) and 7.
+    assert levels.iloc[12][["swing_low_unswept_1", "swing_low_unswept_2"]].tolist() == [8.5, 7.0]
+    assert levels.iloc[13]["swing_low_unswept_1"] == 7.0

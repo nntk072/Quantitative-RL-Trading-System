@@ -71,6 +71,10 @@ def _validate_run_root(run_root: Path) -> Path:
 
     Returns:
         Resolved absolute output path.
+
+    Raises:
+        ValueError: If the root is outside the canonical execution output tree, traverses a symlink,
+            is not Git-ignored, or already exists.
     """
     requested = run_root.expanduser()
     if not requested.is_absolute():
@@ -112,6 +116,9 @@ def _closure(plan: ReadinessPlan, selected: set[str]) -> set[str]:
 
     Returns:
         Selection plus all dependencies.
+
+    Raises:
+        ValueError: If ``selected`` names a task ID that is not in the plan.
     """
     by_id = {task.task_id: task for task in plan.tasks}
     unknown = selected - set(by_id)
@@ -200,6 +207,9 @@ def _execute_tasks(
 
     Returns:
         Results indexed by task ID.
+
+    Raises:
+        RuntimeError: If no task is running and none can start, so the scheduler cannot progress.
     """
     by_id = {task.task_id: task for task in tasks}
     pending = set(by_id)
@@ -265,6 +275,10 @@ def run_plan(
 
     Returns:
         Execution manifest. Scientific and PRICE authorization are always false.
+
+    Raises:
+        ValueError: If ``max_workers`` is not positive, ``python`` is empty, or no task is selected.
+        ValueError: If ``selected_tasks`` names an unknown task (from ``_closure``).
     """
     if isinstance(max_workers, bool) or max_workers < 1:
         raise ValueError("max_workers must be positive")
@@ -312,6 +326,10 @@ def _allow_dirty_smoke(plan: ReadinessPlan, only: list[str] | None) -> None:
     Args:
         plan: Validated readiness plan.
         only: Explicit user-selected task IDs.
+
+    Raises:
+        ValueError: If ``--allow-dirty`` is used without ``--only``, or with a task that is not a
+            bounded smoke task.
     """
     if only is None:
         raise ValueError("--allow-dirty requires --only with bounded smoke tasks")
@@ -331,6 +349,10 @@ def main(argv: list[str] | None = None) -> int:
 
     Returns:
         Process exit code; nonzero indicates a failed execution manifest.
+
+    Raises:
+        SystemExit: If ``--run-root`` is missing for an execution run, or if execution is requested
+            from a dirty source tree without ``--allow-dirty``.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, default=DEFAULT_PLAN)

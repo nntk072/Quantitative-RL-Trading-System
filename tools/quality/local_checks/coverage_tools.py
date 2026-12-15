@@ -28,7 +28,16 @@ PLUGIN = "tools.quality.local_checks.pytest_receipts"
 
 
 def changed_source_lines(diff: str) -> dict[str, set[int]]:
-    """Extract postimage lines from zero-context Git hunks."""
+    """Extract postimage lines from zero-context Git hunks.
+
+    Args:
+        diff: Text of ``git diff --unified=0`` output. Only ``+++ b/`` file headers and ``@@`` hunk
+            headers are read; hunk body lines are ignored.
+
+    Returns:
+        Mapping from each repository-relative path to the set of new-file (postimage) line numbers
+        covered by its hunks. A path whose hunks add no lines maps to an empty set.
+    """
     result: dict[str, set[int]] = {}
     current: str | None = None
     for line in diff.splitlines():
@@ -45,7 +54,19 @@ def changed_source_lines(diff: str) -> dict[str, set[int]]:
 def changed_coverage_metrics(
     report: dict[str, Any], changed: dict[str, set[int]], critical: list[str]
 ) -> dict[str, Any]:
-    """Count statements and branch arcs associated with changed source lines."""
+    """Count statements and branch arcs associated with changed source lines.
+
+    Args:
+        report: Parsed coverage.py JSON report with ``files`` and ``meta`` keys.
+        changed: Mapping from path to changed line numbers, as returned by ``changed_source_lines``.
+        critical: Path prefixes whose matching files are flagged as critical.
+
+    Returns:
+        Dict with ``files``, mapping each changed ``.py`` file under a product package to its
+        statement and branch covered and total counts, missing lines and branches, excluded changed
+        lines, and critical flag; ``unmeasured_changed_files``, the changed product files absent
+        from the report; and ``branch_data_present``.
+    """
     result = {}
     absent = []
     for name, lines in sorted(changed.items()):
@@ -79,7 +100,18 @@ def changed_coverage_metrics(
 
 
 def validate_coverage_report(report: dict[str, Any], full: bool) -> None:
-    """Validate statement and arc partitions; full reports must inventory every package."""
+    """Validate statement and arc partitions; full reports must inventory every package.
+
+    Args:
+        report: Parsed coverage.py JSON report whose ``files`` rows carry executed and missing lines
+            and branches plus a ``summary`` block.
+        full: When True, also require every product package to appear in the report and branch
+            coverage to be enabled in ``meta``.
+
+    Raises:
+        ValueError: If coverage partitions overlap, counts do not reconcile, or product package or
+            or branch coverage is incomplete.
+    """
     packages = set()
     for name, row in report["files"].items():
         packages.add(name.split("/")[0])
@@ -119,7 +151,11 @@ def _local_coverage_config(out: Path) -> Path:
 def _run_coverage_shard(
     out: Path, name: str, args: list[str], config: Path, timeout: int, workers: int
 ) -> dict[str, Any]:
-    """Execute an isolated shard with coverage and exact collection receipts."""
+    """Execute an isolated shard with coverage and exact collection receipts.
+
+    Raises:
+        ValueError: If execution receipts are invalid or coverage data is missing.
+    """
     raw = out / "raw"
     raw.mkdir(exist_ok=True)
     env = {
@@ -158,7 +194,27 @@ def _run_coverage_shard(
 def collect_local_coverage(
     out: Path, selection: list[str], full: bool, timeout: int, workers: int
 ) -> dict[str, Any]:
-    """Collect selected tests or the explicit full unit/integration coverage profile."""
+    """Collect selected tests or the explicit full unit/integration coverage profile.
+
+    Args:
+        out: Output directory for shard logs, receipts, and combined coverage artifacts.
+        selection: Explicit pytest paths or options. Must be empty when ``full`` is True; any entry
+            starting with ``-`` is rejected.
+        full: When True, run the unit and integration marker profiles from ``policy.json`` instead
+            of ``selection``.
+        timeout: Timeout in seconds passed to each subprocess run by ``run_quality_process``.
+        workers: Pytest-xdist worker count per shard. Must be at least 1.
+
+    Returns:
+        Dict with ``status``. On ``"incomplete"`` it carries either ``jobs`` (failed shard results)
+        or ``stage`` and ``result`` (the failed coverage step). On ``"ok"`` it carries ``scope``
+        (``"full"`` or ``"selected"``), ``jobs``, and SHA-256 digests of the coverage data, test
+        inventory, and coverage config.
+
+    Raises:
+        ValueError: If both ``--full`` and explicit test paths are given, or the unit and
+            integration inventories overlap.
+    """
     if full == bool(selection) or workers < 1 or any(p.startswith("-") for p in selection):
         raise ValueError("Specify either --full or explicit test paths")
     policy = read_quality_json(HERE / "policy.json")
@@ -211,7 +267,12 @@ def collect_local_coverage(
 def _validate_product_file_inventory(
     report: dict[str, Any], config: Path, data: Path | None = None, *, root: Path = ROOT
 ) -> None:
-    """Require executable product modules to agree with coverage.py source analysis."""
+    """Require executable product modules to agree with coverage.py source analysis.
+
+    Raises:
+        ValueError: If a product symlink is unexpected, an executable source is missing, or a source
+            source statement count mismatches.
+    """
     from coverage import Coverage
 
     cov = Coverage(config_file=str(config), data_file=str(data) if data else None)
@@ -231,7 +292,19 @@ def _validate_product_file_inventory(
 
 
 def hosted_coverage_identity(report: Path) -> dict[str, Any]:
-    """Bind the required coverage artifact to its exact GitHub run and checked-out tree."""
+    """Bind the required coverage artifact to its exact GitHub run and checked-out tree.
+
+    Args:
+        report: Path to the coverage JSON report whose SHA-256 digest is recorded.
+
+    Returns:
+        Provenance dict with ``schema_version``, the GitHub repository and run ID and attempt, the
+        source commit and git tree SHA, and SHA-256 digests of ``uv.lock``, ``pyproject.toml``, and
+        the report.
+
+    Raises:
+        ValueError: If coverage provenance lacks a matching clean GitHub checkout.
+    """
     commit = quality_git("rev-parse", "HEAD").decode().strip()
     if (
         os.environ.get("GITHUB_ACTIONS") != "true"
@@ -255,7 +328,16 @@ def hosted_coverage_identity(report: Path) -> dict[str, Any]:
 
 
 def validate_hosted_coverage_identity(actual: dict[str, Any], expected: dict[str, Any]) -> None:
-    """Validate matching run, source, lock and report identity; permit same-run retries."""
+    """Validate matching run, source, lock and report identity; permit same-run retries.
+
+    Args:
+        actual: Provenance mapping read from the stored artifact.
+        expected: Provenance mapping computed for the current checkout by
+            ``hosted_coverage_identity``.
+
+    Raises:
+        ValueError: If the coverage artifact provenance does not match.
+    """
     keys = (
         "schema_version",
         "repository",
@@ -271,7 +353,16 @@ def validate_hosted_coverage_identity(actual: dict[str, Any], expected: dict[str
 
 
 def verify_hosted_coverage(report: Path, provenance: Path) -> dict[str, Any]:
-    """Verify same-run artifact integrity and the full executable product inventory."""
+    """Verify same-run artifact integrity and the full executable product inventory.
+
+    Args:
+        report: Path to the coverage JSON report to verify.
+        provenance: Path to the stored provenance JSON written for the same GitHub run.
+
+    Returns:
+        The current checkout identity from ``hosted_coverage_identity``, returned only after it
+        matches the stored provenance and the report passes full product inventory validation.
+    """
     expected = hosted_coverage_identity(report)
     validate_hosted_coverage_identity(read_quality_json(provenance), expected)
     raw = read_quality_json(report)
@@ -283,7 +374,24 @@ def verify_hosted_coverage(report: Path, provenance: Path) -> dict[str, Any]:
 def analyze_local_coverage(
     report: Path, base: str, full: bool, baseline_manifest: Path | None = None
 ) -> dict[str, Any]:
-    """Compare against a target Git ref without modifying the established baseline."""
+    """Compare against a target Git ref without modifying the established baseline.
+
+    Args:
+        report: Path to the coverage JSON report for the current tree.
+        base: Git ref whose merge base with ``HEAD`` defines the changed-line diff.
+        full: Whether the report is a full profile. When True, the committed main baseline from
+            ``base`` is compared.
+        baseline_manifest: Optional verified baseline manifest. When given, the report must be a
+            full profile.
+
+    Returns:
+        Dict with ``status`` (``"findings"`` or ``"ok"``), ``summary``, ``diff``, ``merge_base``,
+        ``findings`` (list of message strings), and ``scope``.
+
+    Raises:
+        ValueError: If the base ref is invalid, the committed main baseline is expected but absent,
+            absent, or a selected report is compared with a full baseline.
+    """
     if base.startswith("-"):
         raise ValueError("Invalid base")
     raw = read_quality_json(report)

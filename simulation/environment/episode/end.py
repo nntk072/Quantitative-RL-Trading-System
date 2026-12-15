@@ -39,24 +39,36 @@ class StepEndRuntimeMixin(RuntimeMixinBase):
         done: bool,
         truncated: bool,
     ) -> tuple[dict[str, np.ndarray[Any, Any]], float, bool, bool, dict[str, Any]]:
-        """Resolve step end.
+        """Finish a step: advance the bar pointer, rebuild the observation, and resolve episode end.
+
+        Marks the entry state machine closed when its position is gone, rebuilds the observation
+        for the next bar, and counts the step. In ``survival`` reward mode, data end or a breach
+        terminates the episode and the reward comes from the survival reward; otherwise reaching the
+        end of the data truncates it. ``max_episode_steps`` truncation is applied last and does not
+        turn a termination into a truncation. A pending entry order left at episode end is
+        cancelled in the trade log. On the final step ``info["episode_equity"]`` is filled with the
+        equity summary and the end reason.
 
         Args:
-            action: Action to apply to the current state.
-            discrete_action: Numeric value used for the discrete action.
-            risk_frac: Numeric value used for the risk frac.
-            entry_machine: Entry machine used by the operation described above.
-            valuation_time: Valuation time used by the operation described above.
-            close_reason: Text or path value identifying the close reason.
-            reward: Numeric value used for the reward.
-            reward_parts: Key-value data used for the reward parts.
-            obs: Key-value data used for the obs.
-            info: Key-value data used for the info.
-            done: Whether to enable or require the done.
-            truncated: Whether to enable or require the truncated.
+            action: Raw action of this step.
+            discrete_action: Decoded direction.
+            risk_frac: Decoded risk fraction.
+            entry_machine: Entry state machine, or ``None``.
+            valuation_time: Time at which the step's equity is valued.
+            close_reason: Close reason recorded on this step, empty if none.
+            reward: Step reward.
+            reward_parts: Reward components by name.
+            obs: Pre-advance observation, or ``None`` when it must be rebuilt.
+            info: Step info mapping, updated in place.
+            done: Whether the episode terminated.
+            truncated: Whether the episode was truncated.
 
         Returns:
-            Whether resolve step end meets the requested condition.
+            ``(observation, reward, done, truncated, info)``; the reward is replaced in survival mode.
+
+        Raises:
+            RuntimeError: If the observation cannot be rebuilt as predicted, or survival mode is
+                active without a survival reward.
         """
         self._advance_ny_step()
         if (
@@ -98,9 +110,9 @@ class StepEndRuntimeMixin(RuntimeMixinBase):
         elif completed_data_split and not done:
             truncated = True
 
-            # Apply max_episode_steps truncation last so it overrides
-            # data-end signals consistently. Do not convert a year-fail
-            # (terminated) into a pure truncation when the cap also fires.
+        # Apply max_episode_steps truncation last so it overrides
+        # data-end signals consistently. Do not convert a year-fail
+        # (terminated) into a pure truncation when the cap also fires.
         if self.max_episode_steps is not None and self.episode_step_count >= self.max_episode_steps:
             truncated = True
 

@@ -11,8 +11,6 @@ from tools.documentation.inventory import (
     OUTPUT,
     ROOT,
     build_inventory,
-    page_status,
-    toctree_targets,
 )
 
 
@@ -27,10 +25,7 @@ def test_documentation_inventory_is_current_and_has_no_orphan_pages() -> None:
 
 def test_internal_execution_plan_is_not_published_as_documentation() -> None:
     """The operational plan remains internal and outside visible navigation."""
-    campaign_plan = ROOT / "docs/operations/research_campaign_plan.md"
-    assert campaign_plan.is_file()
-    assert page_status(campaign_plan) == "operational"
-    assert campaign_plan not in toctree_targets(ROOT / "docs/index.md")
+    assert not (ROOT / "docs/operations/research_campaign_plan.md").exists()
     assert not (ROOT / "docs/operations/research_execution_plan.md").exists()
 
 

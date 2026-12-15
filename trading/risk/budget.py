@@ -10,8 +10,12 @@ class RiskBudgetDecision:
     """Approved risk amount and the policy limit that constrained it.
 
     Attributes:
+        requested_usd: Risk requested by the agent, floored at zero.
         approved_usd: Risk amount approved for the requested trade.
-        policy_cap_usd: Maximum amount allowed by the active policy.
+        policy_cap_usd: Maximum amount allowed by the active policy, daily
+            capacity, and account capacity, before the execution reserve.
+        execution_reserve_usd: Reserve for modeled execution costs, deducted
+            from the cap before approval.
     """
 
     requested_usd: float
@@ -25,10 +29,10 @@ def risk_budget_from_equity(equity: float, risk_fraction: float) -> float:
 
     Args:
         equity: Current account equity in account currency.
-        risk_fraction: Numeric value used for the risk fraction.
+        risk_fraction: Fraction of equity to risk.
 
     Returns:
-        Numeric result returned by ``risk_budget_from_equity``.
+        ``max(0, equity * risk_fraction)`` in account currency.
     """
     return max(0.0, float(equity) * float(risk_fraction))
 
@@ -44,6 +48,11 @@ def approve_dynamic_risk(
 ) -> RiskBudgetDecision:
     """Approve risk after applying policy, account, and execution-cost limits.
 
+    The policy cap is the smallest of the agent-fraction cap, remaining daily
+    capacity, and remaining account capacity (each floored at zero). The
+    approval is the request limited to the cap minus the execution reserve,
+    floored at zero.
+
     Args:
         equity: Current account equity.
         risk_frac: Agent-requested fraction of equity to risk.
@@ -53,7 +62,8 @@ def approve_dynamic_risk(
         execution_reserve_usd: Reserved amount for modeled costs.
 
     Returns:
-        Approved risk and the policy cap used to constrain it.
+        Approved risk and the policy cap used to constrain it, plus the
+        requested amount and execution reserve.
     """
     requested = risk_budget_from_equity(equity, risk_frac)
     policy_cap = min(

@@ -16,6 +16,19 @@ from research_tools.learning.benchmarks.measure_ppo_throughput import _train_pro
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Profile a PPO rollout on the configured device and write the profile table and summary.
+
+    Writes ``profile_table.txt`` and ``summary.json`` into ``--out-dir``.
+
+    Args:
+        argv: Argument list without the program name, or ``None`` to read ``sys.argv``.
+
+    Returns:
+        ``0`` after the outputs are written.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--bundle-dir", type=Path, required=True)

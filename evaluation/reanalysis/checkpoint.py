@@ -19,11 +19,15 @@ def resolve_checkpoint(run_dir: Path, checkpoint: str | None) -> Path:
     was interrupted, but has intermediate checkpoints).
 
     Args:
-        run_dir: Text or path value identifying the run dir.
-        checkpoint: Checkpoint used by the operation described above.
+        run_dir: Run directory that holds the run artifacts.
+        checkpoint: Checkpoint file name or path, or ``None`` for the run's default.
 
     Returns:
-        Path returned by ``resolve_checkpoint``.
+        Path of the checkpoint file that ``checkpoint`` names, or of the run's default checkpoint when it is ``None``.
+
+    Raises:
+        SystemExit: If the named checkpoint file does not exist, or the run has no model checkpoints
+            to choose from.
     """
     if checkpoint:
         path = Path(checkpoint)
@@ -43,13 +47,13 @@ def resolve_checkpoint(run_dir: Path, checkpoint: str | None) -> Path:
         raise SystemExit(f"No model checkpoints found under {model_dir}")
 
     def _steps(p: Path) -> int:
-        """Process the requested value.
+        """Return the training step count recorded in the checkpoint file name.
 
         Args:
-            p: Text or path value identifying the p.
+            p: Path of the file to inspect.
 
         Returns:
-            Numeric result returned by ``_steps``.
+            Training step count parsed from the checkpoint file name.
         """
         m = _CKPT_STEPS_RE.search(p.name)
         return int(m.group(1)) if m else -1

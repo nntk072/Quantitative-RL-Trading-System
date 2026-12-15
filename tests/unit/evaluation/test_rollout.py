@@ -633,6 +633,7 @@ def test_evaluate_model_counts_daily_breach_as_full_evaluation_failure(
     assert result["completed_data_split"] is True
     assert result["survived_full_year"] is survived
     assert result["fail_time"] == detection_time
+    assert result["fail_reason"] == breach_reason
     assert result["breach_events"] == env.breach_events
 
 

@@ -58,11 +58,9 @@ def detect_fvg(
     bar3_high = high
     bar3_low = low
 
-    # Bullish FVG: bar3.low > bar1.high (with min imbalance threshold)
     bullish_imbalance = bar3_low - bar1_high
     bullish_mask = (bullish_imbalance > 0) & (bullish_imbalance >= config.min_imbalance_pts)
 
-    # Bearish FVG: bar3.high < bar1.low (with min imbalance threshold)
     bearish_imbalance = bar1_low - bar3_high
     bearish_mask = (bearish_imbalance > 0) & (bearish_imbalance >= config.min_imbalance_pts)
 

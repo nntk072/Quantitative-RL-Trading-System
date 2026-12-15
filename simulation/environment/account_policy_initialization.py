@@ -37,28 +37,41 @@ class AccountPolicyInitializationMixin(RuntimeMixinBase):
         block_overnight: bool,
         eod_risk: dict[str, Any] | None,
     ) -> None:
-        """Initialize account policy.
+        """Build the broker, validated trading policy, guardrails and account-risk settings.
+
+        Repeated-payout mode overrides the guardrail kwargs with limits derived from the policy
+        (percent-of-equity limits, no trailing drawdown) and the agent risk range with
+        ``(0, max_agent_risk_frac)``. ``eod_risk`` keys (``max_loss_usd``, ``max_age_hours``,
+        ``stale_bars``, ``progress_threshold_atr``, ``peak_trailing_dd_limit_usd``,
+        ``respect_planned_risk``, ``planned_risk_mult``, ``breakeven_trigger_r``,
+        ``breakeven_buffer_pts``) fall back to their coded defaults when absent.
 
         Args:
-            obs_window: Numeric value used for the obs window.
-            initial_balance: Numeric value used for the initial balance.
-            cost_model: Cost model used by the operation described above.
-            broker_kwargs: Key-value data used for the broker kwargs.
-            trading_policy: Key-value data used for the trading policy.
-            guardrail_kwargs: Key-value data used for the guardrail kwargs.
-            risk_frac_range: Items supplied for the risk frac range, in input order.
-            rr_ratio_range: Items supplied for the rr ratio range, in input order.
+            obs_window: Number of bars in the sequence observation window.
+            initial_balance: Starting account balance in account currency.
+            cost_model: Spread, slippage, commission and point value for the broker.
+            broker_kwargs: Extra broker keyword arguments; ``contract_size`` must match.
+            trading_policy: Fields of the account-policy config, validated on construction.
+            guardrail_kwargs: Keyword arguments for the FTMO-style guardrails.
+            risk_frac_range: Lower and upper agent risk fraction.
+            rr_ratio_range: Lower and upper reward-to-risk bounds for targets.
             swing_buffer_pts: Points added beyond the structural swing stop.
-            sl_mode: Text or path value identifying the sl mode.
-            tp_mode: Text or path value identifying the tp mode.
-            tp_reference: Text or path value identifying the tp reference.
-            min_lot: Numeric value used for the min lot.
-            max_lot: Numeric value used for the max lot.
+            sl_mode: Initial stop mode, one of the supported stop modes (case-insensitive).
+            tp_mode: Initial target mode, one of the supported target modes (case-insensitive).
+            tp_reference: Target reference source; empty falls back to ``structural``.
+            min_lot: Smallest tradable size in lots.
+            max_lot: Largest tradable size in lots.
             lot_step: Broker volume increment for risk-based sizing.
-            contract_size: Number specifying the contract size for this operation.
-            max_loss_per_trade_usd: Numeric value used for the max loss per trade usd.
-            block_overnight: Whether to enable or require the block overnight.
-            eod_risk: Key-value data used for the eod risk.
+            contract_size: Contract multiplier applied to size in PnL and risk.
+            max_loss_per_trade_usd: Per-trade loss cap in account currency.
+            block_overnight: Block entries and holds across the session close.
+            eod_risk: Intraday and end-of-day risk-management settings.
+
+        Raises:
+            ValueError: If ``broker_kwargs.contract_size`` differs from ``contract_size``, a
+                repeated-payout policy has an ``initial_balance`` different from its operating
+                balance or no maximum-loss percentage, ``sl_mode`` or ``tp_mode`` is unknown,
+                ``lot_step`` is not finite and positive, or ``peak_trailing_dd_limit_usd`` is negative.
         """
         self.obs_window = obs_window
         self.initial_balance = initial_balance
@@ -130,10 +143,8 @@ class AccountPolicyInitializationMixin(RuntimeMixinBase):
         if self._peak_eod_trailing_dd_limit_usd < 0.0:
             raise ValueError("eod_risk.peak_trailing_dd_limit_usd must be nonnegative")
         self._peak_eod_dd_locked = False
-        # Risk/sizing alignment: the intraday adverse-excursion cut never
-        # fires closer than the trade's own planned loss at the structural
-        # stop. Without this, a $500 cutoff flattens a position sized to
-        # risk $1,000 and the structural stop never gets a chance to act.
+        # The intraday adverse-excursion cut never fires closer than the trade's own
+        # planned loss at the structural stop, so sizing and the cut cannot disagree.
         self._eod_respect_planned_risk = bool(eod.get("respect_planned_risk", True))
         self._eod_planned_risk_mult = float(eod.get("planned_risk_mult", 1.1))
         # Breakeven management: once favorable excursion reaches this many

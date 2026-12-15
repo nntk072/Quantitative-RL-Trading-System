@@ -75,6 +75,11 @@ def _select_bar(
     retracements: pd.DataFrame,
     end_exclusive: pd.Timestamp,
 ) -> int:
+    """Select the preview bar: latest bar before ``end_exclusive`` with an active order block.
+
+    Raises:
+        ValueError: If no bar before ``end_exclusive`` has an active order block.
+    """
     ob_active = (order_blocks["ob_bull_active"] > 0.0) | (order_blocks["ob_bear_active"] > 0.0)
     eligible = (
         (bars.index < end_exclusive)
@@ -250,6 +255,15 @@ def _plot_order_block(
     timeframe: TF,
     output_path: Path,
 ) -> dict[str, float | str]:
+    """Plot one order-block preview around ``selected`` and write it to ``output_path``.
+
+    Returns:
+        The plotted block's levels and metadata.
+
+    Raises:
+        ValueError: If the selected bar has no active order block, or the source bars are not
+            timezone-aware.
+    """
     row = order_blocks.iloc[selected]
     sides = [side for side in ("bull", "bear") if float(row[f"ob_{side}_active"]) > 0.0]
     if not sides:
@@ -314,6 +328,12 @@ def _plot_order_block(
 
 
 def main() -> None:
+    """Write the swing order-block preview chart from the command line.
+
+    Raises:
+        ValueError: If ``--window-bars`` is below 20, or no source bar lies on or before the
+            requested training date.
+    """
     args = _arguments()
     if args.window_bars < 20:
         raise ValueError("--window-bars must be at least 20")

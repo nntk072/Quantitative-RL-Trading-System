@@ -1,4 +1,4 @@
-"""Small Torch classifier proving the non-RL learner and decision-provider path.
+"""Small Torch classifier that exercises the non-RL learner and decision-provider path.
 
 This backend is an architectural reference for supervised predictors. It has
 no Gymnasium, simulator, or Stable-Baselines3 dependency. Production supervised
@@ -29,13 +29,15 @@ from learning.contracts import FitRequest, FitResult, Learner
 
 
 class _ReferenceClassifier(nn.Module):
+    """Linear-Tanh-Linear MLP over the flattened sequence concatenated with the account vector."""
+
     def __init__(self, sequence_shape: tuple[int, int], account_width: int, n_actions: int) -> None:
-        """Initialize _ReferenceClassifier and its owned state.
+        """Build the 32-unit hidden layer and the output layer over the class scores.
 
         Args:
-            sequence_shape: Items supplied for the sequence shape, in input order.
-            account_width: Number specifying the account width for this operation.
-            n_actions: Numeric value used for the n actions.
+            sequence_shape: ``(time, features)`` of each sequence. Flattened into the input.
+            account_width: Width of the account vector.
+            n_actions: Number of output classes.
         """
         super().__init__()
         input_width = sequence_shape[0] * sequence_shape[1] + account_width
@@ -46,14 +48,14 @@ class _ReferenceClassifier(nn.Module):
         )
 
     def forward(self, sequence: torch.Tensor, account: torch.Tensor) -> torch.Tensor:
-        """Classify sequence features together with account state.
+        """Score each class from the flattened sequence and the account vector.
 
         Args:
             sequence: Batched window with shape ``[batch, time, features]``.
             account: Batched account vector with shape ``[batch, account_width]``.
 
         Returns:
-            Class scores with shape ``[batch, n_actions]``.
+            Unnormalized class scores (logits) with shape ``[batch, n_actions]``.
         """
         batch = sequence.shape[0]
         flattened = sequence.reshape(batch, -1)
@@ -61,10 +63,10 @@ class _ReferenceClassifier(nn.Module):
 
 
 def _action_schema_ref() -> ActionSchemaRef:
-    """Process schema ref.
+    """Return the discrete trading action schema as an ``ActionSchemaRef``.
 
     Returns:
-        Result of process schema ref.
+        Reference built from ``build_discrete_trading_action_schema``.
     """
     schema = build_discrete_trading_action_schema()
     return ActionSchemaRef(
@@ -85,12 +87,12 @@ class ReferenceTorchProvider:
         input_schema_version: str,
         action_schema: ActionSchemaRef | None = None,
     ) -> None:
-        """Initialize ReferenceTorchProvider and its owned state.
+        """Put the model in eval mode and record the provider metadata.
 
         Args:
-            model: Model used for this operation.
-            input_schema_version: Text or path value identifying the input schema version.
-            action_schema: Action schema used by the operation described above.
+            model: Fitted classifier. It is switched to eval mode in place.
+            input_schema_version: Version of the observation schema this provider accepts.
+            action_schema: Action schema to report. Defaults to the discrete trading schema.
         """
         self.model = model.eval()
         self._metadata = PredictorMetadata(
@@ -103,24 +105,33 @@ class ReferenceTorchProvider:
 
     @property
     def metadata(self) -> PredictorMetadata:
-        """Return schema and provenance metadata for the fitted model.
+        """Return the schema and provenance metadata for the wrapped model.
 
         Returns:
-            Result of return schema and provenance metadata for the fitted model.
+            ``PredictorMetadata`` naming the provider, model family, input schema version, and action schema.
         """
         return self._metadata
 
     def predict(self, input: DecisionInput, *, deterministic: bool = True) -> Decision:
         """Predict one action from a versioned observation.
 
+        The action is the argmax class. ``deterministic`` is accepted for interface compatibility
+        and has no effect.
+
         Args:
-            input: Versioned observation and schema identity.
-            deterministic: Use the deterministic action when supported.
+            input: Versioned observation and schema identity. Its ``observation`` must hold a
+                ``seq`` ``[time, features]`` array and an ``account`` vector.
+            deterministic: Accepted for interface compatibility. Has no effect.
 
         Returns:
-            Action output with matching schema metadata.
+            ``Decision`` whose action is the argmax class, with the provider's action schema.
+
+        Raises:
+            ValueError: If the input schema version does not match the fitted predictor, the
+                observation shapes are not one sequence and one account vector, or the argmax
+                index is outside the declared action schema.
         """
-        del deterministic  # Classification uses deterministic argmax inference.
+        del deterministic
         if input.schema_version != self.metadata.input_schema_version:
             raise ValueError("decision input schema does not match the fitted predictor")
         sequence = np.asarray(input.observation["seq"], dtype=np.float32)
@@ -153,13 +164,15 @@ class ReferenceTorchLearner(Learner):
         checkpoint_path: str | Path,
         learning_rate: float = 1e-2,
     ) -> None:
-        """Initialize ReferenceTorchLearner and its owned state.
+        """Store the training arrays, the checkpoint path, and the learning rate.
+
+        No provider exists until ``fit`` runs.
 
         Args:
-            observations: Observations to evaluate, in input order.
-            labels: Labels used by the operation described above.
-            checkpoint_path: Path or filename identifying the checkpoint.
-            learning_rate: Numeric value used for the learning rate.
+            observations: Mapping with ``seq`` ``[N, T, F]`` and ``account`` ``[N, A]`` arrays.
+            labels: Integer class index for each observation, shape ``[N]``.
+            checkpoint_path: File that ``fit`` writes the artifact to.
+            learning_rate: Adam learning rate.
         """
         self.observations = observations
         self.labels = labels
@@ -168,13 +181,24 @@ class ReferenceTorchLearner(Learner):
         self.provider: ReferenceTorchProvider | None = None
 
     def fit(self, request: FitRequest) -> FitResult:
-        """Fit the reference PyTorch policy on the supplied supervised examples.
+        """Train with full-batch Adam for ``requested_steps`` steps, then save the classifier.
+
+        ``request.seed`` seeds torch's global RNG before the model is built. The artifact is a
+        dict holding the model family, schema identities, sequence shape, account width, and
+        ``state_dict``. ``self.provider`` is set to a provider wrapping the trained model.
 
         Args:
-            request: Arrays, split information, and learner configuration.
+            request: Fit request. ``seed`` seeds torch, and ``requested_steps`` is the number of
+                full-batch optimizer steps.
 
         Returns:
-            Fitted provider and training metadata.
+            FitResult whose artifact is the saved file, with its SHA-256 digest. Its
+            ``training_steps`` equals ``requested_steps``, not a cumulative count.
+
+        Raises:
+            ValueError: If the observation arrays are not aligned ``[N, T, F]`` and ``[N, A]``,
+                the labels do not hold one class per observation, a label is outside the declared
+                action schema, or any observation is not finite.
         """
         sequence = np.asarray(self.observations.get("seq"), dtype=np.float32)
         account = np.asarray(self.observations.get("account"), dtype=np.float32)
@@ -250,10 +274,17 @@ def load_reference_torch_provider(path: str | Path) -> ReferenceTorchProvider:
     """Load a reference artifact and validate its declared schemas before use.
 
     Args:
-        path: Path to the input file or directory.
+        path: Artifact written by ``ReferenceTorchLearner.fit``. It is loaded with ``weights_only=True``.
 
     Returns:
-        Result of load a reference artifact and validate its declared schemas before use.
+        ``ReferenceTorchProvider`` wrapping the restored classifier.
+
+    Raises:
+        ValueError: If the payload is not a mapping, its model family or paradigm is not the
+            reference classifier, its metadata is incomplete or invalid, or its action schema is
+            empty, has no version or key, or is not discrete.
+        RuntimeError: If the stored ``state_dict`` does not match the declared shapes, as raised
+            by ``load_state_dict``.
     """
     payload = torch.load(path, map_location="cpu", weights_only=True)
     if not isinstance(payload, dict):
@@ -309,16 +340,16 @@ def build_reference_torch_learner(
     checkpoint_path: str | Path,
     learning_rate: float = 1e-2,
 ) -> Learner:
-    """Construct the optional supervised reference backend.
+    """Return a ``ReferenceTorchLearner`` for the given arrays.
 
     Args:
-        observations: Observations to evaluate, in input order.
-        labels: Labels used by the operation described above.
-        checkpoint_path: Path or filename identifying the checkpoint.
-        learning_rate: Numeric value used for the learning rate.
+        observations: Mapping with ``seq`` ``[N, T, F]`` and ``account`` ``[N, A]`` arrays.
+        labels: Integer class index for each observation, shape ``[N]``.
+        checkpoint_path: File that ``fit`` writes the artifact to.
+        learning_rate: Adam learning rate.
 
     Returns:
-        Result of construct the optional supervised reference backend.
+        ``ReferenceTorchLearner`` that implements the ``Learner`` protocol.
     """
     return ReferenceTorchLearner(
         observations,

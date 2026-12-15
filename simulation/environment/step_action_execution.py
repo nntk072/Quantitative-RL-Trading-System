@@ -50,7 +50,7 @@ class StepActionExecutionMixin(RuntimeMixinBase):
         """Submit a policy-priced limit and retain its first eligible tick fill.
 
         Args:
-            direction: Trade direction, ``1`` for long or ``-1`` for short.
+            direction: Trade direction, 1 for long or -1 for short.
             risk_frac: Policy-selected risk fraction for the position.
             rr_ratio: Requested reward-to-risk ratio.
             bar: Current OHLC bar used as the causal limit-price reference.
@@ -60,7 +60,10 @@ class StepActionExecutionMixin(RuntimeMixinBase):
             entry_candidate: Selected candidate whose source validity is checked.
 
         Returns:
-            Whether a valid pending limit order was submitted.
+            Whether a valid pending limit order was submitted; a rejection is logged otherwise.
+
+        Raises:
+            TickExecutionUnavailable: If the tick book needed to price the limit fill is missing.
         """
         if self._selected_trade_setup is not None:
             identity = self._selected_trade_setup_event_identity
@@ -197,16 +200,19 @@ class StepActionExecutionMixin(RuntimeMixinBase):
         return True
 
     def _news_spike_blocked(self, step_idx: int) -> bool:
-        """Whether new entries and resting limits are blocked at this bar (news or spike guard).
+        """Return whether new entries and resting limits are blocked at this bar (news or spike guard).
 
-        The mask is computed once from causal inputs: bar closes, causal ATR, session
-        labels and the release calendar (published in advance).
+        The mask is computed once from causal inputs: bar closes, causal ATR, session labels and
+        the release calendar (published in advance).
 
         Args:
             step_idx: Bar index of the decision.
 
         Returns:
             True when the guard is enabled and this bar is blocked.
+
+        Raises:
+            ValueError: If the guard is enabled but the atr_5 feature is missing.
         """
         guard = getattr(self, "_news_guard", None)
         if guard is None:
@@ -277,35 +283,42 @@ class StepActionExecutionMixin(RuntimeMixinBase):
         session_blocked: bool,
         peak_dd_block: bool,
     ) -> None:
-        # Action handling
-        """Execute step action.
+        """Execute the decoded action of this step against the account and pending-order state.
+
+        A flat-close action (discrete action 19 without strategy actions) closes an open position at
+        the next executable quote. Entry requests are rejected, with a logged reason, when no fill
+        bar remains, a news or spike block applies, a resting limit already holds the pending slot, a
+        soft daily-loss or trailing-drawdown limit is hit, or a limit entry needs a flat account.
+        Allowed entries are submitted as a resting limit order, scheduled behind the fill latency, or
+        filled at the next market bar. Nothing is executed once the episode is done or a delayed
+        entry is due. Mutates the position, trade log, account and pending-order state.
 
         Args:
-            action: Action to apply to the current state.
-            discrete_action: Numeric value used for the discrete action.
-            risk_frac: Numeric value used for the risk frac.
-            rr_ratio: Numeric value used for the rr ratio.
-            bar: Bar used by the operation described above.
-            feat_row: Feature values for the current market bar.
-            bar_time: Bar time used by the operation described above.
-            session_id: Numeric value used for the session id.
-            fill_idx: Numeric value used for the fill idx.
-            action_fill_time: Action fill time used by the operation described above.
-            fill_bid: Numeric value used for the fill bid.
-            fill_ask: Numeric value used for the fill ask.
-            fill_time: Fill time used by the operation described above.
-            entry_fill_bid: Numeric value used for the entry fill bid.
-            entry_fill_ask: Numeric value used for the entry fill ask.
-            entry_fill_time: Entry fill time used by the operation described above.
-            market_fill_idx: Numeric value used for the market fill idx.
-            entry_candidate: Entry candidate used by the operation described above.
-            done: Whether to enable or require the done.
-            pending_due: Whether to enable or require the pending due.
-            session_blocked: Whether to enable or require the session blocked.
-            peak_dd_block: Whether to enable or require the peak dd block.
+            action: Raw action of this step.
+            discrete_action: Decoded direction; 0 is hold.
+            risk_frac: Decoded risk fraction.
+            rr_ratio: Decoded reward-to-risk ratio.
+            bar: Current market bar.
+            feat_row: Feature values for the current bar.
+            bar_time: Start time of the current bar.
+            session_id: Session id of the current bar.
+            fill_idx: Bar index for latency-shifted fills.
+            action_fill_time: Time of the latency-shifted fill.
+            fill_bid: Bid for the next market bar.
+            fill_ask: Ask for the next market bar.
+            fill_time: Time of the next-bar quote.
+            entry_fill_bid: Bid for an entry at the next market bar.
+            entry_fill_ask: Ask for an entry at the next market bar.
+            entry_fill_time: Time of the entry quote.
+            market_fill_idx: Bar index of the next market bar.
+            entry_candidate: Selected entry candidate, if any.
+            done: Whether the episode already ended this step.
+            pending_due: Whether a delayed entry is due this step.
+            session_blocked: Whether the session blocks new entries.
+            peak_dd_block: Whether the peak drawdown rule blocks new entries.
         """
         if not done and not pending_due:
-            if not self.strategy_actions and action == 19:  # exit action
+            if not self.strategy_actions and action == 19:
                 if self.position is not None:
                     execution_meta = {}
                     # An action selected on this bar submits for the next
@@ -369,15 +382,11 @@ class StepActionExecutionMixin(RuntimeMixinBase):
                     and self._pending_entry_order.get("order_type") == "limit"
                 ):
                     self._reject("entry_pending")
-                # Soft brick: stop new entries on daily-loss or trailing-DD
-                # soft limits; hard breaches still use session_blocked.
+                # Soft daily-loss and trailing-drawdown limits stop new entries; hard
+                # breaches use session_blocked instead.
                 elif self.guardrails.check_soft_daily(
                     self.account
                 ) or self.guardrails.check_soft_trailing_dd(self.account):
-                    # Soft brick on daily loss or trailing DD. Renamed from
-                    # ``soft_brick`` so it counts in the rejected_* funnel; the
-                    # reason key below was never set before, so the rejection
-                    # was invisible in both the buckets and the trade log.
                     self._reject("soft_brick")
                 else:
                     if self.agent_entry_execution and self._selected_entry_execution == "limit":

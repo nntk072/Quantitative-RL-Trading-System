@@ -8,13 +8,13 @@ This page contains 13 public callable records owned by `decisioning.actions`. St
 
 **Purpose:** Ordered continuous and categorical action-coordinate contract.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema` · **Source:** [decisioning/actions.py:107](../../../../decisioning/actions.py#L107)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema` · **Source:** [decisioning/actions.py:119](../../../../decisioning/actions.py#L119)
 
 **Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `build_action_schema`](../../../../decisioning/actions.py#L232)
+1. [production caller: `build_action_schema`](../../../../decisioning/actions.py#L250)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -48,9 +48,11 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema` · **Source:** [decisioning/actions.py:23](../../../../decisioning/actions.py#L23)
 
+**Inputs and outputs:**
+
 **Observed usage:**
 
-1. [production caller: `build_discrete_trading_action_schema`](../../../../decisioning/actions.py#L91)
+1. [production caller: `build_discrete_trading_action_schema`](../../../../decisioning/actions.py#L103)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -64,7 +66,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     return DiscreteActionSchema(tuple(names))
 ```
 
-2. [production caller: `build_direction_action_schema`](../../../../decisioning/actions.py#L100)
+2. [production caller: `build_direction_action_schema`](../../../../decisioning/actions.py#L112)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -87,7 +89,7 @@ def build_direction_action_schema() -> DiscreteActionSchema:
 
 **Purpose:** Build the ordered action schema for a selected set of strategy controls.
 
-**Exact API:** {py:obj}`decisioning.actions.build_action_schema` · **Source:** [decisioning/actions.py:198](../../../../decisioning/actions.py#L198)
+**Exact API:** {py:obj}`decisioning.actions.build_action_schema` · **Source:** [decisioning/actions.py:213](../../../../decisioning/actions.py#L213)
 
 **Inputs and outputs:**
 
@@ -107,9 +109,15 @@ def build_direction_action_schema() -> DiscreteActionSchema:
   Schema with canonical coordinate order and version.
   ```
 
+- **Raises:**
+
+  ```text
+  ValueError: If ``has_simplex`` is set without ``has_multi_tp``.
+  ```
+
 **Observed usage:**
 
-1. [test fixture: `_overlay_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L425)
+1. [test fixture: `_overlay_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L426)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -130,7 +138,7 @@ def _overlay_tape(flags: dict[str, bool], combo_index: int, allow_ema: bool) -> 
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L679)
+2. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L680)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -160,7 +168,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the configured action schema shared by training, replay, and reports.
 
-**Exact API:** {py:obj}`decisioning.actions.build_action_schema_from_config` · **Source:** [decisioning/actions.py:242](../../../../decisioning/actions.py#L242)
+**Exact API:** {py:obj}`decisioning.actions.build_action_schema_from_config` · **Source:** [decisioning/actions.py:260](../../../../decisioning/actions.py#L260)
 
 **Inputs and outputs:**
 
@@ -174,6 +182,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Discrete, continuous-coordinate, or trade-setup schema matching the configuration.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``direction_only_actions`` is combined with another
+      action mode, or ``agent_entry_execution`` is set without
+      ``trade_setup_actions``.
   ```
 
 **Observed usage:**
@@ -231,7 +247,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Describe the flat/long/short categorical entry contract.
 
-**Exact API:** {py:obj}`decisioning.actions.build_direction_action_schema` · **Source:** [decisioning/actions.py:94](../../../../decisioning/actions.py#L94)
+**Exact API:** {py:obj}`decisioning.actions.build_direction_action_schema` · **Source:** [decisioning/actions.py:106](../../../../decisioning/actions.py#L106)
 
 **Inputs and outputs:**
 
@@ -243,7 +259,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_action_schema_from_config`](../../../../decisioning/actions.py#L266)
+1. [production caller: `build_action_schema_from_config`](../../../../decisioning/actions.py#L289)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -263,7 +279,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_initialize_action_and_episode_contracts`](../../../../simulation/environment/action_episode_initialization.py#L154)
+2. [production caller: `_initialize_action_and_episode_contracts`](../../../../simulation/environment/action_episode_initialization.py#L187)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -294,25 +310,31 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Describe the exact categorical menu used by ``TradingEnv`` Discrete(20).
 
-**Exact API:** {py:obj}`decisioning.actions.build_discrete_trading_action_schema` · **Source:** [decisioning/actions.py:68](../../../../decisioning/actions.py#L68)
+**Exact API:** {py:obj}`decisioning.actions.build_discrete_trading_action_schema` · **Source:** [decisioning/actions.py:74](../../../../decisioning/actions.py#L74)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  n_actions: Numeric value used for the n actions.
+  n_actions: Number of choices; only 20 is supported.
   ```
 
 - **Returns:**
 
   ```text
-  Result of describe the exact categorical menu used by ``TradingEnv`` Discrete(20).
+  Schema with the 20 ordered category names.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``n_actions`` is not 20.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L713)
+1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L714)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -332,7 +354,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1479)
+2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1480)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -365,14 +387,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Map every coordinate name to its position in the action vector.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema.indices` · **Source:** [decisioning/actions.py:138](../../../../decisioning/actions.py#L138)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema.indices` · **Source:** [decisioning/actions.py:150](../../../../decisioning/actions.py#L150)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``int`` values.
+  Coordinate name mapped to its index. With multi-TP, ``target`` is
+  an alias for the ``tp1_sel`` index.
   ```
 
 **Observed usage:**
@@ -425,19 +448,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the canonical key describing the enabled coordinate flags.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema.key` · **Source:** [decisioning/actions.py:150](../../../../decisioning/actions.py#L150)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema.key` · **Source:** [decisioning/actions.py:163](../../../../decisioning/actions.py#L163)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Text returned by ``key``.
+  A short canonical key for known flag combinations (such as ``"5"``
+  or ``"12"``), else ``"v2:"`` followed by the five flags as 0 or 1.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L680)
+1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L681)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -455,7 +479,7 @@ def _schema_entries() -> dict[str, Any]:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_checkpoint_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L952)
+2. [test fixture: `_checkpoint_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L953)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -488,14 +512,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the complete JSON-safe coordinate contract.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema.to_dict` · **Source:** [decisioning/actions.py:179](../../../../decisioning/actions.py#L179)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema.to_dict` · **Source:** [decisioning/actions.py:193](../../../../decisioning/actions.py#L193)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``object`` values.
+  JSON-safe mapping with version, key, width, ordered ``coordinates``,
+  and the five ``has_*`` flags.
   ```
 
 **Observed usage:**
@@ -553,19 +578,19 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the number of action coordinates.
 
-**Exact API:** {py:obj}`decisioning.actions.ActionSchema.width` · **Source:** [decisioning/actions.py:129](../../../../decisioning/actions.py#L129)
+**Exact API:** {py:obj}`decisioning.actions.ActionSchema.width` · **Source:** [decisioning/actions.py:141](../../../../decisioning/actions.py#L141)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``width``.
+  ``len(names)``.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L580)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L581)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -585,7 +610,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_invalid_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L652)
+2. [test fixture: `_invalid_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L653)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -618,14 +643,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the stable key for this categorical action menu.
 
-**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.key` · **Source:** [decisioning/actions.py:39](../../../../decisioning/actions.py#L39)
+**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.key` · **Source:** [decisioning/actions.py:44](../../../../decisioning/actions.py#L44)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Text returned by ``key``.
+  ``"discrete-<width>"``.
   ```
 
 **Observed usage:**
@@ -680,14 +705,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the complete ordered category contract.
 
-**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.to_dict` · **Source:** [decisioning/actions.py:47](../../../../decisioning/actions.py#L47)
+**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.to_dict` · **Source:** [decisioning/actions.py:52](../../../../decisioning/actions.py#L52)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``object`` values.
+  JSON-safe mapping with ``kind`` ``"discrete"``, version, key,
+  width, ordered ``coordinates``, and all ``has_*`` flags false.
   ```
 
 **Observed usage:**
@@ -736,19 +762,19 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Number of categorical choices in the discrete action space.
 
-**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.width` · **Source:** [decisioning/actions.py:30](../../../../decisioning/actions.py#L30)
+**Exact API:** {py:obj}`decisioning.actions.DiscreteActionSchema.width` · **Source:** [decisioning/actions.py:35](../../../../decisioning/actions.py#L35)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``width``.
+  ``len(names)``.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L720)
+1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L721)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -768,7 +794,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1490)
+2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1491)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

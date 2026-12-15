@@ -8,7 +8,7 @@ This page contains 4 public callable records owned by `trading.orders.selection`
 
 **Purpose:** Decode 2-D simplex logits into normalized fractions for active TP slots.
 
-**Exact API:** {py:obj}`trading.orders.selection.decode_tp_fractions` · **Source:** [trading/orders/selection.py:148](../../../../trading/orders/selection.py#L148)
+**Exact API:** {py:obj}`trading.orders.selection.decode_tp_fractions` · **Source:** [trading/orders/selection.py:164](../../../../trading/orders/selection.py#L164)
 
 **Inputs and outputs:**
 
@@ -24,7 +24,15 @@ This page contains 4 public callable records owned by `trading.orders.selection`
 - **Returns:**
 
   ```text
-  tuple of normalized fractions summing to 1.0 for the active slots.
+  tuple of normalized fractions summing to 1.0 for the active slots, in
+  slot order. With ``active_slots=None`` all three fractions are returned.
+  With no active slot the result is ``(1.0,)``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``active_slots`` is given and its length is not 3.
   ```
 
 **Observed usage:**
@@ -75,7 +83,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   ```text
   action_val: Action value in [-1, 1] (or [0, 1] if is_unit=True).
   default_mode: Fallback mode when within defer threshold.
-  defer_threshold: Band around neutral (0.5 for unit, 0.0 for raw).
+  defer_threshold: Half-width of the defer band around ``u = 0.5``, in
+      the mapped ``[0, 1]`` scale for both input conventions.
   is_unit: If True, action_val is in [0, 1]. If False, action_val is in [-1, 1].
   ```
 
@@ -136,7 +145,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Decode raw TP selections into deterministic, slot-preserving menu indices.
 
-**Exact API:** {py:obj}`trading.orders.selection.decode_tp_selections` · **Source:** [trading/orders/selection.py:74](../../../../trading/orders/selection.py#L74)
+**Exact API:** {py:obj}`trading.orders.selection.decode_tp_selections` · **Source:** [trading/orders/selection.py:87](../../../../trading/orders/selection.py#L87)
 
 **Inputs and outputs:**
 
@@ -154,6 +163,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   tuple of (tp1_idx, tp2_idx, tp3_idx) where each is int or None (DISABLED).
+  ``(None, None, None)`` when ``menu_size <= 0``; otherwise TP3 is never ``None``.
   ```
 
 **Observed usage:**
@@ -200,7 +210,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Validate TP ordering and SL/TP crossing protection invariants.
 
-**Exact API:** {py:obj}`trading.orders.selection.validate_tp_levels` · **Source:** [trading/orders/selection.py:198](../../../../trading/orders/selection.py#L198)
+**Exact API:** {py:obj}`trading.orders.selection.validate_tp_levels` · **Source:** [trading/orders/selection.py:219](../../../../trading/orders/selection.py#L219)
 
 **Inputs and outputs:**
 
@@ -218,6 +228,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   True if all invariants hold, False otherwise.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``raise_exc`` is true and an invariant is violated.
   ```
 
 **Observed usage:**

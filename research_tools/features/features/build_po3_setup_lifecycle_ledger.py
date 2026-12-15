@@ -71,7 +71,12 @@ def _source_hashes() -> dict[str, str]:
 
 
 def _training_input_hashes(cfg: DictConfig) -> dict[str, str]:
-    """Require each configured M1 training input to match the local raw manifest."""
+    """Require each configured M1 training input to match the local raw manifest.
+
+    Raises:
+        ValueError: If a training input is absent from the pinned raw manifest, or its size or
+            SHA-256 differs from the manifest.
+    """
     manifest = json.loads(RAW_MANIFEST.read_text(encoding="utf-8"))
     entries = {item["path"]: item for item in manifest["files"]}
     training = cfg.data.datasets.training
@@ -139,7 +144,24 @@ def build_ledger(
     *,
     config_path: Path = DEFAULT_CONFIG,
 ) -> dict[str, Any]:
-    """Build and persist a hash-linked M1 PO3 lifecycle packet for training rows."""
+    """Build and persist a hash-linked M1 PO3 lifecycle packet for training rows.
+
+    Args:
+        cfg: Resolved configuration. Its ``data.cache_dir`` is redirected to the PO3 cache in place.
+        output_dir: Evidence directory. It must be absent or empty, and is created when missing.
+        config_path: Configuration file path recorded in the metadata.
+
+    Returns:
+        Metadata dict for the packet: status, training window, symbols, source commit, config and
+        data hashes, source and training input hashes, summary counts and limitations.
+
+    Raises:
+        ValueError: If the PO3 phase mode is not ``reclaim_then_ifvg``, the training-only input is
+            is empty, or the feature output
+            lacks PO3 lifecycle columns.
+        FileExistsError: If ``output_dir`` exists and is not empty.
+        AssertionError: If the lifecycle rows do not reconcile to the producer's setup IDs.
+    """
     if str(cfg.features.get("po3_phase_mode", "legacy")) != "reclaim_then_ifvg":
         raise ValueError(
             "PO3 setup lifecycle packet requires features.po3_phase_mode=reclaim_then_ifvg"
@@ -248,6 +270,7 @@ def build_ledger(
 
 
 def main() -> None:
+    """Build the PO3 setup lifecycle ledger from the default configuration and output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

@@ -23,5 +23,11 @@ sequenceDiagram
 
 The current live and historical training paths are not automatically
 execution-equivalent. Keep paper mode as the default and consult the
-[deployment protocol](../../operations/DEPLOYMENT.md) before any live
+[paper-to-live gates](../../deployment/paper-to-live.md) before any live
 promotion.
+
+## Runtime boundary
+
+A strategy receives normalized market/account context, asks its policy or decision provider for an intent, and passes that intent through configured risk controls before an adapter submits an order. The adapter is responsible for broker-specific symbol mapping, precision, order states, and error translation. Keep broker details behind `integrations/<broker>` so the policy and simulation paths remain testable without a live account.
+
+Historical simulation and paper trading cannot guarantee live fills, latency, liquidity, reconnect behavior, or broker risk handling. Validate each adapter against its contract and report which behaviors were simulated versus observed. The curated [runtime API guide](../../api/domains/runtime) links to generated live and broker references; the [engineering API guide](../../api/domains/engineering) links to compute references.

@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 Read [architecture](../architecture/README.md) for context and package
-boundaries, then follow the [module index](../modules/README.md). The
+boundaries, then follow the [module index](../reference/packages/README.md). The
 [concept pages](../concepts/README.md) explain trading and policy terms; the
 [reference pages](../reference/README.md) define exact schemas.
 

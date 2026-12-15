@@ -121,7 +121,7 @@ def test_each_engine_derives_v1_rows_that_reconcile() -> None:
 
     assert reconcile(from_env) == {"decisions": 1, "orders": 1, "fills": 1, "risk": 0, "exits": 0}
     assert reconcile(from_backtest) == {
-        "decisions": 1,
+        "decisions": 5,
         "orders": 1,
         "fills": 1,
         "risk": 0,

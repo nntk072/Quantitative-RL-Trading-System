@@ -133,7 +133,17 @@ def _print_report(root: Path, inventory: dict[str, Any]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Generate or validate the source-derived API inventory and docstrings."""
+    """Generate or validate the source-derived API inventory and docstrings.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``. ``--write``, ``--check``, and ``--report`` are mutually exclusive.
+
+    Returns:
+        ``1`` when ``--check`` finds docstring quality failures, after printing each
+        one. ``0`` otherwise. A stale generated inventory under ``--check`` exits
+        through argparse instead of returning.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--write", action="store_true", help="regenerate inventory files")

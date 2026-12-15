@@ -104,12 +104,17 @@ def reconstruct_reanalysis_datasets(
 
     Args:
         args: Parsed command-line arguments for this operation.
-        run_dir: Text or path value identifying the run dir.
+        run_dir: Run directory that holds the run artifacts.
         cfg: Run configuration used by this operation.
         source_manifest: Key-value data used for the source manifest.
 
     Returns:
-        Result of load, rebuild, split, fingerprint and compare the exact evaluation inputs.
+        Evaluation inputs rebuilt, split, fingerprinted and compared with the source run's inputs.
+
+    Raises:
+        ValueError: If a train-only screen uses a source feature cache, the exact source-cache
+            replay has no saved config SHA-256, or the saved run config does not match its manifest
+            hash.
     """
     source_feature_cache = source_manifest.get("feature_cache")
     source_datasets = source_manifest.get("datasets")

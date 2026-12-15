@@ -19,14 +19,14 @@ POLICY_INPUT_SCHEMA_VERSION = "policy-input-streams-v1"
 def entry_funnel_by_split(
     train_result: dict[str, Any] | None, test_result: dict[str, Any] | None
 ) -> dict[str, dict[str, Any]]:
-    """Build separately labeled train and report-only test entry funnels.
+    """Build separately labelled train and report-only test entry funnels.
 
     Args:
-        train_result: Key-value data used for the train result.
-        test_result: Key-value data used for the test result.
+        train_result: Training-split result mapping, or ``None``.
+        test_result: Report-only test result mapping, or ``None``.
 
     Returns:
-        Mapping from ``str`` keys to ``dict[str, Any]`` values.
+        Mapping from split name to that split's entry funnel.
     """
     from training.configuration.variants import compute_tier1_funnel
 
@@ -69,37 +69,42 @@ def build_training_log(
     env_flags: dict[str, Any] | None = None,
     oos_role: str = "final_report_only",
 ) -> dict[str, Any]:
-    """Build the training_log.json dict from run results.
+    """Build the ``training_log.json`` mapping from one run's results.
+
+    Test metrics and the report-only result are both present or both absent.
 
     Args:
-        seed: Random seed used to make sampling reproducible.
-        mvp: Whether to enable or require the mvp.
-        algo: Text or path value identifying the algo.
-        arch: Text or path value identifying the arch.
-        reward: Text or path value identifying the reward.
-        timesteps: Numeric value used for the timesteps.
-        train_bars: Market bar or price data used for build the training_log.json dict from run results.
-        test_bars: Market bar or price data used for build the training_log.json dict from run results.
+        seed: Seed of the run.
+        mvp: Whether the run used the capped MVP configuration.
+        algo: Learning algorithm name.
+        arch: Encoder architecture name.
+        reward: Legacy CLI reward selector, such as the DSR or sweep shaping choice.
+        timesteps: Training timesteps executed.
+        train_bars: Number of training bars.
+        test_bars: Number of test bars.
         test_m: Test metrics, or ``None`` when report-only evaluation was not run.
         test_result: Report-only result, or ``None`` when it was not evaluated.
-        environment_reward_mode: Text or path value identifying the environment reward mode.
-        equity_log_growth_scale: Numeric value used for the equity log growth scale.
-        equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
-        equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
-        equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
-        train_result: Key-value data used for the train result.
-        strategy: Strategy used to select or evaluate trades.
-        strategy_actions: Whether to enable or require the strategy actions.
-        action_space_width: Number specifying the action space width for this operation.
-        observation_account_dim: Observation account dim used by the operation described above.
-        observation_space_shapes: Items supplied for the observation space shapes, in input order.
-        action_schema: Key-value data used for the action schema.
-        observation_schema: Key-value data used for the observation schema.
-        env_flags: Boolean or status values aligned with the input env flags.
-        oos_role: Text or path value identifying the oos role.
+        environment_reward_mode: Reward objective used by the environment.
+        equity_log_growth_scale: Scale of the log-growth equity objective.
+        equity_log_growth_peak_dd_weight: Penalty per peak drawdown percentage point in the log-growth objective.
+        equity_log_growth_daily_dd_weight: Penalty per daily drawdown percentage point in the log-growth objective.
+        equity_log_growth_breach_penalty: Negative penalty applied to a new hard risk event.
+        train_result: Training-split result mapping, or ``None``.
+        strategy: Strategy name used to select or evaluate trades.
+        strategy_actions: Whether the strategy supplies actions.
+        action_space_width: Width of the action space, or ``None``.
+        observation_account_dim: Account observation dimension, or ``None``.
+        observation_space_shapes: Observation stream shapes keyed by stream name.
+        action_schema: Action schema mapping, or ``None``.
+        observation_schema: Observation schema mapping, or ``None``.
+        env_flags: Environment flags recorded when provided.
+        oos_role: Role of the report-only split: ``final_report_only`` or ``development_only``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The training log mapping.
+
+    Raises:
+        ValueError: When the test metrics and the report-only result are not both present or both absent.
     """
     if (test_m is None) != (test_result is None):
         raise ValueError("test result and metrics must either both be present or both be absent")
@@ -114,8 +119,7 @@ def build_training_log(
         "mvp": mvp,
         "algo": algo,
         "arch": arch,
-        # `reward` is the legacy CLI selector (DSR/sweep shaping); the
-        # environment objective is recorded separately to avoid ambiguity.
+        # ``reward`` is the legacy CLI selector; the environment objective is recorded separately.
         "reward": reward,
         "environment_reward_mode": environment_reward_mode,
         "equity_log_growth_scale": equity_log_growth_scale,
@@ -206,13 +210,13 @@ def build_training_log(
 
 
 def action_space_width(env: Any) -> int | None:
-    """Return the action space width for logging.
+    """Return the width of the environment's action space.
 
     Args:
-        env: Environment whose state is read or updated.
+        env: Environment whose action space is read.
 
     Returns:
-        Result of return the action space width for logging.
+        The discrete action count, or the first dimension of a vector action space; ``None`` when neither is available.
     """
     action_space = getattr(env, "action_space", None)
     if action_space is None:
@@ -226,13 +230,13 @@ def action_space_width(env: Any) -> int | None:
 
 
 def action_schema_manifest(env: Any) -> dict[str, Any] | None:
-    """Return declared coordinate names and flags, never infer from width.
+    """Return the declared action coordinate names and flags, never inferred from the action width.
 
     Args:
-        env: Environment whose state is read or updated.
+        env: Environment whose action schema is read.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The action schema mapping, or ``None`` when the environment declares none.
     """
     schema = getattr(env, "action_schema", None)
     to_dict = getattr(schema, "to_dict", None)
@@ -243,13 +247,13 @@ def action_schema_manifest(env: Any) -> dict[str, Any] | None:
 
 
 def observation_schema_manifest(env: Any) -> dict[str, Any] | None:
-    """Return explicit account observation coordinate meanings.
+    """Return the explicit meanings of the account observation coordinates.
 
     Args:
-        env: Environment whose state is read or updated.
+        env: Environment whose observation schema is read.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The observation schema mapping, or ``None`` when the environment declares none.
     """
     schema = getattr(env, "observation_schema", None)
     to_dict = getattr(schema, "to_dict", None)
@@ -280,16 +284,19 @@ def observation_schema_manifest(env: Any) -> dict[str, Any] | None:
 
 
 def effective_policy_input_schema_manifest(env: Any) -> dict[str, Any]:
-    """Describe the effective sequence streams actually exposed to a policy.
+    """Describe the sequence streams that are actually exposed to the policy.
 
-    ``sequence_feature_schema`` retains the historical ordered source-column
-    record. This schema records which of those columns reach each policy stream.
+    ``sequence_feature_schema`` retains the historical ordered source-column record. This schema records which of
+    those columns reach each policy stream.
 
     Args:
         env: Built environment whose observation streams are read.
 
     Returns:
         Versioned stream schema for the effective policy input.
+
+    Raises:
+        RuntimeError: When the training environment does not expose sequence feature columns.
     """
     columns = getattr(env, "_obs_columns", None)
     if not isinstance(columns, (list, tuple)):
@@ -314,18 +321,21 @@ def build_effective_policy_input_schema(
     mtf: bool | None = None,
     runtime_arch: str | None = None,
 ) -> dict[str, Any]:
-    """Build a versioned schema of policy-visible sequence streams.
+    """Build a versioned schema of the sequence streams visible to the policy.
 
     Args:
         columns: Historical ordered source columns from the sequence schema.
         trade_setup_actions: Whether setup masks make the base sequence M1-only.
-        completed_htf_history_enabled: Whether those HTF streams contain history.
+        completed_htf_history_enabled: Whether the higher-timeframe streams contain completed history.
         validity_channels: Whether each stream appends finite-value indicators.
         mtf: Whether the runtime emits higher-timeframe observation streams.
-        runtime_arch: Runtime architecture used to resolve MTF when ``mtf`` is omitted.
+        runtime_arch: Runtime architecture used to resolve the multi-timeframe setting when ``mtf`` is omitted.
 
     Returns:
-        Versioned policy input schema with effective stream keys and columns.
+        Versioned policy input schema with the effective stream keys and columns.
+
+    Raises:
+        ValueError: When both ``mtf`` and ``runtime_arch`` are omitted.
     """
     if mtf is None:
         if runtime_arch is None:
@@ -370,17 +380,20 @@ def build_effective_policy_input_schema(
 
 
 def sequence_feature_schema_manifest(env: Any) -> dict[str, Any]:
-    """Return the ordered source-column record retained for sequence compatibility.
+    """Return the ordered source-column record kept for sequence compatibility.
 
-    This historical schema hashes the environment's full selected source-column
-    list. ``effective_policy_input_schema_manifest`` records the M1/HTF streams
-    and the columns each policy actually receives.
+    This historical schema hashes the environment's full selected source-column list.
+    ``effective_policy_input_schema_manifest`` records the M1 and higher-timeframe streams and the
+    columns each policy receives.
 
     Args:
-        env: Environment whose state is read or updated.
+        env: Environment whose selected source columns are read.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The sequence feature schema mapping.
+
+    Raises:
+        RuntimeError: When the training environment does not expose sequence feature columns.
     """
     columns = getattr(env, "_obs_columns", None)
     if not isinstance(columns, (list, tuple)):
@@ -394,18 +407,21 @@ def sequence_feature_schema_manifest(env: Any) -> dict[str, Any]:
 def training_protocol_manifest(
     *, model: Any, cfg: Any, args: Any, seed: int, requested_steps: int, algo: str = "ppo"
 ) -> dict[str, Any]:
-    """Persist the effective optimizer/reward/risk protocol for later reproduction.
+    """Persist the effective optimizer, reward, and risk protocol of a training run for later reproduction.
 
     Args:
-        model: Model used for this operation.
-        cfg: Run configuration used by this operation.
-        args: Parsed command-line arguments for this operation.
-        seed: Random seed used to make sampling reproducible.
-        requested_steps: Number specifying the requested steps for this operation.
-        algo: Text or path value identifying the algo.
+        model: Trained model whose optimizer settings are recorded.
+        cfg: Resolved run configuration.
+        args: Parsed command-line arguments of the run.
+        seed: Seed of the run.
+        requested_steps: Timesteps requested for the run.
+        algo: Learning algorithm name.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The protocol mapping, including the quality lineage and constrained-RL settings.
+
+    Raises:
+        ValueError: When ``algo`` is not a supported training algorithm.
     """
     n_envs = int(model.n_envs)
     if algo == "ppo":
@@ -546,13 +562,13 @@ def training_protocol_manifest(
 
 
 def observation_account_dim(env: Any) -> int:
-    """Return the account observation dimension from the env's observation space.
+    """Return the width of the account observation block in the environment's observation space.
 
     Args:
-        env: Environment whose state is read or updated.
+        env: Environment whose observation space is read.
 
     Returns:
-        Numeric result returned by ``observation_account_dim``.
+        The account block length, or ``0`` when the observation space has no account block.
     """
     obs_space = getattr(env, "observation_space", None)
     if obs_space is None:

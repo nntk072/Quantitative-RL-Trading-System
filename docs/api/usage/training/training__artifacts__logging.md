@@ -15,13 +15,13 @@ This page contains 1 public callable records owned by `training.artifacts.loggin
 - **Args:**
 
   ```text
-  run_dir: Text or path value identifying the run dir.
+  run_dir: Run directory that receives ``train.log``.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``attach_run_log``.
+  Path of the log file, or ``None`` when the directory is not writable.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

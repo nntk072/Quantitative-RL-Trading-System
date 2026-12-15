@@ -23,7 +23,11 @@ class BaselineValidation:
     checks: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        """Validate and initialize BaselineValidation after construction."""
+        """Require a non-empty command and a non-empty list of non-blank checks.
+
+        Raises:
+            ValueError: If the command is blank or no check, or a blank check, is listed.
+        """
         if not self.command.strip():
             raise ValueError("baseline validation evidence must record its command")
         if not self.checks or any(not check.strip() for check in self.checks):
@@ -33,7 +37,7 @@ class BaselineValidation:
         """Return validation results as a JSON-compatible mapping.
 
         Returns:
-            Mapping from ``str`` keys to ``object`` values.
+            Mapping with ``accepted`` set to ``True``, the command, and the checks list.
         """
         return {"accepted": True, "command": self.command, "checks": list(self.checks)}
 
@@ -45,10 +49,13 @@ def _payload_sha256(path: Path) -> str:
     """Hash a staged file or directory tree, including names and symlink targets.
 
     Args:
-        path: Path to the input file or directory.
+        path: Regular file or directory tree to hash; symlinks are not followed.
 
     Returns:
-        Text returned by ``_payload_sha256``.
+        Lowercase SHA-256 hex digest over entry names, kinds, sizes, symlink targets, and file bytes.
+
+    Raises:
+        ValueError: If ``path`` or a tree entry is not a regular file, directory, or symlink.
     """
     digest = hashlib.sha256()
 
@@ -111,13 +118,23 @@ def promote_to_baseline(
     the staged payload, and publication happens only after validation succeeds.
 
     Args:
-        source: Path or filename identifying the source.
-        destination: Destination used by the operation described above.
-        manifest: Manifest used by the operation described above.
-        validate: Validate used by the operation described above.
+        source: File or directory to promote.
+        destination: New baseline directory; it must not exist yet.
+        manifest: Provenance record; must be baseline-promotable, list a parent,
+            and carry ``provenance["source_revision"]``.
+        validate: Callback run on the staged payload copy that returns ``BaselineValidation``
+            only when every check passed.
 
     Returns:
-        Path returned by ``promote_to_baseline``.
+        The resolved ``destination`` directory.
+
+    Raises:
+        ValueError: If the manifest is not baseline-promotable, lacks a parent or
+            source revision, the source is not a regular file or directory, or
+            the validator modifies the staged payload.
+        FileNotFoundError: If ``source`` does not exist.
+        FileExistsError: If ``destination`` already exists.
+        TypeError: If the validator does not return ``BaselineValidation``.
     """
     if manifest.retention is not RetentionClass.BASELINE_PROMOTABLE:
         raise ValueError("artifact is not baseline-promotable")
@@ -143,8 +160,7 @@ def promote_to_baseline(
         else:
             shutil.copy2(src, payload)
 
-            # Validate the staged copy that will actually be published. This keeps
-            # a concurrent source update from changing the baseline after approval.
+        # Validate the staged copy, not the source, so a concurrent source update cannot change the baseline after approval.
         payload_sha256 = _payload_sha256(payload)
         validation = validate(payload)
         if not isinstance(validation, BaselineValidation):

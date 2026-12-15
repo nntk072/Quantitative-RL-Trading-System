@@ -17,7 +17,7 @@ def write_trade_setup_heatmaps(metrics: dict[str, Any], split_dir: Path, dpi: in
 
     Args:
         metrics: Key-value data used for the metrics.
-        split_dir: Text or path value identifying the split dir.
+        split_dir: Split directory the artifacts are written to.
         dpi: Resolution of generated plots, in dots per inch.
     """
     selection_rows = metrics.get("selection_matrix", [])
@@ -65,12 +65,12 @@ def write_trade_setup_learning_plots(csv_path: Path, output_dir: Path, dpi: int)
     """Plot rollout-level setup-selection activity and entropy from PPO training.
 
     Args:
-        csv_path: Path or filename identifying the csv.
-        output_dir: Text or path value identifying the output dir.
+        csv_path: Path of the CSV file with the trade-setup rows.
+        output_dir: Directory the output files are written to.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Path returned by ``write_trade_setup_learning_plots``.
+        Paths of the plot files written to ``output_dir``.
     """
     if not csv_path.is_file():
         return []
@@ -121,13 +121,13 @@ def write_trade_setup_learning_plots(csv_path: Path, output_dir: Path, dpi: int)
 
 
 def _complete_performance_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Process performance rows.
+    """Return one performance row per idea and timeframe, with zero trades for the missing combinations.
 
     Args:
-        rows: Items supplied for the rows, in input order.
+        rows: Row dictionaries to tabulate.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        One performance row per idea and timeframe, with zero trades in the missing combinations.
     """
     indexed = {(str(row.get("idea")), str(row.get("setup_timeframe"))): row for row in rows}
     return [
@@ -140,14 +140,14 @@ def _complete_performance_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any
 
 
 def _matrix_from_rows(rows: list[dict[str, Any]], value_key: str) -> NDArray[np.float64]:
-    """Process from rows.
+    """Return the matrix of ``value_key`` values built from ``rows``.
 
     Args:
-        rows: Items supplied for the rows, in input order.
-        value_key: Text or path value identifying the value key.
+        rows: Row dictionaries to tabulate.
+        value_key: Name of the value field to read from each row.
 
     Returns:
-        Array returned by ``_matrix_from_rows``.
+        Matrix of ``value_key`` values indexed by the row's setup and level.
     """
     indexed = {
         (str(row.get("idea")), str(row.get("timeframe", row.get("setup_timeframe")))): row
@@ -178,16 +178,16 @@ def _plot_matrix(
     format_value: Any,
     support: NDArray[np.float64] | None = None,
 ) -> None:
-    """Process matrix.
+    """Draw the matrix as a heatmap with its support annotations and save it to ``output_path``.
 
     Args:
         values: Values to process, in input order.
-        title: Text or path value identifying the title.
-        colorbar_label: Text or path value identifying the colorbar label.
+        title: Plot or section title.
+        colorbar_label: Label of the colour bar.
         output_path: Path at which to write the output.
         dpi: Resolution of generated plots, in dots per inch.
-        format_value: Format value used by the operation described above.
-        support: Support used by the operation described above.
+        format_value: Callable that formats one matrix value as text.
+        support: Number of observations behind each cell.
     """
     import matplotlib.pyplot as plt
 

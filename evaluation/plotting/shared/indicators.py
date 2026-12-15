@@ -13,11 +13,11 @@ def _sma(series: pd.Series, period: int) -> pd.Series:
     """Simple moving average.
 
     Args:
-        series: Tabular data used for the series.
+        series: Series to average.
         period: Numeric value used for the period.
 
     Returns:
-        Result of simple moving average.
+        Simple moving average of ``series`` over ``period`` bars.
     """
     return series.rolling(window=period).mean()
 
@@ -29,7 +29,7 @@ def compute_ema50(bars: pd.DataFrame) -> pd.Series:
         bars: Market bars to process.
 
     Returns:
-        Result of compute EMA(50) on close prices.
+        EMA(50) of the close prices.
     """
     return ema(bars["close"], 50)
 
@@ -66,14 +66,14 @@ def compute_macd_sma(
 
 
 def _with_rsi_vwap(bars: pd.DataFrame, overlays: dict[str, pd.Series]) -> dict[str, pd.Series]:
-    """Process rsi vwap.
+    """Return the RSI and VWAP overlays for the chart.
 
     Args:
         bars: Market bars to process.
-        overlays: Tabular data used for the overlays.
+        overlays: Overlay series keyed by name.
 
     Returns:
-        Mapping from ``str`` keys to ``pd.Series`` values.
+        Overlay series keyed by name, with the RSI and VWAP series added.
     """
     from ..chart_overlays import compute_vwap_for_chart, rsi_series
 
@@ -149,11 +149,11 @@ def compute_mtf_ema_overlays(
 
     Args:
         bars: Market bars to process.
-        timeframes: Items supplied for the timeframes, in input order.
-        periods: Items supplied for the periods, in input order.
+        timeframes: Timeframe labels, for example ``'M5'`` or ``'H1'``.
+        periods: EMA lengths, in bars.
 
     Returns:
-        Mapping from ``str`` keys to ``pd.Series`` values.
+        EMA line for each selected timeframe and period, keyed by name.
     """
     from features.technical.indicators import ema
     from market_data.transforms.align import align_timeframes
@@ -187,11 +187,11 @@ def select_ema_overlays(
     """Keep EMA lines only for the selected chart timeframes.
 
     Args:
-        overlays: Tabular data used for the overlays.
-        timeframes: Items supplied for the timeframes, in input order.
+        overlays: Overlay series keyed by name.
+        timeframes: Timeframe labels, for example ``'M5'`` or ``'H1'``.
 
     Returns:
-        Mapping from ``str`` keys to ``pd.Series`` values.
+        EMA overlay series kept for the selected chart timeframes, keyed by name.
     """
     selected = {str(timeframe).upper() for timeframe in timeframes}
     result = dict(overlays)
@@ -211,11 +211,11 @@ def slice_overlays(overlays: dict[str, pd.Series], index: pd.Index) -> dict[str,
     """Slice a full-history overlays dict down to a trade window's index.
 
     Args:
-        overlays: Tabular data used for the overlays.
-        index: Position or label identifying the requested item.
+        overlays: Overlay series keyed by name.
+        index: Index of the trade window's bars.
 
     Returns:
-        Mapping from ``str`` keys to ``pd.Series`` values.
+        Overlay series restricted to the trade window's index, keyed by name.
     """
     return {key: series.reindex(index) for key, series in overlays.items()}
 
@@ -231,10 +231,10 @@ def break_overlay_gaps(overlays: dict[str, pd.Series]) -> dict[str, pd.Series]:
     Histogram bars stay on the candle index.
 
     Args:
-        overlays: Tabular data used for the overlays.
+        overlays: Overlay series keyed by name.
 
     Returns:
-        Mapping from ``str`` keys to ``pd.Series`` values.
+        Overlay series with NaN inserted at candle gaps, keyed by name.
     """
     out = dict(overlays)
     for key in tuple(out):
@@ -247,13 +247,13 @@ def break_overlay_gaps(overlays: dict[str, pd.Series]) -> dict[str, pd.Series]:
 
 
 def _break_series_gaps(series: pd.Series) -> pd.Series:
-    """Process series gaps.
+    """Return ``series`` with NaN inserted at session gaps so the line does not bridge them.
 
     Args:
-        series: Tabular data used for the series.
+        series: Series whose session gaps are marked.
 
     Returns:
-        Result of process series gaps.
+        Copy of ``series`` with NaN inserted where the bar spacing shows a session gap, so the line does not bridge it.
     """
     idx = pd.DatetimeIndex(series.index)
     if len(idx) < 2:

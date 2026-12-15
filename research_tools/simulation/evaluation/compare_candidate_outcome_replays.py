@@ -39,6 +39,21 @@ def compare_parquet_values(
     This establishes exact replay reproducibility only when the replay was
     produced by the same implementation. It does not independently verify the
     execution algorithm.
+
+    Args:
+        reference_path: Parquet file of the reference candidate outcome replay.
+        replay_path: Parquet file produced by the replay being checked.
+        batch_size: Rows per Arrow batch read from each file. Must be positive.
+
+    Returns:
+        Dict with ``schema_version``, ``status`` (``all_rows_exactly_equal`` or ``mismatch``), the
+        method statement, both paths and SHA-256 digests, row and batch counts, batch size,
+        ``first_mismatch`` (``None`` when every batch is equal), the script identity, and the
+        elapsed seconds.
+
+    Raises:
+        ValueError: If ``batch_size`` is not positive.
+        FileNotFoundError: If either Parquet file is missing.
     """
     if batch_size <= 0:
         raise ValueError("batch_size must be positive")
@@ -112,6 +127,11 @@ def compare_parquet_values(
 
 
 def main() -> int:
+    """Compare two candidate outcome replay Parquet files from the command line.
+
+    Returns:
+        Process exit status: ``0`` when every row is exactly equal, otherwise ``1``.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, default=DEFAULT_REFERENCE)
     parser.add_argument("--replay", type=Path, required=True)

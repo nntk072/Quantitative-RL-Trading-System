@@ -60,6 +60,19 @@ def _feature_fingerprint(features: dict[str, Any]) -> str:
 def _resolved_feature_groups(
     inventory_path: Path,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, str]]:
+    """Load the feature configuration groups from the inventory and verify their source hashes.
+
+    Returns:
+        The inventory, its feature groups, and the profile-to-fingerprint mapping.
+
+    Raises:
+        ValueError: If the inventory has no profiles or distinct feature configurations, a
+            fingerprint repeats or has no profile
+            IDs, a group references missing profiles, a feature configuration does not match its
+            fingerprint, a source hash changed,
+            or the groups do not cover the profile list.
+        FileNotFoundError: If an inventory source or resolver source is missing.
+    """
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     profiles = inventory.get("profiles")
     if not isinstance(profiles, list) or not profiles:
@@ -217,6 +230,25 @@ def _compare_prefix(
 
 
 def run_audit(*, inventory_path: Path, rows: int, cutoff_row: int) -> dict[str, Any]:
+    """Run the feature prefix-invariance audit over synthetic rows.
+
+    Args:
+        inventory_path: Feature configuration inventory JSON, as written by the inventory
+            builder. Its distinct resolved feature configurations are audited.
+        rows: Number of synthetic bars built for each configuration. Must be at least 10.
+        cutoff_row: Index of the last bar in the prefix. The features built from the full
+            synthetic series at that bar must equal those built from the prefix that ends
+            there. Must satisfy ``1 <= cutoff_row < rows``.
+
+    Returns:
+        Audit report dictionary. It holds the inventory path and hashes, the synthetic input
+        settings, the runtime details, one entry per feature configuration with its result,
+        and a ``summary`` whose ``passed`` and ``failed`` counts give the outcome per
+        configuration.
+
+    Raises:
+        ValueError: If ``rows`` is below 10 or ``cutoff_row`` is outside ``[1, rows)``.
+    """
     if rows < 10 or not 1 <= cutoff_row < rows:
         raise ValueError("require rows >= 10 and cutoff_row in [1, rows)")
     inventory, groups, resolver_hashes = _resolved_feature_groups(inventory_path)
@@ -322,6 +354,12 @@ def run_audit(*, inventory_path: Path, rows: int, cutoff_row: int) -> dict[str, 
 
 
 def main() -> int:
+    """Run the feature prefix-invariance audit from the command line and return its exit status.
+
+    Returns:
+        ``0`` when every feature configuration passes, otherwise ``1``. The JSON report is
+        written to ``--out`` and a summary line is printed before returning.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inventory", type=Path, default=DEFAULT_INVENTORY)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT)

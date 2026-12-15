@@ -329,5 +329,5 @@ fn the_stop_audit_reproduces_every_reference_case() {
             "audit of case {position}"
         );
     }
-    assert_eq!(rows, 2919);
+    assert_eq!(rows, 2950);
 }

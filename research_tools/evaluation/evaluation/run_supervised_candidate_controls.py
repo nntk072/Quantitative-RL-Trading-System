@@ -36,6 +36,7 @@ from decisioning.trade_setup import (
     trade_setup_center,
 )
 from evaluation.candidate_execution import replay_candidate_proposal
+from evaluation.candidate_expectancy import candidate_geometry
 from evaluation.candidate_outcomes import (
     CandidateConditionalOutcome,
     CandidateEpisodeSelectionRecord,
@@ -63,7 +64,7 @@ from features.context.trade_setup_candidates import trade_setup_candidate_featur
 from features.pipeline.schema import select_obs_columns
 from market_data.loading import build_tick_books, run_pipeline
 from market_data.splits.definitions import get_split_config, get_train_start_config, make_train_mask
-from trading.orders import place_strategy_order
+from simulation.environment.trading_environment_factory import configured_min_sl_points
 from training.configuration.variant_resolution import resolve_variant
 from training.setup.environments import strategy_from_cfg
 
@@ -123,7 +124,11 @@ class SupervisedCandidateRolloutPolicy:
 
     @property
     def policy(self) -> SupervisedCandidateRolloutPolicy:
-        """Return self to match SB3 rollout provider interface."""
+        """Return self to match SB3 rollout provider interface.
+
+        Returns:
+            This policy instance, which exposes the ``predict`` method the rollout loop calls.
+        """
         return self
 
     def _encode_candidate_row(self, bar_idx: int, candidate_id: int) -> NDArray[np.float64]:
@@ -143,7 +148,24 @@ class SupervisedCandidateRolloutPolicy:
     def predict(
         self, observation: dict[str, Any], *, deterministic: bool = True
     ) -> tuple[NDArray[np.float32], None]:
-        """Choose the eligible candidate with highest calibrated P(win) >= threshold."""
+        """Choose the eligible candidate with highest calibrated P(win) >= threshold.
+
+        Each call advances an internal cursor by one. The cursor selects the NY bar index
+        used to encode the candidate features for that step.
+
+        Args:
+            observation: Observation dict. Its ``trade_setup_mask`` entry marks each
+                candidate as eligible when the value is greater than zero. The no-trade
+                candidate is never eligible.
+            deterministic: Accepted for the SB3 interface. It is not read; the choice is
+                always the argmax of calibrated probabilities.
+
+        Returns:
+            A tuple of the action array and ``None``. The action is a copy of the base
+            action with the trade-setup slot set to the selected candidate's center, or
+            to the no-trade center when no eligible candidate reaches ``threshold``. The
+            second element is ``None`` because the policy keeps no recurrent state.
+        """
         del deterministic
         mask = np.asarray(observation["trade_setup_mask"], dtype=np.float32).reshape(-1)
         eligible = [int(cid) for cid in np.flatnonzero(mask > 0.0) if int(cid) != NO_TRADE_ID]
@@ -180,7 +202,7 @@ def _build_candidate_samples(
     max_wait_ms = int(cfg.execution.get("max_tick_quote_wait_ms", 5000))
     max_wait_s = float(max_wait_ms) / 1000.0
     max_ttl_bars = int(cfg.execution.get("limit_order_max_ttl_bars", 60))
-    rr_values = tuple(float(v) for v in cfg.risk.get("rr_range", (1.5, 5.0)))
+    rr_values = tuple(float(v) for v in cfg.risk.get("rr_range", (1.0, 5.0)))
     rr_bounds = (rr_values[0], rr_values[1])
     target_tfs = tuple(str(v) for v in cfg.risk.get("target_timeframes", ("M5", "M15", "H1")))
 
@@ -287,7 +309,7 @@ def _build_candidate_samples(
         atr_val = pd.to_numeric(pd.Series([row_feat.get("atr_5", np.nan)]), errors="coerce").iloc[0]
         atr = float(atr_val) if np.isfinite(atr_val) and atr_val > 0.0 else 0.0
         min_dist = max(
-            float(cfg.risk.get("min_sl_points", 0.0)),
+            configured_min_sl_points(cfg),
             float(cfg.risk.get("min_sl_atr_mult", 0.5)) * atr,
         )
 
@@ -313,47 +335,18 @@ def _build_candidate_samples(
                 _row_feat: pd.Series = row_feat,
                 _min_dist: float = min_dist,
             ) -> CandidateProposalGeometry | None:
-                geom = place_strategy_order(
+                return candidate_geometry(
                     strat,
-                    direction=int(_cand.direction),
-                    entry_price=float(entry_price),
-                    feat_row=_row_feat,
+                    _cand,
+                    entry_price,
+                    _row_feat,
                     min_dist=_min_dist,
-                    sl_fraction=0.5,
-                    tp_fraction=0.5,
-                    exit_mode="structural",
                     buffer_pts=float(cfg.env.get("sl_buffer_pts", 0.0)),
                     max_tp_distance=_reach,
                     rr_bounds=rr_bounds,
-                    htf=target_tfs,
-                    entry_timeframe_floor=str(_cand.setup_timeframe),
-                    standard_deviation_timeframes=(
-                        (str(_cand.setup_timeframe),)
-                        if _cand.idea == "standard_deviation"
-                        else None
-                    ),
-                    allow_multi_tp=False,
-                    allow_simplex=False,
-                    target_front_run_pts=float(cfg.risk.get("target_front_run_pts", 0.0)),
+                    target_timeframes=target_tfs,
                     price_increment=point_inc,
-                    trade_setup=_cand,
-                )
-                if not geom.sl_menu or not geom.tp_menu:
-                    return None
-                if (
-                    geom.sl_price is None
-                    or geom.tp_price is None
-                    or not geom.sl_ref
-                    or not geom.tp_ref
-                ):
-                    return None
-                stop_choice = (str(geom.sl_ref), float(geom.sl_price))
-                target_choice = (str(geom.tp_ref), float(geom.tp_price))
-                return (
-                    tuple((str(k), float(v)) for k, v in geom.sl_menu),
-                    tuple((str(k), float(v)) for k, v in geom.tp_menu),
-                    stop_choice,
-                    target_choice,
+                    target_front_run_pts=float(cfg.risk.get("target_front_run_pts", 0.0)),
                 )
 
             proposals = build_decision_proposals(
@@ -437,7 +430,19 @@ def _build_candidate_samples(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run B/C-matched supervised meta-labeling controls and export E04 artifacts."""
+    """Run B/C-matched supervised meta-labeling controls and export their artifacts.
+
+    Args:
+        argv: Command-line arguments without the program name. ``None`` reads
+            ``sys.argv``.
+
+    Returns:
+        ``0`` after the controls and their artifacts are exported.
+
+    Raises:
+        FileNotFoundError: If the feature file is missing.
+        RuntimeError: If the TickBook for the primary symbol is unavailable.
+    """
     parser = argparse.ArgumentParser(description="Run E04 supervised candidate controls.")
     parser.add_argument("--config", type=Path, required=True, help="Base config YAML")
     parser.add_argument("--variant", default="setup_mtf_completed_history", help="C variant name")

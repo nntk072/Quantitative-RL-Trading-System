@@ -58,6 +58,11 @@ def _relative(path: Path) -> str:
 
 
 def _feature_tree(cfg: DictConfig) -> dict[str, Any]:
+    """Return the resolved feature configuration as a plain mapping.
+
+    Raises:
+        TypeError: If the resolved features configuration is not a mapping.
+    """
     result = OmegaConf.to_container(cfg.features, resolve=True)
     if not isinstance(result, dict):
         raise TypeError("resolved features config must be a mapping")
@@ -113,6 +118,15 @@ def _record(
 
 
 def _profile_sources() -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """Collect the feature and research profile sources and their declared configuration keys.
+
+    Returns:
+        The profile records and the source records.
+
+    Raises:
+        ValueError: If a profile, experiment run spec, or run override is not a mapping, or a data
+            data mode defines features.
+    """
     profiles: list[dict[str, Any]] = []
     excluded: list[dict[str, str]] = []
 
@@ -271,7 +285,15 @@ def _profile_sources() -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
 
 
 def build_inventory() -> dict[str, Any]:
-    """Resolve in-repository feature profiles and summarize their coverage."""
+    """Resolve in-repository feature profiles and summarize their coverage.
+
+    Returns:
+        Inventory dictionary with ``inventory_version``, the generator path and SHA-256, the
+        hashes of the resolver source files, the scope and limitations statements, the
+        ``profile_count``, the ``distinct_feature_config_count``, the ``profiles`` list, the
+        ``distinct_feature_configs`` grouping of profile IDs by resolved feature-config hash,
+        and ``excluded_sources``.
+    """
     profiles, excluded = _profile_sources()
     hashes: dict[str, list[str]] = {}
     for profile in profiles:
@@ -398,7 +420,14 @@ def _atomic_write(path: Path, content: str) -> None:
 
 
 def write_inventory(output_dir: Path, inventory: dict[str, Any]) -> None:
-    """Write machine-readable JSON and a compact one-row-per-profile CSV."""
+    """Write machine-readable JSON and a compact one-row-per-profile CSV.
+
+    Args:
+        output_dir: Directory that receives ``feature_configuration_inventory.json`` and
+            ``feature_configuration_inventory.csv``. Both files are written atomically.
+        inventory: Inventory dictionary from ``build_inventory``. Its ``profiles`` entries
+            supply the CSV rows.
+    """
     json_text = json.dumps(inventory, indent=2, sort_keys=True) + "\n"
     _atomic_write(output_dir / "feature_configuration_inventory.json", json_text)
     columns = (
@@ -437,6 +466,7 @@ def write_inventory(output_dir: Path, inventory: dict[str, Any]) -> None:
 
 
 def main() -> None:
+    """Build the feature configuration inventory and write it to its output paths."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()

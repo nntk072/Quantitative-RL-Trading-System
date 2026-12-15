@@ -350,6 +350,9 @@ def survival_config_identity(cfg: Any) -> str:
 
     Returns:
         Digest excluding reward selector, gate path, and training-step count.
+
+    Raises:
+        ValueError: If the resolved configuration is not a mapping.
     """
     value = OmegaConf.to_container(cfg, resolve=True)
     if not isinstance(value, dict):
@@ -493,6 +496,7 @@ def _validate_qualification_manifest(
     expected_observation_schema = build_observation_schema(
         SURVIVAL_OBSERVATION_SCHEMA,
         entry_state_visibility=entry_state_visibility,
+        entry_budget_visibility=bool(env_cfg.get("entry_budget_observation", False)),
     ).to_dict()
     if (
         not isinstance(observation_schema, dict)
@@ -601,9 +605,15 @@ def build_survival_gate(
 
     Returns:
         Path to the written survival gate manifest.
+
+    Raises:
+        SystemExit: After the gate file is written, if any seed or walk-forward check failed. The
+            per-seed checks (checkpoint presence and hash, walk-forward identity, hard-risk and
+            full-split survival, fold count and fold survival, and data identity agreement) are
+            caught and recorded in ``failures`` rather than propagated, so the written gate has
+            ``status`` set to ``fail``.
     """
-    # Callers that already know qualification failed must not accidentally write
-    # a passing artifact just because stale per-seed evidence happens to exist.
+    # Known failures must fail the gate even when stale per-seed evidence exists on disk.
     failures = [reason for reason in (forced_failures or []) if reason]
     evidence: list[dict[str, Any]] = []
     if str(cfg.env.get("reward_mode", "")).lower() != "survival":
@@ -763,6 +773,38 @@ def validate_portfolio_gate(*, cfg: Any, args: Any) -> dict[str, Any] | None:
 
     Returns:
         Validated qualification gate, or ``None`` when no gate is configured.
+
+    Raises:
+        SystemExit: If the observation schema is invalid while the reward mode is ``survival`` or a
+            survival gate path is configured.
+        SystemExit: For survival qualification (reward mode ``survival``), if the account or
+            timeframe contract is invalid, ``env.strict_research_eligibility`` is not ``True``,
+            early aborts are enabled, a prior portfolio gate is referenced, the run is not
+            full-split with the minimum walk-forward folds, locked report data is allowed for
+            selection, the constrained Q5 reward is enabled, the training split is capped, repeated
+            payouts are enabled, PPO gamma or GAE lambda is not 1, SAC gamma is not 1, the algorithm
+            is not PPO or SAC, or fewer than the minimum number of unique seeds is requested.
+        SystemExit: For direct optimization without a survival gate, when
+            ``require_survival_gate_for_portfolio`` is False, if the reward is not
+            ``equity_log_growth``, strict research eligibility is not ``True``, locked report data
+            is allowed for selection, or the algorithm is not PPO or SAC.
+        SystemExit: For portfolio reward training with no gate path, if strict research eligibility
+            is not ``True``, early aborts are enabled, the algorithm is not PPO or SAC, no resume
+            checkpoint is given, more than one seed is requested, or locked report data is allowed
+            for selection.
+        SystemExit: If the referenced gate file cannot be resolved, read, or parsed as a JSON
+            object.
+        SystemExit: If the gate is not a passing survival gate with schema version 1, the expected
+            priority, and minimum seed and walk-forward split counts, or if its seed list or
+            evidence entries are not integer-valued, duplicated, or mismatched.
+        SystemExit: If the gate config identity differs from the current behavior config, the
+            algorithm, architecture, strategy, or reward selector differs from qualification, the
+            requested seed has no evidence entry, the resume checkpoint is not the one qualified for
+            that seed, or the source tree differs.
+        SystemExit: If per-seed evidence fails verification: a recorded file is missing or its
+            checksum differs, the run manifest or checkpoint path or checksum differs, hard-risk
+            evidence fails, the train split is not a complete survivor, the walk-forward folds are
+            incomplete or failed, or the data identity differs from the gate.
     """
     reward_mode = str(cfg.env.get("reward_mode", "dsr")).strip().lower()
     raw_path = cfg.training.get("survival_gate_manifest")
@@ -978,6 +1020,11 @@ def validate_portfolio_data(
         gate: Passing survival gate containing per-seed data identities.
         dataset_records: Dataset manifest records for the portfolio run.
         feature_cache_hash: Content identity for the feature build used by both runs.
+
+    Raises:
+        SystemExit: If the gate has no per-seed data evidence, the portfolio dataset records differ
+            from the first qualified seed's datasets, or the feature cache hash differs from that
+            seed's feature cache hash.
     """
     seeds = gate.get("evidence", [])
     if not seeds:

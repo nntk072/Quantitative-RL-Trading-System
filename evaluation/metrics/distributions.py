@@ -125,12 +125,12 @@ def _sample_skewness(x: NDArray[np.float64], mean: float, std: float) -> float:
     """Return the sample skewness (g1); 0 when degenerate or too few values.
 
     Args:
-        x: X used by the operation described above.
+        x: Input values.
         mean: Numeric value used for the mean.
         std: Numeric value used for the std.
 
     Returns:
-        Numeric result returned by ``_sample_skewness``.
+        Sample skewness of ``x`` given its mean and standard deviation.
     """
     if x.size < 3 or std == 0.0:
         return 0.0
@@ -142,12 +142,12 @@ def _sample_kurtosis(x: NDArray[np.float64], mean: float, std: float) -> float:
     """Return the sample excess kurtosis (g2); 0 when degenerate.
 
     Args:
-        x: X used by the operation described above.
+        x: Input values.
         mean: Numeric value used for the mean.
         std: Numeric value used for the std.
 
     Returns:
-        Numeric result returned by ``_sample_kurtosis``.
+        Sample excess kurtosis of ``x`` given its mean and standard deviation.
     """
     if x.size < 4 or std == 0.0:
         return 0.0

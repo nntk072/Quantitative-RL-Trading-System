@@ -21,16 +21,16 @@ BAR_CACHE_TRANSFORM_ID = "bar-cleaning-session-labels-v2"
 
 
 def bar_cache_path(cache_dir: str | Path, symbol: str, timeframe: str, cache_version: str) -> Path:
-    """Build the canonical bar-cache path from its semantic cache version.
+    """Build the canonical bar-cache parquet path from its semantic cache version.
 
     Args:
-        cache_dir: Directory used to store or read cached data.
-        symbol: Text or path value identifying the symbol.
-        timeframe: Text or path value identifying the timeframe.
-        cache_version: Text or path value identifying the cache version.
+        cache_dir: Directory that holds bar-cache parquet files.
+        symbol: Instrument symbol embedded in the file name.
+        timeframe: Bar timeframe label embedded in the file name.
+        cache_version: Cache version tag embedded in the file name.
 
     Returns:
-        Path returned by ``bar_cache_path``.
+        ``<cache_dir>/<symbol>_<timeframe>_<cache_version>.parquet``. No file is created or checked.
     """
     return Path(cache_dir) / f"{symbol}_{timeframe}_{cache_version}.parquet"
 
@@ -39,10 +39,10 @@ def bar_cache_manifest_path(cache_path: str | Path) -> Path:
     """Return the completion manifest path associated with a bar parquet.
 
     Args:
-        cache_path: Path or filename identifying the cache.
+        cache_path: Path of the bar parquet file.
 
     Returns:
-        Path returned by ``bar_cache_manifest_path``.
+        The manifest path, ``<cache_path>.manifest.json``.
     """
     return parquet_cache_manifest_path(cache_path)
 
@@ -50,11 +50,15 @@ def bar_cache_manifest_path(cache_path: str | Path) -> Path:
 def bar_cache_is_complete(cache_path: str | Path) -> bool:
     """Check for a non-empty parquet and structurally valid completion manifest.
 
+    The manifest identity must carry the current bar-cache manifest schema version and transform
+    id, and the manifest must record at least one row.
+
     Args:
-        cache_path: Path or filename identifying the cache.
+        cache_path: Path of the bar parquet file.
 
     Returns:
-        Whether bar cache is complete meets the requested condition.
+        ``True`` only when the parquet matches its manifest and the identity and row-count checks
+        pass; ``False`` otherwise.
     """
     if not parquet_cache_is_complete(cache_path):
         return False
@@ -83,22 +87,26 @@ def build_bar_cache_identity(
 ) -> dict[str, Any]:
     """Describe every source and configuration input that changes cached bars.
 
+    The returned ``cache_id`` hashes all inputs, so a change to any argument yields a different
+    cache identity.
+
     Args:
-        dataset_id: Text or path value identifying the dataset id.
-        symbol: Text or path value identifying the symbol.
-        timeframe: Text or path value identifying the timeframe.
-        source_identity: Text or path value identifying the source identity.
-        timezone: Text or path value identifying the timezone.
+        dataset_id: Identifier of the source dataset.
+        symbol: Instrument symbol.
+        timeframe: Bar timeframe label.
+        source_identity: Identity of the source bytes the bars were built from.
+        timezone: Timezone label used to interpret source timestamps.
         session_timezone: IANA timezone used for session labels.
         source_clock_model: Interpretation of source timestamp wall labels.
-        ny_session_end: Text or path value identifying the ny session end.
-        timestamp_convention: Text or path value identifying the timestamp convention.
-        price_grid_identity: Price grid identity used by the operation described above.
+        ny_session_end: New York session end label that fixes the session boundary.
+        timestamp_convention: Convention the bar timestamps follow (for example open or close).
+        price_grid_identity: Identity of the price grid applied to the bars, or ``None`` if none.
         start_inclusive: Optional first local calendar date included in the cache.
         end_inclusive: Optional last local calendar date included in the cache.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``schema_version``, ``transform``, ``cache_id`` and the ``inputs`` that were
+        hashed into the id.
     """
     transform_config = {
         "dataset_id": dataset_id,
@@ -130,14 +138,15 @@ def build_bar_cache_identity(
 def load_bar_cache(
     cache_path: str | Path, expected_identity: dict[str, Any]
 ) -> pd.DataFrame | None:
-    """Load a complete cache only when its semantic identity and shape match.
+    """Load a complete bar cache only when its semantic identity and shape match.
 
     Args:
-        cache_path: Path or filename identifying the cache.
-        expected_identity: Key-value data used for the expected identity.
+        cache_path: Path of the bar parquet file.
+        expected_identity: Identity mapping the stored manifest must equal exactly.
 
     Returns:
-        DataFrame returned by ``load_bar_cache``.
+        The cached frame, or ``None`` when the cache is missing, incomplete, has a different
+        identity, or its index is not strictly increasing and unique.
     """
     return load_parquet_cache(cache_path, expected_identity, unique_order=True)
 
@@ -147,15 +156,19 @@ def write_bar_cache(
     frame: pd.DataFrame,
     identity: dict[str, Any],
 ) -> Path:
-    """Atomically publish a parquet cache, then its completion manifest.
+    """Atomically publish a bar parquet cache, then its completion manifest.
 
     Args:
-        cache_path: Path or filename identifying the cache.
-        frame: Input data frame to process.
-        identity: Key-value data used for the identity.
+        cache_path: Destination parquet path.
+        frame: Bars to write; the index is stored. A later load rejects the cache unless the index
+            is unique and ascending.
+        identity: Identity mapping recorded in the manifest.
 
     Returns:
-        Path returned by ``write_bar_cache``.
+        The parquet path that was written.
+
+    Raises:
+        ValueError: If ``frame`` is empty.
     """
     if frame.empty:
         raise ValueError("cannot publish an empty bar cache")

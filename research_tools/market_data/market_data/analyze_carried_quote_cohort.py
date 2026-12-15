@@ -40,6 +40,12 @@ def _resolve(path: Path, root: Path) -> Path:
 
 
 def _load_positions(path: Path) -> dict[str, dict[str, str]]:
+    """Load a position ledger keyed by ``position_id``.
+
+    Raises:
+        ValueError: If the ledger has no rows or no ``position_id`` column, or a position ID is
+            missing or duplicated.
+    """
     with path.open(encoding="utf-8", newline="") as source:
         rows = list(csv.DictReader(source))
     if not rows or "position_id" not in rows[0]:
@@ -54,6 +60,14 @@ def _load_positions(path: Path) -> dict[str, dict[str, str]]:
 
 
 def _assignment(value: str) -> tuple[str, Path]:
+    """Parse one ``ARM=positions.csv`` command-line assignment.
+
+    Returns:
+        The arm name and the positions path.
+
+    Raises:
+        argparse.ArgumentTypeError: If the value is not an ``ARM=path`` pair.
+    """
     name, separator, raw_path = value.partition("=")
     if not separator or not name.strip() or not raw_path.strip():
         raise argparse.ArgumentTypeError("expected ARM=positions.csv")
@@ -66,7 +80,28 @@ def build_report(
     *,
     root: Path = ROOT,
 ) -> dict[str, Any]:
-    """Build a hash-linked carried-side event-to-position cohort report."""
+    """Build a hash-linked carried-side event-to-position cohort report.
+
+    Args:
+        alignment_path: Alignment report JSON. A relative path is resolved against ``root``, and the
+            file must exist.
+        position_ledgers: Pairs of ``(arm name, position ledger path)``. Each arm's fill ledger is
+            the ``fills.csv`` beside its position ledger. Arm names and fill ledgers must be unique.
+        root: Repository root used to resolve paths and to write repository-relative paths.
+            Keyword-only. Defaults to ``ROOT``.
+
+    Returns:
+        Cohort report dictionary, schema ``"qrl.carried_quote_side_cohort.v1"``. It holds the
+        alignment and tick-source identity, the event counts and fraction, the event-type and
+        raw-group-size counts, the carried-side age statistics (``count``, ``median``, ``maximum``
+        in milliseconds), one summary per arm, the sorted carried-event records, the strict same-row
+        availability statement, and the interpretation limits.
+
+    Raises:
+        ValueError: If the alignment event count, an arm or fill-ledger assignment, a carried
+            event's source or timestamp, the recorded fill, its position ID, or the carried-event
+            count does not reconcile, or a carried cohort lacks position P&L.
+    """
     alignment_path = _resolve(alignment_path, root).resolve(strict=True)
     alignment = json.loads(alignment_path.read_text(encoding="utf-8"))
     events = alignment.get("events")
@@ -231,6 +266,14 @@ def build_report(
 
 
 def main() -> int:
+    """Write the carried-quote cohort analysis from the command line.
+
+    Returns:
+        ``0`` after the JSON report is written to ``--out`` and a one-line summary is printed.
+
+    Raises:
+        FileExistsError: If the output already exists.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alignment-report", type=Path, default=ROOT / DEFAULT_ALIGNMENT)
     parser.add_argument("--position-ledger", type=_assignment, action="append", required=True)

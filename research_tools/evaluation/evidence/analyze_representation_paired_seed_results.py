@@ -28,6 +28,13 @@ from training.configuration.representation_study import (
 
 
 def _source_spec(payload: Any) -> dict[str, Any]:
+    """Validate the representation payload's source specification and return it.
+
+    Raises:
+        ValueError: If the schema, contrast, protocol version, outcome or invalid-reason registries,
+            registries, pairs, or arm fields are
+            invalid.
+    """
     if not isinstance(payload, dict) or payload.get("schema") != PAYLOAD_SCHEMA:
         raise ValueError(f"input schema must be {PAYLOAD_SCHEMA}")
     if payload.get("contrast") != "C_minus_B":
@@ -119,7 +126,27 @@ def _generic_payload(payload: dict[str, Any], pairs: list[dict[str, Any]]) -> di
 
 
 def analyze_payload(payload: Any) -> dict[str, Any]:
-    """Revalidate the source contract, then report C−B and survival separately."""
+    """Revalidate the source contract, then report C−B and survival separately.
+
+    Args:
+        payload: Representation paired-seed payload. It must match the payload rebuilt
+            from its source-backed artifacts.
+
+    Returns:
+        A dict with the statistics schema, the comparison identity, the contrast
+        ``C_minus_B`` on ``net_return_initial_equity_pct``, the purpose and
+        evaluation exposure, the expected and valid pair seeds, the excluded
+        scientifically invalid pairs with their reasons, the survival co-outcome per
+        seed, ``n_valid_pairs``, and the mean and median of C minus B. The inference
+        fields are ``inference_status``, ``statistics``, ``bootstrap``, and
+        ``multiple_testing``. Bootstrap and multiple-testing results appear only for
+        development selection with all six pairs valid. Otherwise the status is
+        ``"descriptive_only_inference_not_performed"`` and ``statistics`` is ``None``.
+
+    Raises:
+        ValueError: If the representation payload does not use the fixed seed set, or
+            differs from its source-backed artifacts.
+    """
     source = _source_spec(payload)
     if source["expected_seeds"] != list(EXPECTED_SEEDS):
         raise ValueError("representation payload has a different fixed seed set")
@@ -197,6 +224,15 @@ def analyze_payload(payload: Any) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Analyze a representation payload and write the statistics JSON.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        FileExistsError: If the output already exists.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)

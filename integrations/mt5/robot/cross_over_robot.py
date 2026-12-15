@@ -5,28 +5,32 @@ from integrations.mt5.adapters import Trader, TradingStrategy
 
 
 class CrossOverRobot:
-    """Execute crossover strategy signals through a MetaTrader trader adapter.
+    """Log crossover strategy signals as paper orders through a MetaTrader trader adapter.
 
-    This demo has no training-equivalent account guardrail provider, so it is
-    available only in paper mode.
+    The demo has no training-equivalent account guardrail provider, so it is
+    available only in paper mode. The trade path reads positions and logs the
+    intended orders, but it never calls ``open_position`` or ``close_positions``.
 
     Args:
-        volume: Requested position size.
-        trader: Adapter that reads and changes broker positions.
+        volume: Position size to report in the paper-order log lines.
+        trader: Adapter that reads broker positions.
         strategy: Signal-producing strategy.
-        paper_trading: When true, log intended orders without submitting them.
+        paper_trading: Must be True. ``False`` is rejected by the constructor.
     """
 
     def __init__(
         self, volume: float, trader: Trader, strategy: TradingStrategy, paper_trading: bool = True
     ):
-        """Initialize the robot with its sizing, adapter, strategy, and mode.
+        """Store the sizing, adapter, strategy, and mode.
 
         Args:
-            volume: Numeric value used for the volume.
-            trader: Trader used by the operation described above.
-            strategy: Strategy used to select or evaluate trades.
-            paper_trading: Whether to enable or require the paper trading.
+            volume: Position size reported in paper-order log lines.
+            trader: Adapter used to read open positions.
+            strategy: Strategy that supplies the signal on each cycle.
+            paper_trading: Must be True. Live mode is not available for this demo.
+
+        Raises:
+            ValueError: If ``paper_trading`` is False.
         """
         if not paper_trading:
             raise ValueError(
@@ -42,7 +46,12 @@ class CrossOverRobot:
         logger.info(f"Starting CrossOver Robot (paper_trading={paper_trading})")
 
     def trade(self) -> None:
-        """Executes the trading logic based on the strategy's signals."""
+        """Read the strategy's signal and log the paper orders it implies.
+
+        A BUY logs an open-buy line when no buy is open and a close-sell line when
+        a sell is open. A SELL mirrors this. NONE logs that there is no signal.
+        Nothing is sent to the broker.
+        """
         logger.info("Searching for trading signal")
         symbol, signal = self.strategy.signal()
 

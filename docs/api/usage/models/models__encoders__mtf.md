@@ -6,9 +6,9 @@ This page contains 2 public callable records owned by `models.encoders.mtf`. Sta
 
 **Kind:** class · **Status:** stable · **Owner:** `models.encoders.mtf`
 
-**Purpose:** One causal TCN per configured timeframe window, fused to one latent.
+**Purpose:** One causal TCN per configured timeframe stream, fused to one latent.
 
-**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder` · **Source:** [models/encoders/mtf.py:198](../../../../models/encoders/mtf.py#L198)
+**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder` · **Source:** [models/encoders/mtf.py:206](../../../../models/encoders/mtf.py#L206)
 
 **Observed usage:**
 
@@ -52,20 +52,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Encode aligned timeframe streams and account state into policy features.
 
-**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder.forward` · **Source:** [models/encoders/mtf.py:252](../../../../models/encoders/mtf.py#L252)
+**Exact API:** {py:obj}`models.encoders.mtf.MTFEncoder.forward` · **Source:** [models/encoders/mtf.py:272](../../../../models/encoders/mtf.py#L272)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Mapping of timeframe sequences, masks, and account values.
+  observations: Mapping with each configured stream's ``seq`` ``[batch, time, features]``
+      and ``seq_mask`` ``[batch, time]`` pair, plus ``account`` ``[batch, account_dim]``.
   ```
 
 - **Returns:**
 
   ```text
-  Fused timeframe latent concatenated with the account embedding.
+  Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the fused timeframe latent followed
+  by the account embedding.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -79,7 +81,7 @@ instance = MTFEncoder(...)
 result = instance.forward(observations=...)
 ```
 
-**Lifecycle context:** This callable participates in `MTFEncoder`: One causal TCN per configured timeframe window, fused to one latent. Related public lifecycle methods: {py:obj}`models.encoders.mtf.MTFEncoder.forward`
+**Lifecycle context:** This callable participates in `MTFEncoder`: One causal TCN per configured timeframe stream, fused to one latent. Related public lifecycle methods: {py:obj}`models.encoders.mtf.MTFEncoder.forward`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 

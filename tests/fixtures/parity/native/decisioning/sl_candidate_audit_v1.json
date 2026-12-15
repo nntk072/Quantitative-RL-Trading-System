@@ -552,6 +552,16 @@
      "selected": false
     },
     {
+     "name": "M1_last_swing_high",
+     "reference_price": 98.5,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M5",
+     "selected": false
+    },
+    {
      "name": "strat_0",
      "reference_price": 104.75,
      "stop_price": "nan",
@@ -1848,6 +1858,17 @@
      ]
     },
     {
+     "name": "M1_last_swing_high",
+     "reference_price": 106.0,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M5"
+     ]
+    },
+    {
      "name": "M15_last_swing_high",
      "reference_price": 101.5,
      "stop_price": "nan",
@@ -1941,6 +1962,16 @@
      "distance": "nan",
      "status": "rejected",
      "reason": "standard_deviation_stop_level_must_be_1",
+     "selected": false
+    },
+    {
+     "name": "M1_last_swing_high",
+     "reference_price": 91.5,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M5",
      "selected": false
     },
     {
@@ -2250,6 +2281,15 @@
      "distance": "nan",
      "status": "rejected",
      "reason": "standard_deviation_stop_level_must_be_1"
+    },
+    {
+     "name": "M1_last_swing_low",
+     "reference_price": 96.25,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M5"
     },
     {
      "name": "strat_0",
@@ -2738,6 +2778,16 @@
      "distance": "nan",
      "status": "rejected",
      "reason": "standard_deviation_stop_level_must_be_1",
+     "selected": false
+    },
+    {
+     "name": "M1_last_swing_high",
+     "reference_price": 96.0,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M15",
      "selected": false
     },
     {
@@ -3817,6 +3867,18 @@
      ]
     },
     {
+     "name": "M1_last_swing_low",
+     "reference_price": 91.75,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M5",
+      "M15"
+     ]
+    },
+    {
      "name": "M5_last_swing_low",
      "reference_price": 100.5,
      "stop_price": "nan",
@@ -4580,6 +4642,18 @@
      ]
     },
     {
+     "name": "M1_last_swing_high",
+     "reference_price": 92.75,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M5",
+      "M15"
+     ]
+    },
+    {
      "name": "asian_high",
      "reference_price": 100.75,
      "stop_price": "nan",
@@ -5081,6 +5155,17 @@
     {
      "name": "strat_0",
      "reference_price": 97.25,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M1"
+     ]
+    },
+    {
+     "name": "M1_last_swing_high",
+     "reference_price": 100.25,
      "stop_price": "nan",
      "distance": "nan",
      "status": "rejected",
@@ -5979,6 +6064,17 @@
      "pivot_time_ms": null,
      "confirmed_at_ms": null,
      "age_bars": null
+    },
+    {
+     "name": "M1_last_swing_high",
+     "reference_price": 106.5,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M1"
+     ]
     },
     {
      "name": "M5_last_swing_high",
@@ -7532,6 +7628,17 @@
      ]
     },
     {
+     "name": "M1_last_swing_high",
+     "reference_price": 104.25,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M15"
+     ]
+    },
+    {
      "name": "M15_last_swing_high",
      "reference_price": 106.5,
      "stop_price": "nan",
@@ -7916,6 +8023,17 @@
     {
      "name": "sl_reference",
      "reference_price": 93.5,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M1"
+     ]
+    },
+    {
+     "name": "M1_last_swing_low",
+     "reference_price": 107.75,
      "stop_price": "nan",
      "distance": "nan",
      "status": "rejected",
@@ -8311,6 +8429,17 @@
     {
      "name": "strat_2",
      "reference_price": 102.0,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M1"
+     ]
+    },
+    {
+     "name": "M1_last_swing_low",
+     "reference_price": 92.5,
      "stop_price": "nan",
      "distance": "nan",
      "status": "rejected",
@@ -10486,6 +10615,15 @@
      "selected": false
     },
     {
+     "name": "M1_last_swing_low|ctx_prev_week_low",
+     "reference_price": 100.75,
+     "stop_price": 100.0,
+     "distance": 0.0,
+     "status": "rejected",
+     "reason": "wrong_side",
+     "selected": false
+    },
+    {
      "name": "M15_last_swing_low",
      "reference_price": 100.5,
      "stop_price": 100.0,
@@ -10519,15 +10657,6 @@
      "distance": 6.5,
      "status": "eligible",
      "reason": "",
-     "selected": false
-    },
-    {
-     "name": "ctx_prev_week_low",
-     "reference_price": 100.75,
-     "stop_price": 100.0,
-     "distance": 0.0,
-     "status": "rejected",
-     "reason": "wrong_side",
      "selected": false
     },
     {
@@ -10577,6 +10706,15 @@
      "reference_price": 104.25,
      "stop_price": 103.25,
      "distance": 3.25,
+     "status": "rejected",
+     "reason": "wrong_side",
+     "selected": false
+    },
+    {
+     "name": "M1_last_swing_low",
+     "reference_price": 107.5,
+     "stop_price": 106.5,
+     "distance": 6.5,
      "status": "rejected",
      "reason": "wrong_side",
      "selected": false
@@ -13478,6 +13616,16 @@
      "selected": false
     },
     {
+     "name": "M1_last_swing_low",
+     "reference_price": 105.5,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M15",
+     "selected": false
+    },
+    {
      "name": "ob_bull_low",
      "reference_price": 92.25,
      "stop_price": "nan",
@@ -13684,6 +13832,16 @@
      "distance": "nan",
      "status": "rejected",
      "reason": "standard_deviation_stop_level_must_be_1",
+     "selected": false
+    },
+    {
+     "name": "M1_last_swing_low",
+     "reference_price": 95.25,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M5",
      "selected": false
     },
     {
@@ -15011,6 +15169,16 @@
      "selected": false
     },
     {
+     "name": "M1_last_swing_high",
+     "reference_price": 92.0,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M15",
+     "selected": false
+    },
+    {
      "name": "strat_0",
      "reference_price": 102.25,
      "stop_price": "nan",
@@ -15592,6 +15760,17 @@
      ]
     },
     {
+     "name": "M1_last_swing_low",
+     "reference_price": 105.0,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M5"
+     ]
+    },
+    {
      "name": "H1_ob_bull_low",
      "reference_price": 107.5,
      "stop_price": "nan",
@@ -15859,6 +16038,17 @@
     {
      "name": "strat_2",
      "reference_price": 91.75,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M1"
+     ]
+    },
+    {
+     "name": "M1_last_swing_high",
+     "reference_price": 102.25,
      "stop_price": "nan",
      "distance": "nan",
      "status": "rejected",
@@ -16888,6 +17078,17 @@
      ]
     },
     {
+     "name": "M1_last_swing_low",
+     "reference_price": 101.5,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M5"
+     ]
+    },
+    {
      "name": "london_low",
      "reference_price": 106.75,
      "stop_price": "nan",
@@ -17359,6 +17560,16 @@
      "distance": "nan",
      "status": "rejected",
      "reason": "standard_deviation_stop_level_must_be_1",
+     "selected": false
+    },
+    {
+     "name": "M1_last_swing_high",
+     "reference_price": 108.75,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M15",
      "selected": false
     },
     {
@@ -19914,6 +20125,19 @@
      "selected": false
     },
     {
+     "name": "M1_last_swing_low",
+     "reference_price": 91.75,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M5",
+      "M15"
+     ],
+     "selected": false
+    },
+    {
      "name": "M5_last_swing_low",
      "reference_price": 92.0,
      "stop_price": "nan",
@@ -21002,6 +21226,17 @@
      ]
     },
     {
+     "name": "M1_last_swing_low",
+     "reference_price": 97.25,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M5"
+     ]
+    },
+    {
      "name": "M15_last_swing_low",
      "reference_price": 103.5,
      "stop_price": "nan",
@@ -21069,6 +21304,16 @@
      "distance": "nan",
      "status": "rejected",
      "reason": "standard_deviation_stop_level_must_be_1",
+     "selected": false
+    },
+    {
+     "name": "M1_last_swing_low",
+     "reference_price": 92.0,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M5",
      "selected": false
     },
     {
@@ -23163,6 +23408,17 @@
      ]
     },
     {
+     "name": "M1_last_swing_low",
+     "reference_price": 99.75,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M1"
+     ]
+    },
+    {
      "name": "M15_last_swing_low",
      "reference_price": 92.0,
      "stop_price": "nan",
@@ -23834,6 +24090,17 @@
     {
      "name": "strat_2",
      "reference_price": 100.25,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M1"
+     ]
+    },
+    {
+     "name": "M1_last_swing_high",
+     "reference_price": 95.25,
      "stop_price": "nan",
      "distance": "nan",
      "status": "rejected",
@@ -26639,6 +26906,17 @@
      ]
     },
     {
+     "name": "M1_last_swing_high",
+     "reference_price": 96.75,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M5"
+     ]
+    },
+    {
      "name": "london_high",
      "reference_price": 107.5,
      "stop_price": "nan",
@@ -27362,6 +27640,17 @@
      "distance": "nan",
      "status": "rejected",
      "reason": "standard_deviation_stop_level_must_be_1"
+    },
+    {
+     "name": "M1_last_swing_low",
+     "reference_price": 91.75,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M5"
+     ]
     },
     {
      "name": "ctx_prev_day_low",
@@ -29235,6 +29524,17 @@
      ]
     },
     {
+     "name": "M1_last_swing_low",
+     "reference_price": 102.5,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M1"
+     ]
+    },
+    {
      "name": "M15_last_swing_low",
      "reference_price": 93.25,
      "stop_price": "nan",
@@ -29422,6 +29722,17 @@
     {
      "name": "strat_1",
      "reference_price": 91.5,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "standard_deviation_entry_requires_level_1_stop",
+     "timeframes": [
+      "M1"
+     ]
+    },
+    {
+     "name": "M1_last_swing_high",
+     "reference_price": 95.0,
      "stop_price": "nan",
      "distance": "nan",
      "status": "rejected",
@@ -30815,6 +31126,16 @@
      "selected": false
     },
     {
+     "name": "M1_last_swing_low",
+     "reference_price": 91.0,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M15",
+     "selected": false
+    },
+    {
      "name": "strat_0",
      "reference_price": 106.75,
      "stop_price": "nan",
@@ -30904,6 +31225,16 @@
      "distance": "nan",
      "status": "rejected",
      "reason": "standard_deviation_stop_level_must_be_1",
+     "selected": false
+    },
+    {
+     "name": "M1_last_swing_high",
+     "reference_price": 92.0,
+     "stop_price": "nan",
+     "distance": "nan",
+     "status": "rejected",
+     "reason": "below_entry_timeframe_floor",
+     "timeframe_floor": "M15",
      "selected": false
     },
     {

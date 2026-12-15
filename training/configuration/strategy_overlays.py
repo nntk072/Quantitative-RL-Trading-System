@@ -16,13 +16,17 @@ _STRATEGY_CONFIGS = {
 
 
 def strategy_overlay_path(strategy: str) -> Path | None:
-    """Return a strategy overlay path, with baseline as the no-overlay case.
+    """Return the configuration overlay path for a strategy, or ``None`` for the baseline.
 
     Args:
-        strategy: Strategy used to select or evaluate trades.
+        strategy: Strategy name.
 
     Returns:
-        Path returned by ``strategy_overlay_path``.
+        The overlay file path, or ``None`` when the strategy is ``baseline`` and needs no overlay.
+
+    Raises:
+        ValueError: When the strategy is not registered.
+        FileNotFoundError: When the registered overlay file is missing.
     """
     if strategy == "baseline":
         return None
@@ -36,14 +40,14 @@ def strategy_overlay_path(strategy: str) -> Path | None:
 
 
 def merge_strategy_config(base: DictConfig, strategy: str) -> DictConfig:
-    """Apply one validated strategy overlay to a complete base configuration.
+    """Apply the validated overlay of a strategy to a complete base configuration.
 
     Args:
-        base: Base used by the operation described above.
-        strategy: Strategy used to select or evaluate trades.
+        base: Complete base configuration; it is not modified.
+        strategy: Strategy name whose overlay is applied.
 
     Returns:
-        Result of apply one validated strategy overlay to a complete base configuration.
+        The merged configuration, or ``base`` unchanged for the baseline strategy.
     """
     path = strategy_overlay_path(strategy)
     if path is None:

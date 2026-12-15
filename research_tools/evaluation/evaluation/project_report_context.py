@@ -122,6 +122,15 @@ def _sha256(path: Path) -> str | None:
 
 def _git_identity(root: Path) -> dict[str, Any]:
     def git(*args: str) -> str | None:
+        """Run a Git command and return its stripped output, or ``None`` when it fails.
+
+        Args:
+            *args: Git subcommand and its arguments, passed after ``git -C <root>``.
+
+        Returns:
+            Stripped standard output as a string, or ``None`` when the command fails, cannot start,
+            or exceeds the 5-second limit.
+        """
         try:
             result = subprocess.run(
                 ["git", "-C", str(root), *args],
@@ -319,7 +328,28 @@ def build_project_context(
     report_dir: Path,
     repo_root: Path,
 ) -> dict[str, Any]:
-    """Collect source map, input/cache identity, and actual per-run configuration."""
+    """Collect source map, input/cache identity, and actual per-run configuration.
+
+    Args:
+        experiment_run_dir: Directory of the experiment run being reported.
+        experiment_run: Parsed run record. Its ``source_snapshot``, ``source_hashes``, ``git_sha``,
+            and raw input entries are used.
+        variants: Per-variant records. Each is summarized against the run directory and the current
+            repository revision.
+        report_dir: Directory the report will be written to. Source links are made relative to it.
+        repo_root: Repository root for the source map, the current git identity, and the generator
+            source hashes.
+
+    Returns:
+        Dictionary with ``schema_version`` (1), ``current_repository``, ``report_generator_sources``
+        (path and SHA-256 of each report generator), ``experiment_run_source_revision``,
+        ``experiment_run_source_snapshot`` (with ``present_at_report_time`` and
+        ``source_file_hash_count``), ``pipeline_diagram``, ``source_map``, ``raw_inputs``,
+        ``cache_summary``, ``run_evidence`` (one entry per variant), and
+        ``cross_variant_data_hashes_align``. The last is ``True`` or ``False`` when every variant
+        reports the core dataset hashes and there is more than one variant, and ``None`` otherwise.
+        ``detail_report_is_artifact_based`` is always ``True``.
+    """
     source_map = []
     for name, purpose, paths in PIPELINE_STAGES:
         sources = []

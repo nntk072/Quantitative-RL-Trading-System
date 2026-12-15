@@ -45,9 +45,9 @@ explicit about currency, equity base, and rounding. Focused tests are under
 `tests/unit/trading/`; simulation and live integration tests check that
 adapters preserve the same domain meaning.
 
-See the [trading guide](../docs/modules/trading.md),
-[risk concept](../docs/concepts/risk_and_account_limits.md), and
-[execution concept](../docs/concepts/execution_and_costs.md).
+See the [trading guide](../docs/reference/packages/trading.md),
+[risk concept](../docs/subjects/trading-risk-and-execution/account-state-risk-prop-constraints.md), and
+[execution concept](../docs/subjects/trading-risk-and-execution/execution-fills-costs.md).
 
 ## Purpose
 

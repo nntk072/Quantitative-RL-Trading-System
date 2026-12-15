@@ -52,6 +52,19 @@ def _sha256(path: Path) -> str:
 
 
 def _run_dirs(experiment_run_dir: Path, variant: str) -> tuple[Path, Path]:
+    """Locate the single saved seed-50 run directory for one variant.
+
+    Args:
+        experiment_run_dir: Experiment run root that holds ``runs/attempts``.
+        variant: Variant name whose ``<variant>__seed50`` run is selected.
+
+    Returns:
+        The attempt directory and the run directory inside it that contains ``training``.
+
+    Raises:
+        FileNotFoundError: If the variant does not have exactly one saved attempt directory, or the
+            attempt does not have exactly one run directory with a ``training`` subdirectory.
+    """
     candidates = sorted(
         (experiment_run_dir / "runs" / "attempts").glob(
             f"{variant}__seed50/attempt*/{variant}__seed50"
@@ -84,6 +97,23 @@ def _write_report(
     window: str,
     output_dir: Path,
 ) -> Path:
+    """Write a Markdown observation report for the selected window of one variant's trades.
+
+    Args:
+        experiment_run_dir: Experiment run root.
+        variant: Variant name to export.
+        limit: Maximum number of trades in the observation window.
+        window: ``"first"`` takes the earliest ``limit`` trades; ``"last"`` takes the latest.
+        output_dir: Directory that receives the report.
+
+    Returns:
+        The path of the written Markdown report.
+
+    Raises:
+        FileNotFoundError: If the run's ``positions.csv``, ``fills.csv``, or
+            ``resolved_config.json``
+            is missing, or no saved run exists (from ``_run_dirs``).
+    """
     attempt_root, run_dir = _run_dirs(experiment_run_dir, variant)
     split_dir = run_dir / "training"
     positions_path = split_dir / "positions.csv"
@@ -219,6 +249,15 @@ def _write_report(
 
 
 def main() -> int:
+    """Export the trade-observation report for each requested variant.
+
+    Returns:
+        ``0`` after the reports are written.
+
+    Raises:
+        SystemExit: If argument parsing fails, or if ``--limit`` is not positive.
+        FileNotFoundError: If a variant's saved run is missing (from ``_write_report``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-dir", type=Path, required=True)
     parser.add_argument("--limit", type=int, default=100)

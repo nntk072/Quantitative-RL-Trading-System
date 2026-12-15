@@ -35,7 +35,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the action for the current bar.
 
-**Exact API:** {py:obj}`trading.baselines.step_indexed_strategy.BaseStrategy.act` · **Source:** [trading/baselines/step_indexed_strategy.py:51](../../../../trading/baselines/step_indexed_strategy.py#L51)
+**Exact API:** {py:obj}`trading.baselines.step_indexed_strategy.BaseStrategy.act` · **Source:** [trading/baselines/step_indexed_strategy.py:52](../../../../trading/baselines/step_indexed_strategy.py#L52)
 
 **Inputs and outputs:**
 
@@ -78,7 +78,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the action for an absolute bar without advancing strategy state.
 
-**Exact API:** {py:obj}`trading.baselines.step_indexed_strategy.BaseStrategy.act_at` · **Source:** [trading/baselines/step_indexed_strategy.py:65](../../../../trading/baselines/step_indexed_strategy.py#L65)
+**Exact API:** {py:obj}`trading.baselines.step_indexed_strategy.BaseStrategy.act_at` · **Source:** [trading/baselines/step_indexed_strategy.py:66](../../../../trading/baselines/step_indexed_strategy.py#L66)
 
 **Inputs and outputs:**
 
@@ -92,6 +92,13 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   The signal at ``bar_index``.
+  ```
+
+- **Raises:**
+
+  ```text
+  TypeError: If ``bar_index`` is a bool or not an integer.
+  IndexError: If ``bar_index`` is outside ``[0, n_bars)``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -127,7 +134,8 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Args:**
 
   ```text
-  n_bars: Market bar or price data used for advance the step counter by ``n_bars`` without emitting actions.
+  n_bars: Number of leading signals to skip; negative values are
+      treated as zero and the counter never exceeds the signal length.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

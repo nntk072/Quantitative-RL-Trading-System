@@ -20,16 +20,22 @@ log = logging.getLogger("learning.rl.callbacks")
 if _SB3_AVAILABLE:
 
     class LagrangianRiskCallback(_Base):
-        """Primal-dual PPO shaping for annual account-survival risk.
+        """Primal-dual PPO penalty on account risk costs.
 
-        The environment's hard account guardrails remain unchanged. This
-        callback adds the largest per-step increase among daily, maximum-loss,
-        and enabled trailing costs, normalized to the maximum-loss limit. Its
-        default cost discount is 1 so late-year costs retain their weight. The
-        budget is a fraction of the maximum-loss limit per full-split episode.
-        This is a learning objective, not a risk guarantee.
+        Each step subtracts ``lambda * cost`` from the reward, in place on the rollout's reward
+        array. The cost of a step is the largest of three terms: the daily cost normalized to
+        ``max_loss_limit_usd``, the max-loss cost, and, when ``trailing_dd_limit_usd`` is positive,
+        the trailing cost normalized the same way. A breach flag in the constraints counts as a
+        cost of 1.0. Costs are summed per episode with a per-step discount of
+        ``cost_discount_gamma``. At rollout end, if any episodes completed, ``lambda`` moves by
+        ``dual_learning_rate * (mean completed cost - episode_cost_budget)`` and is clipped to
+        ``[0, lambda_max]``.
+
+        The environment's hard account guardrails are unchanged. This is a learning objective, not
+        a risk guarantee.
         """
 
+        #: Version of the persisted constrained-RL state. Bump it when ``_config_state`` changes.
         _STATE_VERSION = 3
 
         def __init__(
@@ -46,19 +52,28 @@ if _SB3_AVAILABLE:
             trailing_dd_limit_usd: float = 0.0,
             verbose: int = 0,
         ) -> None:
-            """Initialize LagrangianRiskCallback and its owned state.
+            """Validate the settings and initialize the multiplier and episode accumulators.
 
             Args:
-                episode_cost_budget: Numeric value used for the episode cost budget.
-                dual_learning_rate: Numeric value used for the dual learning rate.
-                lambda_initial: Numeric value used for the lambda initial.
-                lambda_max: Numeric value used for the lambda max.
-                gamma: Numeric value used for the gamma.
-                cost_discount_gamma: Cost discount gamma used by the operation described above.
-                daily_loss_limit_usd: Numeric value used for the daily loss limit usd.
-                max_loss_limit_usd: Numeric value used for the max loss limit usd.
-                trailing_dd_limit_usd: Numeric value used for the trailing dd limit usd.
-                verbose: Numeric value used for the verbose.
+                episode_cost_budget: Target mean cost per completed episode, in units of
+                    ``max_loss_limit_usd``. Must be nonnegative.
+                dual_learning_rate: Step size of the multiplier update. Must be positive.
+                lambda_initial: Starting multiplier, within ``[0, lambda_max]``.
+                lambda_max: Upper bound on the multiplier. Must be positive.
+                gamma: PPO discount factor, in ``(0, 1]``.
+                cost_discount_gamma: Per-step discount applied to the episode cost accumulator,
+                    in ``(0, 1]``. None uses ``gamma``.
+                daily_loss_limit_usd: Daily loss limit in USD. Used to normalize the daily cost.
+                    Must be nonnegative.
+                max_loss_limit_usd: Maximum-loss limit in USD. The unit in which every cost is
+                    expressed. Must be positive.
+                trailing_dd_limit_usd: Trailing drawdown limit in USD. Must be nonnegative. Zero
+                    disables the trailing cost term.
+                verbose: SB3 verbosity level.
+
+            Raises:
+                ValueError: If any setting is not finite, a bound or sign check fails, or
+                    ``lambda_initial`` lies outside ``[0, lambda_max]``.
             """
             super().__init__(verbose=verbose)
             cost_gamma = gamma if cost_discount_gamma is None else cost_discount_gamma
@@ -109,10 +124,10 @@ if _SB3_AVAILABLE:
             self._dual_updates = 0
 
         def _config_state(self) -> dict[str, float | int]:
-            """Process state.
+            """Return the settings that a resumed checkpoint must match exactly.
 
             Returns:
-                Mapping from ``str`` keys to ``float | int`` values.
+                Mapping of the version and every configured setting, keyed by name.
             """
             return {
                 "version": self._STATE_VERSION,
@@ -128,7 +143,11 @@ if _SB3_AVAILABLE:
             }
 
         def _persist_state(self) -> None:
-            """Process state."""
+            """Write the settings, multiplier, and dual-update count to ``model._constrained_rl_state``.
+
+            The attribute is replaced in place on the model, so ``_on_training_start`` can restore it
+            from a saved checkpoint.
+            """
             cast(Any, self.model)._constrained_rl_state = {
                 **self._config_state(),
                 "lagrange_multiplier": self.lagrange_multiplier,
@@ -136,7 +155,12 @@ if _SB3_AVAILABLE:
             }
 
         def _on_training_start(self) -> None:
-            """Process training start."""
+            """Restore the multiplier from a resumed checkpoint and size the episode accumulators.
+
+            Raises:
+                ValueError: If a saved setting differs from this callback's configuration, or the
+                    saved multiplier lies outside ``[0, lambda_max]``.
+            """
             state = getattr(self.model, "_constrained_rl_state", None)
             if state is not None:
                 expected = self._config_state()
@@ -154,13 +178,16 @@ if _SB3_AVAILABLE:
             self._persist_state()
 
         def _episode_cost(self, info: Any) -> float:
-            """Process cost.
+            """Return one environment step's risk cost, in units of ``max_loss_limit_usd``.
 
             Args:
-                info: Info used by the operation described above.
+                info: Step info dict. Its ``constraints`` entry supplies ``daily_cost``,
+                    ``max_loss_cost``, ``trailing_cost``, and the breach flags. Anything that is
+                    not a dict, or whose ``constraints`` is not a dict, costs 0.0.
 
             Returns:
-                Numeric result returned by ``_episode_cost``.
+                The largest of the normalized daily, max-loss, and (when enabled) trailing costs,
+                and 1.0 when any breach flag is set. Never negative.
             """
             if not isinstance(info, dict):
                 return 0.0
@@ -170,9 +197,6 @@ if _SB3_AVAILABLE:
             daily_cost = max(0.0, float(constraints.get("daily_cost", 0.0)))
             max_loss_cost = max(0.0, float(constraints.get("max_loss_cost", 0.0)))
             trailing_cost = max(0.0, float(constraints.get("trailing_cost", 0.0)))
-            # All episode costs use units of the configured maximum-loss limit.
-            # Thus 0.10 means cumulative limit-equivalent risk increments of
-            # $1,000 when the hard maximum-loss limit is $10,000.
             costs = [
                 daily_cost * self.daily_loss_limit_usd / self.max_loss_limit_usd,
                 max_loss_cost,
@@ -186,10 +210,17 @@ if _SB3_AVAILABLE:
             return max([*costs, float(breached)], default=0.0)
 
         def _on_step(self) -> bool:
-            """Process step.
+            """Apply the penalty to this step's rewards and accumulate the episode costs.
+
+            Modifies the ``rewards`` array from SB3's ``locals`` in place. Environment reward is
+            logged before the penalty is applied.
 
             Returns:
-                Whether on step meets the requested condition.
+                Always True, so training continues.
+
+            Raises:
+                RuntimeError: If the callback did not receive VecEnv step data, or the batch size
+                    differs from the size set at training start.
             """
             rewards = self.locals.get("rewards")
             dones = self.locals.get("dones")
@@ -217,7 +248,11 @@ if _SB3_AVAILABLE:
             return True
 
         def _on_rollout_end(self) -> None:
-            """Process rollout end."""
+            """Log rollout statistics, update the multiplier from completed episodes, and persist.
+
+            The multiplier changes only when at least one episode completed during the rollout.
+            The rollout accumulators are reset afterward.
+            """
             model: Any = self.model
             steps = max(1, self._rollout_transitions)
             model.logger.record(
@@ -248,14 +283,17 @@ if _SB3_AVAILABLE:
 else:
 
     class LagrangianRiskCallback:  # type: ignore[no-redef]
-        """Stub — stable-baselines3 is not installed."""
+        """Stub that rejects construction when stable-baselines3 is not installed."""
 
         def __init__(self, *args: object, **kwargs: object) -> None:
-            """Reject construction when stable-baselines3 is unavailable.
+            """Raise ImportError, because the callback needs stable-baselines3.
 
             Args:
                 *args: Positional callback configuration, ignored by this stub.
                 **kwargs: Named callback configuration, ignored by this stub.
+
+            Raises:
+                ImportError: Always.
             """
             del args, kwargs
             raise ImportError("stable-baselines3 is required for LagrangianRiskCallback")

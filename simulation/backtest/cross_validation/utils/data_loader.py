@@ -7,18 +7,29 @@ import yfinance as yf
 
 
 def load_data_from_csv(file_path, date_format="%Y-%m-%d"):
-    """Load data from a CSV file into a Backtrader data feed.
+    """Load a CSV file into a Backtrader pandas data feed.
+
+    If the parsed index is not already datetime, the ``date`` column (or else ``datetime``)
+    is parsed with ``date_format`` and used as the index. The feed reads the datetime from
+    the index and takes open, high, low, close and volume from columns 0 to 4; it has no
+    open-interest column.
 
     Args:
-        file_path (str): Path to the CSV file
-        date_format (str): Format of the date column in the CSV
+        file_path: Path to the CSV file.
+        date_format: ``strptime`` format used to parse the date column.
+
+    Returns:
+        Backtrader ``PandasData`` feed over the loaded frame.
+
+    Raises:
+        FileNotFoundError: If ``file_path`` does not exist.
     """
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"File {file_path} not found")
 
     df = pd.read_csv(file_path, parse_dates=True)
 
-    # Convert the date column to datetime if it's not already
+    # A non-datetime index is replaced by the parsed 'date' or 'datetime' column when present.
     if not pd.api.types.is_datetime64_any_dtype(df.index):
         if "date" in df.columns:
             df["date"] = pd.to_datetime(df["date"], format=date_format)
@@ -29,39 +40,42 @@ def load_data_from_csv(file_path, date_format="%Y-%m-%d"):
 
     data_feed = bt.feeds.PandasData(
         dataname=df,
-        datetime=None,  # None if the index is the datetime
-        open=0,  # Column index for the open price
-        high=1,  # Column index for the high price
-        low=2,  # Column index for the low price
-        close=3,  # Column index for the close price
-        volume=4,  # Column index for the volume
-        openinterest=-1,  # -1 if no open interest column
+        datetime=None,
+        open=0,
+        high=1,
+        low=2,
+        close=3,
+        volume=4,
+        openinterest=-1,
     )
 
     return data_feed
 
 
 def download_data_from_yahoo(symbol, start_date, end_date, timeframe="1d"):
-    """Download data from Yahoo Finance.
+    """Download bars from Yahoo Finance into a Backtrader pandas data feed.
+
+    String dates are parsed as ``YYYY-MM-DD``. The downloaded frame's ticker column level
+    is dropped before wrapping it in the feed.
 
     Args:
-        symbol (str): Symbol to download data for
-        start_date (str or datetime): Start date in format 'YYYY-MM-DD'
-        end_date (str or datetime): End date in format 'YYYY-MM-DD'
-        timeframe (str): Timeframe for the data (default: '1d')
+        symbol: Ticker symbol to download.
+        start_date: Inclusive start, a ``YYYY-MM-DD`` string or datetime.
+        end_date: End date, a ``YYYY-MM-DD`` string or datetime.
+        timeframe: Yahoo interval string, for example ``1d``.
+
+    Returns:
+        Backtrader ``PandasData`` feed over the downloaded frame.
     """
-    # Convert string dates to datetime if needed
     if isinstance(start_date, str):
         start_date = dt.datetime.strptime(start_date, "%Y-%m-%d")
     if isinstance(end_date, str):
         end_date = dt.datetime.strptime(end_date, "%Y-%m-%d")
 
-        # Download data from Yahoo Finance
     data = yf.download(symbol, start=start_date, end=end_date, interval=timeframe)
     data_single_level = data.copy()
-    data_single_level.columns = data_single_level.columns.droplevel(1)  # Drop the ticker level
+    data_single_level.columns = data_single_level.columns.droplevel(1)
 
-    # Create a Backtrader data feed
     data_feed = bt.feeds.PandasData(dataname=data_single_level)
 
     return data_feed

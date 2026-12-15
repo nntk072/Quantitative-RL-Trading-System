@@ -6,24 +6,31 @@ This page contains 1 public callable records owned by `integrations.mt5.domain.m
 
 **Kind:** function · **Status:** stable · **Owner:** `integrations.mt5.domain.mt5_connection`
 
-**Purpose:** Initialize the MT5 terminal and login once per process.
+**Purpose:** Initialize the MT5 terminal if needed, then log in to the requested account.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.mt5_connection.ensure_mt5_logged_in` · **Source:** [integrations/mt5/domain/mt5_connection.py:8](../../../../integrations/mt5/domain/mt5_connection.py#L8)
+**Exact API:** {py:obj}`integrations.mt5.domain.mt5_connection.ensure_mt5_logged_in` · **Source:** [integrations/mt5/domain/mt5_connection.py:9](../../../../integrations/mt5/domain/mt5_connection.py#L9)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  login: Login used by the operation described above.
-  password: Text or path value identifying the password.
-  server: Text or path value identifying the server.
-  terminal_path: Path or filename identifying the terminal.
+  login: Numeric MT5 account number, as an integer or a numeric string.
+  password: Account password passed to ``mt5.login``.
+  server: Broker server name passed to ``mt5.login``.
+  terminal_path: Path to the MetaTrader terminal executable.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``login`` cannot be converted to an integer account number.
+  RuntimeError: If the terminal fails to initialize or the login is rejected.
   ```
 
 **Observed usage:**
 
-1. [production caller: `get_robot`](../../../../integrations/mt5/cli/single_symbol_demo.py#L70)
+1. [production caller: `get_robot`](../../../../integrations/mt5/cli/single_symbol_demo.py#L78)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -41,24 +48,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
             terminal_path=terminal_path,
         )
 
-        # Initialize components
         eurusd_h1_data = MT5Data(symbol, mt5.TIMEFRAME_H1)
         cross_over_strategy = CrossOverStrategy(eurusd_h1_data)
         mt5_trader = MT5Trader()
+        _cross_over_robot = CrossOverRobot(
 # … caller assertions omitted …
 ```
 
-2. [production caller: `__init__`](../../../../integrations/mt5/domain/multi_symbol_manager.py#L44)
+2. [production caller: `__init__`](../../../../integrations/mt5/domain/multi_symbol_manager.py#L49)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+        self.password = password
         self.terminal_path = terminal_path
         self.symbols = symbols
         self.timeframe = timeframe
 
-        # Initialize/login once per process (safe to call multiple times)
         ensure_mt5_logged_in(
             login=login,
             password=password,
@@ -66,11 +73,10 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
             terminal_path=terminal_path,
         )
 
-        # Initialize data sources for each symbol
         self.data_sources: dict[str, MT5Data] = {}
         self.volatility_metrics: dict[str, dict[str, Any]] = {}
 
-# … caller assertions omitted …
+        self._initialize_data_sources()
 ```
 
 **Workflow context:**

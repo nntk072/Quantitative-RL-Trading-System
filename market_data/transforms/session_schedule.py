@@ -14,10 +14,17 @@ def scheduled_session_close_map(cfg: DictConfig | None) -> dict[str, str]:
     """Load date-specific NY close times from the resolved data configuration.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration; ``data.session_schedule_file`` names the CSV schedule. Relative
+            paths resolve against the repository root.
 
     Returns:
-        Mapping from ``str`` keys to ``str`` values.
+        Mapping of ``session_date`` to ``scheduled_ny_close_broker_time``; empty when ``cfg`` is
+        ``None`` or no schedule file is configured.
+
+    Raises:
+        FileNotFoundError: If the configured schedule file does not exist.
+        ValueError: If the schedule lacks the ``session_date`` or ``scheduled_ny_close_broker_time``
+            column.
     """
     if cfg is None:
         return {}

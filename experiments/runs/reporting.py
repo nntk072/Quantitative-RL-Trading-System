@@ -28,13 +28,13 @@ from experiments.runs.summary_rendering import (
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
-    """Read json.
+    """Read a JSON object from a file.
 
     Args:
-        path: Path to the input file or directory.
+        path: JSON file to read.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The decoded mapping, or ``None`` when the file is unreadable, is not valid JSON, or does not hold an object.
     """
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
@@ -44,13 +44,13 @@ def _read_json(path: Path) -> dict[str, Any] | None:
 
 
 def _sha256(path: Path) -> str | None:
-    """Process the requested value.
+    """Return the SHA-256 hex digest of a file, streamed in 1 MiB chunks.
 
     Args:
-        path: Path to the input file or directory.
+        path: File to hash.
 
     Returns:
-        Result of process the requested value.
+        The digest, or ``None`` when the file cannot be read.
     """
     digest = hashlib.sha256()
     try:
@@ -63,14 +63,14 @@ def _sha256(path: Path) -> str | None:
 
 
 def _run_dir(attempt_dir: Path, run_key: str) -> Path | None:
-    """Run dir.
+    """Return the newest run directory for a run key under an attempt directory.
 
     Args:
-        attempt_dir: Text or path value identifying the attempt dir.
-        run_key: Text or path value identifying the run key.
+        attempt_dir: Directory holding one subdirectory per run key.
+        run_key: Run key naming the subdirectory to search.
 
     Returns:
-        Path returned by ``_run_dir``.
+        The last subdirectory in sorted name order, or ``None`` when there is none.
     """
     candidates = sorted(
         (path for path in (attempt_dir / run_key).glob("*") if path.is_dir()),
@@ -80,26 +80,26 @@ def _run_dir(attempt_dir: Path, run_key: str) -> Path | None:
 
 
 def _account_currency(run_dir: Path | None) -> str | None:
-    """Process currency.
+    """Return the account currency recorded in a run's configuration.
 
     Args:
-        run_dir: Run dir used by the operation described above.
+        run_dir: Run directory containing ``config.yaml``, or ``None``.
 
     Returns:
-        Result of process currency.
+        The currency string, or ``None`` when it is not recorded.
     """
     currency, _ = _account_config(run_dir)
     return currency
 
 
 def _account_config(run_dir: Path | None) -> tuple[str | None, float | None]:
-    """Process config.
+    """Return the account currency and initial balance recorded in a run's configuration.
 
     Args:
-        run_dir: Run dir used by the operation described above.
+        run_dir: Run directory containing ``config.yaml``, or ``None``.
 
     Returns:
-        Values returned by ``_account_config``, in the declared order.
+        ``(currency, initial_balance)``; each is ``None`` when the configuration is missing, unreadable, or lacks the field.
     """
     if run_dir is None:
         return None, None
@@ -125,16 +125,18 @@ def _pnl_reconciliation(
     metrics: dict[str, Any] | None,
     initial_balance: float | None,
 ) -> dict[str, Any]:
-    """Check saved split PnL against its final equity value.
+    """Compare the reported total PnL of one split with the change in its final equity.
 
     Args:
-        run_dir: Run dir used by the operation described above.
-        split: Text or path value identifying the split.
-        metrics: Key-value data used for the metrics.
-        initial_balance: Initial balance used by the operation described above.
+        run_dir: Run directory containing ``<split>/equity.csv``, or ``None``.
+        split: Split directory name.
+        metrics: Reported metrics mapping with ``total_pnl``, or ``None``.
+        initial_balance: Starting account balance, or ``None``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``status`` (``verified`` when the absolute difference is at most the 0.02 tolerance,
+        ``mismatch`` otherwise, or ``unavailable`` when an input or the equity file is missing or non-finite),
+        plus the balance, final equity, equity delta, reported PnL, difference, and tolerance.
     """
     result: dict[str, Any] = {
         "status": "unavailable",
@@ -171,13 +173,15 @@ def _pnl_reconciliation(
 
 
 def _resource_profiles(experiment_run_dir: Path) -> list[dict[str, Any]]:
-    """Process profiles.
+    """Summarize the resource-monitor CSV logs of a run, one profile per file.
+
+    Only rows flagged as active by ``experiment_run_active`` contribute to the summary.
 
     Args:
-        experiment_run_dir: Text or path value identifying the experiment run dir.
+        experiment_run_dir: Experiment run directory whose ``logs`` hold ``resources_*.csv`` files.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]`` values.
+        One summary mapping per readable resource file, in sorted file-name order.
     """
     profiles: list[dict[str, Any]] = []
     artifacts = ExperimentRunArtifactLayout(experiment_run_dir)
@@ -265,14 +269,17 @@ def _resource_profiles(experiment_run_dir: Path) -> list[dict[str, Any]]:
 
 
 def _split_log(log_path: Path, label: str) -> dict[str, Any]:
-    """Split log.
+    """Return the survival outcome and traded-day count recorded for one split in a log.
+
+    The last matching line wins.
 
     Args:
-        log_path: Path or filename identifying the log.
-        label: Text or path value identifying the label.
+        log_path: Worker log file.
+        label: Split label to match, with an optional ``/`` suffix.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``survived_full_period``, ``days_traded``, and ``days_total``. The values are ``None``
+        when the log is unreadable or has no matching line.
     """
     result: dict[str, Any] = {"survived_full_period": None, "days_traded": None, "days_total": None}
     try:
@@ -295,13 +302,17 @@ def _split_log(log_path: Path, label: str) -> dict[str, Any]:
 
 
 def _episode_coverage(path: Path | None) -> dict[str, Any]:
-    """Summarize training episode completion telemetry without inferring missing rows.
+    """Summarize training episode completion telemetry from the episode CSV.
+
+    Missing completion data is counted as unknown rather than inferred.
 
     Args:
-        path: Path to the input file or directory.
+        path: Episode telemetry CSV, or ``None``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        Mapping with ``status`` (``missing``, ``legacy_schema`` when required columns are absent, ``unreadable``,
+        or an evaluated status), artifact path, SHA-256, episode and full-split counts, unknown-completion and
+        invalid-row counts, and per-environment coverage.
     """
     result: dict[str, Any] = {
         "status": "missing",
@@ -384,13 +395,13 @@ def _episode_coverage(path: Path | None) -> dict[str, Any]:
 
 
 def _finite_metrics(value: dict[str, Any] | None) -> dict[str, Any] | None:
-    """Process metrics.
+    """Replace non-finite float values in a metrics mapping with ``None``.
 
     Args:
-        value: Value to process.
+        value: Metrics mapping, or ``None``.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        A copy with NaN and infinite floats set to ``None``; ``None`` when ``value`` is ``None``.
     """
     if value is None:
         return None
@@ -404,13 +415,19 @@ def _finite_metrics(value: dict[str, Any] | None) -> dict[str, Any] | None:
 
 
 def build_summary(experiment_run_dir: Path) -> dict[str, Any]:
-    """Join controller and worker artifacts into an evidence-preserving summary.
+    """Join the controller and worker artifacts of an experiment run into one summary.
+
+    Missing or invalid per-job evidence is kept as an explicit status rather than dropped.
 
     Args:
-        experiment_run_dir: Run directory containing manifest and status reports.
+        experiment_run_dir: Run directory containing the manifest and status reports.
 
     Returns:
-        Per-job controller, worker, evaluation, and artifact summary.
+        Mapping with ``schema_version`` 2 and the run identity, plus per-job controller, worker, evaluation,
+        and artifact summaries.
+
+    Raises:
+        ValueError: When ``experiment_run.json`` or ``reports/experiment_run_status.json`` is missing or unreadable.
     """
     artifacts = ExperimentRunArtifactLayout(experiment_run_dir)
     experiment_run = _read_json(artifacts.manifest)
@@ -669,10 +686,10 @@ def build_summary(experiment_run_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    """Write JSON and Markdown result snapshots for an experiment run.
+    """Write the JSON, Markdown, and CSV result summaries for an experiment run.
 
     Returns:
-        Numeric result returned by ``main``.
+        ``0`` on success.
     """
     parser = argparse.ArgumentParser(description="Summarize a multi-variant experiment run.")
     parser.add_argument("--experiment-run-dir", type=Path, required=True)

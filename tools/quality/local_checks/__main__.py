@@ -54,7 +54,12 @@ def _test_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def quality_parser() -> argparse.ArgumentParser:
-    """Build the local command interface without installing or invoking tools."""
+    """Build the local command interface without installing or invoking tools.
+
+    Returns:
+        ``argparse.ArgumentParser`` with the local quality subcommands and their options. Building
+        the parser installs and runs nothing.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeout", type=int, default=180, help="seconds per external process")
     sub = parser.add_subparsers(dest="action", required=True)
@@ -209,7 +214,11 @@ def _test_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
 
 
 def _semantic_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
-    """Execute or report registered scenarios on a verified execution platform."""
+    """Execute or report registered scenarios on a verified execution platform.
+
+    Raises:
+        ValueError: If both a run and an imported manifest are chosen.
+    """
     from tools.quality.local_checks.resources import accelerator_capability
     from tools.quality.local_checks.scenario_registry import (
         reconcile_semantic_scenarios,
@@ -324,7 +333,11 @@ def _product_parity_command(args: argparse.Namespace, out: Path) -> dict[str, An
 def _analysis_command(
     args: argparse.Namespace, out: Path, policy: dict[str, Any]
 ) -> dict[str, Any]:
-    """Route explicitly selected analyzer and mutation commands."""
+    """Route explicitly selected analyzer and mutation commands.
+
+    Raises:
+        ValueError: If the analyzer identifier is invalid, or the analysis action is unknown.
+    """
     from tools.quality.local_checks.analyzer_execution import (
         publish_analyzer_findings,
         quality_tool_doctor,
@@ -387,7 +400,12 @@ def _analysis_command(
 
 
 def _coverage_reporting_command(args: argparse.Namespace) -> dict[str, Any]:
-    """Route report-only coverage and impact operations."""
+    """Route report-only coverage and impact operations.
+
+    Raises:
+        ValueError: If hosted coverage provenance lacks full coverage, or the coverage report action
+            action is unknown.
+    """
     from tools.quality.local_checks.coverage_governance import (
         audit_quality_exclusions,
         source_quality_inventory,
@@ -440,7 +458,11 @@ def _coverage_reporting_command(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _other_quality_command(args: argparse.Namespace, out: Path) -> dict[str, Any]:
-    """Route optional environments, native tooling, dashboards and property campaigns."""
+    """Route optional environments, native tooling, dashboards and property campaigns.
+
+    Raises:
+        ValueError: If the quality action is unknown.
+    """
     from tools.quality.local_checks.dependency_profiles import configure_dependency_profile
     from tools.quality.local_checks.native_execution import (
         discover_native_components,
@@ -564,7 +586,17 @@ def _dispatch_quality_action(
 
 
 def main() -> int:
-    """Run a command and publish evidence; findings are advisory by default."""
+    """Run a command and publish evidence; findings are advisory by default.
+
+    Returns:
+        Process exit status. ``0`` for ``ok``, ``disabled``, or ``not_applicable`` results, and for
+        findings or scope-limited results in advisory mode. ``1`` for findings in blocking mode.
+        ``2`` for errors, incomplete runs, source changes, and scope-limited results in blocking
+        mode.
+
+    Raises:
+        ValueError: If the timeout is not positive, or the enforcement mode is unsupported.
+    """
     args = quality_parser().parse_args()
     if args.timeout < 1:
         raise ValueError("Timeout must be positive")

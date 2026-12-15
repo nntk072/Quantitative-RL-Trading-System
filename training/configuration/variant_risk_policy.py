@@ -33,18 +33,22 @@ _PERCENT_FIELDS = {
 
 
 def load_variant_ftmo_config(name: str, *, required: bool = True) -> dict[str, Any]:
-    """Load one variant's explicit risk settings from ``config/variants``.
+    """Load one variant's explicit FTMO risk settings from ``config/variants``.
 
-    A separate file makes percentage allowances and the maximum-loss drawdown
-    mode inspectable for each variant. Missing files are allowed only for callers
-    resolving temporary experiment registries.
+    A separate file makes the percentage allowances and the maximum-loss drawdown mode inspectable for each variant.
+    A missing file is allowed only when ``required`` is false, which is for callers resolving temporary experiment registries.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
-        required: Whether to enable or require the required.
+        name: Variant name the file must declare.
+        required: Whether a missing file is an error.
 
     Returns:
-        Mapping from ``str`` keys to ``Any`` values.
+        The validated ``ftmo`` settings, or an empty mapping when the file is missing and not required.
+
+    Raises:
+        ValueError: When the file is missing and required, cannot be parsed, names another variant, has missing or extra
+            ``ftmo`` fields, does not use percent-of-equity limits, has an unsupported drawdown mode, or has a non-numeric,
+            negative, or out-of-range value.
     """
     path = VARIANT_POLICY_DIR / f"{name}.yaml"
     if not path.is_file():
@@ -88,14 +92,14 @@ def load_variant_ftmo_config(name: str, *, required: bool = True) -> dict[str, A
 
 
 def variant_ftmo_overrides(name: str, *, required: bool = True) -> list[str]:
-    """Return flat CLI overrides for one validated per-variant policy file.
+    """Return the validated per-variant FTMO settings as flat ``ftmo.<key>=<value>`` overrides.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
-        required: Whether to enable or require the required.
+        name: Variant name whose policy file is loaded.
+        required: Whether a missing policy file is an error.
 
     Returns:
-        Values returned by ``variant_ftmo_overrides``, in the declared order.
+        One override string per setting, in file order; empty when the file is missing and not required.
     """
     values = load_variant_ftmo_config(name, required=required)
     return [f"ftmo.{key}={value}" for key, value in values.items()]

@@ -17,8 +17,6 @@ api_paths:
 - features/kernels/differential.py
 - features/kernels/polars_rolling.py
 - features/pipeline/__init__.py
-- features/pipeline/block_node_store.py
-- features/pipeline/context_stage_nodes.py
 - features/pipeline/feature_build_inputs.py
 - features/pipeline/feature_cache_identity.py
 - features/pipeline/feature_graph.py
@@ -26,14 +24,10 @@ api_paths:
 - features/pipeline/feature_registry.py
 - features/pipeline/normalization.py
 - features/pipeline/opt_in_nodes.py
+- features/pipeline/observation_audit.py
 - features/pipeline/po3_stage.py
-- features/pipeline/po3_stage_nodes.py
-- features/pipeline/primary_family_nodes.py
 - features/pipeline/schema.py
-- features/pipeline/stage_nodes.py
 - features/pipeline/structure_stage.py
-- features/pipeline/technical_node_store.py
-- features/pipeline/timeframe_block_nodes.py
 - features/pipeline/session_context_features.py
 - features/po3/__init__.py
 - features/po3/fvg.py
@@ -64,6 +58,11 @@ caller_paths:
 - evaluation/plotting/orders/geometry.py
 - evaluation/plotting/orders/overlays.py
 - evaluation/plotting/shared/indicators.py
+- evaluation/trade_ideas/outcomes.py
+- evaluation/trade_ideas/report.py
+- tests/unit/features/test_observation_audit.py
+- trading/orders/stops.py
+- trading/orders/entries.py
 - tests/unit/simulation/test_policy_action_coverage.py
 - tests/unit/features/test_causal_prefix_invariance.py
 - tests/unit/evaluation/test_baseline_stop_features.py
@@ -155,7 +154,6 @@ caller_paths:
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
 - tests/unit/experiments/test_result_registry_feature_sets.py
 - tests/unit/features/test_assembled_causality.py
-- tests/unit/features/test_block_node_store.py
 - tests/unit/features/test_build_pipeline.py
 - tests/unit/features/test_cache_hash_full_column.py
 - tests/unit/features/test_causal_feature_graph_acceptance.py
@@ -189,14 +187,12 @@ caller_paths:
 - tests/unit/features/test_po3_state.py
 - tests/unit/features/test_policy_market_context.py
 - tests/unit/features/test_prev_day_levels.py
-- tests/unit/features/test_primary_family_nodes.py
 - tests/unit/features/test_session_engine.py
 - tests/unit/features/test_session_levels.py
 - tests/unit/features/test_session_ohlc.py
 - tests/unit/features/test_session_tz_pd.py
 - tests/unit/features/test_smt.py
 - tests/unit/features/test_stage_a_observation.py
-- tests/unit/features/test_stage_nodes.py
 - tests/unit/features/test_streaming_adx_and_levels.py
 - tests/unit/features/test_streaming_atr.py
 - tests/unit/features/test_streaming_corrections.py
@@ -207,7 +203,6 @@ caller_paths:
 - tests/unit/features/test_streaming_swings.py
 - tests/unit/features/test_streaming_window_kernels.py
 - tests/unit/features/test_structure.py
-- tests/unit/features/test_technical_node_store.py
 - tests/unit/simulation/test_context_cache_isolation.py
 - tests/unit/features/test_trade_setup_candidate_events.py
 - tests/unit/features/test_trade_setup_event_validity.py
@@ -224,6 +219,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_observation_schema.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
 - tests/unit/simulation/test_environment/test_env_bundle_builder.py
+- tests/unit/simulation/test_environment/test_trade_pattern_filter.py
 - tests/unit/simulation/test_environment/test_trade_setup_factory_config.py
 - tests/unit/simulation/test_environment/test_trade_setup_observation.py
 - tests/unit/simulation/test_environment/test_trader_actions.py
@@ -275,7 +271,7 @@ studies:
     type: code_check
     question: Do feature families produce the declared ordered schema and bind all behavior-changing inputs to cache identity?
     source_paths: [features/pipeline/feature_matrix_builder.py, features/pipeline/schema.py, features/pipeline/feature_cache_identity.py]
-    checks: [tests/unit/features/test_feature_cache_and_fit_scope.py, tests/unit/features/test_cache_hash_full_column.py, tests/unit/features/test_primary_family_nodes.py, tests/unit/features/test_opt_in_block_declarations.py, tests/unit/features/test_feature_matrix_builder_remaining_contracts.py]
+    checks: [tests/unit/features/test_feature_cache_and_fit_scope.py, tests/unit/features/test_cache_hash_full_column.py, tests/unit/features/test_opt_in_block_declarations.py, tests/unit/features/test_feature_matrix_builder_remaining_contracts.py]
     outputs: [feature_schema_and_cache_check]
   - id: features.causal_availability
     type: audit

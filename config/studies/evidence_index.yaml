@@ -1,7 +1,7 @@
 schema_version: 1
 roots:
   - docs/research
-  - docs/reproduce
+  - docs/research/reproduction
   - docs/security/evidence
   - docs/architecture/migrations
   - evidence
@@ -14,6 +14,10 @@ items:
     kind: feature_contract
     status: design_reference
     study_ids: [features.candidate_geometry_and_proposal_preflight, evaluation.candidate_geometry_value]
+  - path: docs/research/distributional_methodology.md
+    kind: evaluation_method
+    status: guidance
+    study_ids: [evaluation.metrics_and_inference]
   - path: docs/research/evaluation_methodology.md
     kind: evaluation_method
     status: guidance
@@ -22,10 +26,6 @@ items:
     kind: feature_contract
     status: design_reference
     study_ids: [features.causal_availability, features.prefix_causality_and_fit_scope]
-  - path: docs/research/findings_register.md
-    kind: findings_register
-    status: requires_current_source_and_artifact_verification
-    study_ids: [training.full_path_survival_qualification, evaluation.primary_value_vs_no_trade, trading.frozen_finalist_robustness]
   - path: docs/research/limitations.md
     kind: evidence_limitations
     status: guidance
@@ -54,11 +54,11 @@ items:
     kind: validation_protocol
     status: protocol_reference
     study_ids: [experiments.registered_research_configs, training.survival_admission_and_locked_data, training.full_path_survival_qualification]
-  - path: docs/reproduce/result_registry.md
+  - path: docs/research/reproduction/result_registry.md
     kind: result_registry
     status: procedure_not_result_approval
     study_ids: [artifacts.identity_and_atomic_storage, experiments.registered_research_configs, evaluation.provenance_and_checkpoint_reanalysis]
-  - path: docs/reproduce/evidence_audit.md
+  - path: docs/research/reproduction/evidence_audit.md
     kind: evidence_audit_method
     status: procedure_not_audit_result
     study_ids: [artifacts.manifest_and_promotion, repo_tooling.script_inputs_and_output_provenance]
@@ -66,23 +66,19 @@ items:
     kind: dependency_audit_artifact
     status: dated_environment_specific_security_evidence
     study_ids: [repo_tooling.package_cli_and_dependency_surface]
-  - path: docs/architecture/migrations/config_identity_migration_20261031.json
-    kind: configuration_migration_record
-    status: historical_migration_evidence
-    study_ids: [configuration.resolved_identity, artifacts.identity_and_atomic_storage]
   - path: docs/architecture/migrations/README.md
     kind: compatibility_policy
     status: current_runtime_guidance
     study_ids: [configuration.resolved_identity, artifacts.identity_and_atomic_storage]
-  - path: docs/reproduce/environment_trace.ipynb
+  - path: docs/research/reproduction/environment_trace.ipynb
     kind: deterministic_environment_trace
     status: software_trace_not_research_result
     study_ids: [simulation.accounting_reward_and_telemetry, features.causal_availability]
-  - path: docs/reproduce/how_to_read_a_run.md
+  - path: docs/research/reproduction/how_to_read_a_run.md
     kind: run_evidence_interpretation_guide
     status: current_guidance
     study_ids: [evaluation.provenance_and_checkpoint_reanalysis, artifacts.manifest_and_promotion]
-  - path: docs/reproduce/index.md
+  - path: docs/research/reproduction/README.md
     kind: reproduction_level_index
     status: current_guidance
     study_ids: [experiments.registered_research_configs, evaluation.provenance_and_checkpoint_reanalysis]
@@ -111,19 +107,3 @@ items:
     status: inventory_not_quality_approval
     study_ids: [market_data.raw_data_quality_and_coverage]
 
-  - path: docs/research/laptop_research_readiness_plan1.md
-    kind: research_readiness_plan
-    status: preparation_status_not_release_approval
-    study_ids: [repo_tooling.architecture_and_documentation_contracts, experiments.registered_research_configs, training.full_path_survival_qualification]
-  - path: docs/research/hpc_request_h02_l07.md
-    kind: hpc_continuation_request
-    status: requested_not_submitted_not_release_approval
-    study_ids: [repo_tooling.architecture_and_documentation_contracts, training.full_path_survival_qualification]
-  - path: docs/research/laptop_research_readiness_crosswalk.csv
-    kind: thesis_evidence_crosswalk
-    status: source_bound_claim_inventory_with_pending_gates
-    study_ids: [experiments.registered_research_configs, evaluation.provenance_and_checkpoint_reanalysis]
-  - path: docs/research/plan1_v76_scope_amendment.patch
-    kind: manuscript_scope_amendment_patch
-    status: draft_for_exact_v76_archive_not_published
-    study_ids: [experiments.registered_research_configs, training.full_path_survival_qualification]

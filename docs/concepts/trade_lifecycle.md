@@ -11,6 +11,13 @@ position from being hit by price movement that occurred before its fill. For
 bar data, intrabar ordering has limits; tick execution, latency, quote choice,
 and ambiguous high/low hits are configuration-specific.
 
+```{figure} ../_static/figures/trade-lifecycle.svg
+:alt: A policy action is decoded and checked for eligibility and risk; a rejected action leaves the position unchanged. An accepted action opens a position, which is protected until a stop or target is reached and is then reduced or closed.
+:width: 100%
+
+Summary of the decision path. The flowchart below gives the decision-level detail, and the two should agree.
+```
+
 ```mermaid
 flowchart TD
     O[Observation] --> A[Policy action]

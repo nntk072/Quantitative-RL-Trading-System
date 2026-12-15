@@ -29,10 +29,10 @@ class _Chomp2d(nn.Module):
     """Trim right-side width padding to preserve causal output length."""
 
     def __init__(self, chomp_size: int) -> None:
-        """Initialize _Chomp2d with right-side trim width.
+        """Store the number of trailing width positions that ``forward`` trims.
 
         Args:
-            chomp_size: Number of trailing time elements to trim.
+            chomp_size: Count of trailing width positions to remove. ``0`` makes ``forward`` an identity.
         """
         super().__init__()
         self.chomp_size = int(chomp_size)
@@ -41,10 +41,10 @@ class _Chomp2d(nn.Module):
         """Trim trailing causal padding along the time width axis.
 
         Args:
-            x: 4D activation tensor of shape ``(B, C, 1, W)``.
+            x: Activation tensor of shape ``(B, C, 1, W)``.
 
         Returns:
-            Causally trimmed 4D tensor.
+            Tensor of shape ``(B, C, 1, W - chomp_size)``, or ``x`` itself when ``chomp_size`` is 0.
         """
         return x if self.chomp_size == 0 else x[:, :, :, : -self.chomp_size]
 
@@ -59,17 +59,20 @@ def _upgrade_legacy_conv1d_state_dict(
     unexpected_keys: list[str],
     error_msgs: list[str],
 ) -> None:
-    """Unsqueeze legacy 3D Conv1d weights to 4D (1, K) Conv2d weights on load.
+    """Unsqueeze legacy 3D Conv1d tensors to the 4D ``(1, K)`` Conv2d layout on load.
+
+    Every 3D tensor under ``prefix`` gets a singleton dimension at index 2. Other tensors are
+    left unchanged. ``state_dict`` is edited in place, and the remaining arguments are unused.
 
     Args:
-        _module: Target module receiving the state dict.
-        state_dict: Mutable state dictionary being loaded.
-        prefix: Key prefix for this module in ``state_dict``.
-        local_metadata: Module serialization metadata.
-        strict: Whether strict key matching is active.
-        missing_keys: Accumulator for missing keys.
-        unexpected_keys: Accumulator for unexpected keys.
-        error_msgs: Accumulator for load error messages.
+        _module: Module receiving the state dict. Not read.
+        state_dict: State dictionary being loaded, edited in place.
+        prefix: Key prefix of the module within ``state_dict``.
+        local_metadata: Module serialization metadata. Not read.
+        strict: Whether strict key matching is active. Not read.
+        missing_keys: Missing-key accumulator. Not modified.
+        unexpected_keys: Unexpected-key accumulator. Not modified.
+        error_msgs: Load error accumulator. Not modified.
     """
     del local_metadata, strict, missing_keys, unexpected_keys, error_msgs
     for key in list(state_dict.keys()):
@@ -91,14 +94,17 @@ class _CausalBlock2d(nn.Module):
         dilation: int,
         dropout: float,
     ) -> None:
-        """Initialize a causal 2D (1, K) temporal residual block.
+        """Build the weight-normalized ``(1, K)`` causal convolutions and register the legacy upgrader.
+
+        A 1x1 residual projection is added only when ``n_in`` differs from ``n_out``. The load
+        pre-hook lets checkpoints saved with 3D Conv1d weights load into this block.
 
         Args:
             n_in: Input channel count.
-            n_out: Output channel count.
+            n_out: Output channel count of both convolutions and of the block.
             kernel_size: Temporal convolution kernel width.
             dilation: Temporal dilation factor.
-            dropout: Dropout probability.
+            dropout: Dropout probability applied after each ReLU.
         """
         super().__init__()
         padding = (kernel_size - 1) * dilation
@@ -138,14 +144,16 @@ class _CausalTCN(nn.Module):
         kernel_size: int = 3,
         dropout: float = 0.1,
     ) -> None:
-        """Initialize _CausalTCN and its owned state.
+        """Build the causal blocks in channels-last layout and the latent projection.
+
+        Block ``i`` dilates by ``2**i``.
 
         Args:
-            n_features: Number of feature columns in each observation.
-            latent_dim: Number of dimensions in the learned latent representation.
-            channels: Items supplied for the channels, in input order.
-            kernel_size: Number specifying the kernel size for this operation.
-            dropout: Numeric value used for the dropout.
+            n_features: Feature count per bar, which is the input channel count of the first block.
+            latent_dim: Width of the projected latent vector.
+            channels: Output width of each block, in order.
+            kernel_size: Temporal convolution kernel width.
+            dropout: Dropout probability inside each block.
         """
         super().__init__()
         dilations = tuple(2**i for i in range(len(channels)))
@@ -165,10 +173,10 @@ class _CausalTCN(nn.Module):
 
         Args:
             seq: Batched timeframe features with shape ``[batch, time, features]``.
-            mask: Valid-timestep mask aligned with ``seq``.
+            mask: Valid-timestep mask aligned with ``seq``, shape ``[batch, time]``.
 
         Returns:
-            One ``latent_dim`` vector per batch row.
+            Tensor ``[batch, latent_dim]`` with one latent vector per batch row.
         """
         lengths = _valid_lengths(seq, {"seq_mask": mask})
         steps = seq.shape[1]
@@ -196,10 +204,12 @@ class _CausalTCN(nn.Module):
 
 
 class MTFEncoder(BaseFeaturesExtractor):
-    """One causal TCN per configured timeframe window, fused to one latent.
+    """One causal TCN per configured timeframe stream, fused to one latent.
 
-    The account embedding is unchanged, so ``features_dim`` stays 160 and the
-    actor and critic are the same heads used by ``TCNEncoder``.
+    Streams are the M1 ``seq``/``seq_mask`` pair plus ``seq_<tf>``/``mask_<tf>`` pairs for
+    M3 through D1. A stream is used only when its key is present in the observation space.
+    ``features_dim`` is ``latent_dim + ACCOUNT_EMB_DIM``, which is 160 at the default
+    ``latent_dim`` of 128, the same width ``TCNEncoder`` reports.
     """
 
     def __init__(
@@ -211,15 +221,25 @@ class MTFEncoder(BaseFeaturesExtractor):
         dropout: float = 0.1,
         account_dim: int | None = None,
     ) -> None:
-        """Initialize MTFEncoder and its owned state.
+        """Build one causal TCN per stream, the stream fusion layer, and the account embedding.
+
+        Each stream's Box must have shape ``(time, features)``. The feature width sets that
+        stream's TCN input width.
 
         Args:
-            observation_space: Observation space used by the operation described above.
-            latent_dim: Number of dimensions in the learned latent representation.
-            channels: Items supplied for the channels, in input order.
-            kernel_size: Number specifying the kernel size for this operation.
-            dropout: Numeric value used for the dropout.
-            account_dim: Account dim used by the operation described above.
+            observation_space: Dict observation space with the M1 ``seq`` Box, its mask, and an
+                optional set of higher-timeframe streams.
+            latent_dim: Width of each stream latent and of the fused latent.
+            channels: Output width of each block in every stream's TCN.
+            kernel_size: Temporal convolution kernel width.
+            dropout: Dropout probability inside each block.
+            account_dim: Expected account width, validated against the observation space.
+                ``None`` infers the width from the observation space.
+
+        Raises:
+            TypeError: If the observation space is not a Dict, or a stream's ``seq`` entry is
+                not a Box with at least two dimensions.
+            ValueError: If the M1 ``seq`` stream is absent, or a stream's mask key is missing.
         """
         super().__init__(observation_space, features_dim=latent_dim + ACCOUNT_EMB_DIM)
         spaces_map = getattr(observation_space, "spaces", None)
@@ -253,10 +273,12 @@ class MTFEncoder(BaseFeaturesExtractor):
         """Encode aligned timeframe streams and account state into policy features.
 
         Args:
-            observations: Mapping of timeframe sequences, masks, and account values.
+            observations: Mapping with each configured stream's ``seq`` ``[batch, time, features]``
+                and ``seq_mask`` ``[batch, time]`` pair, plus ``account`` ``[batch, account_dim]``.
 
         Returns:
-            Fused timeframe latent concatenated with the account embedding.
+            Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the fused timeframe latent followed
+            by the account embedding.
         """
         parts = [
             branch(observations[seq_key], observations[mask_key])

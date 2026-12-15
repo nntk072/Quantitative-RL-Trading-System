@@ -26,15 +26,15 @@ def write_decision_artifacts(
     """Write the text report, count tables, and the diagnostic figures.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
-        directory: Text or path value identifying the directory.
-        thresholds: Thresholds used by the operation described above.
+        trades: Trade table, one row per trade.
+        directory: Directory the output files are written to.
+        thresholds: Diversity thresholds. ``None`` uses the defaults.
         save_csv: Whether to enable or require the save csv.
         save_plots: Whether to enable or require the save plots.
         dpi: Resolution of generated plots, in dots per inch.
 
     Returns:
-        Result of write the text report, count tables, and the diagnostic figures.
+        Diversity report computed from ``trades``, after the requested files are written.
     """
     directory.mkdir(parents=True, exist_ok=True)
     report = diversity_report(trades, thresholds)
@@ -53,11 +53,11 @@ def write_decision_artifacts(
 
 
 def _write_shares(path: Path, shares: pd.Series) -> None:
-    """Write shares.
+    """Write the share table for ``shares`` to ``path``.
 
     Args:
-        path: Path to the input file or directory.
-        shares: Tabular data used for the shares.
+        path: Destination file path.
+        shares: Share of trades per label.
     """
     if shares.empty:
         pd.DataFrame(columns=["family", "share"]).to_csv(path, index=False)

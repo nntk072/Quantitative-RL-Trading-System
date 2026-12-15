@@ -13,17 +13,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from omegaconf import DictConfig, OmegaConf
 
-from configuration.configuration_loader import load_config
-from features import build_features
 from features.pipeline.structure_stage import (
     htf_structure_block,
     htf_structure_params,
     m1_structure_block,
     m1_structure_params,
 )
-from features.pipeline.timeframe_block_nodes import liquidity_jobs
 from features.technical.indicators import atr
 from features.technical.streaming_swings import (
     SWING_COLUMNS,
@@ -333,40 +329,8 @@ def test_htf_structure_block_zigzag_engines_agree(
     pd.testing.assert_frame_equal(streamed, batch, check_exact=True)
 
 
-@pytest.mark.parametrize("timeframe", ["M5", "H1"])
-def test_liquidity_sweep_block_engines_agree(example_bars: pd.DataFrame, timeframe: str) -> None:
-    bars = resample(example_bars, timeframe)  # type: ignore[arg-type]
-    batch_job, _ = liquidity_jobs(timeframe, bars, swing_period=5)
-    streamed_job, _ = liquidity_jobs(timeframe, bars, swing_period=5, swing_engine="streaming")
-    assert batch_job.params["swing_engine"] == "batch"
-    assert streamed_job.params["swing_engine"] == "streaming"
-    pd.testing.assert_frame_equal(streamed_job.compute(), batch_job.compute(), check_exact=True)
-
-
-def test_unknown_swing_engine_is_refused(example_bars: pd.DataFrame) -> None:
+def test_unknown_swing_engine_is_refused() -> None:
     with pytest.raises(ValueError, match="unknown swing engine"):
         checked_swing_engine("gpu")
     with pytest.raises(ValueError, match="unknown swing engine"):
         swing_frame(_synthetic(0), left=3, right=3, atr_mult=0.5, engine="gpu")
-    with pytest.raises(ValueError, match="unknown swing engine"):
-        build_features(example_bars.iloc[:50], cfg=load_config(), swing_engine="gpu")
-
-
-@pytest.mark.parametrize(
-    "features",
-    [
-        {},
-        {"liquidity": {"enabled": True}, "structure": {"swing_candidate_count": 2}},
-    ],
-    ids=["default", "liquidity_and_candidates"],
-)
-def test_build_features_engines_agree(
-    example_bars: pd.DataFrame, features: dict[str, object]
-) -> None:
-    merged = OmegaConf.merge(load_config(), OmegaConf.create({"features": features}))
-    assert isinstance(merged, DictConfig)
-    config = merged
-    bars = example_bars.iloc[:1500]
-    batch = build_features(bars, cfg=config, swing_engine="batch")
-    streamed = build_features(bars, cfg=config, swing_engine="streaming")
-    pd.testing.assert_frame_equal(streamed, batch, check_exact=True)

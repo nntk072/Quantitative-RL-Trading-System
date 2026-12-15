@@ -50,16 +50,22 @@ def _detect_side_sweeps(
     = high, reclaim = close back below the level); ``side=-1`` detects takes
     below a swing low (attack = low, reclaim = close back above the level).
 
+    A sweep fires on a fresh take of the level that goes no further than ``max_sweep_distance_atr``
+    ATRs beyond it. The sweep then stays active until a close returns through the level.
+
     Args:
-        level: Level used by the operation described above.
-        attack: Attack used by the operation described above.
-        close: Close used by the operation described above.
-        atr_arr: Atr arr used by the operation described above.
-        side: Numeric value used for the side.
-        max_sweep_distance_atr: Numeric value used for the max sweep distance atr.
+        level: Previously known swing level per bar; NaN before the first confirmation.
+        attack: Price that takes the level: bar high for ``side=1``, bar low for ``side=-1``.
+        close: Bar closes, used for the reclaim.
+        atr_arr: ATR per bar, in price units.
+        side: ``1`` for sweeps above a swing high, ``-1`` for sweeps below a swing low.
+        max_sweep_distance_atr: Largest distance beyond the level, in ATR multiples, that still
+            counts
+            as a sweep.
 
     Returns:
-        Array returned by ``_detect_side_sweeps``.
+        Four arrays: the sweep event flag, the reclaim flag, the swept level while the sweep is
+        active (NaN otherwise), and the bars since the sweep started.
     """
     n = len(level)
     event = np.zeros(n)
@@ -305,15 +311,17 @@ def detect_mss(
     - ``mss_up = 1``: ``bos_up`` while the last completed BOS was ``bos_down``
     - ``mss_down = 1``: ``bos_down`` while the last completed BOS was ``bos_up``
 
-    Levels are the swing level crossed on the MSS bar (same as the BOS level).
+    Levels are the swing level crossed on the MSS bar (same as the BOS level). The last BOS
+    direction is tracked as +1 for up and -1 for down.
 
     Args:
-        bars: Market bars to process.
-        structure: Tabular data used for the structure.
-        bos: Tabular data used for the bos.
+        bars: Market bars whose index defines the output.
+        structure: Swing-level frame passed to :func:`detect_bos` when ``bos`` is not given.
+        bos: Optional precomputed BOS frame with ``bos_up``, ``bos_down`` and their levels.
 
     Returns:
-        DataFrame returned by ``detect_mss``.
+        Frame indexed like ``bars`` with ``mss_up``, ``mss_down`` (0/1) and ``mss_up_level``,
+        ``mss_down_level`` (NaN when no shift fires).
     """
     if bos is None:
         bos = detect_bos(bars, structure)

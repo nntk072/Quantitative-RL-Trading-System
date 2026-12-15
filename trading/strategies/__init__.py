@@ -1,4 +1,5 @@
-# Broker-neutral strategy contracts.
+"""Broker-neutral strategy contracts."""
+
 from .baseline import BaselineStrategy
 from .distribution import DistributionStrategy
 from .po3_ifvg import PO3IFVGStrategy

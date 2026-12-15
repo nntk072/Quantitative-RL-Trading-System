@@ -83,7 +83,7 @@ layouts, save/load, and deterministic inference. See
 Candidate category meaning belongs to the decision schema; per-timeframe
 eligibility comes from feature context; the policy masks the distribution; the
 environment still validates execution and account risk. An eligible category
-does not guarantee a fill. See [trade setups](../concepts/trade_setups.md) for
+does not guarantee a fill. See [trade setups](../subjects/market-structure-and-setups/trade-setups.md) for
 the domain explanation and
 [decisioning package guide](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main/decisioning/README.md) for the local contract
 guide.

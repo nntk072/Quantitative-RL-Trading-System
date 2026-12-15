@@ -25,15 +25,15 @@ def _periodic_checkpoint_callback(
     *,
     checkpoint_identity: Mapping[str, Any] | None = None,
 ) -> PeriodicCheckpointCallback | None:
-    """Save numbered + latest zips every ``ppo.checkpoint_freq`` env steps.
+    """Build the periodic checkpoint callback that saves numbered and latest model archives every ``ppo.checkpoint_freq`` steps.
 
     Args:
-        cfg: Run configuration used by this operation.
-        model_dir: Text or path value identifying the model dir.
-        checkpoint_identity: Frozen source/config/fit identity for resumable runs.
+        cfg: Run configuration.
+        model_dir: Directory that receives the checkpoints.
+        checkpoint_identity: Frozen source, configuration, and fit identity for resumable runs, or ``None``.
 
     Returns:
-        Result of save numbered + latest zips every ``ppo.checkpoint_freq`` env steps.
+        The callback, or ``None`` when checkpointing is disabled.
     """
     freq = int(cfg.ppo.get("checkpoint_freq", 1_000_000))
     if freq <= 0:
@@ -48,15 +48,18 @@ def _periodic_checkpoint_callback(
 
 
 def _build_lagrangian_callback(cfg: Any, *, algo: str, mvp: bool) -> Any | None:
-    """Build the Q5 survival-objective callback only for annual PPO episodes.
+    """Build the constrained-RL (Lagrangian) survival callback, which is valid only for PPO on the full chronological train split.
 
     Args:
-        cfg: Run configuration used by this operation.
-        algo: Text or path value identifying the algo.
-        mvp: Whether to enable or require the mvp.
+        cfg: Run configuration.
+        algo: Learner name.
+        mvp: Whether the run uses the capped MVP configuration.
 
     Returns:
-        Result of build the Q5 survival-objective callback only for annual PPO episodes.
+        The callback, or ``None`` when constrained RL is not configured.
+
+    Raises:
+        ValueError: When the learner is not PPO, the episode mode is not ``full_split``, or the run is an MVP.
     """
     constrained = cfg.get("constrained_rl", {})
     if not bool(constrained.get("enabled", False)):
@@ -89,13 +92,13 @@ def _build_lagrangian_callback(cfg: Any, *, algo: str, mvp: bool) -> Any | None:
 
 
 def _early_abort_callback(cfg: Any) -> EarlyAbortCallback | None:
-    """Build the mid-training stop, or ``None`` when the config disables it.
+    """Build the mid-training early-abort callback, or return ``None`` when the configuration disables it.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration.
 
     Returns:
-        Result of build the mid-training stop, or ``None`` when the config disables it.
+        The callback, or ``None`` when the early-abort block is disabled.
     """
     training = cfg.get("training") if hasattr(cfg, "get") else None
     block: Any = {}
@@ -121,13 +124,13 @@ def _early_abort_callback(cfg: Any) -> EarlyAbortCallback | None:
 
 
 def _dashboard_block(cfg: Any) -> Any:
-    """``training.dashboard`` config, or an empty mapping when it is absent.
+    """Return the ``training.dashboard`` configuration block.
 
     Args:
-        cfg: Run configuration used by this operation.
+        cfg: Run configuration.
 
     Returns:
-        Result of ``training.dashboard`` config, or an empty mapping when it is absent.
+        The dashboard block, or an empty mapping when it is absent.
     """
     training = cfg.get("training") if hasattr(cfg, "get") else None
     if training is None:

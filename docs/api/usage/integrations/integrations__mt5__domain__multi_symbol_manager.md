@@ -6,23 +6,23 @@ This page contains 10 public callable records owned by `integrations.mt5.domain.
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.multi_symbol_manager`
 
-**Purpose:** Manage multiple symbol data sources and their configurations.
+**Purpose:** Own one ``MT5Data`` source and one volatility metric set per symbol.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:11](../../../../integrations/mt5/domain/multi_symbol_manager.py#L11)
 
 **Observed usage:**
 
-1. [production caller: `initialize_trading_system`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L200)
+1. [production caller: `initialize_trading_system`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L220)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+        "H4": mt5.TIMEFRAME_H4,
         "D1": mt5.TIMEFRAME_D1,
     }
     timeframe = timeframe_map.get(timeframe_str, mt5.TIMEFRAME_H1)
 
-    # Initialize symbol manager
     symbol_manager = MultiSymbolManager(
         login=LOGIN,
         server=SERVER,
@@ -32,10 +32,10 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         timeframe=timeframe,
     )
 
-    # Update volatility metrics
     analyzer = VolatilityAnalyzer(
         login=LOGIN, server=SERVER, password=PASSWORD, terminal_path=TERMINAL_PATH
     )
+    symbol_manager.update_volatility_metrics(analyzer)
 # … caller assertions omitted …
 ```
 
@@ -48,22 +48,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.multi_symbol_manager`
 
-**Purpose:** Add a new symbol to the manager.
+**Purpose:** Start managing a symbol, creating its data source and appending it to ``symbols``.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:126](../../../../integrations/mt5/domain/multi_symbol_manager.py#L126)
+**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:137](../../../../integrations/mt5/domain/multi_symbol_manager.py#L137)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbol: Trading symbol to add
+  symbol: Trading symbol to add.
   ```
 
 - **Returns:**
 
   ```text
-  True if successfully added, False otherwise
+  ``True`` when the symbol was added, or was already managed (nothing changes).
+  ``False`` when the terminal cannot select it or creating the source raises.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -77,7 +78,7 @@ instance = MultiSymbolManager(...)
 result = instance.add_symbol(symbol=...)
 ```
 
-**Lifecycle context:** This callable participates in `MultiSymbolManager`: Manage multiple symbol data sources and their configurations. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
+**Lifecycle context:** This callable participates in `MultiSymbolManager`: Own one ``MT5Data`` source and one volatility metric set per symbol. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -92,7 +93,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Get list of active (available) symbols.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_active_symbols` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:189](../../../../integrations/mt5/domain/multi_symbol_manager.py#L189)
+**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_active_symbols` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:201](../../../../integrations/mt5/domain/multi_symbol_manager.py#L201)
 
 **Inputs and outputs:**
 
@@ -113,7 +114,7 @@ instance = MultiSymbolManager(...)
 result = instance.get_active_symbols()
 ```
 
-**Lifecycle context:** This callable participates in `MultiSymbolManager`: Manage multiple symbol data sources and their configurations. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
+**Lifecycle context:** This callable participates in `MultiSymbolManager`: Own one ``MT5Data`` source and one volatility metric set per symbol. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -128,7 +129,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Get all data sources.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:85](../../../../integrations/mt5/domain/multi_symbol_manager.py#L85)
+**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:92](../../../../integrations/mt5/domain/multi_symbol_manager.py#L92)
 
 **Inputs and outputs:**
 
@@ -149,7 +150,7 @@ instance = MultiSymbolManager(...)
 result = instance.get_all_data_sources()
 ```
 
-**Lifecycle context:** This callable participates in `MultiSymbolManager`: Manage multiple symbol data sources and their configurations. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
+**Lifecycle context:** This callable participates in `MultiSymbolManager`: Own one ``MT5Data`` source and one volatility metric set per symbol. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -164,7 +165,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Get volatility metrics for all symbols.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:118](../../../../integrations/mt5/domain/multi_symbol_manager.py#L118)
+**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:129](../../../../integrations/mt5/domain/multi_symbol_manager.py#L129)
 
 **Inputs and outputs:**
 
@@ -185,7 +186,7 @@ instance = MultiSymbolManager(...)
 result = instance.get_all_volatility_metrics()
 ```
 
-**Lifecycle context:** This callable participates in `MultiSymbolManager`: Manage multiple symbol data sources and their configurations. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
+**Lifecycle context:** This callable participates in `MultiSymbolManager`: Own one ``MT5Data`` source and one volatility metric set per symbol. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -198,35 +199,35 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.multi_symbol_manager`
 
-**Purpose:** Get data source for a symbol.
+**Purpose:** Return the data source for one symbol.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:74](../../../../integrations/mt5/domain/multi_symbol_manager.py#L74)
+**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:81](../../../../integrations/mt5/domain/multi_symbol_manager.py#L81)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbol: Trading symbol
+  symbol: Trading symbol.
   ```
 
 - **Returns:**
 
   ```text
-  MT5Data instance or None if not found
+  The ``MT5Data`` for ``symbol``, or ``None`` when the symbol is not managed.
   ```
 
 **Observed usage:**
 
-1. [production caller: `initialize_trading_system`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L218)
+1. [production caller: `initialize_trading_system`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L236)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+    )
     symbol_manager.update_volatility_metrics(analyzer)
 
-    # Create strategies for each symbol
     strategies: dict[str, TradingStrategy] = {}
     for symbol in selected_symbols:
         data_source = symbol_manager.get_data_source(symbol)
@@ -234,7 +235,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
             strategies[symbol] = create_strategy(data_source, STRATEGY_TYPE)
             logger.info(f"Created {STRATEGY_TYPE} strategy for {symbol}")
 
-            # Initialize risk manager
+    trading_config = config.get("trading_config", {})
 # … caller assertions omitted …
 ```
 
@@ -249,7 +250,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Get volatility metrics for a symbol.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:107](../../../../integrations/mt5/domain/multi_symbol_manager.py#L107)
+**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:118](../../../../integrations/mt5/domain/multi_symbol_manager.py#L118)
 
 **Inputs and outputs:**
 
@@ -276,7 +277,7 @@ instance = MultiSymbolManager(...)
 result = instance.get_volatility_metrics(symbol=...)
 ```
 
-**Lifecycle context:** This callable participates in `MultiSymbolManager`: Manage multiple symbol data sources and their configurations. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
+**Lifecycle context:** This callable participates in `MultiSymbolManager`: Own one ``MT5Data`` source and one volatility metric set per symbol. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -291,7 +292,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Keep the legacy refresh hook as a no-op.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:181](../../../../integrations/mt5/domain/multi_symbol_manager.py#L181)
+**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:193](../../../../integrations/mt5/domain/multi_symbol_manager.py#L193)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -304,7 +305,7 @@ instance = MultiSymbolManager(...)
 result = instance.refresh_data()
 ```
 
-**Lifecycle context:** This callable participates in `MultiSymbolManager`: Manage multiple symbol data sources and their configurations. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
+**Lifecycle context:** This callable participates in `MultiSymbolManager`: Own one ``MT5Data`` source and one volatility metric set per symbol. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -317,22 +318,23 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.multi_symbol_manager`
 
-**Purpose:** Remove a symbol from the manager.
+**Purpose:** Stop managing a symbol and drop its data source and metrics.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:156](../../../../integrations/mt5/domain/multi_symbol_manager.py#L156)
+**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:167](../../../../integrations/mt5/domain/multi_symbol_manager.py#L167)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  symbol: Trading symbol to remove
+  symbol: Trading symbol to remove.
   ```
 
 - **Returns:**
 
   ```text
-  True if successfully removed, False otherwise
+  ``True`` when the symbol was removed. ``False`` when it was not managed
+  or the removal raises.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -346,7 +348,7 @@ instance = MultiSymbolManager(...)
 result = instance.remove_symbol(symbol=...)
 ```
 
-**Lifecycle context:** This callable participates in `MultiSymbolManager`: Manage multiple symbol data sources and their configurations. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
+**Lifecycle context:** This callable participates in `MultiSymbolManager`: Own one ``MT5Data`` source and one volatility metric set per symbol. Related public lifecycle methods: {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_data_source`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_data_sources`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.get_all_volatility_metrics`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.add_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.remove_symbol`, {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.refresh_data`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -359,37 +361,37 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.multi_symbol_manager`
 
-**Purpose:** Update volatility metrics for all symbols.
+**Purpose:** Recompute volatility metrics for every managed symbol.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:93](../../../../integrations/mt5/domain/multi_symbol_manager.py#L93)
+**Exact API:** {py:obj}`integrations.mt5.domain.multi_symbol_manager.MultiSymbolManager.update_volatility_metrics` · **Source:** [integrations/mt5/domain/multi_symbol_manager.py:100](../../../../integrations/mt5/domain/multi_symbol_manager.py#L100)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  analyzer: VolatilityAnalyzer instance
+  analyzer: Analyzer that computes the metrics.
   ```
 
 **Observed usage:**
 
-1. [production caller: `initialize_trading_system`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L213)
+1. [production caller: `initialize_trading_system`](../../../../integrations/mt5/cli/multi_symbol_trading.py#L232)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+    )
 
-    # Update volatility metrics
     analyzer = VolatilityAnalyzer(
         login=LOGIN, server=SERVER, password=PASSWORD, terminal_path=TERMINAL_PATH
     )
     symbol_manager.update_volatility_metrics(analyzer)
 
-    # Create strategies for each symbol
     strategies: dict[str, TradingStrategy] = {}
     for symbol in selected_symbols:
         data_source = symbol_manager.get_data_source(symbol)
+        if data_source:
 # … caller assertions omitted …
 ```
 

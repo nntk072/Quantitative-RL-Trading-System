@@ -6,21 +6,30 @@ from integrations.mt5.domain.signal import Signal
 
 
 class CrossOverStrategy(TradingStrategy):
-    """Moving-average crossover strategy for broker-neutral execution."""
+    """Moving-average trend-state strategy built on a 20-bar and a 50-bar simple average.
+
+    The signal is the current ordering of the two averages, not an event on the
+    bar where they cross. The 20 and 50 windows are fixed in code.
+    """
 
     def __init__(self, trading_data: TradingData) -> None:
-        """Initialize CrossOverStrategy and its owned state.
+        """Store the data source that supplies the bars.
 
         Args:
-            trading_data: Trading data used by the operation described above.
+            trading_data: Data source whose ``get_data`` returns bars with a ``close`` column.
         """
         self.data = trading_data
 
     def signal(self) -> tuple[str, Signal]:
-        """Evaluate the latest bars and return the crossover signal.
+        """Return BUY while the 20-bar average is above the 50-bar average, SELL when below.
+
+        The comparison uses the last row of the frame from ``get_data``. With
+        MetaTrader data that row is the bar still forming, see ``MT5Data.get_data``.
+        Signal is NONE while either average is unavailable (fewer than 50 bars)
+        or when the two averages are equal.
 
         Returns:
-            Pair of broker symbol and long, short, or neutral signal.
+            Pair of broker symbol and the BUY, SELL, or NONE signal.
         """
         df: pd.DataFrame = self.data.get_data()
         symbol = self.data.get_symbol()

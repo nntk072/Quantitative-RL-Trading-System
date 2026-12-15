@@ -87,10 +87,10 @@ def plot_price_with_orders(
             """Floor times to candle_tf and skip markers outside the plotted window.
 
             Args:
-                times: Tabular data used for the times.
+                times: Event timestamps.
 
             Returns:
-                Result of floor times to candle_tf and skip markers outside the plotted window.
+                Candle-bin timestamps, with markers outside the plotted window dropped.
             """
             binned = pd.DatetimeIndex(times).floor(candle_tf)
             result = []
@@ -119,7 +119,7 @@ def plot_price_with_orders(
                 prefer_trade_price: Whether to enable or require the prefer trade price.
 
             Returns:
-                Array returned by ``_snap_df``.
+                Index and value arrays for the rows, snapped to the candle bins.
             """
             if df.empty:
                 return pd.DatetimeIndex([]), np.array([])
@@ -367,7 +367,6 @@ def plot_per_trade_orders(
             specs=[[{"secondary_y": False}], [{"secondary_y": True}]],
         )
 
-        # Top panel: candlestick
         fig.add_trace(
             go.Candlestick(
                 x=window.index,
@@ -402,7 +401,6 @@ def plot_per_trade_orders(
                     col=1,
                 )
 
-                # Top panel: EMA50 overlay
         ema = overlays.get("ema50")
         if ema is not None:
             fig.add_trace(
@@ -432,7 +430,6 @@ def plot_per_trade_orders(
         draw_overlays_plotly(fig, events, row=1, col=1)
         draw_order_levels_plotly(fig, levels)
 
-        # Bottom panel: MACD (left) + RSI (right)
         draw_macd_rsi_plotly(fig, window, overlays, row=2)
 
         dir_label = "Long" if direction == 1 else "Short"
@@ -462,7 +459,6 @@ def plot_per_trade_orders(
             else None,
         )
 
-        # Title keeps the headline; the detail lives in the note block.
         title = (
             f"{dir_label} | Open {t_open.strftime('%Y-%m-%d %H:%M')} "
             f"→ Close {_close_time_label(t_open, t_close)} | "

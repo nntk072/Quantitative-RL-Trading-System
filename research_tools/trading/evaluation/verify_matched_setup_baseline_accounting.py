@@ -28,7 +28,11 @@ def _sha256(path: Path) -> str:
 
 
 def _json(path: Path) -> dict[str, Any]:
-    """Read one JSON object and reject other top-level values."""
+    """Read one JSON object and reject other top-level values.
+
+    Raises:
+        ValueError: If the value is not a JSON object.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object: {path}")
@@ -64,7 +68,11 @@ def _candidate_id(value: object) -> int | None:
 
 
 def _read_decisions(path: Path) -> tuple[list[dict[str, str]], dict[str, dict[str, str]]]:
-    """Read decision rows and index unique decision IDs."""
+    """Read decision rows and index unique decision IDs.
+
+    Raises:
+        ValueError: If the decision trace lacks required columns.
+    """
     rows: list[dict[str, str]] = []
     by_id: dict[str, dict[str, str]] = {}
     with path.open(newline="", encoding="utf-8") as stream:
@@ -104,7 +112,11 @@ def _eligible_ids(value: str) -> set[int] | None:
 
 
 def _read_ledger(path: Path) -> list[dict[str, str]]:
-    """Read event rows needed for decision, position, and cashflow checks."""
+    """Read event rows needed for decision, position, and cashflow checks.
+
+    Raises:
+        ValueError: If the event ledger has no header or lacks required columns.
+    """
     required = {
         "type",
         "decision_id",
@@ -193,7 +205,11 @@ def _audit_arm(
     initial_balance: float,
     common_input_hashes: dict[str, str] | None,
 ) -> tuple[dict[str, Any], list[dict[str, str]], dict[str, str]]:
-    """Reconcile one arm's decision links, realized cashflows, and summary metrics."""
+    """Reconcile one arm's decision links, realized cashflows, and summary metrics.
+
+    Raises:
+        ValueError: If the equity curve has no ``equity`` column.
+    """
     decisions_path = arm_dir / "decisions.csv"
     ledger_path = arm_dir / "trade_fill_event_ledger.csv"
     equity_path = arm_dir / "equity.csv"
@@ -477,7 +493,24 @@ def _audit_arm(
 
 
 def audit_bundle(bundle_dir: Path) -> dict[str, Any]:
-    """Audit all runs in one immutable matched setup baseline bundle."""
+    """Audit all runs in one immutable matched setup baseline bundle.
+
+    Args:
+        bundle_dir: Immutable matched-setup baseline bundle directory containing
+            ``result_manifest.json`` and ``resolved_config.json``.
+
+    Returns:
+        Dict with the audit ``schema``, ``bundle_id``, ``bundle_path``, ``initial_balance``, per-arm
+        reports under ``arms``, overall ``status`` (``passed`` or ``failed``), and SHA-256 digests
+        of the manifest, resolved config, and verifier source.
+
+    Raises:
+        ValueError: If the resolved config lacks an account object, the bundle lacks a finite
+            initial balance or runs,
+            a run or artifact record is malformed, a path escapes the bundle, an artifact hash
+            differs, or a run is
+            missing a required artifact.
+    """
     bundle_dir = bundle_dir.resolve()
     manifest_path = bundle_dir / "result_manifest.json"
     manifest = _json(manifest_path)
@@ -578,7 +611,19 @@ def audit_bundle(bundle_dir: Path) -> dict[str, Any]:
 
 
 def write_packet(bundle_dir: Path, output_dir: Path) -> dict[str, Any]:
-    """Write an immutable audit packet with a report and output checksums."""
+    """Write an immutable audit packet with a report and output checksums.
+
+    Args:
+        bundle_dir: Matched-setup baseline bundle to audit, as described in ``audit_bundle``.
+        output_dir: Directory for the audit packet. It is created when missing and must be absent or
+            empty.
+
+    Returns:
+        Audit report dict, also written to ``accounting_reconciliation.json`` in ``output_dir``.
+
+    Raises:
+        FileExistsError: If ``output_dir`` already exists and is not empty.
+    """
     output_dir = output_dir.resolve()
     if output_dir.exists() and any(output_dir.iterdir()):
         raise FileExistsError(f"refusing to overwrite existing audit packet: {output_dir}")
@@ -622,7 +667,11 @@ def write_packet(bundle_dir: Path, output_dir: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    """Run the audit and write a checksum-manifested evidence packet."""
+    """Run the audit and write a checksum-manifested evidence packet.
+
+    Returns:
+        Process exit status: ``0`` when the audit status is ``passed``, otherwise ``1``.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle-dir", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)

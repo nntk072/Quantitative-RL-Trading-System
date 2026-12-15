@@ -125,6 +125,14 @@ def _markdown_table(frame: pd.DataFrame) -> str:
     ]
 
     def render(row: list[str]) -> str:
+        """Render one Markdown table row from its cell strings.
+
+        Args:
+            row: Cell strings for one table row, one per column.
+
+        Returns:
+            Markdown table row with each cell padded to its column width and enclosed in pipes.
+        """
         cells = [value.ljust(widths[index]) for index, value in enumerate(row)]
         return "| " + " | ".join(cells) + " |"
 
@@ -176,6 +184,18 @@ def _markdown(summary: pd.DataFrame, detail: pd.DataFrame, cache_path: Path) -> 
 
 
 def count_opportunities(cache_path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Count entry-idea opportunities in a feature cache.
+
+    Args:
+        cache_path: Feature parquet cache holding the ``datetime`` column and the entry-idea
+            columns.
+
+    Returns:
+        The per-candidate opportunity counts and the per-timeframe summary.
+
+    Raises:
+        ValueError: If the cache lacks required columns.
+    """
     parquet = pq.ParquetFile(cache_path)
     schema_columns = set(parquet.schema.names)
     required = {
@@ -326,6 +346,11 @@ def count_opportunities(cache_path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def main() -> int:
+    """Count entry-idea opportunities in a feature cache and write the report from the command line.
+
+    Returns:
+        The process exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", required=True, type=Path, help="feature parquet cache")
     parser.add_argument("--out-dir", required=True, type=Path, help="output directory")

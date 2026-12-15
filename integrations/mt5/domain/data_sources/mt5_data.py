@@ -13,20 +13,25 @@ class MT5Data(TradingData):
     """
 
     def __init__(self, symbol: str, time_frame: int) -> None:
-        """Initialize MT5Data and its owned state.
+        """Store the broker symbol and MetaTrader timeframe to read.
 
         Args:
-            symbol: Text or path value identifying the symbol.
-            time_frame: Numeric value used for the time frame.
+            symbol: Broker symbol name as known to the terminal.
+            time_frame: MetaTrader ``TIMEFRAME_*`` constant.
         """
         self.symbol = symbol
         self.time_frame = time_frame
 
     def get_data(self) -> pd.DataFrame:
-        """Fetch recent rates for the configured symbol and timeframe.
+        """Fetch up to 1000 most recent rates for the configured symbol and timeframe.
+
+        Requests start at MetaTrader position 0, which is the bar still forming
+        at the time of the call. The last row is therefore an incomplete bar,
+        not a closed one. ``time`` is converted from epoch seconds to datetimes.
+        The frame is empty when the terminal returns no rates.
 
         Returns:
-            Bar frame with timestamps converted from terminal epoch seconds.
+            Bar frame in terminal order, oldest first, with the MetaTrader rate columns.
         """
         rates = mt5.copy_rates_from_pos(self.symbol, self.time_frame, 0, 1000)
         rates_frame = pd.DataFrame(rates)
@@ -35,9 +40,9 @@ class MT5Data(TradingData):
         return rates_frame
 
     def get_symbol(self) -> str:
-        """Return the configured broker symbol.
+        """Return the broker symbol this source reads.
 
         Returns:
-            Text returned by ``get_symbol``.
+            Broker symbol name passed at construction.
         """
         return self.symbol

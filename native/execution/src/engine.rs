@@ -365,6 +365,18 @@ impl ExecutionEngine {
         quote: Quote,
         reason: Reason,
     ) -> Result<(), ExecError> {
+        self.close_at_quote_with_slippage_at(key, quote, reason, self.config.market_slippage_ticks)
+    }
+
+    /// Closes the open position at `quote` with an explicit adverse slippage in ticks, keyed at `key`.
+    /// Limit exits (take-profit) pass `0`; stop and market exits pass `min(adverse_vs_reference, cap)`.
+    pub fn close_at_quote_with_slippage_at(
+        &mut self,
+        key: EventKey,
+        quote: Quote,
+        reason: Reason,
+        slippage_ticks: i64,
+    ) -> Result<(), ExecError> {
         self.ensure_usable()?;
         let lots = self.account.position().lots();
         if lots == 0 {
@@ -372,11 +384,7 @@ impl ExecutionEngine {
         }
         self.clock.admit(key)?;
         let exit_side = if lots > 0 { Side::Sell } else { Side::Buy };
-        let price = adverse(
-            exit_side,
-            executable(exit_side, quote),
-            self.config.market_slippage_ticks,
-        );
+        let price = adverse(exit_side, executable(exit_side, quote), slippage_ticks);
         let outcome = self
             .close(
                 key,

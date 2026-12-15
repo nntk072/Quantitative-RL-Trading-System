@@ -1,4 +1,8 @@
-"""Resolve stable architecture names to reusable sequence encoder classes."""
+"""Resolve stable architecture names to reusable sequence encoder classes.
+
+Importing this module raises ``RuntimeError`` if the ``ENCODER_TYPES`` keys drift from
+``ENCODER_ARCHITECTURE_IDS``.
+"""
 
 from __future__ import annotations
 
@@ -38,13 +42,16 @@ if set(ENCODER_TYPES) != set(ENCODER_ARCHITECTURE_IDS):
 
 
 def encoder_for(architecture: str) -> type[Any]:
-    """Resolve a declared encoder ID, failing closed for unknown names.
+    """Return the encoder class for a declared architecture identifier.
 
     Args:
-        architecture: Text or path value identifying the architecture.
+        architecture: Identifier from ``ENCODER_ARCHITECTURE_IDS``.
 
     Returns:
-        Result of resolve a declared encoder ID, failing closed for unknown names.
+        The encoder class registered under ``architecture`` in ``ENCODER_TYPES``.
+
+    Raises:
+        ValueError: If ``architecture`` is not a registered encoder identifier.
     """
     try:
         return ENCODER_TYPES[architecture]

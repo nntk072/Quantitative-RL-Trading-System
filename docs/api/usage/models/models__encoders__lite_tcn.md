@@ -37,20 +37,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Encode sequence and account observations with the lightweight temporal convolution.
 
-**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder.forward` · **Source:** [models/encoders/lite_tcn.py:171](../../../../models/encoders/lite_tcn.py#L171)
+**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder.forward` · **Source:** [models/encoders/lite_tcn.py:176](../../../../models/encoders/lite_tcn.py#L176)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Mapping containing batched seq and account tensors, plus optional valid-length metadata.
+  observations: Mapping with ``seq`` ``[batch, time, features]`` and
+      ``account`` ``[batch, account_dim]``. An optional ``seq_mask`` marks real timesteps.
   ```
 
 - **Returns:**
 
   ```text
-  Concatenated latent sequence representation and account embedding.
+  Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the latent followed by the account embedding.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -77,16 +78,16 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `models.encoders.lite_tcn`
 
-**Purpose:** Return the number of input bars visible at a block's last timestep.
+**Purpose:** Return the number of input bars visible at the last timestep of the full stack.
 
-**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder.receptive_field` · **Source:** [models/encoders/lite_tcn.py:149](../../../../models/encoders/lite_tcn.py#L149)
+**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder.receptive_field` · **Source:** [models/encoders/lite_tcn.py:154](../../../../models/encoders/lite_tcn.py#L154)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``receptive_field``.
+  Receptive field in bars: ``1 + 2 * (kernel_size - 1) * sum(dilations)``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

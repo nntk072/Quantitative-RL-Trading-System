@@ -15,7 +15,8 @@ from typing import Any, TypedDict
 import numpy as np
 from numpy.typing import NDArray
 
-DEFAULT_PERIODS_PER_YEAR = 252 * 24  # hourly bars fallback
+#: Annualisation fallback for hourly bars.
+DEFAULT_PERIODS_PER_YEAR = 252 * 24
 METRIC_DEFINITION_VERSION = "qrl.performance_metrics.v5"
 _POSITION_CLOSE_TYPES = frozenset(
     {"close", "stop_close", "tp_close", "forced_close", "eod_close", "tp_partial_close"}
@@ -114,20 +115,20 @@ def completed_position_trade_pnls(
     a position ID retain the one-record-per-trade convention.
 
     Args:
-        trade_records: Items supplied for the trade records, in input order.
+        trade_records: Trade records, each a mapping with its entry and exit fields.
 
     Returns:
-        Values returned by ``completed_position_trade_pnls``, in the declared order.
+        Net PnL of each completed position, the realized fill count, and the open-position count.
     """
 
     def finite_value(value: Any) -> float | None:
         """Coerce one trade-log value to a finite float when possible.
 
         Args:
-            value: Value to process.
+            value: Value to convert.
 
         Returns:
-            Result of coerce one trade-log value to a finite float when possible.
+            ``value`` as a finite float, or ``None`` when it cannot be coerced.
         """
         if value is None or isinstance(value, (bool, np.bool_)):
             return None
@@ -459,7 +460,7 @@ def _bar_returns(equity: NDArray[np.float64]) -> NDArray[np.float64]:
         equity: Current account equity in account currency.
 
     Returns:
-        Array returned by ``_bar_returns``.
+        Simple per-bar returns of ``equity``.
     """
     if equity.size < 2:
         return np.empty(0)
@@ -486,14 +487,14 @@ def max_drawdown(equity: Sequence[float] | NDArray[np.float64]) -> float:
 def _sharpe_details(
     returns: NDArray[np.float64], periods_per_year: int
 ) -> tuple[float | None, float | None, str | None]:
-    """Process the requested value.
+    """Return the Sharpe ratio, its standard error, and the reason it is undefined, if it is.
 
     Args:
-        returns: Returns used by the operation described above.
+        returns: Per-bar simple returns.
         periods_per_year: Numeric value used for the periods per year.
 
     Returns:
-        Numeric result returned by ``_sharpe``.
+        Sharpe ratio, its standard error and the reason it is undefined, if it is.
     """
     if returns.size < 2:
         return None, None, "fewer_than_two_observations"
@@ -508,14 +509,14 @@ def _sharpe_details(
 def _sortino_details(
     returns: NDArray[np.float64], periods_per_year: int
 ) -> tuple[float | None, float | None, str | None]:
-    """Process the requested value.
+    """Return the Sortino ratio, its standard error, and the reason it is undefined, if it is.
 
     Args:
-        returns: Returns used by the operation described above.
+        returns: Per-bar simple returns.
         periods_per_year: Numeric value used for the periods per year.
 
     Returns:
-        Numeric result returned by ``_sortino``.
+        Sortino ratio, its standard error and the reason it is undefined, if it is.
     """
     if returns.size < 2:
         return None, None, "fewer_than_two_observations"
@@ -569,10 +570,10 @@ def _trade_stats(
     """Profit factor, win rate and expectancy from per-trade PnLs.
 
     Args:
-        trade_pnls: Trade pnls used by the operation described above.
+        trade_pnls: Net PnL per completed trade.
 
     Returns:
-        Mapping from ``str`` keys to ``float`` values.
+        Trade statistics, the gross loss, and the reason a statistic is undefined, or ``None``.
     """
     n = int(trade_pnls.size)
     if n == 0:
@@ -622,10 +623,10 @@ def _max_consec_loss(pnls: NDArray[np.float64]) -> int:
     """Longest streak of consecutive negative trade PnLs.
 
     Args:
-        pnls: Pnls used by the operation described above.
+        pnls: Net PnL per trade.
 
     Returns:
-        Numeric result returned by ``_max_consec_loss``.
+        Longest run of consecutive losing trades in ``pnls``.
     """
     max_streak = current = 0
     for pnl in pnls:
@@ -873,8 +874,7 @@ def compute_metrics(
         },
     )
 
-    # M1 bars per year: kept as the default for the pandas adapter below so the
-    # migrated training runners preserve their historical annualisation.
+    # M1 bars per year: the pandas-adapter default, kept so existing annualisation stays the same.
 
 
 LEGACY_M1_PERIODS_PER_YEAR = 252 * 390
@@ -887,7 +887,10 @@ def evaluation_periods_per_year(config: Mapping[str, Any]) -> int:
         config: Configuration values used by this operation.
 
     Returns:
-        Numeric result returned by ``evaluation_periods_per_year``.
+        Bars per year used to annualise returns, from the configured timeframe.
+
+    Raises:
+        ValueError: If ``evaluation.periods_per_year`` is missing, not an integer, or not positive.
     """
     evaluation = config.get("evaluation", {})
     raw = (
@@ -970,6 +973,9 @@ def calculate_metrics(
 
     Returns:
         A frozen :class:`PerformanceMetrics` instance.
+
+    Raises:
+        ValueError: If ``equity`` is empty.
     """
     curve = (
         equity.to_numpy(dtype=float)

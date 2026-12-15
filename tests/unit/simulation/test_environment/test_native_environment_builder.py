@@ -319,3 +319,25 @@ def test_reward_spec_refusals() -> None:
         builder._reward_spec(_builder_env(reward_mode="pnl", use_sweep_reward=True))
     with pytest.raises(NativeBuildRefused, match="not ported"):
         builder._reward_spec(_builder_env(reward_mode="other"))
+
+
+def test_facade_refuses_unsupported_main_features_by_name() -> None:
+    from types import SimpleNamespace
+
+    from simulation.environment import native_facade as facade
+
+    env = SimpleNamespace(
+        reset_start_mode="random_session",
+        trade_pattern_filter=True,
+        guardrails=SimpleNamespace(max_room_risk_frac=0.5),
+    )
+    reasons = facade.refusals(env)
+    assert "reset_start_mode_random_session" in reasons
+    assert facade.TRADE_PATTERN_FILTER in reasons
+    assert facade.MAX_ROOM_RISK_FRAC in reasons
+    clean = SimpleNamespace(
+        reset_start_mode="first_bar",
+        trade_pattern_filter=False,
+        guardrails=SimpleNamespace(max_room_risk_frac=0.0),
+    )
+    assert facade.refusals(clean) == []

@@ -209,7 +209,9 @@ def native_candidate_observation(
         inputs["atr"] = geometry._resolve_atr(row)
         session = geometry._session_remaining(env, index)
         inputs["session"] = None if session is None else (int(session[0]), float(session[1]))
-        inputs["trade_setup_mask"] = list(map(float, native_trade_setup_mask(env, index)))
+        mask_fn = getattr(env, "_trade_setup_mask_for_step", None)
+        mask_values = mask_fn(index) if callable(mask_fn) else native_trade_setup_mask(env, index)
+        inputs["trade_setup_mask"] = list(map(float, mask_values))
         for candidate_id in range(1, TRADE_SETUP_CATEGORY_COUNT):
             if inputs["trade_setup_mask"][candidate_id] > 0.0:
                 ages[candidate_id] = geometry._candidate_age_fraction(env, row, candidate_id, index)

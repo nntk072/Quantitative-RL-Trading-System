@@ -38,7 +38,11 @@ def evaluate_payout(
         payout_fraction: Share of realized profit paid out when eligible.
 
     Returns:
-        Decision with eligibility and nonnegative payout amount.
+        Decision with eligibility and nonnegative payout amount. The amount
+        is zero unless ``balance >= target_balance`` (inclusive).
+
+    Raises:
+        ValueError: If ``payout_fraction`` is outside ``[0, 1]``.
     """
     fraction = float(payout_fraction)
     if not 0.0 <= fraction <= 1.0:
@@ -70,7 +74,12 @@ def build_payout_reset_event(
         max_drawdown_mode: Maximum-loss model controlling payout share.
 
     Returns:
-        Payout reset record when due, or ``None`` when policy or balance is ineligible.
+        Payout reset record when due, or ``None`` when policy or balance is
+        ineligible. The payout share is 1.0 for ``static`` and 0.5 otherwise.
+
+    Raises:
+        ValueError: If repeated payouts are enabled and ``max_drawdown_mode``
+            is not ``static``, ``eod`` or ``intraday_trailing``.
     """
     if not policy.repeated_payout:
         return None

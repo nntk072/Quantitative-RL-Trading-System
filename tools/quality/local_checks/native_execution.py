@@ -19,7 +19,11 @@ NATIVE_PROFILES = {
 
 
 def _native_target_path(target: str) -> Path:
-    """Resolve a repository-local existing target without permitting option injection."""
+    """Resolve a repository-local existing target without permitting option injection.
+
+    Raises:
+        ValueError: If the target is invalid or not an existing repository-local path.
+    """
     if target.startswith("-"):
         raise ValueError("Invalid target")
     path = (ROOT / target).resolve()
@@ -29,7 +33,11 @@ def _native_target_path(target: str) -> Path:
 
 
 def discover_native_components() -> dict[str, list[str]]:
-    """Inventory actual native source and manifest files without installing toolchains."""
+    """Inventory actual native source and manifest files without installing toolchains.
+
+    Returns:
+        Mapping from profile name (``rust``, ``cpp``, ``cuda``, ``sql``, ``web``) to the repository-relative paths of its manifests or sources found in the quality source list. No toolchain is invoked.
+    """
     paths = quality_source_paths()
     return {
         "rust": [p for p in paths if Path(p).name == "Cargo.toml"],
@@ -43,7 +51,23 @@ def discover_native_components() -> dict[str, list[str]]:
 def run_native_profile(
     out: Path, timeout: int, profile: str, check: str, target: str | None, arguments: list[str]
 ) -> dict[str, Any]:
-    """Execute only an applicable, explicitly selected native check with bounded time."""
+    """Execute only an applicable, explicitly selected native check with bounded time.
+
+    Args:
+        out: Output directory for the check's log and any generated report.
+        timeout: Wall-clock limit in seconds for the native process.
+        profile: Native profile: ``rust``, ``cpp``, ``cuda``, ``sql``, or ``web``.
+        check: Check name within the profile, such as ``fmt`` for Rust or ``lint`` for SQL.
+        target: Repository-local path that the check needs, such as a component manifest, an instrumented executable, a build or compilation-database directory, or a CUDA executable or script. Resolved by ``_native_target_path``. ``None`` where the check does not need one.
+        arguments: Extra arguments passed to the check. For Rust fuzzing these are the cargo-fuzz target and budget; for ``llvm-coverage`` the first item is the merged profdata path.
+
+    Returns:
+        Dict with ``profile``, ``check``, ``components``, and the status fields of the check. When the profile has no components and no CUDA target is given, the dict is ``status="not_applicable"`` with an empty ``components`` list and no process is run.
+
+    Raises:
+        ValueError: If the native check is unknown, or a required input (Cargo.toml, package.json, a fuzz target, budget, compilation database, instrumented build, profdata,
+            executable, or migration test) is missing.
+    """
     if profile not in NATIVE_PROFILES or check not in NATIVE_PROFILES[profile]:
         raise ValueError("Unknown native check")
     components = discover_native_components()[profile]

@@ -33,7 +33,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.adapters.strategy`
 
-**Purpose:** Return the current signal for the strategy's configured market.
+**Purpose:** Return the signal for the strategy's configured market at the current evaluation.
 
 **Exact API:** {py:obj}`integrations.mt5.adapters.strategy.TradingStrategy.signal` · **Source:** [integrations/mt5/adapters/strategy.py:14](../../../../integrations/mt5/adapters/strategy.py#L14)
 
@@ -42,7 +42,13 @@ The input, output, and error contract above is the safe boundary for a caller. F
 - **Returns:**
 
   ```text
-  Values returned by ``signal``, in the declared order.
+  Pair of broker symbol and the ``Signal`` to act on.
+  ```
+
+- **Raises:**
+
+  ```text
+  NotImplementedError: Always raised by this abstract method; strategies must override it.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

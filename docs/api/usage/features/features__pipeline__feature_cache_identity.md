@@ -6,28 +6,32 @@ This page contains 4 public callable records owned by `features.pipeline.feature
 
 **Kind:** function · **Status:** stable · **Owner:** `features.pipeline.feature_cache_identity`
 
-**Purpose:** Stable short hash for feature-cache invalidation (TI-3).
+**Purpose:** Stable short hash for feature-cache invalidation.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_content_hash` · **Source:** [features/pipeline/feature_cache_identity.py:20](../../../../features/pipeline/feature_cache_identity.py#L20)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_content_hash` · **Source:** [features/pipeline/feature_cache_identity.py:21](../../../../features/pipeline/feature_cache_identity.py#L21)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cfg: Run configuration used by this operation.
-  primary: Tabular data used for the primary.
-  train_mask: Boolean mask identifying rows available for fitting.
-  secondary: Tabular data used for the secondary.
-  normalization_mode: Text or path value identifying the normalization mode.
-  timeframe_bars: Market bar or price data used for stable short hash for feature-cache invalidation (TI-3).
-  secondary_timeframe_bars: Market bar or price data used for stable short hash for feature-cache invalidation (TI-3).
+  cfg: Run configuration, or ``None``; the feature, IFVG, cost point size, timezone, and
+      session
+      settings are hashed, plus the session-schedule file content.
+  primary: Primary-instrument bars; the index and the price, volume, spread, and activity
+      columns are hashed.
+  train_mask: Boolean fit mask, hashed in full, or ``None``.
+  secondary: Secondary-instrument bars hashed like ``primary``, or ``None``.
+  normalization_mode: Normalization fit mode. The default legacy mode adds nothing to the
+      hash, which keeps legacy cache identities unchanged.
+  timeframe_bars: Optional per-timeframe primary bars, hashed row by row.
+  secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed row by row.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``feature_cache_content_hash``.
+  The first 16 hex characters of a SHA-256 digest.
   ```
 
 **Observed usage:**
@@ -85,33 +89,33 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:232](../../../../features/pipeline/feature_cache_identity.py#L232)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:237](../../../../features/pipeline/feature_cache_identity.py#L237)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_dir: Directory used to store or read cached data.
-  symbol: Text or path value identifying the symbol.
-  cfg: Run configuration used by this operation.
-  primary: Tabular data used for the primary.
-  train_mask: Boolean mask identifying rows available for fitting.
-  secondary: Tabular data used for the secondary.
-  normalization_mode: Text or path value identifying the normalization mode.
-  timeframe_bars: Market bar or price data used for build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
-  secondary_timeframe_bars: Market bar or price data used for build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
+  cache_dir: Directory that holds feature caches.
+  symbol: Instrument symbol embedded in the file name.
+  cfg: Run configuration, hashed as in :func:`feature_cache_content_hash`.
+  primary: Primary-instrument bars, hashed.
+  train_mask: Boolean fit mask, hashed, or ``None``.
+  secondary: Secondary-instrument bars, hashed, or ``None``.
+  normalization_mode: Normalization fit mode, hashed.
+  timeframe_bars: Optional per-timeframe primary bars, hashed.
+  secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``feature_cache_path``.
+  The cache path. No file is created or read.
   ```
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L101)
+1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L111)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -150,28 +154,32 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** function · **Status:** stable · **Owner:** `features.pipeline.feature_cache_identity`
 
-**Purpose:** Stable short hash for feature-cache invalidation (TI-3).
+**Purpose:** Stable short hash for feature-cache invalidation.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_content_hash` · **Source:** [features/pipeline/feature_cache_identity.py:20](../../../../features/pipeline/feature_cache_identity.py#L20)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_content_hash` · **Source:** [features/pipeline/feature_cache_identity.py:21](../../../../features/pipeline/feature_cache_identity.py#L21)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cfg: Run configuration used by this operation.
-  primary: Tabular data used for the primary.
-  train_mask: Boolean mask identifying rows available for fitting.
-  secondary: Tabular data used for the secondary.
-  normalization_mode: Text or path value identifying the normalization mode.
-  timeframe_bars: Market bar or price data used for stable short hash for feature-cache invalidation (TI-3).
-  secondary_timeframe_bars: Market bar or price data used for stable short hash for feature-cache invalidation (TI-3).
+  cfg: Run configuration, or ``None``; the feature, IFVG, cost point size, timezone, and
+      session
+      settings are hashed, plus the session-schedule file content.
+  primary: Primary-instrument bars; the index and the price, volume, spread, and activity
+      columns are hashed.
+  train_mask: Boolean fit mask, hashed in full, or ``None``.
+  secondary: Secondary-instrument bars hashed like ``primary``, or ``None``.
+  normalization_mode: Normalization fit mode. The default legacy mode adds nothing to the
+      hash, which keeps legacy cache identities unchanged.
+  timeframe_bars: Optional per-timeframe primary bars, hashed row by row.
+  secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed row by row.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``feature_cache_content_hash``.
+  The first 16 hex characters of a SHA-256 digest.
   ```
 
 **Observed usage:**
@@ -229,33 +237,33 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:232](../../../../features/pipeline/feature_cache_identity.py#L232)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:237](../../../../features/pipeline/feature_cache_identity.py#L237)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  cache_dir: Directory used to store or read cached data.
-  symbol: Text or path value identifying the symbol.
-  cfg: Run configuration used by this operation.
-  primary: Tabular data used for the primary.
-  train_mask: Boolean mask identifying rows available for fitting.
-  secondary: Tabular data used for the secondary.
-  normalization_mode: Text or path value identifying the normalization mode.
-  timeframe_bars: Market bar or price data used for build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
-  secondary_timeframe_bars: Market bar or price data used for build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
+  cache_dir: Directory that holds feature caches.
+  symbol: Instrument symbol embedded in the file name.
+  cfg: Run configuration, hashed as in :func:`feature_cache_content_hash`.
+  primary: Primary-instrument bars, hashed.
+  train_mask: Boolean fit mask, hashed, or ``None``.
+  secondary: Secondary-instrument bars, hashed, or ``None``.
+  normalization_mode: Normalization fit mode, hashed.
+  timeframe_bars: Optional per-timeframe primary bars, hashed.
+  secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``feature_cache_path``.
+  The cache path. No file is created or read.
   ```
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L101)
+1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L111)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

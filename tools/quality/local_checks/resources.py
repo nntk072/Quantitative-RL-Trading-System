@@ -21,7 +21,15 @@ def _read_cgroup_number(path: Path) -> int | None:
 
 
 def cgroup_directory(proc: Path = Path("/proc/self/cgroup")) -> Path | None:
-    """Resolve the current cgroup v2 path, refusing traversal outside the mount."""
+    """Resolve the current cgroup v2 path, refusing traversal outside the mount.
+
+    Args:
+        proc: Procfs cgroup membership file. Its cgroup v2 ``0::`` entry names the directory.
+
+    Returns:
+        Resolved cgroup v2 directory under ``/sys/fs/cgroup``, or None when the membership file is
+        unreadable, has no v2 entry, or the resolved path escapes the mount or is not a directory.
+    """
     try:
         line = next(row for row in proc.read_text().splitlines() if row.startswith("0::"))
     except (OSError, StopIteration):
@@ -73,7 +81,24 @@ def worker_capacity_budget(
     quota_cpus: int | None = None,
     reserve_mib: int = 512,
 ) -> dict[str, Any]:
-    """Size workers conservatively; unknown RAM admits one worker, not unlimited work."""
+    """Size workers conservatively; unknown RAM admits one worker, not unlimited work.
+
+    Args:
+        requested: Requested worker count; must be at least 1.
+        worker_mib: Estimated resident memory per worker in MiB; must be at least 1.
+        available_bytes: Available memory in bytes. ``None`` means unknown, which admits one worker.
+        affinity_cpus: CPUs in the process affinity mask; must be at least 1.
+        quota_cpus: Optional CPU quota. ``None`` or 0 means the affinity count applies.
+        reserve_mib: Memory in MiB kept free for the host; must be non-negative.
+
+    Returns:
+        Dict with ``status`` (``ok`` or ``insufficient_resources``), the admitted ``workers`` count,
+        the ``cpu_limit`` and ``memory_limit`` used, and the ``available_bytes``,
+        ``worker_mib_estimate`` and ``reserve_mib`` inputs.
+
+    Raises:
+        ValueError: If the worker budget is invalid.
+    """
     if min(requested, worker_mib, affinity_cpus) < 1 or reserve_mib < 0:
         raise ValueError("Invalid worker budget")
     cpu = min(requested, affinity_cpus, quota_cpus or affinity_cpus)
@@ -97,7 +122,17 @@ def worker_capacity_budget(
 def discover_worker_capacity(
     requested: int, worker_mib: int, reserve_mib: int = 512
 ) -> dict[str, Any]:
-    """Combine affinity, cgroup ancestor quotas and available host memory."""
+    """Combine affinity, cgroup ancestor quotas and available host memory.
+
+    Args:
+        requested: Requested worker count.
+        worker_mib: Estimated memory per worker in MiB.
+        reserve_mib: Memory in MiB kept free for the host.
+
+    Returns:
+        Budget dict from ``worker_capacity_budget``, using the process CPU affinity, the cgroup CPU
+        quota, and the smaller of host available memory and the cgroup memory limit.
+    """
     affinity = (
         len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
     )
@@ -116,7 +151,21 @@ def discover_worker_capacity(
 
 
 def quality_cache_key(lock: Path, profile: str, tool_versions: dict[str, str]) -> str:
-    """Separate CPU/GPU/analyzer caches by lock, ABI, platform and actual tool versions."""
+    """Separate CPU/GPU/analyzer caches by lock, ABI, platform and actual tool versions.
+
+    Args:
+        lock: Lockfile whose bytes are hashed into the key.
+        profile: Quality profile name; must be non-empty.
+        tool_versions: Mapping from tool name to its actual installed version. Every version must be
+            non-empty.
+
+    Returns:
+        SHA-256 hex digest over the lockfile hash, profile, Python version and implementation,
+        machine, system and tool versions.
+
+    Raises:
+        ValueError: If the profile or actual tool versions are missing.
+    """
     if not profile or not tool_versions or any(not v for v in tool_versions.values()):
         raise ValueError("Cache identity requires a profile and actual tool versions")
     payload = {
@@ -134,7 +183,21 @@ def quality_cache_key(lock: Path, profile: str, tool_versions: dict[str, str]) -
 def schedule_resource_waves(
     groups: dict[str, tuple[float, int]], workers: int, memory_mib: int
 ) -> list[list[str]]:
-    """Plan duration-balanced waves, respecting per-group memory and concurrent limits."""
+    """Plan duration-balanced waves, respecting per-group memory and concurrent limits.
+
+    Args:
+        groups: Mapping from group name to ``(duration_seconds, memory_mib)``.
+        workers: Maximum number of groups per wave; must be at least 1.
+        memory_mib: Memory budget per wave in MiB. Each group's memory must be positive and no
+            larger than this value.
+
+    Returns:
+        List of waves, each a list of group names. Groups are placed longest first into the first
+        wave that has a free slot and enough memory.
+
+    Raises:
+        ValueError: If the scheduling capacity, a group duration, or a memory estimate is invalid.
+    """
     if workers < 1 or memory_mib < 1:
         raise ValueError("Invalid scheduling capacity")
     for seconds, ram in groups.values():
@@ -155,7 +218,16 @@ def schedule_resource_waves(
 
 
 def accelerator_capability() -> dict[str, Any]:
-    """Identify real CUDA or ROCm hardware and exercise a small device computation."""
+    """Identify real CUDA or ROCm hardware and exercise a small device computation.
+
+    Returns:
+        Dict with ``status`` (``ok``, ``missing_tool`` or ``missing_resource``) and ``backend``.
+        When a CUDA or ROCm device is usable it also holds device details and the result of a small
+        device computation.
+
+    Raises:
+        RuntimeError: If the accelerator smoke computation fails.
+    """
     try:
         import torch
     except ImportError:

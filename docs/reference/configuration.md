@@ -172,6 +172,7 @@ is read by every listed package.
 | `env.allow_ema_exit` | `boolean` | `true` | `simulation/environment and decisioning` |
 | `env.allow_multi_tp` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.allow_simplex` | `boolean` | `true` | `simulation/environment and decisioning` |
+| `env.allowed_trade_patterns` | `array` | `[{"setup":"po3"},{"setup":"order_block"},{"setup":"fvg_retest"},{"setup":"ifvg_retest"},{"setup":"ifvg_unretested"}]` | `simulation/environment and decisioning` |
 | `env.arm_requires_retest` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.block_overnight` | `boolean` | `true` | `simulation/environment and decisioning` |
 | `env.candidate_geometry_actions` | `boolean` | `false` | `simulation/environment and decisioning` |
@@ -182,6 +183,7 @@ is read by every listed package.
 | `env.direction_only_stop_atr_mult` | `number` | `1.0` | `simulation/environment and decisioning` |
 | `env.direction_override_threshold` | `number` | `0.0` | `simulation/environment and decisioning` |
 | `env.ema_runner_fraction` | `number` | `0.25` | `simulation/environment and decisioning` |
+| `env.entry_budget_observation` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.entry_cooldown_bars` | `integer` | `0` | `simulation/environment and decisioning` |
 | `env.entry_intensity_threshold` | `number` | `0.0` | `simulation/environment and decisioning` |
 | `env.entry_state_machine` | `boolean` | `false` | `simulation/environment and decisioning` |
@@ -215,6 +217,7 @@ is read by every listed package.
 | `env.peak_trailing_dd_limit` | `number` | `0.0` | `simulation/environment and decisioning` |
 | `env.reachable_r_validity_mask` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.regime_observation` | `boolean` | `false` | `simulation/environment and decisioning` |
+| `env.reset_start_mode` | `string` | `"first_bar"` | `simulation/environment and decisioning` |
 | `env.reward_dsr_eta` | `number` | `0.01` | `simulation/environment and decisioning` |
 | `env.reward_mode` | `string` | `"dsr"` | `simulation/environment and decisioning` |
 | `env.risk_band_hold_below_usd` | `number` | `0.0` | `simulation/environment and decisioning` |
@@ -227,11 +230,16 @@ is read by every listed package.
 | `env.strict_research_eligibility` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.tp_breakeven_alpha` | `number` | `0.5` | `simulation/environment and decisioning` |
 | `env.tp_mode_defer_threshold` | `number` | `0.1` | `simulation/environment and decisioning` |
+| `env.trade_pattern_filter` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.trade_setup_actions` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.trade_setup_candidate_timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `simulation/environment and decisioning` |
+| `env.uncapped_session_fraction` | `number` | `0.0` | `simulation/environment and decisioning` |
 | `env.vector_backend` | `string` | `"subproc"` | `simulation/environment and decisioning` |
 | `env.vector_shards` | `integer` | `0` | `simulation/environment and decisioning` |
 | `evaluation.annualization_convention` | `string` | `"252 sessions/year x 390 NY-session M1 bars/session"` | `evaluation` |
+| `evaluation.candidate_expectancy.cost_multipliers` | `array` | `[1.0,1.5,2.0]` | `evaluation` |
+| `evaluation.candidate_expectancy.min_cell_n` | `integer` | `200` | `evaluation` |
+| `evaluation.candidate_expectancy.stress_multiplier` | `number` | `1.5` | `evaluation` |
 | `evaluation.deterministic` | `boolean` | `false` | `evaluation` |
 | `evaluation.development_end` | `null` | `null` | `evaluation` |
 | `evaluation.development_only` | `boolean` | `false` | `evaluation` |
@@ -257,10 +265,36 @@ is read by every listed package.
 | `evaluation.trade_idea_plots.po3.show_ifvg` | `boolean` | `true` | `evaluation` |
 | `evaluation.trade_idea_plots.po3.show_manipulation` | `boolean` | `true` | `evaluation` |
 | `evaluation.trade_idea_plots.po3.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `evaluation` |
-| `evaluation.trade_idea_plots.standard_deviation.enabled` | `boolean` | `true` | `evaluation` |
+| `evaluation.trade_idea_plots.standard_deviation.enabled` | `boolean` | `false` | `evaluation` |
 | `evaluation.trade_idea_plots.standard_deviation.levels` | `string` | `"${features.entry_ideas.levels}"` | `evaluation` |
 | `evaluation.trade_idea_plots.standard_deviation.max_chart_range_fraction` | `number` | `0.15` | `evaluation` |
 | `evaluation.trade_idea_plots.standard_deviation.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `evaluation` |
+| `evaluation.trade_idea_report.after_loss_windows_minutes` | `array` | `[10,60]` | `evaluation` |
+| `evaluation.trade_idea_report.bootstrap_draws` | `integer` | `4000` | `evaluation` |
+| `evaluation.trade_idea_report.chart_overlays_off` | `array` | `["standard_deviation"]` | `evaluation` |
+| `evaluation.trade_idea_report.context_bars` | `integer` | `15` | `evaluation` |
+| `evaluation.trade_idea_report.day_close` | `string` | `"23:00"` | `evaluation` |
+| `evaluation.trade_idea_report.evidence_note` | `string` | `"The latest period has been seen before: it describes, it proves nothing."` | `evaluation` |
+| `evaluation.trade_idea_report.gate.min_cell_n` | `integer` | `200` | `evaluation` |
+| `evaluation.trade_idea_report.gate.stress_multiplier` | `number` | `1.5` | `evaluation` |
+| `evaluation.trade_idea_report.ideas` | `array` | `["po3","order_block","fvg_retest","ifvg_retest","ifvg_unretested"]` | `evaluation` |
+| `evaluation.trade_idea_report.max_stop_atr` | `number` | `3.0` | `evaluation` |
+| `evaluation.trade_idea_report.max_trades_per_day` | `integer` | `3` | `evaluation` |
+| `evaluation.trade_idea_report.min_stop_atr` | `number` | `1.0` | `evaluation` |
+| `evaluation.trade_idea_report.pause_minutes_after_trade` | `integer` | `15` | `evaluation` |
+| `evaluation.trade_idea_report.pause_rules` | `array` | `[["no pause",0,0],["10 min after a loss",0,10],["15 min after any trade",15,0],["30 min after a loss",15,30],["60 min after a loss",15,60]]` | `evaluation` |
+| `evaluation.trade_idea_report.periods.TEST` | `array` | `["2026-01-02","2026-10-17"]` | `evaluation` |
+| `evaluation.trade_idea_report.periods.TRAIN` | `array` | `["2025-01-02","2026-01-01"]` | `evaluation` |
+| `evaluation.trade_idea_report.random_entry_draws` | `integer` | `3` | `evaluation` |
+| `evaluation.trade_idea_report.random_seed` | `integer` | `0` | `evaluation` |
+| `evaluation.trade_idea_report.report_years` | `array` | `[2025,2026]` | `evaluation` |
+| `evaluation.trade_idea_report.sample_orders.order_by_year.2025` | `array` | `["M1","M5","M15","M30","H1"]` | `evaluation` |
+| `evaluation.trade_idea_report.sample_orders.order_by_year.2026` | `array` | `["M3","M10","H4","D1","M1"]` | `evaluation` |
+| `evaluation.trade_idea_report.sample_orders.per_year` | `integer` | `5` | `evaluation` |
+| `evaluation.trade_idea_report.signal_skip_minutes` | `integer` | `10` | `evaluation` |
+| `evaluation.trade_idea_report.stop_rule` | `string` | `"swing"` | `evaluation` |
+| `evaluation.trade_idea_report.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `evaluation` |
+| `evaluation.trade_idea_report.wall_clock_tz` | `string` | `"Europe/Helsinki"` | `evaluation` |
 | `execution.approved_no_fill_quote_anchors.US100.cash` | `array` | `[]` | `trading/execution and simulation` |
 | `execution.approved_no_fill_quote_anchors.US500.cash` | `array` | `[]` | `trading/execution and simulation` |
 | `execution.fill_delay_ms` | `integer` | `0` | `trading/execution and simulation` |
@@ -288,6 +322,7 @@ is read by every listed package.
 | `features.entry_ideas.levels` | `array` | `[1.0,0.786,0.707,0.5,0.0,-0.5,-1.0,-1.5,-2.0,-2.25,-2.5,-3.0,-4.0,-6.0,-8.0]` | `features` |
 | `features.entry_ideas.retracement_high` | `number` | `0.786` | `features` |
 | `features.entry_ideas.retracement_low` | `number` | `0.5` | `features` |
+| `features.entry_ideas.swing_retracement` | `boolean` | `true` | `features` |
 | `features.entry_ideas.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `features` |
 | `features.gap_reaction_buffer_enabled` | `boolean` | `true` | `features` |
 | `features.gap_reaction_buffer_fraction` | `number` | `0.1` | `features` |
@@ -307,6 +342,7 @@ is read by every listed package.
 | `features.macd_signal` | `integer` | `9` | `features` |
 | `features.macd_slow` | `integer` | `26` | `features` |
 | `features.normalize_d1_technical_on_source` | `boolean` | `false` | `features` |
+| `features.normalize_htf_on_source` | `boolean` | `true` | `features` |
 | `features.order_blocks.enabled` | `boolean` | `false` | `features` |
 | `features.order_blocks.impulse_atr` | `number` | `0.5` | `features` |
 | `features.order_blocks.max_age_bars` | `integer` | `240` | `features` |
@@ -342,13 +378,14 @@ is read by every listed package.
 | `features.structure.enabled` | `boolean` | `true` | `features` |
 | `features.structure.swing_candidate_count` | `integer` | `1` | `features` |
 | `features.structure.timeframes` | `array` | `["M3","M5","M10","M15","M30","H1","H4","D1"]` | `features` |
-| `features.vwap_session` | `boolean` | `true` | `features` |
+| `features.vwap_session` | `boolean` | `false` | `features` |
 | `features.window` | `integer` | `60` | `features` |
 | `features.zscore_window` | `integer` | `252` | `features` |
 | `ftmo.daily_loss_limit_pct` | `number` | `0.05` | `trading/risk` |
 | `ftmo.limit_value_mode` | `string` | `"percent_equity"` | `trading/risk` |
 | `ftmo.max_drawdown_mode` | `string` | `"static"` | `trading/risk` |
 | `ftmo.max_loss_limit_initial_pct` | `number` | `0.1` | `trading/risk` |
+| `ftmo.max_room_risk_frac` | `number` | `0.0` | `trading/risk` |
 | `ftmo.profit_target` | `number` | `10000.0` | `trading/risk` |
 | `ftmo.risk_per_trade_limit` | `number` | `1000.0` | `trading/risk` |
 | `ftmo.risk_per_trade_limit_pct` | `number` | `0.01` | `trading/risk` |
@@ -396,6 +433,7 @@ is read by every listed package.
 | `ppo.rollout_host_mask_check` | `boolean` | `false` | `learning/rl` |
 | `ppo.rollout_policy_graph` | `boolean` | `false` | `learning/rl` |
 | `ppo.semantic_head_width` | `integer` | `64` | `learning/rl` |
+| `ppo.skip_zero_reward_updates` | `boolean` | `false` | `learning/rl` |
 | `ppo.target_kl` | `null` | `null` | `learning/rl` |
 | `ppo.torch_compile_features` | `boolean` | `false` | `learning/rl` |
 | `ppo.total_timesteps` | `integer` | `20000000` | `learning/rl` |
@@ -411,6 +449,7 @@ is read by every listed package.
 | `risk.max_lot` | `number` | `100.0` | `trading/risk` |
 | `risk.min_lot` | `number` | `0.01` | `trading/risk` |
 | `risk.min_sl_atr_mult` | `number` | `0.5` | `trading/risk` |
+| `risk.min_sl_cost_mult` | `number` | `0.0` | `trading/risk` |
 | `risk.min_sl_points` | `number` | `0.0` | `trading/risk` |
 | `risk.rr_ratio_default` | `number` | `2.0` | `trading/risk` |
 | `risk.sl_mode` | `string` | `"fixed"` | `trading/risk` |
@@ -453,10 +492,13 @@ is read by every listed package.
 | `strategy.reward.manipulation_penalty` | `number` | `0.02` | `trading/strategies` |
 | `strategy.reward.strategy_weight` | `number` | `0.01` | `trading/strategies` |
 | `strategy.reward.sweep_penalty` | `number` | `0.02` | `trading/strategies` |
+| `strategy.risk.max_stop_setup_atr_mult` | `number` | `0.0` | `trading/strategies` |
+| `strategy.risk.min_stop_setup_atr_mult` | `number` | `0.0` | `trading/strategies` |
 | `strategy.risk.risk_frac_range` | `array` | `[0.0,0.01]` | `trading/strategies` |
-| `strategy.risk.rr_range` | `array` | `[1.5,5.0]` | `trading/strategies` |
+| `strategy.risk.rr_range` | `array` | `[1.0,5.0]` | `trading/strategies` |
 | `strategy.risk.sl_buffer_pts` | `number` | `1.0` | `trading/strategies` |
 | `strategy.risk.sl_mode` | `string` | `"fixed"` | `trading/strategies` |
+| `strategy.risk.structural_exits` | `boolean` | `false` | `trading/strategies` |
 | `strategy.risk.tp_mode` | `string` | `"fixed"` | `trading/strategies` |
 | `strategy.risk.tp_reference` | `string` | `"structural"` | `trading/strategies` |
 | `strategy.session.timezone` | `string` | `"America/Chicago"` | `trading/strategies` |
@@ -522,6 +564,7 @@ is read by every listed package.
 | `training.early_abort.window` | `integer` | `4` | `training` |
 | `training.episode_mode` | `string` | `"full_split"` | `training` |
 | `training.max_days` | `null` | `null` | `training` |
+| `training.max_dead_rollout_fraction` | `null` | `null` | `training` |
 | `training.mode` | `string` | `"full"` | `training` |
 | `training.primary_only` | `boolean` | `false` | `training` |
 | `training.progress_log_every` | `integer` | `0` | `training` |

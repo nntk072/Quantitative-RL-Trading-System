@@ -14,19 +14,32 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 MAX_NOTEBOOK_BYTES = 300_000
 MAX_NOTEBOOK_SECONDS = 60.0
-PRIVATE_PATH = re.compile(r"(?:/scratch/work/nguyenl37|/home/nguyenl37|C:\\Users\\)", re.IGNORECASE)
+PRIVATE_PATH = re.compile(
+    r"(?:/scratch/work/[^/\s\"']+|/home/[^/\s\"']+|C:\\Users\\)", re.IGNORECASE
+)
 SECRET_HINT = re.compile(
     r"(?i)(api[_-]?key|password|secret|token)\s*[:=]\s*['\"]?[A-Za-z0-9_./+-]{16,}"
 )
 
 
 def notebook_paths() -> tuple[Path, ...]:
-    """Return maintained notebooks under the documentation source tree."""
+    """Return maintained notebooks under the documentation source tree.
+
+    Returns:
+        Sorted tuple of ``.ipynb`` paths under the documentation source tree, excluding paths with a ``_build`` component.
+    """
     return tuple(sorted(path for path in DOCS.rglob("*.ipynb") if "_build" not in path.parts))
 
 
 def validate_notebook(path: Path) -> list[str]:
-    """Return metadata and content errors for one notebook."""
+    """Return metadata and content errors for one notebook.
+
+    Args:
+        path: Notebook file to check. It must be readable UTF-8 JSON.
+
+    Returns:
+        List of error strings, each prefixed with the repository-relative notebook path. The list is empty when the notebook passes size, metadata, cell-structure, and private-path and secret checks. Invalid JSON returns a single error and stops further checks.
+    """
     errors: list[str] = []
     relative = path.relative_to(ROOT).as_posix()
     if path.stat().st_size > MAX_NOTEBOOK_BYTES:
@@ -60,7 +73,14 @@ def validate_notebook(path: Path) -> list[str]:
     cells = notebook.get("cells", [])
 
     def source_text(cell: dict[str, Any]) -> str:
-        """Return notebook source whether JSON encodes it as text or lines."""
+        """Return notebook source whether JSON encodes it as text or lines.
+
+        Args:
+            cell: Notebook cell. Its ``source`` may be a string or a list of lines.
+
+        Returns:
+            The cell source as one string. List-form sources are joined without a separator because each line already carries its newline.
+        """
         source = cell.get("source", "")
         return "".join(source) if isinstance(source, list) else str(source)
 
@@ -81,7 +101,14 @@ def validate_notebook(path: Path) -> list[str]:
 
 
 def execute_tier_a(paths: tuple[Path, ...]) -> list[str]:
-    """Execute every Tier A notebook and require a generated cell output."""
+    """Execute every Tier A notebook and require a generated cell output.
+
+    Args:
+        paths: Notebook paths to consider. Only notebooks whose ``qrl.tier`` is ``"A"`` are executed.
+
+    Returns:
+        List of error strings for notebooks that fail to execute, exceed the time limit, or produce no code-cell outputs. The list is empty when every Tier A notebook passes.
+    """
     nbformat = importlib.import_module("nbformat")
     notebook_client = importlib.import_module("nbclient").NotebookClient
 
@@ -120,7 +147,11 @@ def execute_tier_a(paths: tuple[Path, ...]) -> list[str]:
 
 
 def main() -> int:
-    """Validate notebook files and execute the documented CI tier."""
+    """Validate notebook files and execute the documented CI tier.
+
+    Returns:
+        Process exit status: ``0`` when all notebooks pass validation and Tier A execution, otherwise ``1``.
+    """
     paths = notebook_paths()
     errors = [error for path in paths for error in validate_notebook(path)]
     if not paths:

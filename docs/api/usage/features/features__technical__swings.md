@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `features.technical.swings
 
 **Purpose:** Classify accepted swings as HH/HL/LH/LL.
 
-**Exact API:** {py:obj}`features.technical.swings.classify_structure` · **Source:** [features/technical/swings.py:222](../../../../features/technical/swings.py#L222)
+**Exact API:** {py:obj}`features.technical.swings.classify_structure` · **Source:** [features/technical/swings.py:224](../../../../features/technical/swings.py#L224)
 
 **Inputs and outputs:**
 
@@ -92,7 +92,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L138)
+1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L134)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -102,7 +102,7 @@ def _batch_swings(bars: pd.DataFrame, left: int, right: int, atr_mult: float) ->
     return detect_swings(bars, pivots, atr=atr(bars, period=14), atr_mult=atr_mult)
 ```
 
-2. [test fixture: `test_pivots_equal_batch_on_synthetic`](../../../../tests/unit/features/test_streaming_swings.py#L146)
+2. [test fixture: `test_pivots_equal_batch_on_synthetic`](../../../../tests/unit/features/test_streaming_swings.py#L142)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -143,12 +143,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``detect_swings``.
+  Frame indexed like ``df`` with accepted swing events, prices, extremes and locations for
+  highs
+  and lows.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L139)
+1. [test fixture: `_batch_swings`](../../../../tests/unit/features/test_streaming_swings.py#L135)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -158,7 +160,7 @@ def _batch_swings(bars: pd.DataFrame, left: int, right: int, atr_mult: float) ->
     return detect_swings(bars, pivots, atr=atr(bars, period=14), atr_mult=atr_mult)
 ```
 
-2. [test fixture: `test_non_finite_atr_counts_as_zero_threshold`](../../../../tests/unit/features/test_streaming_swings.py#L180)
+2. [test fixture: `test_non_finite_atr_counts_as_zero_threshold`](../../../../tests/unit/features/test_streaming_swings.py#L176)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

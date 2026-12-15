@@ -37,7 +37,11 @@ EVIDENCE_ROLES = frozenset({"matched_confirmation", "matched_exploratory", "robu
 
 
 def _beta_continued_fraction(a: float, b: float, x: float) -> float:
-    """Evaluate the incomplete-beta continued fraction (Numerical Recipes form)."""
+    """Evaluate the incomplete-beta continued fraction (Numerical Recipes form).
+
+    Raises:
+        ArithmeticError: If the continued fraction does not converge.
+    """
     max_iterations = 200
     epsilon = 3.0e-14
     minimum = 1.0e-300
@@ -90,6 +94,11 @@ def _regularized_incomplete_beta(x: float, a: float, b: float) -> float:
 
 
 def _student_t_cdf(value: float, degrees_freedom: int) -> float:
+    """Return the Student-t cumulative distribution function at ``value``.
+
+    Raises:
+        ValueError: If ``degrees_freedom`` is not positive.
+    """
     if degrees_freedom <= 0:
         raise ValueError("Student-t degrees of freedom must be positive")
     if value == 0.0:
@@ -100,7 +109,11 @@ def _student_t_cdf(value: float, degrees_freedom: int) -> float:
 
 
 def _student_t_critical_value(probability: float, degrees_freedom: int) -> float:
-    """Invert the Student-t CDF without an undeclared SciPy dependency."""
+    """Invert the Student-t CDF without an undeclared SciPy dependency.
+
+    Raises:
+        ValueError: If ``probability`` is not between 0.5 and 1, exclusive.
+    """
     if not 0.5 < probability < 1.0:
         raise ValueError("Student-t quantile probability must be between 0.5 and 1")
     low = 0.0
@@ -117,6 +130,11 @@ def _student_t_critical_value(probability: float, degrees_freedom: int) -> float
 
 
 def _finite_number(value: Any, *, field: str) -> float:
+    """Return ``value`` as a float, requiring a finite numeric value.
+
+    Raises:
+        ValueError: If ``value`` is a boolean, non-numeric, or not finite.
+    """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{field} must be a finite number")
     result = float(value)
@@ -134,6 +152,20 @@ def _validate_pair_input(
     dict[str, NDArray[np.float64]],
     dict[str, NDArray[np.float64]],
 ]:
+    """Validate a paired-seed input payload and return its parsed components.
+
+    Returns:
+        The comparison ID, intervention field, expected seeds, and the control and treatment metric
+        arrays by name.
+
+    Raises:
+        ValueError: If the payload is malformed, its schema, roles, metrics, seeds, or
+            primary-selection settings are
+            unsupported, a pair's arms are incomplete, unsuccessful, or fail the hard-risk gate, or
+            a pair's provenance,
+            account values, or metrics do not reconcile. Confirmatory roles require a prospectively
+            fixed seed set.
+    """
     if not isinstance(payload, dict):
         raise ValueError("input must be an object")
     schema = payload.get("schema")
@@ -392,6 +424,21 @@ def _holm_adjust(p_values: dict[str, float]) -> dict[str, float]:
 def analyze_paired_seed_metrics(
     payload: Any, *, rng_seed: int = 42, bootstrap_draws: int = BOOTSTRAP_DRAWS
 ) -> dict[str, Any]:
+    """Analyze validated paired-seed metrics with a sign-flip test and bootstrap intervals.
+
+    Args:
+        payload: Paired-seed input payload.
+        rng_seed: Seed for the sign-flip and bootstrap draws.
+        bootstrap_draws: Number of bootstrap draws.
+
+    Returns:
+        The statistics dict.
+
+    Raises:
+        ValueError: If ``bootstrap_draws`` is not positive, or a primary selection does not use
+            10,000 draws with RNG
+            seed 42, or the payload is invalid (from ``_validate_pair_input``).
+    """
     if bootstrap_draws <= 0:
         raise ValueError("bootstrap_draws must be positive")
     comparison_id, intervention, seeds, controls, treatments = _validate_pair_input(payload)
@@ -504,6 +551,15 @@ def analyze_paired_seed_metrics(
 
 
 def main() -> int:
+    """Analyze a paired-seed payload and write the statistics JSON.
+
+    Returns:
+        The process exit status.
+
+    Raises:
+        SystemExit: If argument parsing fails.
+        FileExistsError: If the output already exists.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, type=Path, help="Matched seed-pair JSON")
     parser.add_argument("--output", required=True, type=Path, help="New statistics JSON path")

@@ -63,6 +63,11 @@ def _sha256(path: Path) -> str:
 
 
 def _verify_packet(packet: Path) -> None:
+    """Verify each file in an input packet against its checksum manifest.
+
+    Raises:
+        ValueError: If a file's checksum does not match its manifest entry.
+    """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
         if _sha256(packet / name.strip()) != expected:
@@ -122,6 +127,32 @@ def build_outcome_ledger(
     max_proposals: int | None = None,
     batch_proposals: int = 128,
 ) -> dict[str, Any]:
+    """Replay the candidate proposals and build the outcome ledger.
+
+    Args:
+        config_path: Research config YAML, loaded with ``load_config``. Its resolved form is hashed
+            and compared with the proposal packet's resolved config.
+        proposal_dir: Proposal packet directory. It is verified before use and must contain
+            ``candidate_proposals.parquet`` and ``proposal_ledger_manifest.json``.
+        coverage_dir: Quote-coverage packet directory. It is verified before use and must contain
+            ``minute_quote_coverage.csv`` and ``coverage_manifest.json``.
+        output_dir: Directory to create for the outputs. It must not already exist.
+        max_proposals: Replay only the first this-many proposals. ``None`` replays all of them. When
+            set, the manifest status records an incomplete pilot rather than evidence.
+        batch_proposals: Number of replayed proposals per Parquet write, which is also the progress
+            print interval. Defaults to 128.
+
+    Returns:
+        Outcome manifest dictionary, also written to ``outcome_manifest.json`` in ``output_dir``. It
+        records the schema version, status, estimand, execution parameters, the packet and source
+        hashes, the replayed proposal count, the outcome count, and the outcome status counts. The
+        manifest sets ``policy_value_claim`` and ``account_state_evaluated`` to ``False``.
+
+    Raises:
+        ValueError: If ``batch_proposals`` or ``max_proposals`` is not positive, the training
+            TickBook is missing or does not match the proposal packet, a proposal lacks replay
+            timestamps or a fixed bracket, or no proposal was replayed.
+    """
     if batch_proposals <= 0:
         raise ValueError("batch_proposals must be positive")
     _verify_packet(proposal_dir)
@@ -247,7 +278,19 @@ def build_outcome_ledger(
         timezone = str(cfg.data.tz)
 
         def inclusive_local_day_bounds(start: str, end: str) -> tuple[str, str]:
-            """Expand inclusive local calendar dates to precise timezone bounds."""
+            """Expand inclusive local calendar dates to precise timezone bounds.
+
+            Args:
+                start: First local calendar date, in ``YYYY-MM-DD`` form.
+                end: Last local calendar date, in ``YYYY-MM-DD`` form. The day is included in full.
+
+            Returns:
+                Tuple of two ISO 8601 strings in the configured timezone: the start of ``start`` and
+                the last nanosecond of ``end``.
+
+            Raises:
+                ValueError: If a split date is not a local calendar date in ``YYYY-MM-DD`` format.
+            """
             parsed_start = pd.Timestamp(start)
             parsed_end = pd.Timestamp(end)
             if parsed_start.tzinfo is not None or parsed_end.tzinfo is not None:
@@ -369,6 +412,7 @@ def build_outcome_ledger(
 
 
 def main() -> None:
+    """Replay candidate proposal outcomes from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--proposal-dir", type=Path, default=DEFAULT_PROPOSALS)

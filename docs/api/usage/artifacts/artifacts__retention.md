@@ -12,7 +12,7 @@ This page contains 1 public callable records owned by `artifacts.retention`. Sta
 
 **Observed usage:**
 
-1. [production caller: `read`](../../../../artifacts/manifest.py#L78)
+1. [production caller: `read`](../../../../artifacts/manifest.py#L83)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

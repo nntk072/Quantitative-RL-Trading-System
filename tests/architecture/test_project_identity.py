@@ -24,7 +24,8 @@ def test_distribution_and_command_names_are_project_oriented() -> None:
     }
     for command, target in expected.items():
         assert scripts[f"qrl-{command}"] == target
-    assert set(scripts) == {f"qrl-{command}" for command in expected}
+    assert scripts["qrl"] == "qrl.cli:main"
+    assert set(scripts) == {"qrl", *(f"qrl-{command}" for command in expected)}
 
 
 def test_command_reference_documents_canonical_names() -> None:
@@ -57,12 +58,10 @@ def test_current_project_files_use_neutral_identity() -> None:
     )
     preserved_records = (
         "baseline/",
-        "docs/architecture/migrations/",
-        "docs/operations/research_campaign_plan.md",
         "evidence/",
     )
     legacy_word = "th" + "esis"
-    legacy_pattern = re.compile(rf"\b{legacy_word}\b", re.IGNORECASE)
+    legacy_pattern = re.compile(rf"\b{legacy_word}(?:\b|[_-])", re.IGNORECASE)
     text_suffixes = {".cff", ".csv", ".md", ".py", ".sh", ".toml", ".txt", ".yaml", ".yml"}
 
     for raw_path in result.stdout.split(b"\0"):

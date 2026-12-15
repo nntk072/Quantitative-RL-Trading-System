@@ -398,7 +398,17 @@ def _inherited_methods(owner: tuple[str, str], method: str) -> list[dict[str, An
 
 
 def collect_call_sites(root: Path = ROOT) -> dict[str, list[CallSite]]:
-    """Collect real production/test invocations for stable public callables."""
+    """Collect real production/test invocations for stable public callables.
+
+    Args:
+        root: Repository root. Production packages, ``tests``, and notebooks under ``docs`` are
+            scanned for calls to public callables.
+
+    Returns:
+        Dictionary keyed by ``"<source module>::<name>::<kind>"``. Each value lists the ``CallSite``
+        records found for that callable, sorted with test call sites first and then by path and
+        line.
+    """
     inventory = build_inventory(root)
     entries = [
         entry
@@ -729,7 +739,16 @@ def _argument_shape(arguments: ast.arguments | None) -> str:
 
 
 def render_usage_pages(root: Path = ROOT) -> dict[Path, str]:
-    """Render package usage guides with source-linked invocation examples."""
+    """Render package usage guides with source-linked invocation examples.
+
+    Args:
+        root: Repository root used to build the inventory, collect call sites, and link sources.
+            Defaults to ``ROOT``.
+
+    Returns:
+        Dictionary mapping each generated output path to its Markdown text. It includes a top-level
+        ``index.md`` and, for each package, an ``index.md`` plus one page per source module.
+    """
     inventory = build_inventory(root)
     sites = collect_call_sites(root)
     entries = [
@@ -944,7 +963,17 @@ def render_usage_pages(root: Path = ROOT) -> dict[Path, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Generate or check the function-level usage guides."""
+    """Generate or check the function-level usage guides.
+
+    Args:
+        argv: Command-line arguments to parse. ``None`` reads ``sys.argv[1:]``. Exactly one of
+            ``--write`` (write the pages and remove stale ones) or ``--check`` (report stale pages)
+            is required.
+
+    Returns:
+        ``0`` after writing the pages, or when ``--check`` finds every page current. ``1`` when
+        ``--check`` finds stale pages; the stale paths are printed.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")

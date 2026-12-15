@@ -29,6 +29,11 @@ EXECUTION_PLAN = ROOT / "config/research/pretraining_parallel_readiness.yaml"
 
 
 def _load_object(path: Path) -> dict[str, Any]:
+    """Read a JSON file that must contain a mapping with string keys.
+
+    Raises:
+        ValueError: If the value is not a JSON object with string keys.
+    """
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
         raise ValueError(f"expected JSON object: {path}")
@@ -36,6 +41,22 @@ def _load_object(path: Path) -> dict[str, Any]:
 
 
 def load_plan(path: Path) -> dict[str, Any]:
+    """Load and validate the scientific-readiness plan.
+
+    Args:
+        path: YAML plan file read with OmegaConf; ``${...}`` references are resolved.
+
+    Returns:
+        Plan mapping with string keys. A version 1 plan gains ``common_execution_barriers``
+        copied from ``required_execution_barriers`` and an empty
+        ``price_execution_barriers`` list.
+
+    Raises:
+        ValueError: If the plan is not a mapping, has an unsupported schema version, has a
+            gate or barrier list that is empty (the PRICE execution barrier list may be
+            empty) or not a list of non-empty strings, has duplicate IDs in one list, or
+            has common and PRICE gate or barrier sets that overlap.
+    """
     value = OmegaConf.to_container(OmegaConf.load(path), resolve=True)
     if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
         raise ValueError("scientific-readiness plan must be a mapping")
@@ -70,19 +91,34 @@ def load_plan(path: Path) -> dict[str, Any]:
 
 
 def git_state() -> tuple[str, bool]:
+    """Return the current commit and whether the working tree is clean.
+
+    Returns:
+        Tuple of ``(sha, clean)``: the full ``git rev-parse HEAD`` hash of the repository
+        root, and ``True`` when ``git status --porcelain`` reports no changes.
+    """
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()
     return sha, not dirty
 
 
 def execution_barrier_requirements() -> dict[str, tuple[str, ...]]:
-    """Load the current implementation barrier dependencies from the execution DAG."""
+    """Load the current implementation barrier dependencies from the execution DAG.
+
+    Returns:
+        Mapping from each barrier ID in ``EXECUTION_PLAN`` to the tuple of task IDs that
+        barrier requires.
+    """
     plan = load_execution_plan(EXECUTION_PLAN)
     return {barrier.barrier_id: barrier.requires for barrier in plan.barriers}
 
 
 def execution_task_ids() -> set[str]:
-    """Load the task IDs allowed by the current implementation DAG."""
+    """Load the task IDs allowed by the current implementation DAG.
+
+    Returns:
+        Set of task ID strings declared in the execution DAG at ``EXECUTION_PLAN``.
+    """
     return {task.task_id for task in load_execution_plan(EXECUTION_PLAN).tasks}
 
 
@@ -94,6 +130,24 @@ def execution_errors(
     expected_barriers: Mapping[str, tuple[str, ...]] | None = None,
     expected_task_ids: set[str] | None = None,
 ) -> list[str]:
+    """Return the problems in a parallel-readiness execution manifest, empty when valid.
+
+    Args:
+        manifest: Parsed execution manifest. Checked for schema version, source commit,
+            clean start, status, the scientific and PRICE authorization flags, per-task
+            status, and the logs, result files, and artifacts each task names.
+        source_commit: Commit the manifest must have been produced from.
+        required_barriers: Barrier IDs that must have status ``"pass"`` in the manifest.
+            Legacy IDs are mapped through ``BARRIER_COMPATIBILITY``.
+        expected_barriers: Optional mapping from barrier ID to the task IDs the DAG
+            requires. When given, each required barrier's task list must match it exactly.
+        expected_task_ids: Optional set of task IDs the DAG allows. Any other task ID in
+            the manifest is reported as unknown.
+
+    Returns:
+        List of error strings, one per problem found. An empty list means the manifest
+        passes every check.
+    """
     errors: list[str] = []
     if manifest.get("schema_version") != "pretraining-parallel-readiness-run-v1":
         errors.append("execution manifest schema mismatch")
@@ -198,6 +252,24 @@ def execution_errors(
 def gate_errors(
     record: Mapping[str, Any], *, expected_gate_id: str, source_commit: str
 ) -> list[str]:
+    """Return the problems found in a gate record, empty when it is valid.
+
+    Args:
+        record: Parsed gate review mapping, checked for schema, gate ID, source commit,
+            a ``pass`` status, reviewer and rationale fields, an offset-aware UTC review
+            time, the prohibited-state declarations, and the evidence file hashes.
+        expected_gate_id: Gate ID the record must name.
+        source_commit: Commit the record must have been reviewed against.
+
+    Returns:
+        List of error strings, one per problem found. An empty list means the record is
+        valid.
+
+    Raises:
+        ValueError: Raised internally when ``reviewed_at_utc`` is not an offset-aware UTC
+            time. It is caught and reported as a ``"gate review time must be UTC"`` error,
+            so it does not propagate to the caller.
+    """
     errors: list[str] = []
     if record.get("schema_version") != GATE_SCHEMA:
         errors.append("gate review schema mismatch")
@@ -258,6 +330,29 @@ def build_readiness(
     expected_barriers: Mapping[str, tuple[str, ...]] | None = None,
     expected_task_ids: set[str] | None = None,
 ) -> dict[str, Any]:
+    """Build the scientific-readiness record from the plan, execution manifest, and gate records.
+
+    Args:
+        plan: Validated plan from ``load_plan``, providing the common and PRICE gate and
+            barrier IDs.
+        execution_manifest: Parsed execution manifest checked by ``execution_errors``.
+        gate_records: Gate review mappings keyed by gate ID. Every required gate must have
+            a record, and unknown IDs are reported as errors.
+        source_commit: Commit the manifest and gate records must match.
+        source_clean: Whether the source tree was clean when readiness was evaluated. A
+            dirty tree is reported as an error.
+        expected_barriers: Optional barrier-to-task mapping passed through to
+            ``execution_errors``.
+        expected_task_ids: Optional set of allowed task IDs passed through to
+            ``execution_errors``.
+
+    Returns:
+        Readiness record dictionary. Its ``scientific_training_authorized`` flag is true
+        only when the source is clean, the common execution barriers pass, and every common
+        gate passes. ``price_training_authorized`` additionally requires the PRICE barriers
+        and PRICE gates. The record also includes per-gate results, the common ``errors``,
+        and the PRICE-only ``price_errors``.
+    """
     common = [str(x) for x in plan["common_gates"]]
     price = [str(x) for x in plan["price_gates"]]
     common_barriers = [str(x) for x in plan["common_execution_barriers"]]
@@ -335,6 +430,15 @@ def build_readiness(
 
 
 def main() -> int:
+    """Build the scientific-readiness record and write it to the output path.
+
+    Returns:
+        ``0`` when the record is ready, otherwise ``1``.
+
+    Raises:
+        SystemExit: If argument parsing fails, or the source tree is not clean.
+        ValueError: If a gate record is duplicated or a file is invalid (from ``build_readiness``).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, default=DEFAULT_PLAN)
     parser.add_argument("--execution-manifest", type=Path, required=True)

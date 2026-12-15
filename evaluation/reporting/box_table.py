@@ -18,10 +18,10 @@ def render_box_table(boxes: Sequence[tuple[str, Sequence[str]]]) -> str:
     content line, so borders always match the rows exactly.
 
     Args:
-        boxes: Items supplied for the boxes, in input order.
+        boxes: Titled sections, each a label with its lines.
 
     Returns:
-        Text returned by ``render_box_table``.
+        Box-drawn text table of the sections.
     """
     clean: list[tuple[str, list[str]]] = []
     width = 1
@@ -52,10 +52,10 @@ def kv_widths(pairs: Iterable[tuple[str, str]]) -> tuple[int, int]:
     """Shared key/value column widths for a flat metric box.
 
     Args:
-        pairs: Items supplied for the pairs, in input order.
+        pairs: ``(open_row, close_row)`` pairs in trade order.
 
     Returns:
-        Values returned by ``kv_widths``, in the declared order.
+        ``(key_width, value_width)`` that fit every key-value pair.
     """
     items = list(pairs)
     key_width = max((len(str(key)) for key, _ in items), default=1) + 2
@@ -71,11 +71,11 @@ def kv_lines(
     """Align key/value pairs with shared widths (keys left, values right).
 
     Args:
-        pairs: Items supplied for the pairs, in input order.
+        pairs: ``(open_row, close_row)`` pairs in trade order.
         key_width: Number specifying the key width for this operation.
         value_width: Number specifying the value width for this operation.
 
     Returns:
-        Values returned by ``kv_lines``, in the declared order.
+        Formatted key-value lines padded to the given widths.
     """
     return [f"{str(key).ljust(key_width)}{str(value).rjust(value_width)}" for key, value in pairs]

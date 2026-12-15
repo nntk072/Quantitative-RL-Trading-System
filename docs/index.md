@@ -7,61 +7,80 @@ Historical simulation is not a broker guarantee. A smoke run is a software check
 not evidence of trading value. See [Limitations](research/limitations.md).
 ```
 
+```{figure} _static/figures/architecture-overview.svg
+:alt: Intended package layering, from configuration and market data through features, simulation, learning, training, and evaluation to artifacts, with live trading connected through the MetaTrader 5 integration.
+:width: 100%
+
+The package layering as the architecture intends it. The [generated dependency model](architecture/dependency_model.md) lists the actual imports and is the authoritative view.
+```
+
 ::::{grid} 1 2 3 3
 :gutter: 2
 
-:::{grid-item-card} Learn the framework
-:link: learn/index
+:::{grid-item-card} Learn
+:link: tutorials/README
 :link-type: doc
-Start with the guided path from market data to evaluation.
+Work through the notebooks, from market data to evaluation.
 :::
 
-:::{grid-item-card} Explore framework concepts
-:link: framework/index
+:::{grid-item-card} Understand the design
+:link: concepts/README
 :link-type: doc
-Understand data, features, trading, learning, and evaluation by subject.
+Causality, market structure, execution, and learning explained in turn.
 :::
 
-:::{grid-item-card} Browse subject guides
-:link: subjects/index
+:::{grid-item-card} Read the architecture
+:link: architecture/README
 :link-type: doc
-Read the data, feature, and other subject guides.
+Packages, runtime views, and dependency rules.
 :::
 
-:::{grid-item-card} Find the API
+:::{grid-item-card} Look up contracts
+:link: reference/README
+:link-type: doc
+Configuration, schemas, metrics, commands, and stable contracts.
+:::
+
+:::{grid-item-card} Browse the API
 :link: api/index
 :link-type: doc
-Browse stable contracts first, then the full generated reference.
+The generated reference for every public module.
 :::
 
-:::{grid-item-card} Read research findings
-:link: research/README
+:::{grid-item-card} Do a task
+:link: how-to/README
 :link-type: doc
-See the question, evidence, status, and limitations behind each result.
+Prepare data, build caches, train, evaluate, and troubleshoot.
 :::
 
-:::{grid-item-card} Read the research evidence report
-:link: research/research_evidence_report
-:link-type: doc
-Review the current evidence synthesis, negative findings, and unresolved gates.
-:::
-
-:::{grid-item-card} Reproduce recorded results
-:link: reproduce/index
-:link-type: doc
-Inspect reproducibility levels and run CPU-sized evidence notebooks.
-:::
-
-:::{grid-item-card} Operate Quant
+:::{grid-item-card} Operate
 :link: operations/README
 :link-type: doc
-Find supported environment, deployment, and operations guides.
+Command procedures, compute environments, and the Triton workflow.
+:::
+
+:::{grid-item-card} Deploy
+:link: deployment/README
+:link-type: doc
+What a release delivers, the environments it runs in, and the paper-to-live gates.
+:::
+
+:::{grid-item-card} Check results
+:link: research/README
+:link-type: doc
+Research questions, findings, methods, and validity limits.
+:::
+
+:::{grid-item-card} Reproduce results
+:link: research/reproduction/README
+:link-type: doc
+Reproducibility levels, the result registry, and the evidence audit.
 :::
 ::::
 
 ## How the system fits together
 
-```{mermaid}
+```mermaid
 flowchart LR
     C[Resolved configuration] --> D[Prepared market data]
     D --> F[Causal features]
@@ -76,35 +95,35 @@ flowchart LR
 
 ## Choose a path
 
-- **I am new:** [Quick learning path](learn/index) → [Market data tutorial](learn/tutorials/01_market_data.ipynb) → [Environment tutorial](learn/tutorials/04_environment.ipynb).
-- **I need exact behavior:** [Framework guides](framework/index) → [API reference](api/index).
-- **I want to check a finding:** [Research questions](research/README) → [Result registry](reproduce/result_registry) → [Reproduction notebooks](reproduce/index).
+- **I am new:** [Tutorials](tutorials/README) → [Market data notebook](tutorials/notebooks/01_market_data.ipynb) → [Environment notebook](tutorials/notebooks/04_environment.ipynb).
+- **I need exact behavior:** [Reference](reference/README) → [API reference](api/index).
+- **I want to check a finding:** [Research questions](research/README) → [Result registry](research/reproduction/result_registry) → [Reproduction](research/reproduction/README).
 - **I want the research synthesis:** [Evidence report](research/research_evidence_report), with the current evidence limits and reproduction routes.
-- **I want to operate the system:** [Operations guide](operations/README) → [Triton workflow](operations/triton).
+- **I want to deploy the system:** [Deployment](deployment/README) → [Delivery](deployment/delivery) → [Paper to live](deployment/paper-to-live).
+- **I want to operate the system:** [Operations](operations/README) → [Triton workflow](operations/triton).
 
-## Documentation map
+## Sections
 
 ```{toctree}
 :maxdepth: 1
-:caption: Start here
+:caption: Sections
 
-learn/index
+tutorials/README
+how-to/README
+concepts/README
+architecture/README
 subjects/index
-framework/index
+decisions/README
+reference/README
 api/index
 research/README
-research/research_evidence_report
-reproduce/index
+deployment/README
 operations/README
-modules/README
-decisions/README
-security/dependency_security_status
+security/README
 ```
 
 ```{toctree}
 :hidden:
 
 README
-tutorials/README
-how-to/README
 ```

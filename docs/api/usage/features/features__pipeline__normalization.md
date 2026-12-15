@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `features.pipeline.normali
 
 **Purpose:** Apply a serialized train-only fit state without refitting on ``df``.
 
-**Exact API:** {py:obj}`features.pipeline.normalization.apply_rolling_zscore_state` · **Source:** [features/pipeline/normalization.py:106](../../../../features/pipeline/normalization.py#L106)
+**Exact API:** {py:obj}`features.pipeline.normalization.apply_rolling_zscore_state` · **Source:** [features/pipeline/normalization.py:117](../../../../features/pipeline/normalization.py#L117)
 
 **Inputs and outputs:**
 
@@ -23,6 +23,15 @@ This page contains 3 public callable records owned by `features.pipeline.normali
 
   ```text
   Normalized frame with the same rows and columns as ``df``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the state schema, mode, or window is unsupported, its columns differ from
+      ``df``,
+      the mean and scale mappings are missing or do not match the columns, one of a column's
+      statistics is missing, or a statistic is non-finite or the scale is not positive.
   ```
 
 **Observed usage:**
@@ -73,7 +82,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Capture the final train-only rolling statistics for inference.
 
-**Exact API:** {py:obj}`features.pipeline.normalization.fit_rolling_zscore_state` · **Source:** [features/pipeline/normalization.py:40](../../../../features/pipeline/normalization.py#L40)
+**Exact API:** {py:obj}`features.pipeline.normalization.fit_rolling_zscore_state` · **Source:** [features/pipeline/normalization.py:45](../../../../features/pipeline/normalization.py#L45)
 
 **Inputs and outputs:**
 
@@ -90,6 +99,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Serializable schema-versioned fit state with final means and scales.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``mode`` is unknown, ``window`` is not a positive integer, feature column
+      names
+      are not unique strings, or the mask is invalid (see ``_aligned_training_mask``).
   ```
 
 **Observed usage:**
@@ -140,7 +157,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Apply a rolling z-score to each column.
 
-**Exact API:** {py:obj}`features.pipeline.normalization.rolling_zscore` · **Source:** [features/pipeline/normalization.py:158](../../../../features/pipeline/normalization.py#L158)
+**Exact API:** {py:obj}`features.pipeline.normalization.rolling_zscore` · **Source:** [features/pipeline/normalization.py:177](../../../../features/pipeline/normalization.py#L177)
 
 **Inputs and outputs:**
 
@@ -162,12 +179,42 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Returns:**
 
   ```text
-  Normalised DataFrame (same shape as input).:
+  Normalised DataFrame (same shape as input). A zero standard deviation is replaced by 1.0, so
+  constant windows map to zero.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``mode`` is unknown, ``frozen_fold`` has no ``train_mask``, or the mask is
+      invalid (see ``_aligned_training_mask``).
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_fit_scoped_zscore_ignores_future_poison`](../../../../tests/unit/features/test_feature_cache_and_fit_scope.py#L726)
+1. [test fixture: `test_split_raw_price_levels_keeps_ema_levels_out_of_zscore`](../../../../tests/unit/features/test_feature_build_inputs.py#L183)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        index=index,
+    )
+    train = pd.Series(True, index=index)
+
+    model_features, raw_levels = split_raw_price_levels(features)
+    normalized = rolling_zscore(
+        model_features, window=60, train_mask=train, mode="legacy_masked_window"
+    )
+    restored = pd.concat([normalized, raw_levels], axis=1).reindex(columns=features.columns)
+
+    assert list(raw_levels.columns) == ["ema_21"]
+    assert "ema_21" not in normalized.columns
+    pd.testing.assert_series_equal(restored["ema_21"], features["ema_21"], check_names=False)
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_fit_scoped_zscore_ignores_future_poison`](../../../../tests/unit/features/test_feature_cache_and_fit_scope.py#L724)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -185,22 +232,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     pd.testing.assert_series_equal(
         clean.loc[train_mask, "x"],
 # … caller assertions omitted …
-```
-
-2. [test fixture: `test_frozen_fold_does_not_drift_over_validation_rows`](../../../../tests/unit/features/test_fold_normalize.py#L21)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_frozen_fold_does_not_drift_over_validation_rows() -> None:
-    frame = pd.DataFrame({"feature": [10.0, 20.0, 30.0, 40.0, 90.0, 110.0]})
-    train_mask = pd.Series([True, True, True, True, False, False])
-
-    normalized = rolling_zscore(frame, window=2, train_mask=train_mask, mode="frozen_fold")
-
-    # Terminal train window = (30, 40), mean=35, population std=5.
-    assert normalized.loc[4, "feature"] == pytest.approx((90.0 - 35.0) / 5.0)
-    assert normalized.loc[5, "feature"] == pytest.approx((110.0 - 35.0) / 5.0)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

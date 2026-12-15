@@ -6,7 +6,7 @@ This page contains 2 public callable records owned by `models.encoders.gru`. Sta
 
 **Kind:** class · **Status:** stable · **Owner:** `models.encoders.gru`
 
-**Purpose:** GRU-based sequence encoder for RL.
+**Purpose:** Unidirectional GRU encoder that reads a bar window and emits its last hidden state.
 
 **Exact API:** {py:obj}`models.encoders.gru.GRUEncoder` · **Source:** [models/encoders/gru.py:20](../../../../models/encoders/gru.py#L20)
 
@@ -20,9 +20,9 @@ This page contains 2 public callable records owned by `models.encoders.gru`. Sta
   latent_dim: Width of the encoded sequence representation.
   hidden_size: Width of the GRU hidden state.
   num_layers: Number of stacked GRU layers.
-  dropout: Dropout probability between GRU layers when multiple layers are used.
-  account_dim: Optional width of account inputs; inferred from the observation
-      space when omitted.
+  dropout: Dropout probability between GRU layers; ignored when ``num_layers`` is 1.
+  account_dim: Expected account width, validated against the observation space.
+      ``None`` infers the width from the observation space.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -35,7 +35,7 @@ Replace `...` with values that satisfy the input contract. This syntax guide is 
 instance = GRUEncoder(observation_space=..., seq_len=..., n_features=..., latent_dim=..., hidden_size=..., num_layers=..., dropout=..., account_dim=...)
 ```
 
-**Lifecycle context:** GRU-based sequence encoder for RL.
+**Lifecycle context:** Unidirectional GRU encoder that reads a bar window and emits its last hidden state.
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -50,20 +50,21 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Encode sequence and account observations into one policy feature vector.
 
-**Exact API:** {py:obj}`models.encoders.gru.GRUEncoder.forward` · **Source:** [models/encoders/gru.py:80](../../../../models/encoders/gru.py#L80)
+**Exact API:** {py:obj}`models.encoders.gru.GRUEncoder.forward` · **Source:** [models/encoders/gru.py:81](../../../../models/encoders/gru.py#L81)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  observations: Mapping containing batched seq and account tensors, plus optional valid-length metadata.
+  observations: Mapping with ``seq`` ``[batch, time, features]`` and
+      ``account`` ``[batch, account_dim]``. An optional ``seq_mask`` marks real timesteps.
   ```
 
 - **Returns:**
 
   ```text
-  Concatenated latent sequence representation and account embedding.
+  Tensor ``[batch, latent_dim + ACCOUNT_EMB_DIM]``: the latent followed by the account embedding.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -77,7 +78,7 @@ instance = GRUEncoder(...)
 result = instance.forward(observations=...)
 ```
 
-**Lifecycle context:** This callable participates in `GRUEncoder`: GRU-based sequence encoder for RL. Related public lifecycle methods: {py:obj}`models.encoders.gru.GRUEncoder.forward`
+**Lifecycle context:** This callable participates in `GRUEncoder`: Unidirectional GRU encoder that reads a bar window and emits its last hidden state. Related public lifecycle methods: {py:obj}`models.encoders.gru.GRUEncoder.forward`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 

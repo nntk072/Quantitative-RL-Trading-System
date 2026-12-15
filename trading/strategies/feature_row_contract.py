@@ -1,3 +1,5 @@
+"""Structural protocol for the feature row a strategy reads at a decision bar."""
+
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -5,14 +7,18 @@ from typing import Any, Protocol
 
 
 class FeatureRow(Protocol):
-    """Expose the minimal time-indexed feature-row interface for strategies."""
+    """Expose the minimal feature-row interface for strategies.
+
+    A ``pandas.Series`` row satisfies it: ``index`` holds the feature names and
+    ``name`` holds the decision-bar timestamp.
+    """
 
     @property
     def index(self) -> Any:
-        """Return the timestamp associated with this feature row.
+        """Return the labels of the features available on this row.
 
         Returns:
-            Result of return the timestamp associated with this feature row.
+            Feature names, as the ``index`` of a ``pandas.Series`` row.
         """
 
     def get(self, key: str, default: Any = ...) -> Any:
@@ -27,13 +33,13 @@ class FeatureRow(Protocol):
         """
 
     def __getitem__(self, key: str) -> float:
-        """Process FeatureRow.
+        """Return the value of a named feature.
 
         Args:
-            key: Text or path value identifying the key.
+            key: Feature name.
 
         Returns:
-            Numeric result returned by ``__getitem__``.
+            The feature value as a float.
         """
         ...
 

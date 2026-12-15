@@ -302,7 +302,19 @@ def _candidate_files(roots: list[Path]) -> tuple[list[tuple[Path, Path]], list[t
 
 
 def build_report(roots: list[Path]) -> dict[str, Any]:
-    """Build the reusable artifact inventory without opening model weights."""
+    """Build the reusable artifact inventory without opening model weights.
+
+    Args:
+        roots: Artifact roots to scan. Only the given directories are searched, and
+            directory symlinks are not followed.
+
+    Returns:
+        Inventory dictionary with ``schema_version`` 1, the scanned roots, the artifact
+        count, and a status string for each evidence class: observation shapes, action
+        schemas, per-decision setup traces, and per-decision price-geometry traces. Each
+        status is ``"found"`` or ``"not_found_in_scanned_artifacts"``. The dictionary also
+        lists the trace paths found, the stated limitations, and the per-artifact records.
+    """
     json_files, trace_files = _candidate_files(roots)
     artifacts = [_inspect_json(path, relative.as_posix()) for path, relative in json_files]
     artifacts.extend(
@@ -358,7 +370,13 @@ def build_report(roots: list[Path]) -> dict[str, Any]:
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse the artifact roots and output path."""
+    """Parse the artifact roots and output path.
+
+    Returns:
+        Namespace with ``root``, a list of one or more ``Path`` values from the required
+        repeated ``--root`` option, and ``output``, the JSON report destination. ``output``
+        defaults to the model observation and action inventory path under ``evidence/``.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--root",

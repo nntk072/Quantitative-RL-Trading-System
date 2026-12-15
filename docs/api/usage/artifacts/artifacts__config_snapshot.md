@@ -15,14 +15,20 @@ This page contains 1 public callable records owned by `artifacts.config_snapshot
 - **Args:**
 
   ```text
-  run_dir: Run dir used by the operation described above.
-  config: Configuration values used by this operation.
+  run_dir: Run directory that receives ``config.yaml``.
+  config: OmegaConf config or plain mapping, serialized with interpolations resolved.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``write_config_snapshot``.
+  Path of ``config.yaml``; an identical existing file is left untouched.
+  ```
+
+- **Raises:**
+
+  ```text
+  FileExistsError: If ``config.yaml`` already exists with different contents.
   ```
 
 **Observed usage:**
@@ -42,7 +48,7 @@ def test_config_snapshot_normalizes_mapping_and_keeps_existing_identical_content
     assert write_config_snapshot(tmp_path, {"seed": 42, "algorithm": "ppo"}) == first
 ```
 
-2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L919)
+2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L923)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

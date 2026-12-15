@@ -10,11 +10,15 @@ from market_data.transforms.align import timeframe_close_times
 from market_data.transforms.resample import TF, resample
 
 DEFAULT_MTF_CONTEXT_TIMEFRAMES = ("M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
+# fvg_*_dist are bounded ATR-unit distances, already scale-free. Z-scoring them against a
+# near-constant train window inflates |z|, so they stay raw.
 RAW_FVG_FEATURE_SUFFIXES = (
     "fvg_retest_bull",
     "fvg_retest_bear",
     "fvg_bull_active",
     "fvg_bear_active",
+    "fvg_bull_dist",
+    "fvg_bear_dist",
     "fvg_bull_low",
     "fvg_bull_high",
     "fvg_bear_low",
@@ -24,16 +28,39 @@ RAW_FVG_FEATURE_SUFFIXES = (
     "fvg_bull_retest_origin_time_ns",
     "fvg_bear_retest_origin_time_ns",
 )
+RAW_PRICE_LEVEL_COLUMNS = ("ema_9", "ema_21", "ema_50", "ema_200")
+
+
+def split_raw_price_levels(features: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Separate raw EMA price levels from the normalized feature matrix.
+
+    Only exact column names match; slope and distance columns stay in the
+    model features.
+
+    Args:
+        features: Feature matrix; it is not modified.
+
+    Returns:
+        ``(features without the raw levels, copy of the raw level columns)``. The second frame is
+        empty when no raw level column is present.
+    """
+    columns = [column for column in features.columns if str(column) in RAW_PRICE_LEVEL_COLUMNS]
+    if not columns:
+        return features, pd.DataFrame(index=features.index)
+    return features.drop(columns=columns), features.loc[:, columns].copy()
 
 
 def split_raw_fvg_features(features: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Separate raw FVG prices and active/retest flags from normalized features.
 
+    Columns match a suffix in ``RAW_FVG_FEATURE_SUFFIXES``, bare or after a timeframe prefix.
+
     Args:
-        features: Feature values supplied to the operation.
+        features: Feature matrix; it is not modified.
 
     Returns:
-        DataFrame returned by ``split_raw_fvg_features``.
+        ``(features without the raw FVG columns, copy of the raw FVG columns)``. The second frame is
+        empty when no column matches.
     """
     columns = [
         column
@@ -54,12 +81,14 @@ def configured_feature_timeframes(
     """Read timeframe configuration from a nested feature block or flat key.
 
     Args:
-        feature_config: Feature config used by the operation described above.
-        block_name: Text or path value identifying the block name.
-        default: Items supplied for the default, in input order.
+        feature_config: Feature configuration object, or ``None``. The nested
+            ``<block_name>.timeframes``
+            value wins over the flat ``<block_name>_timeframes`` key.
+        block_name: Name of the feature block.
+        default: Timeframes used when nothing is configured or the configured list is empty.
 
     Returns:
-        Values returned by ``configured_feature_timeframes``, in the declared order.
+        Timeframe labels as strings.
     """
     raw: object = None
     if feature_config is not None:
@@ -83,15 +112,19 @@ def resample_market_pair(
 ) -> tuple[pd.DataFrame, pd.DataFrame | None]:
     """Select native source bars or resample each instrument's own M1 bars.
 
+    Each instrument is resampled from its own M1 bars, so the two sides compare like-for-like bars.
+
     Args:
-        primary_m1: Tabular data used for the primary m1.
-        secondary_m1: Tabular data used for the secondary m1.
-        timeframe: Text or path value identifying the timeframe.
-        primary_timeframes: Tabular data used for the primary timeframes.
-        secondary_timeframes: Tabular data used for the secondary timeframes.
+        primary_m1: Primary-instrument M1 bars.
+        secondary_m1: Secondary-instrument M1 bars, or ``None`` when there is no secondary
+            instrument.
+        timeframe: Target timeframe label; ``"M1"`` returns the M1 frames unchanged.
+        primary_timeframes: Optional native primary bars by timeframe, used instead of resampling.
+        secondary_timeframes: Optional native secondary bars by timeframe, used instead of
+            resampling.
 
     Returns:
-        DataFrame returned by ``resample_market_pair``.
+        ``(primary bars, secondary bars or None)`` at ``timeframe``.
     """
     primary = (primary_timeframes or {}).get(timeframe)
     if primary is None:
@@ -110,12 +143,14 @@ def feature_block_enabled(feature_config: object, block_name: str, default: bool
     """Read the enabled flag from a nested feature block or its flat config key.
 
     Args:
-        feature_config: Feature config used by the operation described above.
-        block_name: Text or path value identifying the block name.
-        default: Whether to enable or require the default.
+        feature_config: Feature configuration object, or ``None``. The nested
+            ``<block_name>.enabled``
+            value wins over the flat ``<block_name>_enabled`` key.
+        block_name: Name of the feature block.
+        default: Value returned when ``feature_config`` is ``None`` or neither key is set.
 
     Returns:
-        Whether feature block enabled meets the requested condition.
+        Whether the block is enabled.
     """
     if feature_config is None:
         return default
@@ -136,16 +171,21 @@ def source_timeframe_training_mask(
 ) -> pd.Series | None:
     """Map the M1 training cutoff only to completed source-timeframe candles.
 
+    A source candle is a training row only when its close time is at or before the last M1 training
+    row, so a candle that is still forming at the cutoff never enters the fit.
+
     Args:
-        source_bars: Market bar or price data used for map the M1 training cutoff only to completed source-timeframe candles.
-        primary_m1: Tabular data used for the primary m1.
-        train_mask: Boolean mask identifying rows available for fitting.
-        timeframe: Text or path value identifying the timeframe.
-        scheduled_closes: Key-value data used for the scheduled closes.
-        session_start: Text or path value identifying the session start.
+        source_bars: Open-stamped bars of the source timeframe.
+        primary_m1: Primary M1 bars whose index the training mask is aligned to.
+        train_mask: Boolean mask of the M1 rows available for fitting, or ``None``.
+        timeframe: Source timeframe label.
+        scheduled_closes: Mapping of local date to scheduled NY close time, used to clip close
+            times.
+        session_start: ``HH:MM`` session start passed to the close-time calculation.
 
     Returns:
-        Result of map the M1 training cutoff only to completed source-timeframe candles.
+        Boolean series indexed like ``source_bars``, or ``None`` when ``train_mask`` is ``None``.
+        All ``False`` when the mask selects no M1 row.
     """
     if train_mask is None:
         return None
@@ -155,8 +195,7 @@ def source_timeframe_training_mask(
         return pd.Series(False, index=source_bars.index, dtype=bool)
     training_end = train_rows.max()
     available_at = timeframe_close_times(source_bars, timeframe, scheduled_closes, session_start)
-    return pd.Series(
-        pd.DatetimeIndex(available_at).tz_convert(training_end.tz) <= training_end,
-        index=source_bars.index,
-        dtype=bool,
-    )
+    available = pd.DatetimeIndex(available_at)
+    if training_end.tz is not None:
+        available = available.tz_convert(training_end.tz)
+    return pd.Series(available <= training_end, index=source_bars.index, dtype=bool)

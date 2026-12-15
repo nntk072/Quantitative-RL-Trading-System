@@ -76,7 +76,13 @@ def _swing_leg_ledger(
     features: pd.DataFrame,
     timeframes: list[str],
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
-    """Summarize each visible source leg and its retracement eligibility spans."""
+    """Summarize each visible source leg and its retracement eligibility spans.
+
+    Raises:
+        TypeError: If the feature index is not a ``DatetimeIndex``.
+        ValueError: If a timeframe's swing-leg features are missing, or the candidate eligibility
+            eligibility column is missing.
+    """
     if not isinstance(features.index, pd.DatetimeIndex):
         raise TypeError("feature index must be a DatetimeIndex")
     leg_rows: list[dict[str, Any]] = []
@@ -267,7 +273,29 @@ def build_ledger(
     config_path: Path = DEFAULT_CONFIG,
     output_dir: Path = DEFAULT_OUTPUT,
 ) -> dict[str, Any]:
-    """Build a selected-profile, training-only swing-leg ledger."""
+    """Build a selected-profile, training-only swing-leg ledger.
+
+    Args:
+        config_path: Selected research configuration. Its ``entry_ideas`` block must
+            be enabled and must name at least one standard-deviation timeframe.
+        output_dir: Existing directory the ledger is written into. It must be empty.
+            The function writes the swing-leg and cross-timeframe key CSVs,
+            ``resolved_config.yaml``, ``ledger.json``, ``README.md``, and
+            ``OUTPUT_SHA256SUMS``.
+
+    Returns:
+        The metadata dict written to ``ledger.json``. It holds the training period,
+        primary and secondary symbols, the feature row count, the active source
+        timeframes, the event key, the availability, eligibility, and
+        cross-timeframe definitions, the counts, source and raw-manifest hashes, the
+        git HEAD, and the limitations.
+
+    Raises:
+        FileExistsError: If ``output_dir`` already contains files.
+        ValueError: If entry ideas are disabled in the config, no standard-deviation
+            timeframe is enabled, or a training input is absent from the local
+            manifest or its size or mtime differs from it.
+    """
     output_dir.mkdir(parents=True, exist_ok=True)
     if any(output_dir.iterdir()):
         raise FileExistsError(f"refusing to overwrite nonempty evidence directory: {output_dir}")
@@ -425,6 +453,7 @@ def build_ledger(
 
 
 def main() -> None:
+    """Build the standard-deviation swing ledger into its output directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)

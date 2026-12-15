@@ -34,14 +34,18 @@ log = logging.getLogger(__name__)
 def _prepare_run_assets(
     config_stage: TrainingConfigurationStage, data_stage: TrainingDataStage
 ) -> TrainingPreparation:
-    """Prepare run assets.
+    """Prepare the run assets: the output directories, the environment data source, and the training slices.
 
     Args:
-        config_stage: Config stage used by the operation described above.
-        data_stage: Data stage used by the operation described above.
+        config_stage: Configuration stage of the run.
+        data_stage: Data stage with the loaded splits and feature matrices.
 
     Returns:
-        Result of prepare run assets.
+        The preparation with the configuration, data, and run assets.
+
+    Raises:
+        ValueError: When the data source, VAE phase, feature mode, or survival-campaign reward mode is inconsistent.
+        SystemExit: When ``--resume-checkpoint`` is combined with more than one seed.
     """
     args = config_stage.args
     cfg = config_stage.cfg
@@ -54,7 +58,6 @@ def _prepare_run_assets(
     test_bars = data_stage.test_bars
     test_feat = data_stage.test_feat
     pre_ny_by_date = data_stage.pre_ny_by_date
-    # Setup output directory for model
     seeds = list(args.seeds) if args.seeds else [args.seed]
     resumable_campaign_seed = (
         getattr(args, "survival_campaign_phase", None) == "train_seed"
@@ -90,8 +93,7 @@ def _prepare_run_assets(
     attach_run_log(run_dir)
     model_dir = run_dir / "model"
     model_dir.mkdir(parents=True, exist_ok=True)
-    # Store the resolved config before any model work so interrupted trials
-    # still retain the exact invocation settings beside partial artifacts.
+    # Written before any model work so an interrupted trial keeps its exact invocation settings.
     write_run_config_snapshot(run_dir, cfg)
     data_source = str(cfg.env.get("data_source", "frames"))
     obs_mmap: str | None
@@ -174,9 +176,8 @@ def _prepare_run_assets(
                 evaluation=True,
             )
         best_count = min(20_000, train_bar_count)
-        # .copy() detaches these from the full train arrays so that the
-        # `del train_bars, train_feat` below actually frees the base (a bare
-        # .iloc slice would keep the whole 351k-row frame alive).
+        # .copy() detaches these from the full train arrays, so `del train_bars, train_feat` frees the base frame;
+        # a bare .iloc slice would keep the whole frame alive.
         best_bars = train_bars.iloc[:best_count].copy()
         best_features = train_feat.iloc[:best_count].copy()
         dash_cfg = _dashboard_block(cfg)

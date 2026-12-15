@@ -15,6 +15,7 @@ import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
 from features.context.liquidity import detect_bos
+from features.pipeline.schema import UNSWEPT_SWING_SLOTS
 from features.technical.streaming_structure import (
     classify_structure_streaming,
     detect_bos_streaming,
@@ -26,10 +27,11 @@ from features.technical.streaming_swings import swing_frame
 from features.technical.structure import (
     TIMEFRAME_CONFIG,
     classify_structure,
+    detect_pivots,
     structure_levels,
     swing_features,
 )
-from features.technical.swings import swing_history
+from features.technical.swings import recent_unswept_swing_candidates, swing_history
 
 ResamplePair = Callable[[str], tuple[pd.DataFrame, pd.DataFrame | None]]
 AlignBlocks = Callable[[pd.DataFrame, dict[str, pd.DataFrame]], pd.DataFrame]
@@ -111,6 +113,31 @@ def m1_structure_params(cfg: DictConfig | None) -> dict[str, Any]:
     }
 
 
+def _unswept_levels(pivots: pd.DataFrame, bars: pd.DataFrame) -> pd.DataFrame:
+    """Return the M1 pivots no candle has closed through, newest first.
+
+    A stop uses the nearest one beyond a setup's zone. Plain pivots are used, not
+    the ATR-filtered swings, so that no swing visible on a chart is skipped.
+
+    Args:
+        pivots: Confirmed M1 pivot events from ``detect_pivots``.
+        bars: M1 bars; a close beyond a pivot removes it.
+
+    Returns:
+        Price columns ``swing_{high,low}_unswept_{slot}``, slot 1 newest.
+    """
+    events = pivots.rename(columns=lambda column: column.replace("pivot_", "swing_"))
+    found = recent_unswept_swing_candidates(events, bars, count=UNSWEPT_SWING_SLOTS)
+    return pd.DataFrame(
+        {
+            f"swing_{side}_unswept_{slot}": found[f"swing_{side}_candidate_{slot}"]
+            for side in ("high", "low")
+            for slot in range(1, UNSWEPT_SWING_SLOTS + 1)
+        },
+        index=bars.index,
+    )
+
+
 def _level_frame(swings: pd.DataFrame, index: pd.Index) -> pd.DataFrame:
     """Return the two legacy levels: the last accepted high and low extreme, as ``structure_levels``.
 
@@ -186,8 +213,12 @@ def m1_structure_block(primary: pd.DataFrame, params: Mapping[str, Any]) -> pd.D
         atr_mult=atr_mult,
         engine=engine,
     )
+    pivots = detect_pivots(primary, left=left, right=right)
+    unswept = _unswept_levels(pivots, primary)
     if engine == "streaming":
-        return _m1_block_streaming(primary, swings, int(params["obs_window"]))
+        return pd.concat(
+            [_m1_block_streaming(primary, swings, int(params["obs_window"])), unswept], axis=1
+        )
     structure = structure_levels(primary, swing_period=left, atr_mult=atr_mult, swings=swings)
     structure = structure[list(LEVEL_COLUMNS)]
     structure_class = classify_structure(swings)
@@ -196,6 +227,7 @@ def m1_structure_block(primary: pd.DataFrame, params: Mapping[str, Any]) -> pd.D
             structure,
             swing_features(primary, swings, structure_class, obs_window=int(params["obs_window"])),
             swing_history(swings, n=3),
+            unswept,
         ],
         axis=1,
     )

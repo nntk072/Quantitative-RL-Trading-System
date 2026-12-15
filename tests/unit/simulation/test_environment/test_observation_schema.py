@@ -243,7 +243,7 @@ def test_legacy_sequence_column_mode_reconstructs_pre_filter_coordinates() -> No
 def test_observation_feature_allowlist_excludes_unregistered_market_inputs() -> None:
     bars = _make_bars(120)
     features = _make_features(bars)
-    features["ema_9"] = np.linspace(1.0, 2.0, len(bars))
+    features["ema_9_dist"] = np.linspace(-0.01, 0.01, len(bars))
     features["atr_5"] = 1.0
     features["M15_rsi"] = 0.5
     features["tick_spread_atr"] = 0.25
@@ -252,10 +252,10 @@ def test_observation_feature_allowlist_excludes_unregistered_market_inputs() -> 
         bars=bars,
         features=features,
         obs_window=10,
-        observation_feature_allowlist=("ema_9",),
+        observation_feature_allowlist=("ema_9_dist",),
     )
 
-    assert env._obs_columns == ["ema_9", "reachable_r"]
+    assert env._obs_columns == ["ema_9_dist", "reachable_r"]
     obs, _ = env.reset(seed=19)
     assert obs["seq"].shape[1] == 2
 

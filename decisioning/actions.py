@@ -21,7 +21,12 @@ DIRECTION_ACTION_SCHEMA_VERSION = "direction-action-v1"
 
 @dataclass(frozen=True)
 class DiscreteActionSchema:
-    """Named categorical actions for the legacy 20-action trading interface."""
+    """Named categorical actions for the legacy 20-action trading interface.
+
+    Attributes:
+        names: Category names in index order.
+        version: Schema version identifier.
+    """
 
     names: tuple[str, ...]
     version: str = DISCRETE_TRADING_SCHEMA_VERSION
@@ -31,7 +36,7 @@ class DiscreteActionSchema:
         """Number of categorical choices in the discrete action space.
 
         Returns:
-            Numeric result returned by ``width``.
+            ``len(names)``.
         """
         return len(self.names)
 
@@ -40,7 +45,7 @@ class DiscreteActionSchema:
         """Return the stable key for this categorical action menu.
 
         Returns:
-            Text returned by ``key``.
+            ``"discrete-<width>"``.
         """
         return f"discrete-{self.width}"
 
@@ -48,7 +53,8 @@ class DiscreteActionSchema:
         """Return the complete ordered category contract.
 
         Returns:
-            Mapping from ``str`` keys to ``object`` values.
+            JSON-safe mapping with ``kind`` ``"discrete"``, version, key,
+            width, ordered ``coordinates``, and all ``has_*`` flags false.
         """
         return {
             "kind": "discrete",
@@ -68,11 +74,17 @@ class DiscreteActionSchema:
 def build_discrete_trading_action_schema(n_actions: int = 20) -> DiscreteActionSchema:
     """Describe the exact categorical menu used by ``TradingEnv`` Discrete(20).
 
+    The order is ``hold``, then 18 entries (long before short, each over three
+    risk levels and three reward-to-risk levels), then ``exit``.
+
     Args:
-        n_actions: Numeric value used for the n actions.
+        n_actions: Number of choices; only 20 is supported.
 
     Returns:
-        Result of describe the exact categorical menu used by ``TradingEnv`` Discrete(20).
+        Schema with the 20 ordered category names.
+
+    Raises:
+        ValueError: If ``n_actions`` is not 20.
     """
     if n_actions != 20:
         raise ValueError(
@@ -130,7 +142,7 @@ class ActionSchema:
         """Return the number of action coordinates.
 
         Returns:
-            Numeric result returned by ``width``.
+            ``len(names)``.
         """
         return len(self.names)
 
@@ -139,7 +151,8 @@ class ActionSchema:
         """Map every coordinate name to its position in the action vector.
 
         Returns:
-            Mapping from ``str`` keys to ``int`` values.
+            Coordinate name mapped to its index. With multi-TP, ``target`` is
+            an alias for the ``tp1_sel`` index.
         """
         result = {name: idx for idx, name in enumerate(self.names)}
         if self.has_multi_tp:
@@ -151,7 +164,8 @@ class ActionSchema:
         """Return the canonical key describing the enabled coordinate flags.
 
         Returns:
-            Text returned by ``key``.
+            A short canonical key for known flag combinations (such as ``"5"``
+            or ``"12"``), else ``"v2:"`` followed by the five flags as 0 or 1.
         """
         canonical: dict[tuple[bool, bool, bool, bool, bool], str] = {
             (False, False, False, False, False): "5",
@@ -180,7 +194,8 @@ class ActionSchema:
         """Return the complete JSON-safe coordinate contract.
 
         Returns:
-            Mapping from ``str`` keys to ``object`` values.
+            JSON-safe mapping with version, key, width, ordered ``coordinates``,
+            and the five ``has_*`` flags.
         """
         return {
             "version": self.version,
@@ -214,6 +229,9 @@ def build_action_schema(
 
     Returns:
         Schema with canonical coordinate order and version.
+
+    Raises:
+        ValueError: If ``has_simplex`` is set without ``has_multi_tp``.
     """
     if has_simplex and not has_multi_tp:
         raise ValueError("simplex fractions require multi-TP targets")
@@ -249,6 +267,11 @@ def build_action_schema_from_config(
 
     Returns:
         Discrete, continuous-coordinate, or trade-setup schema matching the configuration.
+
+    Raises:
+        ValueError: If ``direction_only_actions`` is combined with another
+            action mode, or ``agent_entry_execution`` is set without
+            ``trade_setup_actions``.
     """
     multi_tp = bool(env_config.get("allow_multi_tp", False))
     has_simplex = multi_tp and bool(env_config.get("allow_simplex", True))

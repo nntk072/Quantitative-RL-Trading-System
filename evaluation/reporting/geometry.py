@@ -12,10 +12,10 @@ def geometry_summary(trades: pd.DataFrame) -> pd.DataFrame:
     """One row per ``(sl_ref, tp_ref)`` from the open records.
 
     Args:
-        trades: Trade records used to calculate the requested report or metric.
+        trades: Trade table, one row per trade.
 
     Returns:
-        DataFrame returned by ``geometry_summary``.
+        Summary table of the stop and target geometry for each trade.
     """
     columns = [
         "sl_ref",

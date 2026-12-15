@@ -17,7 +17,7 @@ candles. Input widths, window settings, and optional branches must agree with
 the resolved observation schema and checkpoint metadata.
 
 See [model architecture](../../docs/architecture/model_and_policy_architecture.md)
-and the [model catalog](../../docs/model_variants.md).
+and the [model catalog](../../docs/reference/model_variants.md).
 
 ## Encoder families
 

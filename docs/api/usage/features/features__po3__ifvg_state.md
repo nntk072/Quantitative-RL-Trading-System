@@ -15,16 +15,23 @@ This page contains 1 public callable records owned by `features.po3.ifvg_state`.
 - **Args:**
 
   ```text
-  bars: Market bars to process.
-  sweeps: Tabular data used for the sweeps.
-  ifvg_zones: Tabular data used for the ifvg zones.
+  bars: OHLC bars for one source timeframe.
+  sweeps: Liquidity-sweep events aligned to ``bars``.
+  ifvg_zones: IFVG confirmation and zone features aligned to ``bars``.
   max_ifvg_age_bars: Maximum number of bars to retain an IFVG confirmation.
   ```
 
 - **Returns:**
 
   ```text
-  DataFrame returned by ``build_po3_ifvg_state``.
+  State frame indexed like ``bars`` with the ``po3_*`` manipulation, distribution, and
+  setup identity columns.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``max_ifvg_age_bars`` is negative.
   ```
 
 **Observed usage:**

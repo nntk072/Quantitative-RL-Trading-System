@@ -8,7 +8,7 @@ This page contains 6 public callable records owned by `trading.execution.broker`
 
 **Purpose:** Simple broker model used by the simulation execution layer.
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker` · **Source:** [trading/execution/broker.py:129](../../../../trading/execution/broker.py#L129)
+**Exact API:** {py:obj}`trading.execution.broker.Broker` · **Source:** [trading/execution/broker.py:138](../../../../trading/execution/broker.py#L138)
 
 **Inputs and outputs:**
 
@@ -56,7 +56,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Open position state tracked by the broker adapter.
 
-**Exact API:** {py:obj}`trading.execution.broker.Position` · **Source:** [trading/execution/broker.py:46](../../../../trading/execution/broker.py#L46)
+**Exact API:** {py:obj}`trading.execution.broker.Position` · **Source:** [trading/execution/broker.py:50](../../../../trading/execution/broker.py#L50)
 
 **Inputs and outputs:**
 
@@ -137,23 +137,31 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Close an open position (or part of it) and return (pnl, fill_price).
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker.close_position` · **Source:** [trading/execution/broker.py:209](../../../../trading/execution/broker.py#L209)
+**Exact API:** {py:obj}`trading.execution.broker.Broker.close_position` · **Source:** [trading/execution/broker.py:230](../../../../trading/execution/broker.py#L230)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
-  position: Position used by the operation described above.
-  quote: Quote used by the operation described above.
-  size: Size used by the operation described above.
+  acc: Account that books the realised P&L.
+  position: Position to close; reduced in place.
+  quote: ``(bid, ask)`` prices for the fill.
+  size: Lots to close; ``None`` closes everything, and a larger value
+      is clamped to the remaining size.
   ```
 
 - **Returns:**
 
   ```text
-  tuple of (realised_pnl, fill_price)
+  ``(realised_pnl, fill_price)``, with P&L net of commission.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the position has no remaining quantity, ``size`` is
+      non-finite or not positive, or ``quote`` is invalid.
   ```
 
 **Observed usage:**
@@ -211,22 +219,28 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Recompute and record unrealised P&L using the close-side price.
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker.mark_to_market` · **Source:** [trading/execution/broker.py:257](../../../../trading/execution/broker.py#L257)
+**Exact API:** {py:obj}`trading.execution.broker.Broker.mark_to_market` · **Source:** [trading/execution/broker.py:285](../../../../trading/execution/broker.py#L285)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
-  position: Position used by the operation described above.
-  quote: Quote used by the operation described above.
+  acc: Account whose equity is updated from the unrealised P&L.
+  position: Position to value.
+  quote: ``(bid, ask)`` prices.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``mark_to_market``.
+  Unrealised P&L in account currency.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``quote`` is invalid or the resulting equity is not finite.
   ```
 
 **Observed usage:**
@@ -284,23 +298,33 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Attempt to open a position.
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker.open_position` · **Source:** [trading/execution/broker.py:166](../../../../trading/execution/broker.py#L166)
+**Exact API:** {py:obj}`trading.execution.broker.Broker.open_position` · **Source:** [trading/execution/broker.py:183](../../../../trading/execution/broker.py#L183)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  acc: Acc used by the operation described above.
-  quote: Quote used by the operation described above.
-  lots: Numeric value used for the lots.
+  acc: Account charged for the opening cost; its equity is compared
+      against the required margin.
+  quote: ``(bid, ask)`` prices for the fill.
+  lots: Requested size in lots; must be finite and positive.
   direction: Signed trade direction: 1 for long and -1 for short.
   ```
 
 - **Returns:**
 
   ```text
-  Result of attempt to open a position.
+  The new ``Position``, or ``None`` if ``direction`` is not ``+1`` or
+  ``-1`` (engine action codes such as an exit action must never open
+  a position), ``lots`` is non-finite or not positive, or equity is
+  strictly below the required margin.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``quote`` is invalid (see ``_validate_quote``).
   ```
 
 **Observed usage:**
@@ -358,7 +382,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Calculate margin required to open the requested position.
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker.required_margin` · **Source:** [trading/execution/broker.py:154](../../../../trading/execution/broker.py#L154)
+**Exact API:** {py:obj}`trading.execution.broker.Broker.required_margin` · **Source:** [trading/execution/broker.py:171](../../../../trading/execution/broker.py#L171)
 
 **Inputs and outputs:**
 
@@ -377,14 +401,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `open_position`](../../../../trading/execution/broker.py#L195)
+1. [production caller: `open_position`](../../../../trading/execution/broker.py#L216)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-            # must never reach open_position. Reject rather than open a
-            # bogus position with an undefined side.
+        if direction not in (1, -1) or not isfinite(lots) or lots <= 0.0:
             return None
         bid, ask = _validate_quote(quote)
         fill = self.cost_model.fill_price(bid, ask, direction)
@@ -397,7 +419,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `close_position`](../../../../trading/execution/broker.py#L253)
+2. [production caller: `close_position`](../../../../trading/execution/broker.py#L281)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

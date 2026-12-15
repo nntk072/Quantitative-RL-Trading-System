@@ -12,6 +12,7 @@ They assume the reader already knows the relevant terms; use
 - [Run a configured experiment](run_experiment.md)
 - [Troubleshoot by symptom](troubleshooting.md)
 - [Configuration recipes](configuration_recipes.md)
+- [Write and maintain module pages](write_module_pages.md)
 
 ```{toctree}
 :maxdepth: 1
@@ -24,4 +25,6 @@ evaluate_checkpoint
 run_experiment
 troubleshooting
 configuration_recipes
+write_module_pages
+diagram_conventions
 ```

@@ -1,7 +1,8 @@
 """CUDA-graph replay of one PPO minibatch (forward, loss, backward, clip) for the trade-setup policy.
 
-The optimizer step stays eager, so Adam state and step counts are untouched by capture. The
-update loop follows SB3's ``PPO.train`` order and logging, without early stopping.
+The optimizer step is captured in the graph only when every parameter group is capturable.
+Otherwise it runs eagerly after each replay. The update loop follows SB3's ``PPO.train`` order and
+logging, without early stopping.
 """
 
 from __future__ import annotations
@@ -31,13 +32,23 @@ class _StepGraph:
         rollout_tensors: dict[str, torch.Tensor] | None = None,
         batch_size: int | None = None,
     ) -> None:
-        """Allocate static buffers from one minibatch or full rollout and capture the step.
+        """Allocate static buffers, run warm-up iterations, and capture the minibatch step.
+
+        Before capture, the learning rate of a capturable optimizer is set to zero. Afterward it is
+        restored, and every tensor in the optimizer state is zeroed. The warm-up and capture passes
+        therefore leave the parameters and optimizer state as they were. Mode-prior statistics and
+        the non-finite flag are reset too.
 
         Args:
             model: PPO model whose policy is stepped.
-            sample: Minibatch whose shapes the captured step is fixed to.
-            rollout_tensors: Optional full staged rollout tensors for in-graph indexing.
-            batch_size: Minibatch size when ``rollout_tensors`` is provided.
+            sample: Minibatch whose shapes the captured step is fixed to. Used only when
+                ``rollout_tensors`` is None.
+            rollout_tensors: Staged full rollout tensors. When given, the step gathers minibatch
+                rows from fixed rollout buffers through ``batch_indices``.
+            batch_size: Minibatch size. Required when ``rollout_tensors`` is given.
+
+        Raises:
+            ValueError: If ``rollout_tensors`` is given without ``batch_size``.
         """
         self.model = model
         device = model.policy.device
@@ -101,8 +112,8 @@ class _StepGraph:
                     self._step()
             torch.cuda.current_stream().wait_stream(side)
             self.graph = torch.cuda.CUDAGraph()
-            # Warm-up autograd nodes still point at the side stream; redirect them to the capture stream.
-            # Present in the CUDA torch build; absent in the ROCm build used on MI210.
+            # Redirect warm-up autograd nodes from the side stream to the capture stream. The
+            # override exists in CUDA torch builds and is absent from ROCm builds.
             _set_stale_capture = getattr(
                 torch.autograd.graph, "set_override_stale_capture_stream", None
             )
@@ -123,14 +134,20 @@ class _StepGraph:
                     for tensor in slot.values():
                         if isinstance(tensor, torch.Tensor):
                             tensor.zero_()
-        # Warm-up and capture ran the Python side effects once; undo them.
+        # Warm-up and capture executed the policy's Python-side bookkeeping, so undo it here.
         model.policy.reset_mode_prior_stats()
         self.bad.zero_()
         self.stats_total.zero_()
         self.kl_epoch.zero_()
 
     def _step(self) -> None:
-        """Forward, loss, backward, and gradient clip into the static buffers."""
+        """Run one forward, loss, backward, and clip pass into the static buffers.
+
+        In indexed mode, rows are gathered from the fixed rollout buffers through
+        ``batch_indices``. The optimizer step runs here only when it is capturable. The
+        statistics are written into ``stats``, ``kl``, ``loss``, and ``bad``. In indexed mode they
+        are also accumulated into ``stats_total`` and ``kl_epoch``.
+        """
         model = self.model
         policy = model.policy
         if getattr(self, "_indexed_mode", False):
@@ -187,10 +204,11 @@ class _StepGraph:
             self.kl_epoch.add_(self.kl)
 
     def load_rollout(self, rollout_tensors: dict[str, torch.Tensor]) -> None:
-        """Copy one full staged rollout into the fixed-address GPU rollout buffers.
+        """Copy a new staged rollout into the fixed-address buffers the graph reads from.
 
         Args:
-            rollout_tensors: Staged rollout dictionary from ``DeviceDictRolloutBuffer``.
+            rollout_tensors: Staged rollout dict from ``DeviceDictRolloutBuffer.stage_to_device``.
+                Its shapes must match the buffers allocated at capture.
         """
         for key, dst in self.rollout_obs.items():
             dst.copy_(rollout_tensors[f"observation:{key}"])
@@ -200,10 +218,13 @@ class _StepGraph:
         self.rollout_returns.copy_(rollout_tensors["returns"].flatten())
 
     def run_indexed(self, batch_indices_gpu: torch.Tensor) -> None:
-        """Copy one minibatch index vector in and replay the captured indexed step.
+        """Replay the captured indexed step for one minibatch of rollout rows.
+
+        The eager optimizer step runs afterward only when the optimizer is not capturable.
 
         Args:
-            batch_indices_gpu: 1D ``int64`` device tensor of minibatch row indices.
+            batch_indices_gpu: 1-D ``int64`` tensor on the policy device with one index per row of
+                the minibatch.
         """
         self.batch_indices.copy_(batch_indices_gpu)
         self.graph.replay()
@@ -211,12 +232,15 @@ class _StepGraph:
             self.model.policy.optimizer.step()
 
     def run(self, sample: Any, stats_total: torch.Tensor, kl_epoch: torch.Tensor) -> None:
-        """Copy one minibatch in, replay the captured step, then step the optimizer eagerly.
+        """Copy one minibatch into the static buffers, replay the step, and accumulate statistics.
+
+        The eager optimizer step runs afterward only when the optimizer is not capturable.
 
         Args:
-            sample: Minibatch from the rollout buffer.
+            sample: Minibatch with ``observations``, ``actions``, ``old_log_prob``, ``advantages``,
+                and ``returns``. Shapes must match the buffers allocated at capture.
             stats_total: Device accumulator for the four logged minibatch statistics.
-            kl_epoch: Device accumulator for approximate KL over the current epoch.
+            kl_epoch: Device accumulator for the approximate KL of the current epoch.
         """
         for key, value in sample.observations.items():
             self.obs[key].copy_(value)
@@ -238,7 +262,8 @@ def _graph_supported(model: Any) -> bool:
         model: PPO model about to train.
 
     Returns:
-        True for the trade-setup policy on CUDA with no value clipping or early stopping.
+        True when the policy has ``validate_rollout_masks``, the policy is on CUDA, and the model
+        uses neither ``target_kl`` nor ``clip_range_vf``.
     """
     policy = model.policy
     return (
@@ -250,12 +275,21 @@ def _graph_supported(model: Any) -> bool:
 
 
 def _graphed_train(model: Any, original_train: Callable[[], None], state: dict[str, Any]) -> None:
-    """Train one PPO update with the minibatch step captured in a CUDA graph.
+    """Run one PPO update with the minibatch step replayed from a CUDA graph.
+
+    Falls back to ``original_train`` when the update is unsupported (see ``_graph_supported``)
+    or the sample count is not a multiple of the batch size. Otherwise the learning rate is set
+    from the schedule, the rollout is validated and staged, and each epoch's permutation is drawn
+    from NumPy's global RNG. Logger entries are recorded and ``model._n_updates`` advances once per
+    epoch. The captured graphs are stored in ``state``, so later updates reuse them.
 
     Args:
         model: PPO model whose rollout buffer is full.
-        original_train: SB3 train method, used when the update is not supported.
-        state: Per-model cache holding the captured step.
+        original_train: SB3's ``train``, called for unsupported updates.
+        state: Per-model cache that holds the captured step graphs.
+
+    Raises:
+        ValueError: If the captured loss is non-finite at any step of the update.
     """
     buffer = model.rollout_buffer
     batch_size = int(model.batch_size)
@@ -305,7 +339,8 @@ def _graphed_train(model: Any, original_train: Callable[[], None], state: dict[s
         stats_total = graph.stats_total
         kl_last_epoch = graph.kl_epoch
     else:
-        # Epoch 0 draws its permutation on the first next(); the first sample also stages the rollout.
+        # Epoch 0 draws its permutation on the first next(), which also stages the rollout. Drawing
+        # in this order keeps the RNG sequence the same as SB3's.
         minibatches = buffer.get(batch_size)
         first = next(minibatches)
         policy.validate_rollout_masks({mask_key: buffer._device_rollout[f"observation:{mask_key}"]})
@@ -342,16 +377,19 @@ def _graphed_train(model: Any, original_train: Callable[[], None], state: dict[s
 
 
 def install_graphed_update(model: Any) -> None:
-    """Route ``model.train`` through the captured minibatch step when the model supports it.
+    """Replace ``model.train`` on this instance with a version that uses the captured step.
+
+    The replacement calls ``_graphed_train``, which falls back to the original SB3 ``train`` for
+    unsupported updates.
 
     Args:
-        model: PPO model to patch in place.
+        model: PPO model whose ``train`` attribute is replaced in place.
     """
     original_train = model.train
     state: dict[str, Any] = {}
 
     def _train() -> None:
-        """Run the captured update, or the original SB3 update when unsupported."""
+        """Run the graphed update through ``_graphed_train``."""
         _graphed_train(model, original_train, state)
 
     model.train = _train

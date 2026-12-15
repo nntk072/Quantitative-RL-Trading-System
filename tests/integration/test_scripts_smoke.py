@@ -174,7 +174,12 @@ class TestTrainingScriptSmoke:
         report = json.loads(metrics_path.read_text())
         assert report["evaluation_role"] == "exposed_report_only"
         assert 0.0 <= report["sweep_direction_accuracy"] <= 1.0
-        assert np.isfinite(report["exposed_report_only"]["sharpe"])
+        exposed = report["exposed_report_only"]
+        # A one-epoch smoke policy can take no trades; Sharpe is then undefined and must say why.
+        if exposed["sharpe"] is None:
+            assert exposed["metric_availability"].get("sharpe")
+        else:
+            assert np.isfinite(exposed["sharpe"])
 
     def test_train_rl_cli_forwards_current_arguments(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

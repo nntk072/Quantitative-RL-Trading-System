@@ -326,6 +326,7 @@ def test_tick_and_bar_match_for_identical_unambiguous_target_crossings() -> None
             "_exit_side_bar_range",
             "_tick_fill_mode",
             "_untriggered_level_quote",
+            "_untriggered_level_execution",
         ):
             setattr(env, method, MethodType(getattr(TradingEnv, method), env))
         return env
@@ -484,6 +485,8 @@ def test_tick_mode_uses_correct_ask_and_records_actual_entry_quote(latency_ms: f
         tickbook=book,
         tick_execution_required=True,
         randomized_fill_latency_ms=latency_ms,
+        # Production cap. The 0.2-point spread must not be refused by a zero cap.
+        tick_fill_slippage_points=5.0,
     )
     env.reset(seed=73)
 
@@ -526,8 +529,13 @@ def test_tick_only_mode_fills_ohlc_stop_without_crossing_tick(
         index=index,
     )
     features = pd.DataFrame(index=index)
-    tick_time = (index[1] if tick_in_bar else index[-1]) + pd.Timedelta(seconds=10)
-    book = TickBook(np.array([tick_time.value]), np.array([100.0]), np.array([100.2]))
+    tick_time = index[-1] + pd.Timedelta(seconds=10)
+    tick_times = [index[1] + pd.Timedelta(seconds=10), tick_time] if tick_in_bar else [tick_time]
+    book = TickBook(
+        np.array([value.value for value in tick_times]),
+        np.array([100.0] * len(tick_times)),
+        np.array([100.2] * len(tick_times)),
+    )
     env = TradingEnv(
         bars,
         features,
@@ -545,13 +553,15 @@ def test_tick_only_mode_fills_ohlc_stop_without_crossing_tick(
     env.position = pos
     bar = BarView(open=100.0, low=99.0, high=100.5, close=100.0)
 
-    # With no crossing tick in the bar, the nearest tick (100.0 bid, better than the
-    # stop) is not used; the fill is priced at the stop level, not at that gain.
+    # OHLC confirms the stop. An in-bar non-crossing quote is not known to be
+    # after the trigger, so use the first later executable quote without a wait cap.
     env._check_sl_tp(bar, 100.0, 100.2, env.step_idx)
     assert env.position is None
     closes = [row for row in env.trade_log if row.get("type") == "stop_close"]
     assert len(closes) == 1
-    assert closes[0]["price"] <= 99.5
+    assert closes[0]["price"] == pytest.approx(100.0)
+    assert closes[0]["actual_tick_time"] == tick_time
+    assert closes[0]["time_precision"] == "tick"
 
 
 if __name__ == "__main__":
@@ -562,7 +572,7 @@ if __name__ == "__main__":
     print("4 bounded tick/broker/env trace cases PASSED")
 
 
-def test_tick_only_stop_beyond_wait_cap_fills_at_level() -> None:
+def test_tick_only_stop_beyond_entry_quote_wait_cap_uses_late_tick() -> None:
     index = pd.date_range("2026-01-05T14:30:00Z", periods=4, freq="min")
     close = np.full(len(index), 100.0)
     bars = pd.DataFrame(
@@ -602,7 +612,9 @@ def test_tick_only_stop_beyond_wait_cap_fills_at_level() -> None:
     assert env.position is None
     closes = [row for row in env.trade_log if row.get("type") == "stop_close"]
     assert len(closes) == 1
-    assert closes[0]["price"] <= 99.5
+    assert closes[0]["price"] == pytest.approx(100.0)
+    assert closes[0]["actual_tick_time"] == tick_time
+    assert closes[0]["time_precision"] == "tick"
 
 
 def test_market_entry_without_tick_in_wait_cap_is_rejected_not_raised(monkeypatch: Any) -> None:
@@ -672,8 +684,8 @@ def test_ohlc_stop_nearest_tick_applies_slippage_once_and_matches_backtest() -> 
     bars = pd.DataFrame(
         {
             "open": np.full(7, 100.0),
-            "high": np.array([100.2, 100.2, 100.2, 100.2, 97.0, 97.0, 97.0]),
-            "low": np.array([99.8, 99.8, 99.8, 96.5, 96.5, 96.5, 96.5]),
+            "high": np.array([100.2, 100.2, 100.2, 97.0, 97.0, 97.0, 97.0]),
+            "low": np.array([99.8, 99.8, 96.5, 96.5, 96.5, 96.5, 96.5]),
             "close": closes,
             "spread": np.zeros(7),
             "session_id": np.ones(7, dtype=np.int64),
@@ -693,8 +705,8 @@ def test_ohlc_stop_nearest_tick_applies_slippage_once_and_matches_backtest() -> 
             ],
             dtype=np.int64,
         ),
-        np.asarray([100.0, 97.5], dtype=np.float64),
-        np.asarray([100.0, 97.5], dtype=np.float64),
+        np.asarray([100.0, 96.8], dtype=np.float64),
+        np.asarray([100.0, 96.8], dtype=np.float64),
     )
     cost = CostModel(
         spread_points=0.0, point_size=0.01, slippage_points=1.0, commission_per_lot=0.0
@@ -748,8 +760,9 @@ def test_ohlc_stop_nearest_tick_applies_slippage_once_and_matches_backtest() -> 
     )
     stop_closes = [row for row in env.trade_log if row.get("type") == "stop_close"]
     assert len(stop_closes) == 1
-    assert stop_closes[0]["slippage_points_applied_here"] == pytest.approx(1.0)
-    assert stop_closes[0]["slippage_application_mode"] == "quote_level_shift"
+    # Tick-based: the stop is 97.0 and the first tick bid is 96.8, so the move past the level is 0.2.
+    assert stop_closes[0]["slippage_points_applied_here"] == pytest.approx(0.2)
+    assert stop_closes[0]["slippage_application_mode"] == "transacted_side"
     assert env.account.balance == pytest.approx(bt["account"].balance, abs=1e-6)
     assert env.account.equity == pytest.approx(bt["account"].equity, abs=1e-6)
 

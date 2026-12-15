@@ -6,7 +6,7 @@ This page contains 6 public callable records owned by `integrations.mt5.domain.s
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.smc_strategy`
 
-**Purpose:** Smart Money Concepts (SMC) Strategy.
+**Purpose:** Smart Money Concepts strategy built on order blocks, fair value gaps, and swing structure.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:7](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L7)
 
@@ -56,7 +56,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** class · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.smc_strategy`
 
-**Purpose:** Smart Money Concepts (SMC) Strategy.
+**Purpose:** Smart Money Concepts strategy built on order blocks, fair value gaps, and swing structure.
 
 **Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:7](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L7)
 
@@ -106,22 +106,22 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.smc_strategy`
 
-**Purpose:** Identify bullish and bearish Fair Value Gaps (FVG).
+**Purpose:** Flag bullish and bearish three-bar fair value gaps.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy.identify_fair_value_gaps` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:74](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L74)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy.identify_fair_value_gaps` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:75](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L75)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
+  df: Bar frame with ``high`` and ``low`` columns.
   ```
 
 - **Returns:**
 
   ```text
-  Tuple of (bullish_fvg, bearish_fvg) as boolean series
+  Tuple of (bullish_fvg, bearish_fvg) as boolean series aligned to ``df.index``.
   ```
 
 **Observed usage:**
@@ -144,23 +144,23 @@ def test_smc_fair_value_gaps_detect_bullish_and_bearish_separation(
         assert bearish.iloc[bearish_at]
 ```
 
-2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L163)
+2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L181)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+            symbol = self.data.get_symbol()
+            return symbol, Signal.NONE
 
-            # Identify order blocks
         bullish_blocks, bearish_blocks = self.identify_order_blocks(df)
 
-        # Identify Fair Value Gaps
         bullish_fvg, bearish_fvg = self.identify_fair_value_gaps(df)
 
-        # Identify market structure
         market_structure = self.identify_market_structure(df)
 
-        # Calculate EMA for trend confirmation
+        ema_fast = df["close"].ewm(span=9, adjust=False).mean()
+        ema_slow = df["close"].ewm(span=21, adjust=False).mean()
 # … caller assertions omitted …
 ```
 
@@ -173,22 +173,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.smc_strategy`
 
-**Purpose:** Identify market structure (trend direction).
+**Purpose:** Classify recent swing structure as bullish, bearish, or neutral.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy.identify_market_structure` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:108](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L108)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy.identify_market_structure` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:110](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L110)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
+  df: Bar frame with ``high`` and ``low`` columns.
   ```
 
 - **Returns:**
 
   ```text
-  'bullish', 'bearish', or 'neutral'
+  ``"bullish"``, ``"bearish"``, or ``"neutral"``. Frames shorter than 20 bars
+  are neutral.
   ```
 
 **Observed usage:**
@@ -207,23 +208,23 @@ def test_smc_market_structure_follows_ordered_highs_and_lows(direction: str) -> 
     assert SMCStrategy(PriceData(frame)).identify_market_structure(frame) == direction
 ```
 
-2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L166)
+2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L183)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
 
-        # Identify Fair Value Gaps
+        bullish_blocks, bearish_blocks = self.identify_order_blocks(df)
+
         bullish_fvg, bearish_fvg = self.identify_fair_value_gaps(df)
 
-        # Identify market structure
         market_structure = self.identify_market_structure(df)
 
-        # Calculate EMA for trend confirmation
         ema_fast = df["close"].ewm(span=9, adjust=False).mean()
         ema_slow = df["close"].ewm(span=21, adjust=False).mean()
 
+        recent_bullish_blocks = bullish_blocks.iloc[-self.order_block_periods :].any()
 # … caller assertions omitted …
 ```
 
@@ -236,22 +237,22 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.smc_strategy`
 
-**Purpose:** Identify bullish and bearish order blocks.
+**Purpose:** Flag bullish and bearish order-block candles.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy.identify_order_blocks` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:31](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L31)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy.identify_order_blocks` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:35](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L35)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  df: Input DataFrame supplying the rows used by this calculation.
+  df: Bar frame with ``open``, ``high``, ``low``, and ``close`` columns.
   ```
 
 - **Returns:**
 
   ```text
-  Tuple of (bullish_blocks, bearish_blocks) as boolean series
+  Tuple of (bullish_blocks, bearish_blocks) as boolean series aligned to ``df.index``.
   ```
 
 **Observed usage:**
@@ -273,23 +274,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert not bullish.any()
 ```
 
-2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L160)
+2. [production caller: `signal`](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L179)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
+
         if len(df) < self.order_block_periods + 5:
             symbol = self.data.get_symbol()
             return symbol, Signal.NONE
 
-            # Identify order blocks
         bullish_blocks, bearish_blocks = self.identify_order_blocks(df)
 
-        # Identify Fair Value Gaps
         bullish_fvg, bearish_fvg = self.identify_fair_value_gaps(df)
 
-        # Identify market structure
+        market_structure = self.identify_market_structure(df)
+
 # … caller assertions omitted …
 ```
 
@@ -302,16 +303,17 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** method · **Status:** stable · **Owner:** `integrations.mt5.domain.strategies.smc_strategy`
 
-**Purpose:** Generate trading signal based on SMC concepts.
+**Purpose:** Return BUY or SELL from order blocks or FVGs, structure, and EMA position.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy.signal` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:147](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L147)
+**Exact API:** {py:obj}`integrations.mt5.domain.strategies.smc_strategy.SMCStrategy.signal` · **Source:** [integrations/mt5/domain/strategies/smc_strategy.py:153](../../../../integrations/mt5/domain/strategies/smc_strategy.py#L153)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Tuple of (symbol, signal)
+  Tuple of (symbol, signal). NONE when the frame has fewer than
+  ``order_block_periods + 5`` bars or no rule matches.
   ```
 
 **Observed usage:**

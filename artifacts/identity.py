@@ -20,10 +20,10 @@ class ArtifactId:
     digest: str
 
     def __str__(self) -> str:
-        """Process ArtifactId.
+        """Return the identity as ``kind:digest``.
 
         Returns:
-            Text returned by ``__str__``.
+            Kind and digest joined by a colon.
         """
         return f"{self.kind}:{self.digest}"
 
@@ -66,10 +66,10 @@ def file_sha256(path: str | Path) -> str:
     """Hash file contents in bounded memory for artifact provenance.
 
     Args:
-        path: Path to the input file or directory.
+        path: File to hash, read in 8 MiB chunks.
 
     Returns:
-        Text returned by ``file_sha256``.
+        Lowercase SHA-256 hex digest of the file contents.
     """
     digest = hashlib.sha256()
     with Path(path).open("rb") as stream:

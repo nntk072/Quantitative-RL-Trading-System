@@ -363,6 +363,16 @@ def write_matched_setup_baseline_bundle(
 
     Returns:
         Path to the newly written immutable evidence bundle.
+
+    Raises:
+        ValueError: If the policy outputs, identities, periods, configs, or protocol paths are
+            missing, inconsistent, or outside the allowed roots, or a checkpoint hash does not match
+            its source file.
+        TypeError: If the resolved config, baseline decisions, event ledger, or equity has the wrong
+            type.
+        FileNotFoundError: If the baseline source config, protocol, or a named source file is
+            missing.
+        FileExistsError: If the final bundle directory already exists.
     """
     if not outputs:
         raise ValueError("outputs must contain at least one completed policy arm")

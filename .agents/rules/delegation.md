@@ -73,7 +73,7 @@ expected sooner, wait once for that estimate. The monitor waits silently and
 reports only a state change, failure, or completion; it does not send unchanged
 poll results. Re-estimate before assigning the next check. Do not create a new
 polling agent for each job. The 60-second wait limit for a new Slurm allocation
-remains in `triton-slurm.md`.
+remains in `slurm/allocation-and-availability.md`.
 
 ## Git and permissions
 
@@ -127,7 +127,7 @@ on top of the rules above, not a new roster.
   the changed Python files. Also run the touched test files and the
   generated-docs check. Run `tools/check quality` only when it finishes in under
   a few minutes locally; otherwise the scoped commands above are the check. The
-  brief names the exact command: `tools/check_fast` when it exists, and until
+  brief names the exact command: `tools/check fast` when it exists, and until
   then the commands listed in the brief. Full-suite and CI-only checks stay with
   CI. Use Slurm for the smallest necessary check, never for the full suite.
 - **Mypy.** Mypy is not in CI yet, so run it locally on the touched files

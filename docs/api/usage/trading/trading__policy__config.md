@@ -81,7 +81,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve trading policy settings from an attribute-based configuration.
 
-**Exact API:** {py:obj}`trading.policy.config.resolve_trading_policy` · **Source:** [trading/policy/config.py:202](../../../../trading/policy/config.py#L202)
+**Exact API:** {py:obj}`trading.policy.config.resolve_trading_policy` · **Source:** [trading/policy/config.py:233](../../../../trading/policy/config.py#L233)
 
 **Inputs and outputs:**
 
@@ -95,6 +95,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Validated policy settings with defaults applied.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the resolved settings fail ``validate``.
   ```
 
 **Observed usage:**
@@ -242,7 +248,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve trading policy settings from an attribute-based configuration.
 
-**Exact API:** {py:obj}`trading.policy.config.resolve_trading_policy` · **Source:** [trading/policy/config.py:202](../../../../trading/policy/config.py#L202)
+**Exact API:** {py:obj}`trading.policy.config.resolve_trading_policy` · **Source:** [trading/policy/config.py:233](../../../../trading/policy/config.py#L233)
 
 **Inputs and outputs:**
 
@@ -256,6 +262,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Validated policy settings with defaults applied.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the resolved settings fail ``validate``.
   ```
 
 **Observed usage:**
@@ -330,7 +342,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve trading policy settings from a mapping configuration.
 
-**Exact API:** {py:obj}`trading.policy.config.resolve_trading_policy_mapping` · **Source:** [trading/policy/config.py:285](../../../../trading/policy/config.py#L285)
+**Exact API:** {py:obj}`trading.policy.config.resolve_trading_policy_mapping` · **Source:** [trading/policy/config.py:319](../../../../trading/policy/config.py#L319)
 
 **Inputs and outputs:**
 
@@ -344,6 +356,12 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Validated policy settings with defaults applied.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the resolved settings fail ``validate``.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -371,7 +389,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the initial-equity daily allowance in account currency.
 
-**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.daily_loss_limit` · **Source:** [trading/policy/config.py:72](../../../../trading/policy/config.py#L72)
+**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.daily_loss_limit` · **Source:** [trading/policy/config.py:87](../../../../trading/policy/config.py#L87)
 
 **Inputs and outputs:**
 
@@ -432,7 +450,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Load resolved settings, converting historical dollar limits to fractions.
 
-**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.from_mapping` · **Source:** [trading/policy/config.py:81](../../../../trading/policy/config.py#L81)
+**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.from_mapping` · **Source:** [trading/policy/config.py:96](../../../../trading/policy/config.py#L96)
 
 **Inputs and outputs:**
 
@@ -446,6 +464,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   Validated immutable trading-policy configuration.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If a historical dollar limit must be converted but
+      ``operating_balance`` is not positive.
   ```
 
 **Observed usage:**
@@ -498,14 +523,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return whether the account policy enables repeated payouts.
 
-**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.repeated_payout` · **Source:** [trading/policy/config.py:63](../../../../trading/policy/config.py#L63)
+**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.repeated_payout` · **Source:** [trading/policy/config.py:78](../../../../trading/policy/config.py#L78)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Whether repeated payout meets the requested condition.
+  True when ``mode`` is ``"repeated_payout"``.
   ```
 
 **Observed usage:**
@@ -554,14 +579,14 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the policy settings as a JSON-compatible mapping.
 
-**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.to_dict` · **Source:** [trading/policy/config.py:193](../../../../trading/policy/config.py#L193)
+**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.to_dict` · **Source:** [trading/policy/config.py:224](../../../../trading/policy/config.py#L224)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Field names mapped to values, from ``dataclasses.asdict``.
   ```
 
 **Observed usage:**
@@ -619,14 +644,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Validate payout thresholds and account-floor relationships.
 
-**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.validate` · **Source:** [trading/policy/config.py:134](../../../../trading/policy/config.py#L134)
+**Exact API:** {py:obj}`trading.policy.config.TradingPolicyConfig.validate` · **Source:** [trading/policy/config.py:158](../../../../trading/policy/config.py#L158)
 
 **Inputs and outputs:**
 
 - **Returns:**
 
   ```text
-  Result of validate payout thresholds and account-floor relationships.
+  This configuration, unchanged, when every check passes.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the mode, schema, daily or maximum-loss percentage,
+      daily-PnL basis, open-PnL inclusion, or reset source is invalid
+      or inconsistent, or a repeated-payout constraint on targets,
+      floors, agent risk bounds, reserve, trigger, continuation,
+      trailing drawdown or capacity enforcement is violated.
   ```
 
 **Observed usage:**

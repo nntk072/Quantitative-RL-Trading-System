@@ -6,7 +6,7 @@ This page contains 1 public callable records owned by `training.artifacts.evalua
 
 **Kind:** function · **Status:** stable · **Owner:** `training.artifacts.evaluation_result_writer`
 
-**Purpose:** Write an explicit train/test evaluation report with unambiguous roles.
+**Purpose:** Write the train and test evaluation report, with each split labelled by its role.
 
 **Exact API:** {py:obj}`training.artifacts.evaluation_result_writer.write_evaluation_artifacts` · **Source:** [training/artifacts/evaluation_result_writer.py:16](../../../../training/artifacts/evaluation_result_writer.py#L16)
 
@@ -15,22 +15,29 @@ This page contains 1 public callable records owned by `training.artifacts.evalua
 - **Args:**
 
   ```text
-  run_dir: Text or path value identifying the run dir.
-  seed: Random seed used to make sampling reproducible.
-  completed_timesteps: Numeric value used for the completed timesteps.
-  train_result: Key-value data used for the train result.
+  run_dir: Run directory that receives the report.
+  seed: Seed of the run.
+  completed_timesteps: Training timesteps actually completed.
+  train_result: Training-split result mapping.
   test_result: Report-only test result, or ``None`` when not evaluated.
-  train_metrics: Train metrics used by the operation described above.
+  train_metrics: Training-split metrics.
   test_metrics: Test metrics, or ``None`` when not evaluated.
-  train_gate: Key-value data used for the train gate.
-  train_activity_gate: Key-value data used for the train activity gate.
-  account_currency: Text or path value identifying the account currency.
+  train_gate: Training gate result mapping.
+  train_activity_gate: Training activity gate result mapping.
+  account_currency: Currency code of the account, used in the Markdown report.
   survival_objective: Whether this evaluation is part of survival qualification.
   training_phase: Registered training phase recorded in the run manifest.
   development_only: Whether the report-only split was intentionally excluded.
-  evaluation_period_role: Registered role of the evaluated validation/report period.
+  evaluation_period_role: Registered role of the evaluated validation or report period.
   training_completed: Whether learner fitting reached its requested endpoint.
-  training_incomplete_reason: Reason provided when fitting stopped early.
+  training_incomplete_reason: Reason recorded when fitting stopped early.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: When the test result and test metrics are not both present or both absent, or a development-only run
+      tries to write report-only test artifacts.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

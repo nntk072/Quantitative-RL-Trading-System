@@ -120,6 +120,8 @@ SURVIVAL_REWARD = "survival_reward"
 RMULTIPLE_REWARD = "rmultiple_reward"
 NON_EPISODIC_SCOPE = "non_episodic_scope"
 REPEATED_PAYOUT = "repeated_payout"
+TRADE_PATTERN_FILTER = "trade_pattern_filter"
+MAX_ROOM_RISK_FRAC = "max_room_risk_frac"
 
 # The default configuration of the environment and of the production config.
 _SUPPORTED_REWARDS_NATIVE = ("dsr", "pnl", "equity_log_growth", "equity_delta_r")
@@ -161,6 +163,15 @@ def refusals(env: Any) -> list[str]:
         and str(getattr(env, "risk_mode", "")) == "dollar_band"
     ):
         names.append(REPEATED_PAYOUT)
+    # The kernel always starts at the first bar; a random-session reset is not ported.
+    reset_start_mode = str(getattr(env, "reset_start_mode", "first_bar"))
+    if reset_start_mode != "first_bar":
+        names.append(f"reset_start_mode_{reset_start_mode}")
+    if bool(getattr(env, "trade_pattern_filter", False)):
+        names.append(TRADE_PATTERN_FILTER)
+    guardrails = getattr(env, "guardrails", None)
+    if float(getattr(guardrails, "max_room_risk_frac", 0.0) or 0.0) > 0.0:
+        names.append(MAX_ROOM_RISK_FRAC)
     reward_mode = str(getattr(env, "reward_mode", "dsr"))
     if reward_mode not in _SUPPORTED_REWARDS_NATIVE + ("survival", "rr"):
         names.append(f"reward_{reward_mode}")

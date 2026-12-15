@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from features.pipeline.schema import UNSWEPT_SWING_SLOTS
 from trading.column_schema import suffix_columns
 from trading.orders.targets import (
     collapse_levels,
@@ -24,23 +25,23 @@ def _timeframe_rank_for_stop(name: str) -> int:
     """Return the source timeframe rank; session/day/week references are HTF.
 
     Args:
-        name: Name used to identify the requested file, artifact, or item.
+        name: Canonical reference name of a stop candidate.
 
     Returns:
-        Numeric result returned by ``_timeframe_rank_for_stop``.
+        Position of the reference's timeframe in ``TIMEFRAME_ORDER``.
     """
     return reference_timeframe_index(name)
 
 
 def _flag(row: Any, name: str) -> bool:
-    """Process the requested value.
+    """Return whether a numeric feature flag on ``row`` is finite and positive.
 
     Args:
-        row: Row index or record being processed.
-        name: Name used to identify the requested file, artifact, or item.
+        row: Feature row.
+        name: Flag column name.
 
     Returns:
-        Whether flag meets the requested condition.
+        True when the column exists and holds a finite value greater than zero.
     """
     value = finite_level(row, name)
     return value is not None and value > 0.0
@@ -50,10 +51,11 @@ def manipulation_state(row: pd.Series | Any) -> str:
     """Return the PO3 manipulation state that filters structural stops.
 
     Args:
-        row: Row index or record being processed.
+        row: Feature row with the ``po3_manipulation_*`` flags.
 
     Returns:
-        Text returned by ``manipulation_state``.
+        ``"done"`` when the manipulation has ended, else ``"against"`` while it
+        is active, else ``"none"``. The ended flag takes precedence.
     """
     if _flag(row, "po3_manipulation_end"):
         return "done"
@@ -66,10 +68,10 @@ def stop_buffer(buffer_pts: float) -> float:
     """Return the configured structural stop buffer, clamped at zero.
 
     Args:
-        buffer_pts: Numeric value used for the buffer pts.
+        buffer_pts: Configured buffer in price points.
 
     Returns:
-        Numeric result returned by ``stop_buffer``.
+        ``max(float(buffer_pts), 0.0)``.
     """
     return max(float(buffer_pts), 0.0)
 
@@ -81,16 +83,19 @@ def filter_sl_candidates(
     candidates: list[tuple[str, float]],
     min_dist: float,
 ) -> list[tuple[str, float]]:
-    """Keep SL levels on the correct side and at least ``min_dist`` away.
+    """Keep SL levels strictly on the protective side and at least ``min_dist`` away.
+
+    A long stop must be strictly below ``entry_price`` and a short stop strictly
+    above it. The distance test is inclusive with a ``1e-12`` tolerance.
 
     Args:
         direction: Signed trade direction: 1 for long and -1 for short.
-        entry_price: Price at which the position was opened.
-        candidates: Items supplied for the candidates, in input order.
-        min_dist: Numeric value used for the min dist.
+        entry_price: Proposed entry price.
+        candidates: ``(name, level)`` pairs in input order.
+        min_dist: Minimum entry-to-stop distance in price units.
 
     Returns:
-        Values returned by ``filter_sl_candidates``, in the declared order.
+        The surviving ``(name, level)`` pairs in input order.
     """
     valid: list[tuple[str, float]] = []
     for name, level in candidates:
@@ -125,21 +130,39 @@ def stop_menu(
     standard-deviation entry is active, that level must also come from one of
     the entry's active standard-deviation timeframes.
 
+    An active sweep wick replaces every other candidate as the sole anchor
+    unless it is rejected by the timeframe floor or a standard-deviation entry.
+    Swing-candidate slots are admitted only with a decision time, complete
+    provenance, a non-negative age, and ``pivot <= confirmed <= decision``.
+    Each accepted level is offset by ``buffer`` away from entry and, with
+    ``price_increment``, rounded outward (long stops floor, short stops ceil).
+    A stop is rejected as ``wrong_side`` when it is not strictly on the
+    protective side of ``entry_price``, and as ``below_min_distance`` when it
+    is nearer than ``min_dist`` (tolerance ``1e-12``).
+
     Args:
-        strategy: Strategy used to select or evaluate trades.
+        strategy: Provides ``sl_candidates(direction=, row=)`` and optionally
+            ``sl_reference`` and ``manipulation_filter`` (``"against"`` or ``"follow"``).
         direction: Signed trade direction: 1 for long and -1 for short.
-        entry_price: Price at which the position was opened.
-        row: Row index or record being processed.
-        min_dist: Numeric value used for the min dist.
-        buffer: Numeric value used for the buffer.
-        manipulation: Text or path value identifying the manipulation.
-        htf: Items supplied for the htf, in input order.
-        min_timeframe: Text or path value identifying the min timeframe.
-        standard_deviation_timeframes: Items supplied for the standard deviation timeframes, in input order.
-        price_increment: Price increment used by the operation described above.
+        entry_price: Proposed entry price.
+        row: Feature row at the decision time; only fields known then are read.
+        min_dist: Minimum entry-to-stop distance in price units.
+        buffer: Distance added beyond each reference level, in price units.
+        manipulation: PO3 manipulation state from ``manipulation_state``.
+        htf: Higher timeframes whose swing references may supply stops.
+        min_timeframe: Lowest reference timeframe allowed to supply a stop.
+        standard_deviation_timeframes: Active standard-deviation entry
+            timeframes, or ``None`` when no such entry is active.
+        price_increment: Tick size for stop rounding, or ``None`` for no rounding.
 
     Returns:
-        Mapping from ``str`` keys to ``Any]]`` values.
+        ``(menu, audit)``. ``menu`` holds ``(name, stop_price, distance)``
+        for eligible stops, nearest first. ``audit`` lists every considered
+        level with its status (``eligible`` or ``rejected``) and reason.
+
+    Raises:
+        ValueError: If ``direction`` is not ``-1`` or ``1``, ``price_increment``
+            is not finite and positive, or a timeframe label is unknown.
     """
     if direction not in (-1, 1):
         raise ValueError("direction must be -1 or 1")
@@ -218,8 +241,16 @@ def stop_menu(
                 }
         else:
             level = finite_level(row, f"{tf_up}_{swing}")
+            if level is None and tf_up == "M1":
+                level = finite_level(row, swing)  # M1 columns carry no prefix
             if level is not None:
                 raw.append((f"{tf_up}_{swing}", level))
+            if tf_up == "M1":
+                side = "low" if direction == 1 else "high"
+                for slot in range(1, UNSWEPT_SWING_SLOTS + 1):
+                    older = finite_level(row, f"swing_{side}_unswept_{slot}")
+                    if older is not None:
+                        raw.append((f"M1_swing_{side}_unswept_{slot}", older))
     if direction == 1:
         side_names = [
             "london_low",
@@ -401,6 +432,8 @@ def stop_menu(
     )
     for name, level in collapsed:
         stop = level - buffer if direction == 1 else level + buffer
+        # The 1e-10 nudge keeps an exact tick multiple from rounding one increment further
+        # out; long stops floor and short stops ceil, so the grid only widens a stop.
         if price_increment is not None:
             units = stop / price_increment
             if direction == 1:

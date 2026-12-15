@@ -16,24 +16,27 @@ def decide_early_abort(
     stop_on_no_trades: bool = False,
     stop_on_equity_gate: bool = True,
 ) -> str | None:
-    """Return a stop reason, or ``None`` to keep training.
+    """Return the reason training should stop early, or ``None`` to keep training.
 
-    Non-finite metrics stop immediately. Optional no-trade stops and hard-risk
-    stops wait until ``min_timesteps`` and require every episode in the last
-    ``window`` to fail. A peak-drawdown policy miss never stops optimization.
+    A non-finite metric stops immediately when ``stop_on_nonfinite`` is set. The no-trade and
+    hard-breach stops wait until ``num_timesteps`` reaches ``min_timesteps``, and each needs every
+    episode in the last ``window`` to meet its condition. A peak-drawdown miss never stops training.
 
     Args:
-        episodes: Items supplied for the episodes, in input order.
-        num_timesteps: Numeric value used for the num timesteps.
-        min_timesteps: Numeric value used for the min timesteps.
-        window: Numeric value used for the window.
-        nonfinite: Whether to enable or require the nonfinite.
-        stop_on_nonfinite: Whether to enable or require the stop on nonfinite.
-        stop_on_no_trades: Whether to enable or require the stop on no trades.
-        stop_on_equity_gate: Whether to enable or require the stop on equity gate.
+        episodes: Completed episode records, oldest first. Each may carry ``n_trades``,
+            ``breach_reason``, and ``breached`` keys.
+        num_timesteps: Environment steps completed so far.
+        min_timesteps: Steps required before the windowed stops can fire.
+        window: Number of most recent episodes that must all meet a windowed condition. Values
+            below 1 disable the windowed stops.
+        nonfinite: Whether a non-finite metric was observed.
+        stop_on_nonfinite: Whether a non-finite metric stops training.
+        stop_on_no_trades: Whether an all-no-trade window stops training.
+        stop_on_equity_gate: Whether an all-hard-breach window stops training.
 
     Returns:
-        Result of return a stop reason, or ``None`` to keep training.
+        ``"nonfinite"``, ``"no_trades"``, or ``"equity_gate:max_loss_stopped_trading"``, or
+        ``None`` when no stop condition holds.
     """
     if stop_on_nonfinite and nonfinite:
         return "nonfinite"
@@ -50,13 +53,13 @@ def decide_early_abort(
 
 
 def _episode_has_hard_breach(ep: dict[str, Any]) -> bool:
-    """Detect hard account breaches without using peak-DD fit as a stop.
+    """Return whether an episode recorded a hard account breach.
 
     Args:
-        ep: Key-value data used for the ep.
+        ep: Episode record. A truthy ``breach_reason`` or ``breached`` value counts as a breach.
 
     Returns:
-        Whether episode has hard breach meets the requested condition.
+        ``True`` when ``breach_reason`` or ``breached`` is truthy.
     """
     return bool(ep.get("breach_reason") or ep.get("breached"))
 

@@ -145,6 +145,7 @@ def _synthetic_env(live: slice, tick_seed: int) -> TradingEnv:
         agent_entry_execution=True,
         scheduled_session_closes={bars.index[50].date().isoformat(): "23:59"},
         session_start="00:00",
+        open_manipulation_bars=0,
         tickbook=book,
     )
 

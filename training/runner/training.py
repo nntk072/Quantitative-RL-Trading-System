@@ -42,10 +42,14 @@ log = logging.getLogger(__name__)
 
 
 def _preflight_campaign_checkpoint(args: Any) -> None:
-    """Validate resumable campaign state before loading market data or building envs.
+    """Validate resumable campaign state before market data is loaded or environments are built.
 
     Args:
-        args: args value used by  preflight campaign checkpoint.
+        args: Parsed training arguments carrying the campaign identity, the expected configuration hash, and any resume checkpoint.
+
+    Raises:
+        SystemExit: When the configuration hash changed, the campaign ID or arm does not match the artifact path, the resume
+            checkpoint is invalid or belongs to another fit, or the fit has checkpoint files but none is intact and identity-matched.
     """
     phase = str(getattr(args, "survival_campaign_phase", ""))
     if phase not in {"train_seed", "walk_forward_fold"}:
@@ -118,10 +122,13 @@ def _preflight_campaign_checkpoint(args: Any) -> None:
 
 
 def _verify_completed_campaign_seed(seed_dir: Path) -> None:
-    """Fail closed unless a previously completed seed has its exact artifacts.
+    """Fail closed unless a previously completed seed has every required artifact with its recorded checkpoint hash.
 
     Args:
         seed_dir: Directory containing the completed seed run artifacts.
+
+    Raises:
+        ValueError: When a required artifact is missing, or the checkpoint is missing or its SHA-256 differs.
     """
     manifest_path = seed_dir / "run_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -137,7 +144,12 @@ def _verify_completed_campaign_seed(seed_dir: Path) -> None:
 
 
 def main() -> None:
-    """Compose training setup, per-seed execution, reporting, and optional walk-forward validation."""
+    """Run one training invocation: set up the data and configuration, train each seed, write the reports, and run walk-forward validation when requested.
+
+    Raises:
+        SystemExit: When the survival campaign phase, seed, checkpoint, or walk-forward request is inconsistent with the
+            campaign contract.
+    """
     args = None
     if any(arg.startswith("--survival-campaign-") for arg in sys.argv[1:]):
         from training.configuration.cli import parse_train_args

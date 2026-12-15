@@ -44,15 +44,15 @@ class SweepConfirmationReward:
         decay_grace_min: float = 20.0,
         decay_horizon_min: float | None = None,
     ):
-        """Initialize SweepConfirmationReward and its owned state.
+        """Initialize the sweep confirmation reward.
 
         Args:
-            alpha: Numeric value used for the alpha.
-            beta: Numeric value used for the beta.
-            hold_bars: Market bar or price data used for initialize SweepConfirmationReward and its owned state.
-            cost_per_trade: Numeric value used for the cost per trade.
-            decay_grace_min: Numeric value used for the decay grace min.
-            decay_horizon_min: Decay horizon min used by the operation described above.
+            alpha: Weight of the sweep score C_t.
+            beta: Weight of the time decay T_t.
+            hold_bars: Consecutive bars price must stay beyond the level to confirm a sweep.
+            cost_per_trade: Extra cost charged on bars where the position changed.
+            decay_grace_min: Minutes after the open before the time decay starts.
+            decay_horizon_min: Cap of the decay in minutes; defaults to alpha / beta (0 when beta is not positive).
         """
         self.alpha = alpha
         self.beta = beta
@@ -69,16 +69,13 @@ class SweepConfirmationReward:
         else:
             self.decay_horizon_min = max(0.0, float(decay_horizon_min))
 
-            # State for sweep tracking (reset per episode)
         self.prev_price: float | None = None
 
-        # London sweep tracking
         self.in_london_long_sweep: bool = False
         self.in_london_short_sweep: bool = False
         self.london_long_counter: int = 0
         self.london_short_counter: int = 0
 
-        # Asian sweep tracking
         self.in_asian_long_sweep: bool = False
         self.in_asian_short_sweep: bool = False
         self.asian_long_counter: int = 0
@@ -108,23 +105,27 @@ class SweepConfirmationReward:
         minutes_since_open: float,
         position_changed: bool = False,
     ) -> float:
-        """Compute reward for current step.
+        """Compute the reward for the current step.
+
+        The reward is R_t = dPnL_t - Cost_t + alpha * C_t - beta * T_t. C_t is the sweep
+        score from the London and Asian levels; T_t is the minutes since open beyond the grace
+        period, capped at the decay horizon. cost_per_trade is added to the cost when the
+        position changed.
 
         Args:
-            pnl_step (float): Change in unrealised P&L from previous step
-            cost (float): Transaction cost for this step
-            price (float): Current price
-            london_high (float): London session high (liquidity level)
-            london_low (float): London session low (liquidity level)
-            asian_high (float): Asian session high (liquidity level)
-            asian_low (float): Asian session low (liquidity level)
-            minutes_since_open (float): Minutes elapsed since NY open (16:30 UTC+3)
-            position_changed (bool): Whether position was opened/closed/changed this step
+            pnl_step: Change in unrealised PnL from the previous step.
+            cost: Transaction cost of this step.
+            price: Current price.
+            london_high: London session high.
+            london_low: London session low.
+            asian_high: Asian session high.
+            asian_low: Asian session low.
+            minutes_since_open: Minutes since the NY open.
+            position_changed: Whether a position was opened, closed or changed this step.
 
         Returns:
-            float: Reward value for this step
+            The reward.
         """
-        # Compute sweep confirmation score C_t
         c_t = self._compute_sweep_score(price, london_high, london_low, asian_high, asian_low)
 
         # Compute time decay T_t, saturating at the horizon so a long episode
@@ -137,13 +138,11 @@ class SweepConfirmationReward:
             )
         )
 
-        # Compute transaction cost
         total_cost = cost + self.cost_per_trade if position_changed else cost
 
         # Final reward: R_t = ΔPnL_t - Cost_t + α·C_t - β·T_t
         reward = pnl_step - total_cost + (self.alpha * c_t) - (self.beta * t_t)
 
-        # Update previous price
         self.prev_price = price
 
         return float(reward)
@@ -156,20 +155,22 @@ class SweepConfirmationReward:
         asian_high: float,
         asian_low: float,
     ) -> float:
-        """Compute C_t: Liquidity Sweep Confirmation Score.
+        """Compute C_t, the liquidity sweep confirmation score.
+
+        A sweep starts when price crosses a level from the inside. Price staying beyond the level
+        for hold_bars bars confirms it. A London sweep takes priority over an Asian one. Closing
+        back inside before confirmation is a false breakout. The first call only records the price.
 
         Args:
-            price: Numeric value used for the price.
-            london_high: Numeric value used for the london high.
-            london_low: Numeric value used for the london low.
-            asian_high: Numeric value used for the asian high.
-            asian_low: Numeric value used for the asian low.
+            price: Current price.
+            london_high: London session high; NaN disables both London levels.
+            london_low: London session low.
+            asian_high: Asian session high; NaN disables both Asian levels.
+            asian_low: Asian session low.
 
         Returns:
-            +1.0: London level swept and held for hold_bars
-            +0.5: Asian level swept and held for hold_bars
-            -0.5: False breakout (price closes back inside)
-            0.0: No sweep detected
+            1.0 when a London level was swept and held, 0.5 for an Asian level, -0.5 for a false
+            breakout and 0.0 when no sweep was detected.
         """
         if self.prev_price is None:
             self.prev_price = price
@@ -177,90 +178,72 @@ class SweepConfirmationReward:
 
         prev = self.prev_price
 
-        # Handle NaN values in levels
         if np.isnan(london_high) or np.isnan(london_low):
             london_high = london_low = float("nan")
         if np.isnan(asian_high) or np.isnan(asian_low):
             asian_high = asian_low = float("nan")
 
-            # --- LONDON LEVEL SWEEPS (Priority) ---
-
-            # Long sweep: price crosses ABOVE London High
         if not np.isnan(london_high) and price > london_high and prev <= london_high:
             self.in_london_long_sweep = True
             self.london_long_counter = 1
-            self.in_asian_long_sweep = False  # London takes priority
+            self.in_asian_long_sweep = False
             self.asian_long_counter = 0
 
-            # Short sweep: price crosses BELOW London Low
         elif not np.isnan(london_low) and price < london_low and prev >= london_low:
             self.in_london_short_sweep = True
             self.london_short_counter = 1
             self.in_asian_short_sweep = False
             self.asian_short_counter = 0
 
-            # Track London LONG sweep hold
         if self.in_london_long_sweep and not np.isnan(london_high):
             if price > london_high:
                 self.london_long_counter += 1
                 if self.london_long_counter >= self.hold_bars:
-                    return 1.0  # Strongest signal: London level confirmed
+                    return 1.0
             else:
-                # False breakout: closed back below London High
                 self.in_london_long_sweep = False
                 self.london_long_counter = 0
                 return -0.5
 
-                # Track London SHORT sweep hold
         if self.in_london_short_sweep and not np.isnan(london_low):
             if price < london_low:
                 self.london_short_counter += 1
                 if self.london_short_counter >= self.hold_bars:
-                    return 1.0  # Strongest signal: London level confirmed
+                    return 1.0
             else:
-                # False breakout: closed back above London Low
                 self.in_london_short_sweep = False
                 self.london_short_counter = 0
                 return -0.5
 
-                # --- ASIAN LEVEL SWEEPS (only if not in London sweep) ---
-
         if not (self.in_london_long_sweep or self.in_london_short_sweep):
-            # Long sweep: price crosses ABOVE Asian High
             if not np.isnan(asian_high) and price > asian_high and prev <= asian_high:
                 self.in_asian_long_sweep = True
                 self.asian_long_counter = 1
 
-                # Short sweep: price crosses BELOW Asian Low
             elif not np.isnan(asian_low) and price < asian_low and prev >= asian_low:
                 self.in_asian_short_sweep = True
                 self.asian_short_counter = 1
 
-                # Track Asian LONG sweep hold
             if self.in_asian_long_sweep and not np.isnan(asian_high):
                 if price > asian_high:
                     self.asian_long_counter += 1
                     if self.asian_long_counter >= self.hold_bars:
-                        return 0.5  # Weaker signal: Asian level confirmed
+                        return 0.5
                 else:
-                    # False breakout: closed back below Asian High
                     self.in_asian_long_sweep = False
                     self.asian_long_counter = 0
                     return -0.5
 
-                    # Track Asian SHORT sweep hold
             if self.in_asian_short_sweep and not np.isnan(asian_low):
                 if price < asian_low:
                     self.asian_short_counter += 1
                     if self.asian_short_counter >= self.hold_bars:
-                        return 0.5  # Weaker signal: Asian level confirmed
+                        return 0.5
                 else:
-                    # False breakout: closed back above Asian Low
                     self.in_asian_short_sweep = False
                     self.asian_short_counter = 0
                     return -0.5
 
-                    # No sweep detected
         return 0.0
 
 
@@ -281,16 +264,16 @@ class CompositeReward:
         strategy_weight: float = 0.0,
         base_reward: Any = None,
     ):
-        """Initialize CompositeReward and its owned state.
+        """Initialize the composite reward.
 
         Args:
-            sweep_reward: Sweep reward used by the operation described above.
-            dsr_weight: Numeric value used for the dsr weight.
-            sweep_weight: Numeric value used for the sweep weight.
-            dsr_eta: Numeric value used for the dsr eta.
-            strategy_reward: Strategy reward used by the operation described above.
-            strategy_weight: Numeric value used for the strategy weight.
-            base_reward: Base reward used by the operation described above.
+            sweep_reward: Sweep confirmation reward.
+            dsr_weight: Weight of the base (DSR) reward in the sum.
+            sweep_weight: Weight of the sweep reward in the sum.
+            dsr_eta: Adaptation rate of the default DSR base reward.
+            strategy_reward: Optional per-strategy alignment reward; None disables the component.
+            strategy_weight: Weight of the strategy reward.
+            base_reward: Base reward instance whose state persists across steps; a DSR reward is created when None.
         """
         self.sweep_reward = sweep_reward
         self.dsr_weight = dsr_weight
@@ -329,7 +312,6 @@ class CompositeReward:
         trailing_dd_limit: float = 0.0,
         initial_balance: float = 100_000.0,
         breach: bool = False,
-        # Additional parameters for sweep reward (optional)
         cost: float = 0.0,
         price: float | None = None,
         london_high: float | None = None,
@@ -344,43 +326,42 @@ class CompositeReward:
         realized_r: float | None = None,
         equity: float | None = None,
     ) -> float:
-        """Compute composite reward.
+        """Compute the composite reward for one step.
 
-        Supports both DSR-style arguments and sweep-style arguments.
-        For backward compatibility, accepts DSR arguments and uses sweep
-        reward only when sweep parameters are provided.
+        The base reward is used alone unless every sweep input is provided; then the weighted sum of
+        base and sweep rewards is returned. An optional weighted strategy reward is added when a
+        strategy context supplies its required inputs. last_parts records the weighted components.
 
         Args:
-            pnl_step: Numeric value used for the pnl step.
-            daily_loss: Numeric value used for the daily loss.
-            daily_loss_limit: Numeric value used for the daily loss limit.
-            soft_daily_loss_limit: Soft daily loss limit used by the operation described above.
-            loss_from_initial: Numeric value used for the loss from initial.
-            soft_max_loss_limit: Soft max loss limit used by the operation described above.
-            max_loss_limit: Numeric value used for the max loss limit.
-            trailing_dd: Numeric value used for the trailing dd.
-            soft_trailing_dd_limit: Soft trailing dd limit used by the operation described above.
-            trailing_dd_limit: Numeric value used for the trailing dd limit.
-            initial_balance: Numeric value used for the initial balance.
-            breach: Whether to enable or require the breach.
-            cost: Numeric value used for the cost.
-            price: Price used by the operation described above.
-            london_high: London high used by the operation described above.
-            london_low: London low used by the operation described above.
-            asian_high: Asian high used by the operation described above.
-            asian_low: Asian low used by the operation described above.
-            minutes_since_open: Numeric value used for the minutes since open.
-            position_changed: Whether to enable or require the position changed.
-            dsr_reward: Dsr reward used by the operation described above.
-            strategy_context: Key-value data used for the strategy context.
-            realized_close_pnl: Realized close pnl used by the operation described above.
-            realized_r: Realized r used by the operation described above.
+            pnl_step: Equity change of this step in account currency.
+            daily_loss: Current daily loss.
+            daily_loss_limit: Hard daily-loss limit.
+            soft_daily_loss_limit: Start of the soft daily-loss ramp.
+            loss_from_initial: Loss from the initial balance.
+            soft_max_loss_limit: Start of the total-loss ramp.
+            max_loss_limit: Hard total-loss limit.
+            trailing_dd: Current trailing drawdown.
+            soft_trailing_dd_limit: Start of the trailing-drawdown ramp.
+            trailing_dd_limit: Hard trailing-drawdown limit.
+            initial_balance: Initial balance used for normalization.
+            breach: Whether a hard breach occurred.
+            cost: Transaction cost of this step, for the sweep reward.
+            price: Current price.
+            london_high: London session high.
+            london_low: London session low.
+            asian_high: Asian session high.
+            asian_low: Asian session low.
+            minutes_since_open: Minutes since the NY open.
+            position_changed: Whether a position changed this step.
+            dsr_reward: Precomputed base reward; the base reward is computed when None.
+            strategy_context: Inputs for the strategy reward.
+            realized_close_pnl: Realized PnL of a trade closed on this bar, if any.
+            realized_r: Realized R-multiple of a trade closed on this bar (unused here).
             equity: Current account equity in account currency.
 
         Returns:
-            Numeric result returned by ``__call__``.
+            The combined reward.
         """
-        # Compute base (DSR or PnL) reward if not provided (reuses persistent state)
         if dsr_reward is None:
             dsr_reward = self._dsr_fn(
                 pnl_step,
@@ -406,7 +387,6 @@ class CompositeReward:
             base_parts = empty_reward_parts()
             base_parts["dsr"] = float(dsr_reward)
 
-            # If sweep parameters are provided, compute sweep reward
         if all(p is not None for p in [price, london_high, london_low, asian_high, asian_low]):
             sweep_r = self.sweep_reward(
                 pnl_step,
@@ -423,11 +403,10 @@ class CompositeReward:
             parts = {key: self.dsr_weight * value for key, value in base_parts.items()}
             parts["sweep"] = parts.get("sweep", 0.0) + self.sweep_weight * float(sweep_r)
         else:
-            # Fallback to DSR only
             total = dsr_reward
             parts = dict(base_parts)
 
-            # Optional strategy-alignment component (event-based; see PO3Reward).
+        # Optional strategy-alignment component (event-based; see PO3Reward).
         if self.strategy_reward is not None and total is not None and strategy_context:
             sr = self.strategy_reward
             required = getattr(sr, "required_inputs", ())

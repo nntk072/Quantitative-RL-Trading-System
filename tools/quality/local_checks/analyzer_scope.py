@@ -35,7 +35,26 @@ def _radon_has_complexity_blocks(name: str, root: Path) -> bool:
 def analyzer_scope(
     tool: str, files: list[str], raw: Any = None, *, root: Path = ROOT
 ) -> dict[str, Any]:
-    """Report exact scope only when native evidence identifies the assessed inventory."""
+    """Report exact scope only when native evidence identifies the assessed inventory.
+
+    Args:
+        tool: Analyzer name, such as ``bandit``, ``semgrep``, ``radon``, ``shellcheck``,
+            ``hadolint``, ``sqlfluff``, ``actionlint``, ``osv-scanner``, or ``pip-audit``.
+            It selects the file types the analyzer is expected to cover.
+        files: Repository file paths considered for the inventory.
+        raw: Parsed native analyzer report. It is read only for the Python scanners (bandit,
+            semgrep, radon) to determine which files were actually assessed. ``None`` leaves
+            the assessed set unknown.
+        root: Repository root used to normalize report paths.
+
+    Returns:
+        Scope dictionary with the inventory ``kind``, an ``inventory_status`` of
+        ``"not_applicable"``, ``"unverified"`` (no native evidence of assessment),
+        ``"partial"`` (some intended files unassessed), or ``"complete"``, the sorted
+        ``intended``, ``assessed``, ``unassessed``, and ``additional`` path lists (``None``
+        where the evidence does not establish them), their counts, and ``not_applicable``
+        for Python files that the analyzer reports as having no scorable blocks.
+    """
     intended: set[str] | None = None
     assessed: set[str] | None = None
     not_applicable: set[str] | None = None

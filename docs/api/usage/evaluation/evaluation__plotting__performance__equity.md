@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `evaluation.plotting.perfo
 
 **Purpose:** Two-panel chart: peak-to-trough DD (%) and daily DD (USD).
 
-**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_drawdown` · **Source:** [evaluation/plotting/performance/equity.py:247](../../../../evaluation/plotting/performance/equity.py#L247)
+**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_drawdown` · **Source:** [evaluation/plotting/performance/equity.py:248](../../../../evaluation/plotting/performance/equity.py#L248)
 
 **Inputs and outputs:**
 
@@ -16,15 +16,15 @@ This page contains 2 public callable records owned by `evaluation.plotting.perfo
 
   ```text
   equity: Current account equity in account currency.
-  out_path: Path or filename identifying the out.
+  out_path: Destination file path. ``None`` skips writing to disk.
   dpi: Resolution of generated plots, in dots per inch.
-  daily_loss_limit: Daily loss limit used by the operation described above.
+  daily_loss_limit: Daily loss cap in account currency (USD).
   ```
 
 - **Returns:**
 
   ```text
-  Result of two-panel chart: peak-to-trough DD (%) and daily DD (USD).
+  Figure with two panels: peak-to-trough drawdown in percent and daily drawdown in USD.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -52,7 +52,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Equity over time with peak line, FTMO threshold lines, and breach markers.
 
-**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_equity_curve` · **Source:** [evaluation/plotting/performance/equity.py:41](../../../../evaluation/plotting/performance/equity.py#L41)
+**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_equity_curve` · **Source:** [evaluation/plotting/performance/equity.py:43](../../../../evaluation/plotting/performance/equity.py#L43)
 
 **Inputs and outputs:**
 
@@ -60,21 +60,21 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   equity: Current account equity in account currency.
-  breaches: Items supplied for the breaches, in input order.
-  breach_events: Items supplied for the breach events, in input order.
+  breaches: Breach labels to mark on the chart.
+  breach_events: Breach event records to mark on the chart.
   initial_balance: Numeric value used for the initial balance.
-  daily_loss_limit: Daily loss limit used by the operation described above.
-  max_loss_limit: Max loss limit used by the operation described above.
-  profit_target: Profit target used by the operation described above.
-  trades: Trade records used to calculate the requested report or metric.
-  out_path: Path or filename identifying the out.
+  daily_loss_limit: Daily loss cap in account currency (USD).
+  max_loss_limit: Maximum total loss cap in account currency (USD).
+  profit_target: Profit target in account currency (USD).
+  trades: Trade table, one row per trade.
+  out_path: Destination file path. ``None`` skips writing to disk.
   dpi: Resolution of generated plots, in dots per inch.
   ```
 
 - **Returns:**
 
   ```text
-  Result of equity over time with peak line, FTMO threshold lines, and breach markers.
+  Figure with the equity over time, the peak line, FTMO threshold lines and breach markers.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.

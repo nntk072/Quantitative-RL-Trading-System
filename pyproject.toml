@@ -260,6 +260,7 @@ module = [
     "evaluation.plotting.trade_plots",
     "evaluation.metrics.trade_diagnostics",
     "evaluation.reporting.order_chart_regeneration",
+    "evaluation.trade_ideas.report",
     "tests.unit.evaluation.test_plots_export",
     "tests.unit.training.test_training_curves",
     "tests.unit.evaluation.*",
@@ -305,12 +306,14 @@ exclude = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["configuration", "artifacts", "market_data", "features", "trading", "simulation", "models", "decisioning", "learning", "training", "evaluation", "experiments", "live", "integrations", "compute", "research_tools"]
+packages = ["qrl", "configuration", "artifacts", "market_data", "features", "trading", "simulation", "models", "decisioning", "learning", "training", "evaluation", "experiments", "live", "integrations", "compute", "research_tools"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "config/base/default.yaml" = "configuration/_resources/default.yaml"
 
 [project.scripts]
+# Umbrella command; every group below is also reachable as `qrl <group>`.
+qrl = "qrl.cli:main"
 # Canonical project command names.
 qrl-data = "market_data.cli:main"
 qrl-train = "training.cli:main"

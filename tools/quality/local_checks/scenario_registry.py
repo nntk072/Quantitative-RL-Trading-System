@@ -38,7 +38,18 @@ def _valid_scenario_selector(selector: str) -> bool:
 
 
 def scenario_selectors(domain: str | None, platform: str) -> list[str]:
-    """Return reviewed selectors for the requested domain and execution platform."""
+    """Return reviewed selectors for the requested domain and execution platform.
+
+    Args:
+        domain: Scenario domain to keep, or None to keep every domain.
+        platform: Execution platform to match, such as ``cpu``, ``cuda``, or ``rocm``.
+
+    Returns:
+        Sorted list of unique pytest selector strings from the matching registry rows.
+
+    Raises:
+        ValueError: If the scenario registry has stale test mappings.
+    """
     registry = read_quality_json(HERE / "scenarios.json")
     selectors = {
         s
@@ -59,7 +70,17 @@ def _matches_selector(node: str, selector: str) -> bool:
 def semantic_platform_exclusions(
     registry: list[dict[str, Any]], inventory: list[dict[str, Any]], platform: str
 ) -> set[str]:
-    """Exclude hardware-marked CPU cases only when separately mapped to hardware requirements."""
+    """Exclude hardware-marked CPU cases only when separately mapped to hardware requirements.
+
+    Args:
+        registry: Scenario registry rows, each with ``platform`` and ``selectors`` keys.
+        inventory: Collected test inventory rows with ``nodeid`` and ``markers`` keys.
+        platform: Requested execution platform. Exclusions apply only when it is ``cpu``.
+
+    Returns:
+        Set of node IDs of GPU-marked collected tests that match a selector of a ``cuda`` or
+        ``rocm`` registry row. The set is empty for every other platform.
+    """
     if platform != "cpu":
         return set()
     hardware = [
@@ -85,7 +106,28 @@ def reconcile_semantic_scenarios(
     source_selectors: set[str],
     platform_exclusions: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Require unfiltered collection and complete passing receipts for a passed scenario."""
+    """Require unfiltered collection and complete passing receipts for a passed scenario.
+
+    Args:
+        registry: Scenario registry rows with ``id``, ``domain``, ``platform``, and ``selectors``.
+        outcomes: Mapping from test node ID to a receipt dict whose ``status`` is one of ``passed``,
+            ``failed``, ``skipped``, or ``incomplete``.
+        expected: Node IDs from the unfiltered collection, or None when that collection is not
+            available. None leaves scenarios unable to reach ``passed``.
+        domain: Domain to keep, or None to keep every domain.
+        platform: Requested execution platform, compared with each row's ``platform``.
+        source_selectors: Selectors recorded by the source evidence as its scenario selectors.
+        platform_exclusions: Node IDs excluded on this platform. None means no exclusions.
+
+    Returns:
+        Dict with ``status`` (``findings`` when any scenario is a stale mapping or failed, otherwise
+        ``ok``), ``scenarios`` (one reconciled row per registry entry), ``counts`` per scenario
+        status, and a ``qualification`` statement.
+
+    Raises:
+        ValueError: If a semantic scenario is duplicated, a test receipt is unexpected, an executed
+            executed test is marked as a platform exclusion, or an outcome is invalid.
+    """
     if len({row["id"] for row in registry}) != len(registry):
         raise ValueError("Duplicate semantic scenario")
     excluded = platform_exclusions or set()
@@ -161,7 +203,19 @@ def reconcile_semantic_scenarios(
 
 
 def semantic_run_outcomes(directory: Path, artifacts: list[str]) -> dict[str, Any]:
-    """Read distinct shard outcomes from explicitly enumerated evidence files."""
+    """Read distinct shard outcomes from explicitly enumerated evidence files.
+
+    Args:
+        directory: Evidence directory that the artifact paths are relative to.
+        artifacts: Artifact paths listed by the source manifest. Only paths ending in
+            ``-outcomes.json`` or ``/outcomes.json`` are read.
+
+    Returns:
+        Mapping from test node ID to its outcome value, merged across all outcome files read.
+
+    Raises:
+        ValueError: If a scenario test receipt is duplicated.
+    """
     outcomes: dict[str, Any] = {}
     for artifact in artifacts:
         if artifact.endswith("-outcomes.json") or artifact.endswith("/outcomes.json"):
@@ -175,7 +229,22 @@ def semantic_run_outcomes(directory: Path, artifacts: list[str]) -> dict[str, An
 def report_semantic_scenarios(
     manifest_path: Path | None, domain: str | None, platform: str
 ) -> dict[str, Any]:
-    """Reconcile verified imported receipts; legacy evidence cannot prove full scenarios."""
+    """Reconcile verified imported receipts; legacy evidence cannot prove full scenarios.
+
+    Args:
+        manifest_path: Verified quality manifest of an earlier run whose receipts are imported, or
+            None to report without imported evidence.
+        domain: Domain to keep, or None to keep every domain.
+        platform: Requested validation platform. It must match the imported evidence platform.
+
+    Returns:
+        Dict from ``reconcile_semantic_scenarios`` with an added ``source_commit`` key. Its value is
+        the manifest's source commit, or ``None`` when no manifest is given.
+
+    Raises:
+        ValueError: If the evidence belongs to a different source tree or platform, lacks execution
+            execution evidence, or does not verify the requested hardware platform.
+    """
     registry = read_quality_json(HERE / "scenarios.json")
     outcomes: dict[str, Any] = {}
     expected: set[str] | None = None

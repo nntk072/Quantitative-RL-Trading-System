@@ -38,6 +38,20 @@ def _same_number(left: Any, right: Any, *, tolerance: float = 1e-9) -> bool:
 
 
 def verify(report_path: Path) -> dict[str, Any]:
+    """Verify a scheduled session close against its scheduled sources.
+
+    Args:
+        report_path: JSON report of a scheduled session-close run. It must carry the
+            fixture, controlled settings, scenarios, and the source hashes.
+
+    Returns:
+        The verification report dict. It holds ``schema_version`` (``1``), the
+        report path relative to the repository root, ``report_sha256``, a ``checks``
+        mapping of boolean results (schema and scenario, fixture hash, source hashes,
+        both latency scenarios present, and all scenarios reconciled), the per-source
+        hash checks, the per-scenario checks, and ``independent_verification_passed``,
+        which is ``True`` only when every top-level check passes.
+    """
     report = json.loads(report_path.read_text(encoding="utf-8"))
     checks: dict[str, bool] = {
         "schema_and_scenario_supported": report.get("schema_version") == 1
@@ -87,6 +101,20 @@ def verify(report_path: Path) -> dict[str, Any]:
         latency_limit = float(scenario["randomized_fill_latency_ms"])
 
         def valid_close(event: dict[str, Any], *, latency_limit: Any = latency_limit) -> bool:
+            """Return whether a close record is valid for its session.
+
+            Args:
+                event: Close record from one engine. An empty dict is invalid.
+                latency_limit: Keyword-only bound for this scenario's randomized fill latency,
+                    in milliseconds, captured per scenario. A limit of ``0`` requires exactly
+                    zero latency. Otherwise the latency must be non-negative and below the
+                    limit.
+
+            Returns:
+                ``True`` when the close was submitted at the last NY bar, filled at a tick
+                inside the session deadline, priced at that tick's bid, and its arrival time
+                matches the latency record. ``False`` otherwise.
+            """
             if not event:
                 return False
             submitted = pd.Timestamp(event["order_submission_time"])
@@ -158,6 +186,11 @@ def verify(report_path: Path) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Verify a scheduled session close from the command line.
+
+    Raises:
+        SystemExit: If verification does not pass.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", nargs="?", type=Path, default=ROOT / DEFAULT_REPORT)
     parser.add_argument("--out", type=Path)

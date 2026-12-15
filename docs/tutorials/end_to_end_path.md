@@ -16,25 +16,25 @@ timestamped bars
 
 ## Walk the path
 
-1. [Market data](../learn/tutorials/01_market_data.ipynb) checks bar indexes,
+1. [Market data](notebooks/01_market_data.ipynb) checks bar indexes,
    OHLC values, and data shape.
-2. [Causal features](../learn/tutorials/02_causal_features.ipynb) demonstrates
+2. [Causal features](notebooks/02_causal_features.ipynb) demonstrates
    when a completed higher-timeframe value becomes visible.
-3. [Trading and risk](../learn/tutorials/03_trading_and_risk.ipynb) plots a
+3. [Trading and risk](notebooks/03_trading_and_risk.ipynb) plots a
    proposed entry with stop and target references.
-4. [Environment step](../learn/tutorials/04_environment.ipynb) builds the real
+4. [Environment step](notebooks/04_environment.ipynb) builds the real
    `TradingEnv` from a small deterministic synthetic dataset, submits a
    baseline action, and inspects the accepted position and diagnostics.
-5. [Evaluation](../learn/tutorials/05_evaluation.ipynb) calculates an equity
+5. [Evaluation](notebooks/05_evaluation.ipynb) calculates an equity
    path and drawdown from a bounded synthetic series.
-6. [Deterministic environment trace](../reproduce/environment_trace.ipynb)
+6. [Deterministic environment trace](../research/reproduction/environment_trace.ipynb)
    asserts an expected fill, stop, account, and reward transition. It is R2
    software-behavior evidence, not a policy-performance result.
-7. [Run artifact guide](../reproduce/result_registry.md) explains the
+7. [Run artifact guide](../research/reproduction/result_registry.md) explains the
    checkpoint, manifest, input identity, and evidence level required before a
    research claim.
 
-For focused follow-up examples, see [walk-forward splits](../learn/tutorials/06_walk_forward_validation.ipynb), [named action schemas](../learn/tutorials/07_action_schema_contract.ipynb), and the advanced [PPO rollout](../learn/tutorials/advanced/ppo_rollout_geometry.ipynb), [SAC policy](../learn/tutorials/advanced/sac_continuous_policy.ipynb), and [constrained reward](../learn/tutorials/advanced/constrained_reward_signals.ipynb) demos.
+For focused follow-up examples, see [walk-forward splits](notebooks/06_walk_forward_validation.ipynb), [named action schemas](notebooks/07_action_schema_contract.ipynb), and the advanced [PPO rollout](notebooks/advanced/ppo_rollout_geometry.ipynb), [SAC policy](notebooks/advanced/sac_continuous_policy.ipynb), and [constrained reward](notebooks/advanced/constrained_reward_signals.ipynb) demos.
 
 ## Interpret the worked decision
 
@@ -47,6 +47,6 @@ equate action frequency with fill frequency.
 
 The synthetic fixture makes expected behavior reproducible, but its prices do
 not model real spreads, market impact, broker latency, or future returns. Use
-the [execution costs concept](../concepts/execution_and_costs.md) and
+the [execution costs concept](../subjects/trading-risk-and-execution/execution-fills-costs.md) and
 [reproducibility guide](../concepts/reproducibility.md) when moving from
 software validation to a research claim.

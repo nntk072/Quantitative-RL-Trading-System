@@ -19,15 +19,21 @@ class EntryFunnelRuntimeMixin(RuntimeMixinBase):
         entry_machine: Any,
         entry_diag_before: dict[str, int],
     ) -> dict[str, int]:
-        """Update entry funnel.
+        """Advance the entry state machine and return this step's funnel indicators.
+
+        Observes the step's entry evidence, marks the machine closed when it is IN_POSITION without
+        a position, and reports ``bars_seen`` plus, when a state machine exists, flags for context
+        availability, evidence, candidate creation, arming, trigger request, low-intensity /
+        no-context / risk-floor holds (counter increases since ``entry_diag_before``), rejection and
+        opened position.
 
         Args:
             feat_row: Feature values for the current market bar.
-            entry_machine: Entry machine used by the operation described above.
-            entry_diag_before: Key-value data used for the entry diag before.
+            entry_machine: Entry state machine, or ``None`` when disabled.
+            entry_diag_before: Snapshot of the entry diagnostic counters before this step.
 
         Returns:
-            Mapping from ``str`` keys to ``int`` values.
+            Dict of integer indicators for this step.
         """
         entry_funnel: dict[str, int] = {"bars_seen": 1}
         if entry_machine is not None:

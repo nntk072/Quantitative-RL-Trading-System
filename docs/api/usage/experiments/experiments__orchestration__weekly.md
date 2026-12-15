@@ -68,7 +68,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `_run_batch`](../../../../experiments/orchestration/weekly.py#L230)
+1. [production caller: `_run_batch`](../../../../experiments/orchestration/weekly.py#L236)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -164,7 +164,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `experiments.orchestration.weekly`
 
-**Purpose:** Render a Markdown report retaining successful and failed runs.
+**Purpose:** Render the Markdown report for one batch, keeping both successful and failed runs.
 
 **Exact API:** {py:obj}`experiments.orchestration.weekly.render_batch_report` · **Source:** [experiments/orchestration/weekly.py:105](../../../../experiments/orchestration/weekly.py#L105)
 
@@ -173,19 +173,19 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Args:**
 
   ```text
-  batch_dir: Text or path value identifying the batch dir.
-  manifest: Key-value data used for the manifest.
+  batch_dir: Batch directory the run links are relative to.
+  manifest: Batch manifest mapping with its run records.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``render_batch_report``.
+  The Markdown report text.
   ```
 
 **Observed usage:**
 
-1. [production caller: `_run_batch`](../../../../experiments/orchestration/weekly.py#L258)
+1. [production caller: `_run_batch`](../../../../experiments/orchestration/weekly.py#L264)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -209,7 +209,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Kind:** function · **Status:** stable · **Owner:** `experiments.orchestration.weekly`
 
-**Purpose:** Render a weekly index linking every batch and run.
+**Purpose:** Render the Markdown index that links every batch and run of one week.
 
 **Exact API:** {py:obj}`experiments.orchestration.weekly.render_weekly_report` · **Source:** [experiments/orchestration/weekly.py:130](../../../../experiments/orchestration/weekly.py#L130)
 
@@ -218,14 +218,14 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - **Args:**
 
   ```text
-  week_dir: Text or path value identifying the week dir.
-  batches: Batches to process, in order.
+  week_dir: Week directory the links are relative to.
+  batches: Batch manifests, in batch order.
   ```
 
 - **Returns:**
 
   ```text
-  Text returned by ``render_weekly_report``.
+  The Markdown index text, ending with a newline.
   ```
 
 **Observed usage:**
@@ -255,7 +255,7 @@ def run_week(self, week: int, batches: Iterable[BatchSpec], *, retries: int = 0)
 
 **Kind:** method · **Status:** stable · **Owner:** `experiments.orchestration.weekly`
 
-**Purpose:** Execute all batches and write weekly and batch manifests.
+**Purpose:** Run every batch of one week in order, writing a batch manifest and report for each.
 
 **Exact API:** {py:obj}`experiments.orchestration.weekly.WeeklyOrchestrator.run_week` · **Source:** [experiments/orchestration/weekly.py:175](../../../../experiments/orchestration/weekly.py#L175)
 
@@ -264,15 +264,15 @@ def run_week(self, week: int, batches: Iterable[BatchSpec], *, retries: int = 0)
 - **Args:**
 
   ```text
-  week: Numeric value used for the week.
-  batches: Batches to process, in order.
-  retries: Numeric value used for the retries.
+  week: Week number recorded in every manifest.
+  batches: Batch specifications to run, in order.
+  retries: Extra attempts allowed for a run whose attempt failed.
   ```
 
 - **Returns:**
 
   ```text
-  Path returned by ``run_week``.
+  The week directory, which also receives the weekly index.
   ```
 
 **Observed usage:**

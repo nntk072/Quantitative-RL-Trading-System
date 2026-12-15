@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `trading.baselines.cash_ho
 
 **Purpose:** Lot size whose train path reaches, and does not pass, the loss caps.
 
-**Exact API:** {py:obj}`trading.baselines.cash_hold.fit_hold_lots` · **Source:** [trading/baselines/cash_hold.py:75](../../../../trading/baselines/cash_hold.py#L75)
+**Exact API:** {py:obj}`trading.baselines.cash_hold.fit_hold_lots` · **Source:** [trading/baselines/cash_hold.py:82](../../../../trading/baselines/cash_hold.py#L82)
 
 **Inputs and outputs:**
 
@@ -28,6 +28,13 @@ This page contains 3 public callable records owned by `trading.baselines.cash_ho
   ```text
   Lots and the train moves that set them. The used lot is the tighter
   of the max-loss lot and the daily-loss lot.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``bars`` has no more than ``obs_window`` rows, or the
+      training path never trades below the entry price.
   ```
 
 **Observed usage:**
@@ -84,29 +91,38 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Mark a fixed-lot long from the first traded ask to the last bid.
 
-**Exact API:** {py:obj}`trading.baselines.cash_hold.simulate_hold` · **Source:** [trading/baselines/cash_hold.py:123](../../../../trading/baselines/cash_hold.py#L123)
+**Exact API:** {py:obj}`trading.baselines.cash_hold.simulate_hold` · **Source:** [trading/baselines/cash_hold.py:134](../../../../trading/baselines/cash_hold.py#L134)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  bars: Market bars to process.
-  lots: Numeric value used for the lots.
-  initial_balance: Numeric value used for the initial balance.
-  max_loss_usd: Numeric value used for the max loss usd.
-  daily_loss_usd: Numeric value used for the daily loss usd.
-  swap_per_lot: Swap per lot used by the operation described above.
-  spread: Numeric value used for the spread.
-  obs_window: Numeric value used for the obs window.
-  leverage_intraday: Numeric value used for the leverage intraday.
-  leverage_swing: Numeric value used for the leverage swing.
+  bars: Market bars in time order with ``close`` and ``low`` columns.
+  lots: Fixed position size in lots.
+  initial_balance: Starting balance in account currency.
+  max_loss_usd: Maximum loss from ``initial_balance``.
+  daily_loss_usd: Maximum loss from the session's starting equity.
+  swap_per_lot: Overnight charge per lot; defaults to the US100 long swap.
+  spread: Bid/ask width in price units; entry fills at close plus spread.
+  obs_window: Bars skipped before the first fill.
+  leverage_intraday: Leverage applied to the margin check within a session.
+  leverage_swing: Leverage applied once the position is carried overnight.
   ```
 
 - **Returns:**
 
   ```text
-  Mapping from ``str`` keys to ``Any`` values.
+  Entry and exit prices, exit ``reason`` (``held_to_end``, ``max_loss``
+  or ``daily_loss``), price, swap, and total P&L, return percent,
+  maximum margin, ``margin_ok`` (strictly below ``initial_balance``),
+  ``n_trades``, ``breach_count``, and the index return percent.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``bars`` has no more than ``obs_window`` rows.
   ```
 
 **Observed usage:**
@@ -175,24 +191,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `trading.baselines.cash_hold`
 
-**Purpose:** Dollar swap for one lot for one night. Negative is a charge.
+**Purpose:** Convert an MT5 swap in points to dollars per lot per night.
 
-**Exact API:** {py:obj}`trading.baselines.cash_hold.swap_usd_per_lot` · **Source:** [trading/baselines/cash_hold.py:30](../../../../trading/baselines/cash_hold.py#L30)
+**Exact API:** {py:obj}`trading.baselines.cash_hold.swap_usd_per_lot` · **Source:** [trading/baselines/cash_hold.py:32](../../../../trading/baselines/cash_hold.py#L32)
 
 **Inputs and outputs:**
 
 - **Args:**
 
   ```text
-  swap_points: Numeric value used for the swap points.
-  point_size: Number specifying the point size for this operation.
-  contract_size: Number specifying the contract size for this operation.
+  swap_points: Swap in MT5 points for one night.
+  point_size: Price increment of one point.
+  contract_size: Contract size per lot.
   ```
 
 - **Returns:**
 
   ```text
-  Numeric result returned by ``swap_usd_per_lot``.
+  ``swap_points * point_size * contract_size``; negative is a charge.
   ```
 
 **Observed usage:**
@@ -206,7 +222,7 @@ def test_swap_points_convert_at_one_cent() -> None:
     assert swap_usd_per_lot() == pytest.approx(-6.7512)
 ```
 
-2. [production caller: `fit_hold_lots`](../../../../trading/baselines/cash_hold.py#L99)
+2. [production caller: `fit_hold_lots`](../../../../trading/baselines/cash_hold.py#L110)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

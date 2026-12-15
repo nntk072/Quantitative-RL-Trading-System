@@ -109,66 +109,38 @@ pub fn bar_stop_fill_quote(
     protective_level_fill_quote(direction, trigger, cost)
 }
 
-/// The tick nearest a level inside the bar window, or the tick nearest in time for an empty window
-/// (`nearest_exit_tick_quote`). `None` when no eligible tick lies within `max_gap_ns`.
+/// First executable tick at or after the bar close and entry boundary
+/// (`nearest_exit_tick_quote_with_time`). `None` when no eligible tick lies within `max_gap_ns`.
 pub fn nearest_exit_tick_quote(
     book: &TickBook,
     bar_start_ns: i64,
     direction: i8,
-    level: f64,
+    _level: f64,
     bar_minutes: i64,
     earliest_ns: Option<i64>,
     max_gap_ns: Option<i64>,
 ) -> Result<Option<Quote>, BrokerError> {
     check_direction(direction)?;
-    let mut start_ns = bar_start_ns;
-    if let Some(earliest) = earliest_ns {
-        start_ns = start_ns.max(earliest);
-    }
     let end_ns = bar_start_ns + bar_minutes * 60_000_000_000;
-    let i0 = book.ts_ns.partition_point(|&tick| tick < start_ns);
-    let i1 = book.ts_ns.partition_point(|&tick| tick < end_ns);
-    let side = if direction == 1 { &book.bid } else { &book.ask };
-    let chosen = if i0 < i1 {
-        // numpy argmin keeps the first of equal distances.
-        let mut best = i0;
-        let mut best_distance = (side[i0] - level).abs();
-        for (offset, price) in side[i0..i1].iter().enumerate().skip(1) {
-            let distance = (price - level).abs();
-            if distance < best_distance {
-                best = i0 + offset;
-                best_distance = distance;
-            }
+    let boundary_ns = earliest_ns.map_or(end_ns, |earliest| end_ns.max(earliest));
+    let index = book.ts_ns.partition_point(|&tick| tick < boundary_ns);
+    if index >= book.ts_ns.len() {
+        return Ok(None);
+    }
+    if let Some(max_gap) = max_gap_ns {
+        if book.ts_ns[index] - boundary_ns > max_gap {
+            return Ok(None);
         }
-        best
-    } else {
-        let mut candidates: Vec<(i64, usize)> = Vec::new();
-        if i1 < book.ts_ns.len() {
-            candidates.push((book.ts_ns[i1] - end_ns, i1));
-        }
-        if let Some(before) = i0.checked_sub(1) {
-            let eligible = earliest_ns.is_none_or(|earliest| book.ts_ns[before] >= earliest);
-            if eligible {
-                candidates.push((start_ns - book.ts_ns[before], before));
-            }
-        }
-        if let Some(max_gap) = max_gap_ns {
-            candidates.retain(|(gap, _)| *gap <= max_gap);
-        }
-        match candidates.into_iter().min() {
-            Some((_, index)) => index,
-            None => return Ok(None),
-        }
-    };
+    }
     Ok(Some(Quote {
-        bid: book.bid[chosen],
-        ask: book.ask[chosen],
+        bid: book.bid[index],
+        ask: book.ask[index],
     }))
 }
 
 /// The executable quote of a stop or target that the bar's OHLC reached with no crossing tick
-/// (`TradingEnv._untriggered_level_quote`). `Ok(None)` outside tick mode, and when the book has no
-/// eligible tick (the caller then prices at the bar). Tick mode without a book is an error.
+/// (`TradingEnv._untriggered_level_quote`). `Ok(None)` outside tick mode. Tick mode without a book
+/// or without a post-window executable tick is an error (`TickBookRequired`).
 #[allow(clippy::too_many_arguments)]
 pub fn untriggered_level_quote(
     tick_mode: bool,
@@ -177,35 +149,30 @@ pub fn untriggered_level_quote(
     direction: i8,
     level: f64,
     entry_ns: Option<i64>,
-    max_wait_ns: i64,
+    _max_wait_ns: i64,
     bar_minutes: i64,
-    cost: &ProtectiveCost,
+    _cost: &ProtectiveCost,
 ) -> Result<Option<Quote>, BrokerError> {
     if !tick_mode {
         return Ok(None);
     }
     let book = book.ok_or(BrokerError::TickBookRequired)?;
-    let Some(quote) = nearest_exit_tick_quote(
+    let quote = nearest_exit_tick_quote(
         book,
         bar_time_ns,
         direction,
         level,
         bar_minutes,
         entry_ns,
-        Some(max_wait_ns),
+        None,
     )?
-    else {
-        return Ok(None);
-    };
-    let exit_price = if direction == 1 { quote.bid } else { quote.ask };
-    let tick_is_worse = if direction == 1 {
-        exit_price <= level
-    } else {
-        exit_price >= level
-    };
-    if !tick_is_worse {
-        // The nearest tick is better than the level, so pricing at it would turn a stop into a gain.
-        return Ok(Some(protective_level_fill_quote(direction, level, cost)?));
+    .ok_or(BrokerError::TickBookRequired)?;
+    if !(quote.bid.is_finite()
+        && quote.ask.is_finite()
+        && 0.0 < quote.bid
+        && quote.bid <= quote.ask)
+    {
+        return Err(BrokerError::TickBookRequired);
     }
     Ok(Some(quote))
 }

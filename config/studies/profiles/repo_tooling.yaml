@@ -93,7 +93,6 @@ api_paths:
 - scripts/research/benchmarks/plan_survival_compute_budget.py
 - scripts/research/experiment_runs/analyze_experiment_run_runtime_scaling.py
 - scripts/research/experiment_runs/audit_experiment_run_source_fidelity.py
-- tools/check_fast.py
 - tools/documentation/api_usage.py
 - tools/documentation/check_docs.py
 - tools/documentation/check_notebooks.py
@@ -102,9 +101,11 @@ api_paths:
 - tools/documentation/evidence_index/cli.py
 - tools/documentation/evidence_index/model.py
 - tools/documentation/evidence_index/render.py
+- tools/documentation/deployment_reference.py
 - tools/documentation/figures.py
 - tools/documentation/function_docstrings.py
 - tools/documentation/inventory.py
+- tools/documentation/mermaid_lint.py
 - tools/documentation/package_dependency_model.py
 - tools/documentation/public_api_inventory.py
 - tools/quality/coverage_report.py
@@ -217,10 +218,10 @@ caller_paths:
 - tests/unit/research/test_trade_exit_cohorts.py
 - tests/unit/research/test_training_compute_contract.py
 - tests/unit/research/test_variant_details_report.py
-- tests/unit/tooling/test_check_fast.py
 - tests/unit/tooling/test_configuration_reference.py
 - tests/unit/tooling/test_coverage_report.py
 - tests/unit/tooling/test_dependency_security_gate.py
+- tests/unit/tooling/test_code_diagrams.py
 - tests/unit/tooling/test_documentation_api_usage.py
 - tests/unit/tooling/test_documentation_inventory.py
 - tests/unit/tooling/test_evidence_index_branches.py
@@ -229,6 +230,9 @@ caller_paths:
 - tests/unit/tooling/test_evidence_index_model.py
 - tests/integration/parity/test_evidence_index_registry_figures.py
 - tests/unit/tooling/test_evidence_index_render.py
+- tests/unit/tooling/test_documentation_source_anchors.py
+- tests/unit/tooling/test_figure_references.py
+- tests/unit/tooling/test_mermaid_lint.py
 - tests/unit/tooling/test_public_api.py
 - tests/unit/tooling/test_repository_audit.py
 - tests/unit/tooling/test_research_script_migration.py
@@ -239,9 +243,9 @@ caller_paths:
 - tests/unit/tooling/test_local_quality_product_oracles.py
 - tests/unit/tooling/test_local_quality_self_validation.py
 - tests/unit/tooling/test_rust_ci.py
+- tests/unit/tooling/test_ci_gates.py
 source_scopes:
   - {path: tools/agent, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
-  - {path: tools/check_fast.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
   - {path: tools/documentation, study_ids: [repo_tooling.package_cli_and_dependency_surface, repo_tooling.architecture_and_documentation_contracts]}
   - {path: tools/quality, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
   - {path: scripts/research, study_ids: [repo_tooling.script_inputs_and_output_provenance]}
