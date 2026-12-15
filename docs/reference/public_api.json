@@ -37120,7 +37120,7 @@
       "name": "MultiSymbolNativeEpisode",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 908,
+      "source_line": 925,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -37168,7 +37168,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 952,
+      "source_line": 969,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },

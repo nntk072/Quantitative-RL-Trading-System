@@ -327,17 +327,18 @@ def test_facade_refuses_unsupported_main_features_by_name() -> None:
     from simulation.environment import native_facade as facade
 
     env = SimpleNamespace(
-        reset_start_mode="random_session",
+        reset_start_mode="unknown_mode",
         trade_pattern_filter=True,
         guardrails=SimpleNamespace(max_room_risk_frac=0.5),
     )
     reasons = facade.refusals(env)
-    assert "reset_start_mode_random_session" in reasons
+    assert "reset_start_mode_unknown_mode" in reasons
     assert facade.TRADE_PATTERN_FILTER in reasons
     assert facade.MAX_ROOM_RISK_FRAC not in reasons
-    clean = SimpleNamespace(
-        reset_start_mode="first_bar",
-        trade_pattern_filter=False,
-        guardrails=SimpleNamespace(max_room_risk_frac=0.0),
-    )
-    assert facade.refusals(clean) == []
+    for mode in ("first_bar", "random_session"):
+        clean = SimpleNamespace(
+            reset_start_mode=mode,
+            trade_pattern_filter=False,
+            guardrails=SimpleNamespace(max_room_risk_frac=0.0),
+        )
+        assert facade.refusals(clean) == []

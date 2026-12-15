@@ -163,9 +163,9 @@ def refusals(env: Any) -> list[str]:
         and str(getattr(env, "risk_mode", "")) == "dollar_band"
     ):
         names.append(REPEATED_PAYOUT)
-    # The kernel always starts at the first bar; a random-session reset is not ported.
+    # The kernel supports first-bar and random-session starts (via set_start_index); unknown modes are refused.
     reset_start_mode = str(getattr(env, "reset_start_mode", "first_bar"))
-    if reset_start_mode != "first_bar":
+    if reset_start_mode not in ("first_bar", "random_session"):
         names.append(f"reset_start_mode_{reset_start_mode}")
     if bool(getattr(env, "trade_pattern_filter", False)):
         names.append(TRADE_PATTERN_FILTER)
