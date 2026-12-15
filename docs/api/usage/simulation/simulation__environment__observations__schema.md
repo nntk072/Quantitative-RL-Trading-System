@@ -340,7 +340,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_get_observation`](../../../../simulation/environment/observations/runtime.py#L485)
+2. [production caller: `_get_observation`](../../../../simulation/environment/observations/runtime.py#L489)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

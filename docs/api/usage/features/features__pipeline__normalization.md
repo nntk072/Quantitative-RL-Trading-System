@@ -214,7 +214,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_fit_scoped_zscore_ignores_future_poison`](../../../../tests/unit/features/test_feature_cache_and_fit_scope.py#L726)
+2. [test fixture: `test_fit_scoped_zscore_ignores_future_poison`](../../../../tests/unit/features/test_feature_cache_and_fit_scope.py#L724)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

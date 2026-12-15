@@ -379,7 +379,7 @@ def test_trading_quote_contract_owns_protective_and_bar_stop_fills() -> None:
     assert bar_stop_fill_quote(-1, 100.0, 102.0, 80.0, model) == (107.2, 107.8)
 ```
 
-2. [test fixture: `_scenario`](../../../../tests/integration/parity/bar_exit_f64_fixture.py#L117)
+2. [test fixture: `_scenario`](../../../../tests/integration/parity/bar_exit_f64_fixture.py#L118)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -512,7 +512,7 @@ def test_bar_quote_contract_converts_raw_spread_and_uses_default_when_missing() 
     assert quote_from_bar_price(model, 100.0, None) == (100.0, 100.6)
 ```
 
-2. [test fixture: `_scenario`](../../../../tests/integration/parity/bar_exit_f64_fixture.py#L153)
+2. [test fixture: `_scenario`](../../../../tests/integration/parity/bar_exit_f64_fixture.py#L154)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

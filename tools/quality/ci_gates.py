@@ -85,7 +85,7 @@ REQUIRED_GATES: tuple[Gate, ...] = (
     Gate("graph-quality", "graph-quality", "graph-quality"),
     Gate("contracts", "contracts", "contracts"),
     Gate("rust-quality", "rust-quality", "rust-quality"),
-    _unit_shard("evaluation", "tests/unit/evaluation"),
+    _unit_shard("evaluation", "tests/unit/evaluation tests/unit/native_modernization"),
     _unit_shard("simulation-config", "tests/unit/simulation tests/unit/configuration"),
     _unit_shard(
         "features-and-contracts",
@@ -95,7 +95,7 @@ REQUIRED_GATES: tuple[Gate, ...] = (
     _unit_shard("training-data", "tests/unit/training tests/unit/market_data tests/unit/research"),
     _unit_shard(
         "trading-and-experiments",
-        "tests/unit/trading tests/unit/experiments tests/unit/live",
+        "tests/unit/trading tests/unit/experiments tests/unit/live tests/unit/native_environment",
     ),
     _unit_shard(
         "compute-and-models",

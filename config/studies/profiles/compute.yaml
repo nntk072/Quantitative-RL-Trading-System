@@ -20,7 +20,6 @@ caller_paths:
 - experiments/runs/dag_bridge.py
 - tests/unit/compute/test_worker_visible_device_tokens.py
 - experiments/runs/execution.py
-- experiments/runs/preflight_migration.py
 - experiments/runs/task_controller.py
 - experiments/runs/task_dispatch.py
 - experiments/runs/task_graph.py

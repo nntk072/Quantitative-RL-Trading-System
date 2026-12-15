@@ -387,7 +387,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L794)
+1. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L795)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -402,7 +402,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     }
 ```
 
-2. [test fixture: `_replay_enabled_geometry`](../../../../tests/integration/parity/test_semantic_oracle_env_scenarios.py#L268)
+2. [test fixture: `_replay_enabled_geometry`](../../../../tests/integration/parity/test_semantic_oracle_env_scenarios.py#L269)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -443,7 +443,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L772)
+1. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L773)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -459,7 +459,7 @@ def _catalog_entries() -> dict[str, Any]:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_replay`](../../../../tests/integration/parity/test_semantic_oracle_env_scenarios.py#L393)
+2. [test fixture: `_replay`](../../../../tests/integration/parity/test_semantic_oracle_env_scenarios.py#L394)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -512,7 +512,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L773)
+1. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L774)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -587,7 +587,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L583)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L584)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -681,7 +681,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L591)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L592)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1021,7 +1021,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L790)
+2. [test fixture: `_catalog_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L791)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1347,7 +1347,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_overlay_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L464)
+2. [test fixture: `_overlay_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L465)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -117,7 +117,7 @@ def build_direction_action_schema() -> DiscreteActionSchema:
 
 **Observed usage:**
 
-1. [test fixture: `_overlay_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L425)
+1. [test fixture: `_overlay_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L426)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -138,7 +138,7 @@ def _overlay_tape(flags: dict[str, bool], combo_index: int, allow_ema: bool) -> 
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L679)
+2. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L680)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -334,7 +334,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L713)
+1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L714)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -354,7 +354,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1479)
+2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1480)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -461,7 +461,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L680)
+1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L681)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -479,7 +479,7 @@ def _schema_entries() -> dict[str, Any]:
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_checkpoint_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L952)
+2. [test fixture: `_checkpoint_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L953)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -590,7 +590,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L580)
+1. [test fixture: `_strict_trade_setup_tape`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L581)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -610,7 +610,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_invalid_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L652)
+2. [test fixture: `_invalid_cases`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L653)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -774,7 +774,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L720)
+1. [test fixture: `_schema_entries`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L721)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -794,7 +794,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1490)
+2. [test fixture: `build_fixture`](../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1491)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

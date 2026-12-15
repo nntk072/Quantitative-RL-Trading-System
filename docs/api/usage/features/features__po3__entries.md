@@ -38,7 +38,7 @@ This page contains 1 public callable records owned by `features.po3.entries`. St
 
 **Observed usage:**
 
-1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L539)
+1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L549)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -60,26 +60,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         # overrides), giving M1_fvg_*/M5_fvg_*/... columns.
         if bool(getattr(feat_cfg, "include_fvg_ifvg", False)):
 # … caller assertions omitted …
-```
-
-2. [production caller: `po3_tag_columns`](../../../../features/pipeline/po3_stage_nodes.py#L57)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def po3_tag_columns(
-    primary_index: pd.Index, *, session_start: str, session_end: str, stages: StageRunner
-) -> pd.DataFrame:
-    index = pd.DatetimeIndex(primary_index)
-    return stages.run(
-        "M1.po3_tag",
-        index=index,
-        sources={"index": pd.DataFrame(index=index)},
-        params={"session_start": session_start, "session_end": session_end},
-        compute=lambda: build_po3_phase_features(
-            index, session_start=session_start, session_end=session_end
-        ),
-    )
 ```
 
 **Workflow context:**

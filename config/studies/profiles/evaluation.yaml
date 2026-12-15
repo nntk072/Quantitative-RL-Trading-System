@@ -324,7 +324,7 @@ caller_paths:
 - tools/documentation/evidence_index/build.py
 - training/configuration/study_design_gate.py
 source_scopes:
-  - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
+  - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons, evaluation.research_statistics_preregistration]}
   - {path: evaluation/rollout, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/reporting, study_ids: [evaluation.provenance_and_checkpoint_reanalysis, evaluation.reporting_and_exports]}
   - {path: evaluation/plotting, study_ids: [evaluation.reporting_and_exports]}
