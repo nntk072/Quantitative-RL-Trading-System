@@ -21,6 +21,7 @@ pub struct Dataset {
     entry_evidence: Option<Vec<EntryFlags>>,
     baseline_inputs: Option<Vec<crate::baseline_evidence::BaselineInputs>>,
     feature_names: Option<Vec<String>>,
+    idea_active: Option<Vec<Option<(bool, bool)>>>,
     po3_flags: Option<Vec<crate::po3_direction::Po3Flags>>,
     po3_mode_inputs: Option<Vec<crate::po3_direction::Po3ModeInputs>>,
     distribution_rows: Option<Vec<crate::distribution::DistributionRow>>,
@@ -137,6 +138,7 @@ impl Dataset {
             entry_evidence: None,
             baseline_inputs: None,
             feature_names: None,
+            idea_active: None,
             po3_flags: None,
             po3_mode_inputs: None,
             distribution_rows: None,
@@ -184,7 +186,33 @@ impl Dataset {
             ));
         }
         self.feature_names = Some(names);
+        let mut pairs = Vec::with_capacity(self.bars.len());
+        for index in 0..self.bars.len() {
+            let pair = if let Some(row) = self.feature_map(index) {
+                let long_ok = qrl_decisioning::entry_ideas::entry_idea_context(&row, 1);
+                let short_ok = qrl_decisioning::entry_ideas::entry_idea_context(&row, -1);
+                match (long_ok, short_ok) {
+                    (Ok(long), Ok(short)) => {
+                        Some((!long.ideas.is_empty(), !short.ideas.is_empty()))
+                    }
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            pairs.push(pair);
+        }
+        self.idea_active = Some(pairs);
         Ok(self)
+    }
+
+    /// Precomputed `(ideas_active_long, ideas_active_short)` for bar `index` when feature names
+    /// are attached. Returns `None` without feature names, or `Some(Err(...))` if decisioning
+    /// refused the bar's feature row.
+    pub fn idea_active_pair(&self, index: usize) -> Option<Result<(bool, bool), EnvError>> {
+        self.idea_active
+            .as_ref()
+            .map(|pairs| pairs[index].ok_or(EnvError::InvalidDataset("entry idea context refused")))
     }
 
     /// The decisioning feature row of bar `index`: each named column with its value (NaN is missing).
