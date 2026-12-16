@@ -121,6 +121,7 @@ caller_paths:
 - simulation/environment/episode/lifecycle.py
 - simulation/environment/quotes/fills.py
 - simulation/environment/market_access.py
+- simulation/environment/native_trade_setup_bridge.py
 - simulation/environment/positions/opening.py
 - simulation/environment/positions/lifecycle.py
 - simulation/environment/exits/protective_levels.py
