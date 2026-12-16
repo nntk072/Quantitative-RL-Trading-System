@@ -2380,7 +2380,7 @@
       "name": "_Running",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 392,
+      "source_line": 400,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -2392,7 +2392,7 @@
       "name": "_Verdict",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 402,
+      "source_line": 410,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -2404,7 +2404,7 @@
       "name": "_admission_verdict",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 432,
+      "source_line": 440,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -2464,7 +2464,7 @@
       "name": "_manager",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 500,
+      "source_line": 508,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -2476,7 +2476,7 @@
       "name": "_memory_usage",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 487,
+      "source_line": 495,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -2488,7 +2488,7 @@
       "name": "_parse_memory_request",
       "numpy_style": false,
       "package": "compute",
-      "source_line": 409,
+      "source_line": 417,
       "source_module": "compute.slurm.worker_dispatch",
       "source_path": "compute/slurm/worker_dispatch.py"
     },
@@ -21412,7 +21412,7 @@
       "name": "_arm_config_paths",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 112,
+      "source_line": 109,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21424,7 +21424,7 @@
       "name": "_atomic_json",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 723,
+      "source_line": 720,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21436,7 +21436,7 @@
       "name": "_canonical_sha256",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 80,
+      "source_line": 77,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21448,7 +21448,7 @@
       "name": "_capacity_lock",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 185,
+      "source_line": 182,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21460,7 +21460,7 @@
       "name": "_data_identities",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 131,
+      "source_line": 128,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21472,7 +21472,7 @@
       "name": "_make_fit_unit",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 553,
+      "source_line": 550,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21484,7 +21484,7 @@
       "name": "_record_resource_sample",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1493,
+      "source_line": 1490,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21496,7 +21496,7 @@
       "name": "_remaining_allocation_seconds",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1249,
+      "source_line": 1246,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21508,7 +21508,7 @@
       "name": "_safe_campaign_id",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 363,
+      "source_line": 360,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21520,7 +21520,7 @@
       "name": "_sha256",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 64,
+      "source_line": 65,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21532,7 +21532,7 @@
       "name": "_slurm_job_is_allocation_timeout",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1010,
+      "source_line": 1007,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21544,7 +21544,7 @@
       "name": "_slurm_layout",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1160,
+      "source_line": 1157,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21556,7 +21556,7 @@
       "name": "_source_identity",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 93,
+      "source_line": 90,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21568,7 +21568,7 @@
       "name": "_state_lock",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 705,
+      "source_line": 702,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21580,7 +21580,7 @@
       "name": "_validate_h07_gpu_inventory",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1228,
+      "source_line": 1225,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21592,7 +21592,7 @@
       "name": "_validate_h07_resource_envelope",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1195,
+      "source_line": 1192,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21604,7 +21604,7 @@
       "name": "_validate_resolved_config_snapshot",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1291,
+      "source_line": 1288,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21616,7 +21616,7 @@
       "name": "_validate_work_output",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1331,
+      "source_line": 1328,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },

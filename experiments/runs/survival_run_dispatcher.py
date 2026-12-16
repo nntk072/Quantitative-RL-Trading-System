@@ -29,6 +29,7 @@ import yaml
 from omegaconf import OmegaConf
 
 from artifacts.checkpoint_resume import build_checkpoint_identity
+from artifacts.identity import file_sha256
 from compute.slurm.worker_resources import available_resources, gpu_memory_inventory
 from configuration import load_config
 from experiments.runs.run_admission import validate_admission_receipt
@@ -62,7 +63,7 @@ FINAL_ADMISSION_GATES = {
 
 
 def _sha256(path: Path) -> str:
-    """Hash a file using bounded memory.
+    """Hash a file using bounded memory via ``artifacts.identity.file_sha256``.
 
     Args:
         path: File path read or updated by this operation.
@@ -70,11 +71,7 @@ def _sha256(path: Path) -> str:
     Returns:
         The resulting text value.
     """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return file_sha256(path)
 
 
 def _canonical_sha256(value: Any) -> str:

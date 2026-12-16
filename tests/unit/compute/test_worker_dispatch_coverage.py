@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
+from pathlib import Path
+
 import pytest
 
 from compute.slurm import worker_dispatch
@@ -42,3 +45,57 @@ def test_memory_usage_reports_limit_and_current_from_the_inventory(
     )
 
     assert worker_dispatch._memory_usage() == (4096, 1024)
+
+
+def test_launch_supports_rocr_visible_devices_and_strips_gpus_for_cpu_workers(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    captured: list[dict[str, str]] = []
+
+    class _DummyProc:
+        pass
+
+    def fake_popen(
+        argv: list[str],
+        *,
+        cwd: str,
+        env: dict[str, str],
+        stdout: object,
+        stderr: object,
+        start_new_session: bool,
+        preexec_fn: object,
+    ) -> _DummyProc:
+        captured.append(dict(env))
+        return _DummyProc()
+
+    monkeypatch.setattr(subprocess, "Popen", fake_popen)
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "0,1")
+
+    gpu_payload = {
+        "argv": ["python", "-V"],
+        "cwd": str(tmp_path),
+        "env": {},
+        "cpu_ids": [0],
+        "gpu_count": 1,
+        "gpu_id": 1,
+        "request_id": "req-gpu",
+        "stdout_path": str(tmp_path / "gpu.log"),
+    }
+    worker_dispatch._launch(gpu_payload, tmp_path)
+    assert captured[-1]["ROCR_VISIBLE_DEVICES"] == "1"
+    assert "CUDA_VISIBLE_DEVICES" not in captured[-1]
+    assert captured[-1]["GPU_ID"] == "1"
+
+    cpu_payload = {
+        "argv": ["python", "-V"],
+        "cwd": str(tmp_path),
+        "env": {"ROCR_VISIBLE_DEVICES": "0", "CUDA_VISIBLE_DEVICES": "0"},
+        "cpu_ids": [0],
+        "gpu_count": 0,
+        "request_id": "req-cpu",
+        "stdout_path": str(tmp_path / "cpu.log"),
+    }
+    worker_dispatch._launch(cpu_payload, tmp_path)
+    assert "ROCR_VISIBLE_DEVICES" not in captured[-1]
+    assert "CUDA_VISIBLE_DEVICES" not in captured[-1]
