@@ -387,11 +387,11 @@
     {
       "links": [
         "../../../../artifacts/promotion.py#L66",
-        "../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L10",
-        "../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L32",
+        "../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L14",
+        "../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L36",
         "../../../../artifacts/promotion.py#L164",
         "../../../../artifacts/promotion.py#L86",
-        "../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L39"
+        "../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L43"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/artifacts/artifacts__promotion.md",

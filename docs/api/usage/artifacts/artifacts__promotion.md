@@ -12,12 +12,16 @@ This page contains 3 public callable records owned by `artifacts.promotion`. Sta
 
 **Observed usage:**
 
-1. [test fixture: `test_statistical_gate_rejects_below_dsr_above_pbo_and_insufficient_seeds`](../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L10)
+1. [test fixture: `test_statistical_gate_rejects_below_dsr_above_pbo_and_insufficient_seeds`](../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L14)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_statistical_gate_rejects_below_dsr_above_pbo_and_insufficient_seeds() -> None:
+# … caller setup omitted …
+    with pytest.raises(ValueError, match="deflated_sharpe_prob"):
+        StatisticalGate(deflated_sharpe_prob=1.5).validate()
+    with pytest.raises(ValueError, match="pbo must be within"):
+        StatisticalGate(deflated_sharpe_prob=0.98, pbo=-0.1).validate()
     with pytest.raises(ValueError, match="DSR"):
         BaselineValidation(
             command="check",
@@ -32,7 +36,7 @@ def test_statistical_gate_rejects_below_dsr_above_pbo_and_insufficient_seeds() -
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_statistical_gate_serializes_when_all_thresholds_pass`](../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L32)
+2. [test fixture: `test_statistical_gate_serializes_when_all_thresholds_pass`](../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L36)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -134,7 +138,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_statistical_gate_serializes_when_all_thresholds_pass`](../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L39)
+1. [test fixture: `test_statistical_gate_serializes_when_all_thresholds_pass`](../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L43)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
