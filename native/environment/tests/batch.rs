@@ -768,6 +768,25 @@ fn drained_events_account_for_every_ledger_entry_across_resets() {
     assert_eq!(old_1_len, drained_1 + pending_1.len());
 }
 
+#[test]
+fn benchmark_diagnostics_skips_archiving_undrained_entries_across_reset() {
+    let spec = spec(3, 2, 10_000_000);
+    let dataset = synthetic_dataset(30, 29, 2);
+    let tapes: Vec<Vec<Action>> = (0..2).map(|k| tape(&dataset, 29, 700 + k)).collect();
+    let mut batch = BatchEnvironment::new(spec, Arc::clone(&dataset), 2, 2).expect("valid");
+    batch.set_diagnostics(Diagnostics::Benchmark);
+    reset_all(&mut batch, &[1, 2]);
+    for step in 0..10 {
+        let actions = column(&tapes, 2, step);
+        batch
+            .step(&flatten(&actions), &[true, true])
+            .expect("valid");
+    }
+    assert!(!batch.environment(0).expect("row").ledger().is_empty());
+    reset_all(&mut batch, &[3, 4]);
+    assert!(batch.drain_events().is_empty());
+}
+
 /// A closed batch refuses resets, steps and snapshots per row, and still drains its events.
 #[test]
 fn close_refuses_further_work_and_keeps_events() {

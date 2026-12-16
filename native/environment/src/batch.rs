@@ -395,12 +395,15 @@ impl BatchEnvironment {
         })
     }
 
-    /// Moves the undrained ledger entries of one environment to the archive. The caller replaces
-    /// the episode next, so the drain cursor restarts at zero for the new ledger.
+    /// Moves the undrained ledger entries of one environment to the archive unless running in
+    /// `Diagnostics::Benchmark` mode. The caller replaces the episode next, so the drain cursor
+    /// restarts at zero for the new ledger.
     fn archive_undrained(&mut self, index: usize) {
-        let ledger = self.envs[index].ledger();
-        for entry in &ledger[self.drained[index]..] {
-            self.archived.push((index, *entry));
+        if self.diagnostics != Diagnostics::Benchmark {
+            let ledger = self.envs[index].ledger();
+            for entry in &ledger[self.drained[index]..] {
+                self.archived.push((index, *entry));
+            }
         }
         self.drained[index] = 0;
     }
@@ -601,8 +604,9 @@ impl BatchEnvironment {
     }
 
     /// Returns the ledger entries not yet drained, each with its environment index. The order is
-    /// fixed: archived entries in the order their episodes were replaced, then the pending entries
-    /// of each environment in row order and clock order.
+    /// fixed: archived entries in the order their episodes were replaced (empty when
+    /// `Diagnostics::Benchmark` is active), then the pending entries of each environment in row
+    /// order and clock order.
     pub fn drain_events(&mut self) -> Vec<(usize, LedgerEntry)> {
         let mut events = std::mem::take(&mut self.archived);
         for (index, env) in self.envs.iter().enumerate() {

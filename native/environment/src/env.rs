@@ -674,16 +674,6 @@ impl TradingEnvironment {
         Ok(())
     }
 
-    /// Whether the entry-idea context of a side has any idea (the native port, `entry_idea_context`).
-    fn idea_active(
-        row: &qrl_decisioning::event_identity::FeatureRow,
-        direction: i64,
-    ) -> Result<bool, EnvError> {
-        qrl_decisioning::entry_ideas::entry_idea_context(row, direction)
-            .map(|context| !context.ideas.is_empty())
-            .map_err(|_| EnvError::InvalidDataset("entry idea context refused"))
-    }
-
     /// Attaches the structural levels (the strategies' stop references and targets). Only before the first reset.
     pub fn set_structure_levels(
         &mut self,
@@ -784,18 +774,20 @@ impl TradingEnvironment {
             // The distribution strategy's evidence, derived natively, with the caller's baseline inputs and the
             // native entry-idea result when names are attached.
             let mut inputs = self.dataset.baseline_inputs(index).unwrap_or_default();
-            if let Some(feature_row) = self.dataset.feature_map(index) {
-                inputs.ideas_active_long = Self::idea_active(&feature_row, 1)?;
-                inputs.ideas_active_short = Self::idea_active(&feature_row, -1)?;
+            if let Some(pair) = self.dataset.idea_active_pair(index) {
+                let (long_active, short_active) = pair?;
+                inputs.ideas_active_long = long_active;
+                inputs.ideas_active_short = short_active;
             }
             crate::distribution::distribution_evidence(&row, config, inputs, candidate)
         } else if let Some(po3) = self.dataset.po3_flags(index) {
             // The PO3/IFVG evidence, derived natively, with the caller's baseline inputs (retest, sweep, swing,
             // idea counts) and the native entry-idea result when names are attached.
             let mut inputs = self.dataset.baseline_inputs(index).unwrap_or_default();
-            if let Some(row) = self.dataset.feature_map(index) {
-                inputs.ideas_active_long = Self::idea_active(&row, 1)?;
-                inputs.ideas_active_short = Self::idea_active(&row, -1)?;
+            if let Some(pair) = self.dataset.idea_active_pair(index) {
+                let (long_active, short_active) = pair?;
+                inputs.ideas_active_long = long_active;
+                inputs.ideas_active_short = short_active;
             }
             let mode_inputs = self.dataset.po3_mode_inputs(index).unwrap_or_default();
             crate::po3_direction::po3_evidence(
@@ -808,9 +800,10 @@ impl TradingEnvironment {
             )
         } else if let Some(mut inputs) = self.dataset.baseline_inputs(index) {
             // With feature names, the per-side idea result comes from the native entry-idea context.
-            if let Some(row) = self.dataset.feature_map(index) {
-                inputs.ideas_active_long = Self::idea_active(&row, 1)?;
-                inputs.ideas_active_short = Self::idea_active(&row, -1)?;
+            if let Some(pair) = self.dataset.idea_active_pair(index) {
+                let (long_active, short_active) = pair?;
+                inputs.ideas_active_long = long_active;
+                inputs.ideas_active_short = short_active;
             }
             // The baseline evidence is derived natively, with the machine's live candidate.
             crate::baseline_evidence::baseline_flags(inputs, true, candidate)

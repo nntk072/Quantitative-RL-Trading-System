@@ -92,20 +92,25 @@ struct ObservationColumns {
     status: Vec<u32>,
     reason: Vec<u32>,
     decision_index: Vec<i64>,
-    seq: Vec<Vec<f64>>,
-    seq_mask: Vec<Vec<f64>>,
-    account: Vec<Vec<f64>>,
+    seq: Vec<f64>,
+    seq_mask: Vec<f64>,
+    account: Vec<f64>,
 }
 
 impl ObservationColumns {
-    fn with_capacity(rows: usize) -> Self {
+    fn with_capacity(
+        rows: usize,
+        seq_width: usize,
+        mask_width: usize,
+        account_width: usize,
+    ) -> Self {
         Self {
             status: Vec::with_capacity(rows),
             reason: Vec::with_capacity(rows),
             decision_index: Vec::with_capacity(rows),
-            seq: Vec::with_capacity(rows),
-            seq_mask: Vec::with_capacity(rows),
-            account: Vec::with_capacity(rows),
+            seq: Vec::with_capacity(rows * seq_width),
+            seq_mask: Vec::with_capacity(rows * mask_width),
+            account: Vec::with_capacity(rows * account_width),
         }
     }
 
@@ -113,23 +118,24 @@ impl ObservationColumns {
         self.status.push(u32::from(status));
         self.reason.push(u32::from(reason));
         self.decision_index.push(-1);
-        self.seq
-            .push(vec![0.0; spec.obs_window * spec.observed_width()]);
-        self.seq_mask.push(vec![0.0; spec.obs_window]);
-        self.account.push(vec![0.0; account_width]);
+        let seq_width = spec.obs_window * spec.observed_width();
+        self.seq.resize(self.seq.len() + seq_width, 0.0);
+        self.seq_mask
+            .resize(self.seq_mask.len() + spec.obs_window, 0.0);
+        self.account.resize(self.account.len() + account_width, 0.0);
     }
 
     fn push_observation(&mut self, observation: &Observation, status: u8) {
         self.status.push(u32::from(status));
         self.reason.push(0);
         self.decision_index.push(observation.decision_index as i64);
-        self.seq.push(observation.seq.clone());
-        self.seq_mask.push(observation.seq_mask.clone());
-        self.account.push(observation.account.to_vec());
+        self.seq.extend_from_slice(&observation.seq);
+        self.seq_mask.extend_from_slice(&observation.seq_mask);
+        self.account.extend_from_slice(&observation.account);
     }
 
     /// Builds the result dict. Observation matrices are NumPy arrays of shape `(rows, width)`
-    /// created from the row buffers without a Python object per element (ROLLOUT-BUFFERS item 5).
+    /// created directly from pre-packed flat buffers without intermediate per-row allocations.
     fn into_dict<'py>(
         self,
         py: Python<'py>,
@@ -142,23 +148,20 @@ impl ObservationColumns {
         dict.set_item("status", self.status)?;
         dict.set_item("reason", self.reason)?;
         dict.set_item("decision_index", self.decision_index)?;
-        dict.set_item("seq", matrix(py, self.seq, rows, seq_width)?)?;
-        dict.set_item("seq_mask", matrix(py, self.seq_mask, rows, mask_width)?)?;
-        dict.set_item("account", matrix(py, self.account, rows, account_width)?)?;
+        dict.set_item(
+            "seq",
+            PyArray1::from_vec(py, self.seq).reshape((rows, seq_width))?,
+        )?;
+        dict.set_item(
+            "seq_mask",
+            PyArray1::from_vec(py, self.seq_mask).reshape((rows, mask_width))?,
+        )?;
+        dict.set_item(
+            "account",
+            PyArray1::from_vec(py, self.account).reshape((rows, account_width))?,
+        )?;
         Ok(dict)
     }
-}
-
-/// Moves row vectors into one C-contiguous `(rows, width)` NumPy matrix.
-fn matrix<'py>(
-    py: Python<'py>,
-    rows_data: Vec<Vec<f64>>,
-    rows: usize,
-    width: usize,
-) -> PyResult<Bound<'py, PyAny>> {
-    let flat: Vec<f64> = rows_data.into_iter().flatten().collect();
-    let array = PyArray1::from_vec(py, flat).reshape((rows, width))?;
-    Ok(array.into_any())
 }
 
 pub(crate) fn parse_snapshot(dict: &Bound<'_, PyDict>) -> PyResult<Snapshot> {
@@ -286,7 +289,13 @@ impl PyBatchTradingEnvironment {
             .map_err(to_py_err)?;
         let spec = *self.inner.spec();
         let account_width = self.inner.account_width();
-        let mut columns = ObservationColumns::with_capacity(outcomes.len());
+        let seq_width = spec.obs_window * spec.observed_width();
+        let mut columns = ObservationColumns::with_capacity(
+            outcomes.len(),
+            seq_width,
+            spec.obs_window,
+            account_width,
+        );
         for outcome in &outcomes {
             match outcome {
                 Ok(observation) => columns.push_observation(observation, 1),
@@ -327,8 +336,10 @@ impl PyBatchTradingEnvironment {
         let outcomes = step.outcomes;
         let spec = *self.inner.spec();
         let account_width = self.inner.account_width();
+        let seq_width = spec.obs_window * spec.observed_width();
         let rows = outcomes.len();
-        let mut columns = ObservationColumns::with_capacity(rows);
+        let mut columns =
+            ObservationColumns::with_capacity(rows, seq_width, spec.obs_window, account_width);
         let mut reward = Vec::with_capacity(rows);
         let mut terminated = Vec::with_capacity(rows);
         let mut truncated = Vec::with_capacity(rows);
