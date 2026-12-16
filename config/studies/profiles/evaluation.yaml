@@ -39,6 +39,7 @@ api_paths:
 - evaluation/metrics/leakage.py
 - evaluation/metrics/limit_execution_sensitivity.py
 - evaluation/metrics/matched_comparison.py
+- evaluation/metrics/pbo.py
 - evaluation/metrics/performance.py
 - evaluation/metrics/reward_attribution.py
 - evaluation/metrics/trade_diagnostics.py
@@ -234,6 +235,7 @@ caller_paths:
 - tests/unit/evaluation/test_metrics.py
 - tests/unit/evaluation/test_order_chart.py
 - tests/unit/evaluation/test_order_chart_regeneration.py
+- tests/unit/evaluation/test_pbo.py
 - tests/unit/evaluation/test_performance_metric_remaining_contracts.py
 - tests/unit/evaluation/test_plots_export.py
 - tests/unit/evaluation/test_po3_plots.py
