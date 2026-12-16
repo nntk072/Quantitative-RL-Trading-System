@@ -326,7 +326,7 @@
         "../../../../experiments/runs/reporting.py#L527",
         "../../../../artifacts/layout.py#L256",
         "../../../../tests/unit/compute/test_worker_dispatch_parsing.py#L580",
-        "../../../../compute/slurm/worker_dispatch.py#L547",
+        "../../../../compute/slurm/worker_dispatch.py#L555",
         "../../../../artifacts/layout.py#L318",
         "../../../../experiments/runs/status.py#L357",
         "../../../../artifacts/layout.py#L198",

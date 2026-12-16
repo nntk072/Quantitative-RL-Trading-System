@@ -321,7 +321,8 @@ def _launch(payload: dict[str, Any], results: Path) -> subprocess.Popen[bytes]:
     """Start a worker subprocess pinned to its CPUs and GPU, logging to a file.
 
     The child runs in a new session with ``RESUME_CHECKPOINT`` removed and
-    ``CUDA_VISIBLE_DEVICES`` set to the selected GPU or removed for CPU work.
+    ``CUDA_VISIBLE_DEVICES`` or ``ROCR_VISIBLE_DEVICES`` set to the selected GPU
+    or removed for CPU work.
 
     Args:
         payload: Request with ``argv``, ``cwd``, ``env``, ``cpu_ids``, ``gpu_count``, and ``request_id``.
@@ -331,12 +332,14 @@ def _launch(payload: dict[str, Any], results: Path) -> subprocess.Popen[bytes]:
         The running process, annotated with its log path and request ID.
 
     Raises:
-        RuntimeError: If a GPU is requested but the manager has no ``CUDA_VISIBLE_DEVICES``
-            binding or the requested index is not visible.
+        RuntimeError: If a GPU is requested but the manager has neither a
+            ``CUDA_VISIBLE_DEVICES`` nor a ``ROCR_VISIBLE_DEVICES`` binding, or the
+            requested index is not visible.
     """
     env = dict(os.environ)
     env.pop("RESUME_CHECKPOINT", None)
     env.pop("CUDA_VISIBLE_DEVICES", None)
+    env.pop("ROCR_VISIBLE_DEVICES", None)
     env.update(payload["env"])
     env["SLURM_JOB_ID"] = str(payload.get("job_id", ""))
     cpu_ids = {int(value) for value in payload["cpu_ids"]}
@@ -344,20 +347,25 @@ def _launch(payload: dict[str, Any], results: Path) -> subprocess.Popen[bytes]:
     # value the requester or host environment carried, so the child cannot oversubscribe.
     env.update(thread_environment(len(cpu_ids)))
     if payload["gpu_count"]:
-        allocated_devices = [
-            item.strip()
-            for item in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
-            if item.strip()
-        ]
+        gpu_env_var = "CUDA_VISIBLE_DEVICES"
+        raw_devices = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+        if not raw_devices.strip():
+            gpu_env_var = "ROCR_VISIBLE_DEVICES"
+            raw_devices = os.environ.get("ROCR_VISIBLE_DEVICES", "")
+        allocated_devices = [item.strip() for item in raw_devices.split(",") if item.strip()]
         if not allocated_devices:
-            raise RuntimeError("GPU worker manager has no Slurm CUDA_VISIBLE_DEVICES binding")
+            raise RuntimeError(
+                "GPU worker manager has no Slurm CUDA_VISIBLE_DEVICES binding "
+                "(and no ROCR_VISIBLE_DEVICES)"
+            )
         selected_device = cast(str, _gpu_device_for_request(payload, allocated_devices))
-        env["CUDA_VISIBLE_DEVICES"] = selected_device
-        # The child sees the selected device as logical CUDA device zero, but the variant
+        env[gpu_env_var] = selected_device
+        # The child sees the selected device as logical device zero, but the variant
         # launcher re-exports GPU_ID, so pass the Slurm-visible token rather than an index.
         env["GPU_ID"] = selected_device
     else:
         env.pop("CUDA_VISIBLE_DEVICES", None)
+        env.pop("ROCR_VISIBLE_DEVICES", None)
 
     def apply_affinity() -> None:
         """Constrain the child process to its allocated CPU IDs."""

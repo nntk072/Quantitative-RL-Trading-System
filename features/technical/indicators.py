@@ -432,21 +432,21 @@ def sweep_velocity(
     asian_low: pd.Series | None = None,
     atr_period: int = 5,
 ) -> pd.DataFrame:
-    """Compute bullish and bearish sweep velocity.
+    """Compute bullish and bearish sweep velocity relative to London session levels.
 
-    Bullish Sweep Velocity: (Close - LondonHigh) / ATR_5
-    Bearish Sweep Velocity: (LondonLow - Close) / ATR_5
+    Bullish Sweep Velocity: ``(Close - LondonHigh) / ATR_n``
+    Bearish Sweep Velocity: ``(LondonLow - Close) / ATR_n``
 
     Args:
-        df (pd.DataFrame): OHLCV DataFrame
-        london_high (pd.Series or None): London session high (will be computed from df if None)
-        london_low (pd.Series or None): London session low (will be computed from df if None)
-        asian_high (pd.Series or None): Asian session high (will be computed from df if None)
-        asian_low (pd.Series or None): Asian session low (will be computed from df if None)
-        atr_period (int): ATR period for normalization (default: 5)
+        df: OHLCV DataFrame.
+        london_high: London session high series; when ``None``, reads ``df["london_high"]``.
+        london_low: London session low series; when ``None``, reads ``df["london_low"]``.
+        asian_high: Unused parameter retained for signature compatibility.
+        asian_low: Unused parameter retained for signature compatibility.
+        atr_period: ATR period for normalization (default: 5).
 
     Returns:
-        pd.DataFrame: DataFrame with columns: sweep_velocity_bullish, sweep_velocity_bearish
+        DataFrame with columns ``sweep_velocity_bullish`` and ``sweep_velocity_bearish``.
     """
     close = df["close"]
     atr_val = atr(df, atr_period)
