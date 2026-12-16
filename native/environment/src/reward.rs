@@ -555,3 +555,26 @@ fn sweep_composite(
     }
     (total, parts)
 }
+
+/// The sweep composite on a breach transition: the base reward returns `penalty` without updating DSR moments,
+/// and the sweep confirmation term is still evaluated and combined when bar inputs are present.
+pub fn sweep_breach_reward(
+    spec: &SweepComposite,
+    state: &mut RewardState,
+    inputs: &RewardInputs,
+    penalty: f64,
+) -> (f64, Parts) {
+    let Some(bar) = inputs.sweep else {
+        return breach_reward(penalty);
+    };
+    let confirmation = sweep_score(&mut state.sweep, spec.hold_bars, &bar);
+    state.sweep.prev_price = Some(bar.price);
+    let decay = (bar.minutes_since_open - spec.decay_grace_min).clamp(0.0, spec.decay_horizon_min);
+    let sweep = inputs.step_pnl + spec.alpha * confirmation - spec.beta * decay;
+    let total = spec.dsr_weight * penalty + spec.sweep_weight * sweep;
+    let parts = vec![
+        ("breach", spec.dsr_weight * penalty),
+        ("sweep", spec.sweep_weight * sweep),
+    ];
+    (total, parts)
+}

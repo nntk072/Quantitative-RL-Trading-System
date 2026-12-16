@@ -160,6 +160,7 @@ caller_paths:
 - tests/unit/native_environment/test_real_trading_env_position_tapes.py
 - tests/unit/native_environment/test_session_end_guard_parity.py
 - tests/unit/native_environment/test_step_parity_production_account_state.py
+- tests/unit/native_environment/test_step_parity_production_extensions.py
 - tests/unit/native_environment/test_step_parity_production_bar_mode.py
 - tests/unit/native_environment/test_step_parity_production_breach.py
 - tests/unit/native_environment/test_step_parity_production_candidate_geometry.py

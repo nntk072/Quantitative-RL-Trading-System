@@ -14,6 +14,7 @@ from .patterns import (
     pattern_allowed,
     pattern_context,
     pattern_possible_before_stop,
+    pattern_stop_bands,
     session_of,
     validate_trade_patterns,
 )
@@ -35,6 +36,7 @@ __all__ = [
     "pattern_allowed",
     "pattern_context",
     "pattern_possible_before_stop",
+    "pattern_stop_bands",
     "session_of",
     "validate_trade_patterns",
     "DEVIATION_KS",

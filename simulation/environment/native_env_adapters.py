@@ -180,6 +180,8 @@ def observation_dimension(spec: Mapping[str, Any]) -> int:
     width = int(spec["feature_width"])
     observed = width * (2 if spec.get("feature_validity_channels", False) else 1)
     account = ACCOUNT_V2_WIDTH if spec.get("account_v2") else ACCOUNT_WIDTH
+    if spec.get("entry_state_visibility"):
+        account += 4
     return window * observed + window + account
 
 

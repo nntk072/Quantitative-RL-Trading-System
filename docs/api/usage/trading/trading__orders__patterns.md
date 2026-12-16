@@ -1,6 +1,6 @@
 # Trading · `orders.patterns`
 
-This page contains 5 public callable records owned by `trading.orders.patterns`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 6 public callable records owned by `trading.orders.patterns`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `pattern_allowed`
 
@@ -190,6 +190,53 @@ def test_direction_must_be_long_or_short() -> None:
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/trading/index`
+
+## `pattern_stop_bands`
+
+**Kind:** function · **Status:** stable · **Owner:** `trading.orders.patterns`
+
+**Purpose:** Return allowed stop-distance intervals ``(lo, hi)`` in price units for a bar/candidate.
+
+**Exact API:** {py:obj}`trading.orders.patterns.pattern_stop_bands` · **Source:** [trading/orders/patterns.py:376](../../../../trading/orders/patterns.py#L376)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  patterns: Configured pattern mappings; an empty sequence allows nothing.
+  setup: Setup idea id of the trade.
+  timeframe: Setup timeframe of the trade.
+  direction: +1 for long, -1 for short.
+  time: Timezone-aware decision time.
+  h1_trend: Sign of the last completed H1 trend.
+  atr_m15: Last completed M15 ATR in price units.
+  ```
+
+- **Returns:**
+
+  ```text
+  List of ``(lo_dist, hi_dist)`` intervals in price units (``hi_dist`` is ``None`` when unbounded).
+  ```
+
+**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+
+**Invocation shape (placeholders):**
+
+Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+
+```python
+result = pattern_stop_bands(patterns=..., setup=..., timeframe=..., direction=..., time=..., h1_trend=..., atr_m15=...)
+```
+
+**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
+
+The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
 **Workflow context:**
 

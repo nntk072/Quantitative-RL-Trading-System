@@ -1489,7 +1489,8 @@
         "Full TradingEnv parity on flat bars: tests/integration/backtest/test_full_env_sized_parity.py passes (same lots and equity path step by step against enter_sized on identical bars, costs and lot rule). Strict xfail: under a falling price the full environment marks equity one bar later than the native engine (mark convention; ledger OWNER 7). pytest: exit 0, 1 passed, 1 xfailed; regression with native_environment and v1 suites in full_env_regression.log.",
         "Broker-refusal trace (item 2): the full TradingEnv's refusals of a wide stop come from candidate geometry, not the broker. A 50-point stop is counted as rejected_rr (no_valid_tp: no structure target candidate is valid); a narrow stop under a large ATR is counted as rejected_sl (no_valid_sl). Margin is not the cause (10 lots need 4000 of 100000 equity). pytest tests/integration/backtest/test_full_env_sized_parity.py: exit 0, 2 passed, 1 strict xfail (log full_env_refusal_pytest.log). Mypy exit 0.",
         "Owner decisions D3 (safetensors adoption), D6 (committed-ledger recording of breach reason and limit), D7 (candidate geometry scope), D8 (mark convention) are proposals awaiting owner confirmation (DECISIONS Update 29). Committed-tree Rust gates re-run on a clean export of HEAD 2f3daa12: fmt, clippy -D warnings, cargo test 419 passed.",
-        "pytest tests/unit/native_environment/: exit 0, 936 passed (round 9, after maturin develop --release rebuilt qrl_native with the unported-feature refusal; logs logs/agents/architect/2026-12-02_goal/round9_maturin_develop.log, logs/agents/architect/2026-12-02_goal/round9_native_environment_pytest.log)"
+        "pytest tests/unit/native_environment/: exit 0, 936 passed (round 9, after maturin develop --release rebuilt qrl_native with the unported-feature refusal; logs logs/agents/architect/2026-12-02_goal/round9_maturin_develop.log, logs/agents/architect/2026-12-02_goal/round9_native_environment_pytest.log)",
+        "pytest tests/unit/native_environment/test_step_parity_production_extensions.py: 8 passed (multi-TP ladders + non-trade_setup account-state-v2, sweep + PO3/Distribution composite rewards, entry_state_visibility v1/v2, trade_pattern_filter); facade_classification.json updated to 42 accepted / 3 synthetic tick_grid refused"
       ],
       "evidence_refs": [
         "logs/agents/quantitative_trading_engineer/2026-11-27_wave6_env/exit_codes.txt",
@@ -1505,11 +1506,11 @@
       ],
       "benchmark_ids": [],
       "compatibility": null,
-      "blocker": "Optional porting of remaining named refusal (trade_pattern_filter).",
+      "blocker": "Optional porting of remaining named refusals (fill_latency_bars, server_side_protective_orders, repeated_payout dollar_band, continuous_actions).",
       "decision": "Recorded as blocked with cause per the goal's minimal path (DECISIONS.md, 2026-11-26).",
       "reviewer": null,
-      "authorization_or_resource": "Optional porting of remaining named refusal (trade_pattern_filter).",
-      "status_note": "2026-12-15: Partial (24528233+). Core bar/tick parity, seq projection, max_room_risk_frac, and reset_start_mode=random_session ported and verified (0 cent diffs); trade_pattern_filter & unknown reset modes refused by name."
+      "authorization_or_resource": "Optional porting of remaining non-study-blocking refusals.",
+      "status_note": "2026-12-15: Partial (513e118c+). Ported multi-TP ladders in account-state-v2, non-trade_setup account-state-v2, use_sweep_reward + CompositeReward (PO3/Distribution), entry_state_visibility + entry_state_machine, and trade_pattern_filter (42/45 study variants accepted; remaining 3 refused only on synthetic fixture tick_grid)."
     },
     {
       "id": "BATCHED-ENVIRONMENT",

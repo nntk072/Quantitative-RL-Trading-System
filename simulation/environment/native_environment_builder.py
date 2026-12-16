@@ -21,6 +21,10 @@ import pandas as pd
 
 from simulation.environment import native_facade as facade
 from simulation.environment.native_facade import MONEY_UNITS_PER_CENT
+from simulation.environment.native_reward_bridge import (
+    attach_reward_and_entry_inputs,
+    composite_reward_spec,
+)
 
 NS_PER_MINUTE = 60_000_000_000
 EXECUTION_MODE = "bar_reference"
@@ -280,7 +284,7 @@ def _band_fields(env: Any) -> dict[str, Any]:
 
 
 def _reward_spec(env: Any) -> dict[str, Any]:
-    """The native reward spec of the environment's reward mode (the sweep and strategy shaping are refused).
+    """The native reward spec of the environment's reward mode.
 
     Args:
         env: Live environment whose reward mode is read.
@@ -292,11 +296,8 @@ def _reward_spec(env: Any) -> dict[str, Any]:
     if mode == "survival":
         return {"kind": "survival"}
     fn = env.reward_fn
-    # A composite is refused by its type: the sweep flag is not the only way to build one (a strategy reward wraps it too).
-    if getattr(env, "use_sweep_reward", False) or type(fn).__name__ == "CompositeReward":
-        raise NativeBuildRefused(
-            facade.SWEEP_REWARD, "the sweep composite is refused until its strategy term is ported"
-        )
+    if type(fn).__name__ == "CompositeReward":
+        return composite_reward_spec(env, fn, _band_fields(env), NativeBuildRefused)
     if mode == "equity_delta_r":
         return {"kind": "equity_delta_r", "fixed_risk_usd": float(env.fixed_risk_usd)}
     if mode == "equity_log_growth":
@@ -335,7 +336,13 @@ def _breach_spec(env: Any, limits: dict[str, Any]) -> dict[str, Any]:
         # Survival scores a breach as -1 in the kernel (env.rs survival outcome), so its reward object carries no penalty.
         "breach_penalty": -1.0
         if str(env.reward_mode) == "survival"
-        else float(env.reward_fn.breach_penalty),
+        else float(
+            getattr(
+                env.reward_fn,
+                "breach_penalty",
+                getattr(getattr(env.reward_fn, "_dsr_fn", None), "breach_penalty", -10.0),
+            )
+        ),
         "episodic": bool(env.episodic),
     }
     if anchor == "static":
@@ -350,9 +357,8 @@ def _breach_spec(env: Any, limits: dict[str, Any]) -> dict[str, Any]:
 def _account_v2_spec(env: Any, limits: dict[str, Any]) -> dict[str, Any] | None:
     """The account-state-v2 limits, or None for account-state-v1.
 
-    The v2 coordinates are ported on the trade-setup path with normalized account state: the trade's target is one
-    explicit action, so the native kernel holds one target. Multi-target ladders and a percent-of-equity per-trade limit
-    (a dynamic limit) are refused by name.
+    The v2 coordinates are ported with normalized account state across discrete, strategy, and trade-setup paths,
+    including multi-target take-profit ladders.
 
     Args:
         env: Live environment whose account settings are read.
@@ -365,12 +371,6 @@ def _account_v2_spec(env: Any, limits: dict[str, Any]) -> dict[str, Any] | None:
         return None
     if not bool(getattr(env, "normalize_account", False)):
         raise NativeBuildRefused(ACCOUNT_SCHEMA, "account-state-v2 requires normalize_account=True")
-    if not bool(getattr(env, "trade_setup_actions", False)):
-        raise NativeBuildRefused(
-            ACCOUNT_SCHEMA,
-            "account-state-v2 is ported on the trade-setup path (one explicit target); "
-            "multi-target take-profit ladders are not ported",
-        )
     guard = env.guardrails
     percent = str(guard.limit_value_mode) == "percent_equity"
     return {
@@ -597,6 +597,7 @@ def native_spec(env: Any, feature_width: int) -> dict[str, Any]:
     account_v2 = _account_v2_spec(env, limits)
     if account_v2 is not None:
         spec["account_v2"] = account_v2
+    spec["entry_state_visibility"] = bool(env.observation_schema.entry_state_visibility)
     if bool(getattr(env, "repeated_payout_policy", False)):
         policy = env.trading_policy
         spec["repeated_payout"] = {
@@ -623,9 +624,7 @@ def build_native_environment(env: Any) -> Any:
     schema = env.observation_schema
     if int(getattr(env, "fill_latency_bars", 0) or 0) > 0:
         raise NativeBuildRefused(facade.FILL_LATENCY_BARS, "bar fill latency is not ported")
-    if schema.version not in (PORTED_ACCOUNT_SCHEMA, PORTED_ACCOUNT_SCHEMA_V2) or bool(
-        schema.entry_state_visibility
-    ):
+    if schema.version not in (PORTED_ACCOUNT_SCHEMA, PORTED_ACCOUNT_SCHEMA_V2):
         raise NativeBuildRefused(
             ACCOUNT_SCHEMA, f"observation schema {schema.version!r} is not ported"
         )
@@ -682,6 +681,7 @@ def build_native_environment(env: Any) -> Any:
     )
     native.attach_ny_indices([int(value) for value in env._ny_indices])
     native.attach_news_mask(facade.news_mask_from_env(env))
+    attach_reward_and_entry_inputs(native, env)
     if bool(getattr(env, "strategy_actions", False)) or bool(
         getattr(env, "trade_setup_actions", False)
     ):

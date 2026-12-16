@@ -8,8 +8,8 @@
 //! `limit_price_from_atr_offset` (`trading/orders/entry_execution.py`).
 
 use qrl_decisioning::protective_menus::{
-    place_strategy_order, MenuRow, OrderGeometry, OrderParams, SetupRef, StrategySnapshot,
-    TpSelection,
+    place_strategy_order, place_strategy_order_with_stop_bands, MenuRow, OrderGeometry,
+    OrderParams, SetupRef, StrategySnapshot, TpSelection,
 };
 use qrl_decisioning::trade_setup::{
     candidate, decode_action, EntryType, SetupStatus, TradeSetupParams, TradeSetupSchema,
@@ -38,6 +38,11 @@ pub struct PlacementSpec {
     pub require_trade_through: bool,
 }
 
+/// Allowed stop-distance interval ``[lo, hi)`` in price units.
+pub type StopBand = (f64, Option<f64>);
+/// Allowed stop-distance intervals for one candidate.
+pub type CandidateStopBands = Vec<StopBand>;
+
 /// The per-bar inputs of the placement at one decision bar.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlacementBar {
@@ -51,6 +56,8 @@ pub struct PlacementBar {
     pub max_tp_distance: f64,
     /// The average true range of the decision bar, for the limit offset.
     pub atr: f64,
+    /// Optional per-candidate allowed stop-distance intervals `[lo, hi)` in price units (`trade_pattern_filter`).
+    pub stop_pattern_bands: Option<Vec<CandidateStopBands>>,
 }
 
 impl PlacementBar {
@@ -108,6 +115,8 @@ pub struct PlacedEntry {
     /// chosen stop is that candidate (`placed.sl_ref == "sl_reference"`), otherwise `None`.
     pub entry_reference: Option<f64>,
     pub legs: Vec<LadderLeg>,
+    /// The three take-profit slots `(tp1, tp2, tp3)` in price units.
+    pub tp_slots: [Option<f64>; 3],
     pub modes: TradeModes,
     pub limit: Option<LimitPlan>,
 }
@@ -216,6 +225,7 @@ pub fn resolve_strategy(
         return Ok(Resolution::Hold);
     };
     let legs = ladder_legs(&geometry);
+    let tp_slots = [geometry.tp1_price, geometry.tp2_price, geometry.tp3_price];
     let entry_reference = entry_reference(&geometry, bar.strategy(direction));
     Ok(Resolution::Entry(Box::new(PlacedEntry {
         long,
@@ -223,6 +233,7 @@ pub fn resolve_strategy(
         stop_price,
         entry_reference,
         legs,
+        tp_slots,
         modes: TradeModes {
             sl: None,
             tp: None,
@@ -335,8 +346,18 @@ pub fn resolve(
         ema_runner_fraction: spec.ema_runner_fraction,
         trade_setup: setup,
     };
-    let geometry = place_strategy_order(bar.strategy(choice.direction), &bar.menu, &params)
-        .map_err(|_| EnvError::InvalidAction("the order could not be placed"))?;
+    let stop_bands = bar
+        .stop_pattern_bands
+        .as_ref()
+        .and_then(|all| all.get(choice.candidate_id))
+        .map(Vec::as_slice);
+    let geometry = place_strategy_order_with_stop_bands(
+        bar.strategy(choice.direction),
+        &bar.menu,
+        &params,
+        stop_bands,
+    )
+    .map_err(|_| EnvError::InvalidAction("the order could not be placed"))?;
     // A refused limit still rests (see `Resolution::RefusedLimit`); a refused market entry is a hold.
     let refused = |limit: Option<LimitPlan>| match limit {
         Some(limit) => Resolution::RefusedLimit { long, limit },
@@ -349,6 +370,7 @@ pub fn resolve(
         return Ok(refused(limit));
     };
     let legs = ladder_legs(&geometry);
+    let tp_slots = [geometry.tp1_price, geometry.tp2_price, geometry.tp3_price];
     let modes = TradeModes {
         sl: choice.sl_mode_explicit.then(|| management(choice.sl_mode)),
         tp: match choice.tp_mode {
@@ -364,6 +386,7 @@ pub fn resolve(
         stop_price,
         entry_reference,
         legs,
+        tp_slots,
         modes,
         limit,
     })))

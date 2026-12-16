@@ -10,7 +10,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 917 |
+| stable | 918 |
 | experimental | 0 |
 | compatibility-only | 12 |
 | cross-package internal | 1049 |
@@ -891,6 +891,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `pattern_allowed` | function | [trading.orders.patterns](../../trading/orders/patterns.py#L269) | stable |
 | `pattern_context` | function | [trading.orders.patterns](../../trading/orders/patterns.py#L82) | stable |
 | `pattern_possible_before_stop` | function | [trading.orders.patterns](../../trading/orders/patterns.py#L326) | stable |
+| `pattern_stop_bands` | function | [trading.orders.patterns](../../trading/orders/patterns.py#L376) | stable |
 | `place_strategy_order` | function | [trading.orders.entries](../../trading/orders/entries.py#L257) | stable |
 | `reference_timeframe` | function | [trading.orders.timeframes](../../trading/orders/timeframes.py#L35) | stable |
 | `reference_timeframe_index` | function | [trading.orders.timeframes](../../trading/orders/timeframes.py#L83) | stable |

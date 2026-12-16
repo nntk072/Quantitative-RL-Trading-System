@@ -143,8 +143,42 @@ def _placement_bar(env: Any, index: int) -> dict[str, Any]:
         max_tp = float(max_tp_dist[index])
     long_reads = _strategy_reads(env, 1, row)
     short_reads = _strategy_reads(env, -1, row)
+    mask = native_trade_setup_mask(env, index)
+    stop_pattern_bands: list[list[tuple[float, float | None]]] | None = None
+    if bool(getattr(env, "trade_pattern_filter", False)):
+        from decisioning.trade_setup import NO_TRADE_ID, trade_setup_candidate
+        from simulation.entry_candidate_mask import pattern_filtered_candidate_mask
+        from trading.orders import pattern_stop_bands, validate_trade_patterns
+
+        patterns = validate_trade_patterns(getattr(env, "allowed_trade_patterns", None))
+        time = env._pattern_times[index]
+        h1_trend = float(env._pattern_h1_trend[index])
+        atr_m15 = float(env._pattern_atr_m15[index])
+        mask = pattern_filtered_candidate_mask(
+            mask,
+            patterns=patterns,
+            time=time,
+            h1_trend=h1_trend,
+        )
+        stop_pattern_bands = []
+        for cid in range(len(mask)):
+            if cid == NO_TRADE_ID:
+                stop_pattern_bands.append([])
+                continue
+            cand = trade_setup_candidate(cid)
+            stop_pattern_bands.append(
+                pattern_stop_bands(
+                    patterns,
+                    setup=str(cand.idea),
+                    timeframe=str(cand.setup_timeframe),
+                    direction=int(cand.direction),
+                    time=time,
+                    h1_trend=h1_trend,
+                    atr_m15=atr_m15,
+                )
+            )
     return {
-        "mask": [float(value) for value in native_trade_setup_mask(env, index)],
+        "mask": [float(value) for value in mask],
         "columns": list(columns),
         "decision_ns": decision_ms * _NS_PER_MS,
         "strategy_long": _strategy_dict(long_reads, _entry_reference(env, 1, row)),
@@ -152,6 +186,7 @@ def _placement_bar(env: Any, index: int) -> dict[str, Any]:
         "min_dist": min_dist,
         "max_tp_distance": max_tp,
         "atr": atr_value,
+        "stop_pattern_bands": stop_pattern_bands,
     }
 
 
