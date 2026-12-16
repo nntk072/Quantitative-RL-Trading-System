@@ -133,7 +133,7 @@ class _StubModel:
     _action_schema: dict[str, object] = build_discrete_trading_action_schema().to_dict()
     _observation_schema = build_observation_schema(OBSERVATION_SCHEMA_V2).to_dict()
 
-    def predict(self, obs: dict[str, Any], deterministic: bool = True) -> np.ndarray[Any, Any]:  # noqa: ARG002
+    def predict(self, obs: dict[str, Any], deterministic: bool = True) -> np.ndarray[Any, Any]:
         return np.array([1])
 
 
@@ -414,8 +414,8 @@ def test_robot_feed_secondary_bars_for_smt() -> None:
 
     robot.trade()  # signal() drives adapter.update_bars
 
-    assert adapter._secondary_bars is not None  # noqa: SLF001
-    assert len(adapter._secondary_bars) == len(secondary)  # noqa: SLF001
+    assert adapter._secondary_bars is not None
+    assert len(adapter._secondary_bars) == len(secondary)
 
 
 def test_too_few_bars_yields_no_signal() -> None:
@@ -448,7 +448,7 @@ def test_too_few_bars_yields_no_signal() -> None:
 
 
 def _load_entrypoint_helpers():
-    import live_trading_rl  # noqa: PLC0415
+    import live_trading_rl
 
     return live_trading_rl
 
@@ -459,7 +459,7 @@ def test_live_sizing_cap_matches_training_per_trade_budget() -> None:
     MT5 still does not implement training-equivalent daily or maximum-loss
     account guardrails; this verifies only the configured stop-risk ceiling.
     """
-    import live_trading_rl  # noqa: PLC0415
+    import live_trading_rl
     from omegaconf import OmegaConf
 
     cfg = OmegaConf.load("config/base/default.yaml")
@@ -480,7 +480,7 @@ def test_use_secondary_symbol_decision() -> None:
     """Task 8.4: SMT-capable models need secondary live data; primary_only /
     use_m1_only models do not.
     """
-    import live_trading_rl  # noqa: PLC0415
+    import live_trading_rl
     from omegaconf import OmegaConf
 
     smt_cfg = OmegaConf.create({"training": {"use_m1_only": False, "primary_only": False}})
@@ -494,7 +494,7 @@ def test_use_secondary_symbol_decision() -> None:
 
 def test_resolve_run_config_prefers_saved_run_config(tmp_path) -> None:
     """The entrypoint requires the model run's saved config for train/live parity."""
-    import live_trading_rl  # noqa: PLC0415
+    import live_trading_rl
 
     run_dir = tmp_path / "rl_run" / "model"
     run_dir.mkdir(parents=True)

@@ -131,7 +131,7 @@ Triggers: `pull_request (branches main; paths .github/workflows/nightly.yml)`, `
 
 ### Documentation website (`pages.yml`)
 
-Triggers: `pull_request (branches main)`, `push (branches main)`, `workflow_dispatch`.
+Triggers: `push (branches main)`, `workflow_dispatch`.
 
 | Job | Runner | Quality profile | Image targets |
 |---|---|---|---|

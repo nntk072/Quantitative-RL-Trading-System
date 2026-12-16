@@ -1,15 +1,15 @@
 from __future__ import annotations
 
 import matplotlib
-import pytest  # noqa: E402
+import pytest
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 from matplotlib.patches import Rectangle
 
-from evaluation.plotting.diagnostics.trade_idea_summary import (  # noqa: E402
+from evaluation.plotting.diagnostics.trade_idea_summary import (
     baseline_net_r,
     plot_cell_sizes,
     plot_cumulative_vs_baseline,

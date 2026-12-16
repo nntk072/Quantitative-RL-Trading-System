@@ -26,7 +26,7 @@ def make_handler(registry: Registry) -> type[BaseHTTPRequestHandler]:
     class MetricsHandler(BaseHTTPRequestHandler):
         """HTTP handler that serves one registry's exposition on ``/metrics``."""
 
-        def do_GET(self) -> None:  # noqa: N802 - http.server naming
+        def do_GET(self) -> None:
             """Serves the registry on ``/metrics``; any other path is a 404."""
             if self.path != "/metrics":
                 self.send_error(404)
@@ -38,7 +38,7 @@ def make_handler(registry: Registry) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - base signature
+        def log_message(self, format: str, *args: object) -> None:
             """Suppresses the per-request access log of the base handler.
 
             Args:

@@ -208,6 +208,22 @@ pub struct EnvSpec {
     pub margin_cents_per_tick_per_lot: Option<f64>,
 }
 
+impl EnvSpec {
+    /// Width of the account observation vector, including optional entry-state one-hot tail.
+    pub const fn account_width(&self, entry_state_visibility: bool) -> usize {
+        let base = if self.account_v2.is_some() {
+            crate::observation::ACCOUNT_V2_WIDTH
+        } else {
+            crate::observation::ACCOUNT_WIDTH
+        };
+        if entry_state_visibility {
+            base + 4
+        } else {
+            base
+        }
+    }
+}
+
 /// The limits and scales of the account-state-v2 observation (`account_state_v2`), in account currency and fractions.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AccountV2Spec {

@@ -533,6 +533,20 @@ impl TradingEnvironment {
         } else {
             action
         };
+        match self.step_after_protection(action, had_position_at_start) {
+            Ok(transition) => Ok(transition),
+            Err(error) => {
+                self.phase = Phase::Closed;
+                Err(error)
+            }
+        }
+    }
+
+    fn step_after_protection(
+        &mut self,
+        action: Action,
+        had_position_at_start: bool,
+    ) -> Result<Transition, EnvError> {
         // A decided policy action resolves to a sized entry (or a hold) before the entry checks.
         self.pending_rr = None;
         let action = self.resolve_decided(action)?;
@@ -623,13 +637,7 @@ impl TradingEnvironment {
         } else {
             action
         };
-        match self.apply(action) {
-            Ok(transition) => Ok(transition),
-            Err(error) => {
-                self.phase = Phase::Closed;
-                Err(error)
-            }
-        }
+        self.apply(action)
     }
 
     /// Whether the episode has not started (no reset yet).
@@ -1136,6 +1144,36 @@ impl TradingEnvironment {
         Ok(())
     }
 
+    /// Normalizes raw quote prices onto the environment's integer tick grid.
+    pub(crate) fn normalize_tick_series(
+        &self,
+        mut ticks: crate::dataset::TickSeries,
+    ) -> Result<crate::dataset::TickSeries, EnvError> {
+        let tick = self.spec.tick_size_price;
+        for price in ticks.bid.iter_mut().chain(ticks.ask.iter_mut()) {
+            let units = *price / tick;
+            let rounded = units.round();
+            if (units - rounded).abs() > 1e-9 {
+                return Err(EnvError::InvalidDataset(
+                    "tick quote off the environment tick grid (integer-tick fills cannot represent it)",
+                ));
+            }
+            *price = rounded;
+        }
+        Ok(ticks)
+    }
+
+    /// Replaces the shared dataset before the first reset (used by `BatchEnvironment`).
+    pub(crate) fn set_shared_dataset(&mut self, dataset: Arc<Dataset>) -> Result<(), EnvError> {
+        if !matches!(self.phase, Phase::Unstarted) {
+            return Err(EnvError::NotReady(
+                "the tick series must be attached before reset",
+            ));
+        }
+        self.dataset = dataset;
+        Ok(())
+    }
+
     /// Attaches the quote ticks. Only before the first reset, because the dataset is shared with the
     /// episode that the reset starts.
     pub fn set_tick_series(&mut self, ticks: crate::dataset::TickSeries) -> Result<(), EnvError> {
@@ -1145,17 +1183,9 @@ impl TradingEnvironment {
             ));
         }
         // The engine fills at integer ticks of `tick_size_price`. A quote off that grid has no exact integer value,
-        // so it is refused here rather than rounded at the fill (the fill path would otherwise change the price).
-        let tick = self.spec.tick_size_price;
-        for &price in ticks.bid.iter().chain(ticks.ask.iter()) {
-            let units = price / tick;
-            if (units - units.round()).abs() > 1e-9 {
-                return Err(EnvError::InvalidDataset(
-                    "tick quote off the environment tick grid (integer-tick fills cannot represent it)",
-                ));
-            }
-        }
-        let dataset = (*self.dataset).clone().with_ticks(ticks)?;
+        // so it is refused here rather than rounded at the fill; valid quotes are normalized to tick units once.
+        let normalized = self.normalize_tick_series(ticks)?;
+        let dataset = (*self.dataset).clone().with_ticks(normalized)?;
         self.dataset = Arc::new(dataset);
         Ok(())
     }
@@ -1911,12 +1941,11 @@ impl TradingEnvironment {
             end = end.min(expiry.saturating_add(1));
         }
         if let Some(series) = self.dataset.ticks() {
-            let tick = self.spec.tick_size_price;
             let lo = series.ts_ns.partition_point(|&ts| ts < start);
             let hi = series.ts_ns.partition_point(|&ts| ts < end);
             for index in lo..hi {
-                let bid = (series.bid[index] / tick).round() as i64;
-                let ask = (series.ask[index] / tick).round() as i64;
+                let bid = series.bid[index].round() as i64;
+                let ask = series.ask[index].round() as i64;
                 let reached = match (side, through) {
                     (Side::Buy, false) => ask <= price_ticks,
                     (Side::Buy, true) => ask < price_ticks,

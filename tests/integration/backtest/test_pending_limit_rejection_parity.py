@@ -51,7 +51,7 @@ def test_rejected_pending_limit_has_matching_cancel_reject_and_account_context(
     features.loc[index[1:], "fvg_bull_retest_confirmed_at_time_ns"] = index[1].value
     features.loc[index[1:], "fvg_bull_retest_origin_time_ns"] = index[0].value
 
-    def reject_tp(*args: Any, **kwargs: Any) -> SimpleNamespace:  # noqa: ARG001
+    def reject_tp(*args: Any, **kwargs: Any) -> SimpleNamespace:
         return SimpleNamespace(
             sl_price=19_990.0,
             tp_price=None,

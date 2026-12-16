@@ -361,7 +361,7 @@ class MinimalEventEngine:
         Raises:
             TypeError: If the blob is not an engine snapshot.
         """
-        state = pickle.loads(blob)  # noqa: S301 - local snapshot written by this engine
+        state = pickle.loads(blob)
         if not isinstance(state, _State):
             raise TypeError("snapshot does not contain minimal engine state")
         self._s = state

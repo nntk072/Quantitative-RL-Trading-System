@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 
 from market_data.arrow_schemas import BAR_SCHEMA, RowProblem, mt5_export_to_bars
 from market_data.reconciliation import (

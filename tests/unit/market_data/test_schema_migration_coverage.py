@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 import pytest
 
 from market_data.arrow_schemas import BAR_REVISED_SCHEMA, BAR_REVISED_SCHEMA_ID

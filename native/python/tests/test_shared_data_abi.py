@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 import pytest
 
 from market_data.arrow_schemas import BAR_SCHEMA, QUOTE_SCHEMA, SCHEMA_VERSION

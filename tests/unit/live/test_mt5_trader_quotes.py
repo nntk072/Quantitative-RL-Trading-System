@@ -14,7 +14,7 @@ if "MetaTrader5" not in sys.modules:
     except ImportError:
         sys.modules["MetaTrader5"] = ModuleType("MetaTrader5")
 
-import MetaTrader5 as mt5  # noqa: E402
+import MetaTrader5 as mt5
 
 for _name, _value in {
     "TRADE_ACTION_DEAL": 1,

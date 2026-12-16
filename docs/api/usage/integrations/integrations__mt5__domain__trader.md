@@ -122,7 +122,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Size a position so that the stop distance risks a fraction of the account balance.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.calculate_position_size` · **Source:** [integrations/mt5/domain/trader.py:346](../../../../integrations/mt5/domain/trader.py#L346)
+**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.calculate_position_size` · **Source:** [integrations/mt5/domain/trader.py:365](../../../../integrations/mt5/domain/trader.py#L365)
 
 **Inputs and outputs:**
 
@@ -463,7 +463,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Move a position's stop-loss to its open price when its trigger condition holds.
 
-**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.send_to_break_even` · **Source:** [integrations/mt5/domain/trader.py:258](../../../../integrations/mt5/domain/trader.py#L258)
+**Exact API:** {py:obj}`integrations.mt5.domain.trader.MT5Trader.send_to_break_even` · **Source:** [integrations/mt5/domain/trader.py:259](../../../../integrations/mt5/domain/trader.py#L259)
 
 **Inputs and outputs:**
 

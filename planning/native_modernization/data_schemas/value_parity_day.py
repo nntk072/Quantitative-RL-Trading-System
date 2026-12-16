@@ -59,8 +59,8 @@ def _source_rows(path: Path, day: str) -> list[tuple[int, float | None, float | 
 
 def _published_rows(parts: Path, day: str) -> list[tuple[int, float | None, float | None, int]]:
     """Published rows whose UTC instant falls in the Helsinki-local day, as (utc_ms, bid, ask, flags)."""
-    import pyarrow.compute as pc  # type: ignore[import-untyped]
-    import pyarrow.parquet as pq  # type: ignore[import-untyped]
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
 
     y, m, d = (int(x) for x in day.split("."))
     start = dt.datetime(y, m, d, tzinfo=HELSINKI)

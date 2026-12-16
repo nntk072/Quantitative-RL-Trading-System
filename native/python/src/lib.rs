@@ -1,6 +1,7 @@
-//! Python binding for the native domain kernels.
+//! Python binding for the native domain, decisioning, execution, and environment kernels.
 //!
-//! Only conversions and error mapping live here. Business logic stays in `qrl-domain`.
+//! Only conversions and error mapping live here. Business logic stays in the Rust core crates.
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
 use pyo3::exceptions::{PyOverflowError, PyValueError};
 use pyo3::prelude::*;

@@ -8,6 +8,7 @@ bar closes, preserving causal timing for the simulation and live consumers.
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
@@ -980,20 +981,34 @@ def build_features(
         )
         os.close(fd)
         temporary_path = Path(temporary_name)
+        lock_path = path.with_name(path.name + ".lock")
         hash_path = path.with_name(path.name + ".hash")
         logical_path = feature_cache_logical_path(path)
-        try:
-            feat.to_parquet(temporary_path)
-            # shortcut: no lock, concurrent builds on one cache path can race, add one if needed.
-            hash_path.unlink(missing_ok=True)
-            logical_path.unlink(missing_ok=True)
-            os.replace(temporary_path, path)
-        finally:
-            temporary_path.unlink(missing_ok=True)
-        if requested_reference_mode == "htf_confirmed" and sweep_audit_path is not None:
-            htf_sweep_audit.to_parquet(sweep_audit_path)
-        write_text_atomic(logical_path, feature_matrix_logical_hash(feat) + "\n")
-        write_text_atomic(hash_path, expected_hash + "\n")
+        with open(lock_path, "a+", encoding="utf-8") as lock_handle:
+            fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX)
+            try:
+                feat.to_parquet(temporary_path)
+                hash_path.unlink(missing_ok=True)
+                logical_path.unlink(missing_ok=True)
+                os.replace(temporary_path, path)
+            finally:
+                temporary_path.unlink(missing_ok=True)
+            if requested_reference_mode == "htf_confirmed" and sweep_audit_path is not None:
+                sweep_audit_path.parent.mkdir(parents=True, exist_ok=True)
+                audit_fd, audit_tmp_name = tempfile.mkstemp(
+                    dir=sweep_audit_path.parent,
+                    prefix=f".{sweep_audit_path.name}.",
+                    suffix=".tmp",
+                )
+                os.close(audit_fd)
+                audit_tmp = Path(audit_tmp_name)
+                try:
+                    htf_sweep_audit.to_parquet(audit_tmp)
+                    os.replace(audit_tmp, sweep_audit_path)
+                finally:
+                    audit_tmp.unlink(missing_ok=True)
+            write_text_atomic(logical_path, feature_matrix_logical_hash(feat) + "\n")
+            write_text_atomic(hash_path, expected_hash + "\n")
 
     if fit_state_path is not None:
         final_state = {

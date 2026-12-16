@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 
 import pandas as pd
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 import pytest
 from research_tools.market_data.market_data import query_partitioned_bars as query
 

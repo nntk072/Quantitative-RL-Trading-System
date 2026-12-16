@@ -272,14 +272,24 @@ class Broker:
             * self.cost_model.point_value
             - cost
         )
-        acc.close_trade(pnl)
-        position.size -= close_size
-        if position.size <= 1e-9:
+        remaining = position.size - close_size
+        if remaining <= 1e-9:
+            acc.close_trade(pnl)
             position.size = 0.0
             position.margin_used = 0.0
         else:
+            exit_mark = bid if position.direction > 0 else ask
+            remaining_open_pnl = (
+                (exit_mark - position.entry_price)
+                * position.direction
+                * remaining
+                * self.contract_size
+                * self.cost_model.point_value
+            )
+            acc.close_partial(pnl, remaining_open_pnl)
+            position.size = remaining
+            position.mark_price = exit_mark
             position.margin_used = self.required_margin(position.entry_price, position.size)
-            self.mark_to_market(acc, position, quote)
         return pnl, fill
 
     def mark_to_market(

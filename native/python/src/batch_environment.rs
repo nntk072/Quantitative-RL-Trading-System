@@ -109,14 +109,14 @@ impl ObservationColumns {
         }
     }
 
-    fn push_empty(&mut self, spec: &EnvSpec, status: u8, reason: u8) {
+    fn push_empty(&mut self, spec: &EnvSpec, account_width: usize, status: u8, reason: u8) {
         self.status.push(u32::from(status));
         self.reason.push(u32::from(reason));
         self.decision_index.push(-1);
         self.seq
             .push(vec![0.0; spec.obs_window * spec.observed_width()]);
         self.seq_mask.push(vec![0.0; spec.obs_window]);
-        self.account.push(vec![0.0; 6]);
+        self.account.push(vec![0.0; account_width]);
     }
 
     fn push_observation(&mut self, observation: &Observation, status: u8) {
@@ -135,6 +135,7 @@ impl ObservationColumns {
         py: Python<'py>,
         seq_width: usize,
         mask_width: usize,
+        account_width: usize,
     ) -> PyResult<Bound<'py, PyDict>> {
         let rows = self.status.len();
         let dict = PyDict::new(py);
@@ -143,7 +144,7 @@ impl ObservationColumns {
         dict.set_item("decision_index", self.decision_index)?;
         dict.set_item("seq", matrix(py, self.seq, rows, seq_width)?)?;
         dict.set_item("seq_mask", matrix(py, self.seq_mask, rows, mask_width)?)?;
-        dict.set_item("account", matrix(py, self.account, rows, 6)?)?;
+        dict.set_item("account", matrix(py, self.account, rows, account_width)?)?;
         Ok(dict)
     }
 }
@@ -237,6 +238,11 @@ impl PyBatchTradingEnvironment {
         diagnostics: &str,
         day_ids: Option<Vec<i64>>,
     ) -> PyResult<Self> {
+        let entry_state_visibility = spec
+            .get_item("entry_state_visibility")?
+            .map(|value| value.extract::<bool>())
+            .transpose()?
+            .unwrap_or(false);
         let spec = parse_spec(spec)?;
         let level = parse_diagnostics(diagnostics)?;
         let bars = bars
@@ -251,6 +257,7 @@ impl PyBatchTradingEnvironment {
         }
         let mut inner =
             BatchEnvironment::new(spec, Arc::new(dataset), count, threads).map_err(to_py_err)?;
+        inner.set_entry_state_visibility(entry_state_visibility);
         inner.set_diagnostics(level);
         Ok(Self { inner })
     }
@@ -278,16 +285,27 @@ impl PyBatchTradingEnvironment {
             .detach(|| self.inner.reset(&indices, &seeds))
             .map_err(to_py_err)?;
         let spec = *self.inner.spec();
+        let account_width = self.inner.account_width();
         let mut columns = ObservationColumns::with_capacity(outcomes.len());
         for outcome in &outcomes {
             match outcome {
                 Ok(observation) => columns.push_observation(observation, 1),
                 Err(error) => {
-                    columns.push_empty(&spec, reset_status_code(error), reason_code(error));
+                    columns.push_empty(
+                        &spec,
+                        account_width,
+                        reset_status_code(error),
+                        reason_code(error),
+                    );
                 }
             }
         }
-        columns.into_dict(py, spec.obs_window * spec.observed_width(), spec.obs_window)
+        columns.into_dict(
+            py,
+            spec.obs_window * spec.observed_width(),
+            spec.obs_window,
+            account_width,
+        )
     }
 
     /// Applies one action per row to the rows selected by `active`. Malformed batches raise and
@@ -308,6 +326,7 @@ impl PyBatchTradingEnvironment {
             .map_err(to_py_err)?;
         let outcomes = step.outcomes;
         let spec = *self.inner.spec();
+        let account_width = self.inner.account_width();
         let rows = outcomes.len();
         let mut columns = ObservationColumns::with_capacity(rows);
         let mut reward = Vec::with_capacity(rows);
@@ -318,7 +337,7 @@ impl PyBatchTradingEnvironment {
         for outcome in &outcomes {
             match outcome {
                 StepOutcome::Idle => {
-                    columns.push_empty(&spec, outcome.status_code(), 0);
+                    columns.push_empty(&spec, account_width, outcome.status_code(), 0);
                     reward.push(0.0);
                     terminated.push(false);
                     truncated.push(false);
@@ -334,7 +353,12 @@ impl PyBatchTradingEnvironment {
                     breach.push(breach_name(transition.breach));
                 }
                 StepOutcome::Refused(error) | StepOutcome::Failed(error) => {
-                    columns.push_empty(&spec, outcome.status_code(), reason_code(error));
+                    columns.push_empty(
+                        &spec,
+                        account_width,
+                        outcome.status_code(),
+                        reason_code(error),
+                    );
                     reward.push(0.0);
                     terminated.push(false);
                     truncated.push(false);
@@ -343,8 +367,12 @@ impl PyBatchTradingEnvironment {
                 }
             }
         }
-        let dict =
-            columns.into_dict(py, spec.obs_window * spec.observed_width(), spec.obs_window)?;
+        let dict = columns.into_dict(
+            py,
+            spec.obs_window * spec.observed_width(),
+            spec.obs_window,
+            account_width,
+        )?;
         dict.set_item("reward", reward)?;
         dict.set_item("terminated", terminated)?;
         dict.set_item("truncated", truncated)?;

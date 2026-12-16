@@ -128,3 +128,14 @@ def test_checks_are_restored_after_the_prevalidated_context_exits() -> None:
             logits,
             masks={"trade_setup": _mask([[], [0]])},
         )
+
+
+def test_masked_category_logit_stays_finite_in_fp16() -> None:
+    from learning.rl.hybrid import masked_category_logit
+
+    logits = torch.tensor([[1.0, 2.0, -1.0]], dtype=torch.float16)
+    mask = torch.tensor([[True, False, True]])
+    masked = logits.masked_fill(~mask, masked_category_logit(logits.dtype))
+    dist = torch.distributions.Categorical(logits=masked)
+    assert torch.isfinite(dist.log_prob(torch.tensor([0]))).all()  # type: ignore[no-untyped-call]
+    assert torch.isfinite(dist.entropy()).all()  # type: ignore[no-untyped-call]

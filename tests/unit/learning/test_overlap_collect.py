@@ -56,3 +56,36 @@ def test_overlap_consumes_exact_budget_and_drains() -> None:
     assert model.rollout_buffer is not None
     collector = model.__dict__.get("_overlap_collector")
     assert collector is None or collector._pending is None
+
+
+def test_overlap_collector_error_paths_drain_and_early_callback_stop() -> None:
+    from unittest.mock import MagicMock
+
+    import pytest
+
+    from learning.rl.overlap_collect import OverlapCollector
+
+    model = build_agent(_env(), _cfg(True), arch="tcn", algo="ppo")
+    model.learn(total_timesteps=64)
+    snapshot = build_agent(_env(), _cfg(False), arch="tcn", algo="ppo")
+    collector = OverlapCollector(model, snapshot)
+
+    with pytest.raises(RuntimeError, match="no background collection to take"):
+        collector.take()
+
+    cb = MagicMock()
+    cb.on_step.return_value = True
+    collector.callback = cb
+    collector.submit(model.get_env(), cb, 4)
+    with pytest.raises(RuntimeError, match="already pending"):
+        collector.submit(model.get_env(), cb, 4)
+    collector.drain()
+    assert collector._pending is None
+
+    original_buffer = model.rollout_buffer
+    cb_stop = MagicMock()
+    cb_stop.on_step.return_value = False
+    collector.callback = cb_stop
+    collector.submit(model.get_env(), cb_stop, 2)
+    assert collector.take() is False
+    assert model.rollout_buffer is original_buffer

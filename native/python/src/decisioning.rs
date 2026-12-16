@@ -349,7 +349,10 @@ fn menu_row(names: &[String], values: &[f64], decision_ms: i64) -> PyResult<Menu
             (name.clone(), cell)
         })
         .collect();
-    MenuRow::new(columns, Some(decision_ms * 1_000_000)).map_err(to_py)
+    let decision_ns = decision_ms.checked_mul(1_000_000).ok_or_else(|| {
+        pyo3::exceptions::PyOverflowError::new_err("decision_ms timestamp overflow")
+    })?;
+    MenuRow::new(columns, Some(decision_ns)).map_err(to_py)
 }
 
 fn strategy_snapshot(

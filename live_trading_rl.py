@@ -205,7 +205,7 @@ def parse_args() -> argparse.Namespace:
 def build_robot(model_path: Path, run_config: Path, args: argparse.Namespace) -> RLRobot:
     """Construct the fully-wired ``RLRobot`` from env/CLI config."""
     try:
-        import MetaTrader5 as mt5  # noqa: F401  (used via mt5.* below)
+        import MetaTrader5 as mt5
 
         from decisioning.adapters.sb3 import SB3DecisionProvider
         from integrations.mt5.domain.data_sources.mt5_data import MT5Data

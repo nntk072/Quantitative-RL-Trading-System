@@ -1025,3 +1025,56 @@ fn sparse_detailed_steps_return_diagnostics_only_for_selected_stepped_rows() {
         Diagnostics::Benchmark
     );
 }
+
+#[test]
+fn restore_preserves_exit_layer_and_entry_state_visibility() {
+    let mut batch =
+        BatchEnvironment::new(spec(2, 3, 1_000_000_000), synthetic_dataset(10, 1, 3), 1, 1)
+            .expect("valid batch");
+    batch.set_entry_state_visibility(true);
+    assert_eq!(batch.account_width(), 10);
+    batch
+        .set_exit_layer(qrl_environment::exits::ExitLayer {
+            ema: None,
+            progress: None,
+            take_profit: None,
+            max_age_hours: None,
+            adverse_cut: None,
+            breakeven: None,
+            swing: None,
+            trailing: None,
+            tick_exits: false,
+            session_end: true,
+        })
+        .expect("valid exit layer");
+    let reset_obs = batch.reset(&[0], &[7]).expect("reset succeeds");
+    assert_eq!(reset_obs[0].as_ref().expect("obs").account.len(), 10);
+    let snap = batch.snapshot(&[0]).expect("snapshot succeeds");
+    batch.restore(&[0], &snap).expect("restore succeeds");
+    let step_obs = batch
+        .step(&[0.0, 0.0, 0.0, 0.0], &[true])
+        .expect("step succeeds");
+    let qrl_environment::StepOutcome::Stepped(t) = &step_obs[0] else {
+        panic!("expected stepped outcome");
+    };
+    assert_eq!(t.observation.account.len(), 10);
+}
+
+#[test]
+fn set_tick_series_shares_one_arc_dataset_across_all_rows() {
+    let mut batch =
+        BatchEnvironment::new(spec(2, 3, 1_000_000_000), synthetic_dataset(10, 1, 3), 4, 1)
+            .expect("valid batch");
+    batch
+        .set_tick_series(qrl_environment::dataset::TickSeries {
+            ts_ns: vec![BASE_NS],
+            bid: vec![80_000.0],
+            ask: vec![80_000.0],
+        })
+        .expect("tick series attaches");
+    let ds0 = batch.environment(0).expect("row 0").dataset();
+    for row in 1..4 {
+        let ds_i = batch.environment(row).expect("row").dataset();
+        assert!(Arc::ptr_eq(ds0, ds_i));
+    }
+}

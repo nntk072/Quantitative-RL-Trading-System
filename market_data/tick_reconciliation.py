@@ -25,7 +25,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 
 from market_data.arrow_schemas import (
     QUOTE_SCHEMA,
@@ -365,7 +365,7 @@ def _round_trip_part(table: pa.Table, path: Path) -> dict[str, Any]:
         Row count, file digest, and whether each reader returned the same schema and values.
     """
     import polars as pl
-    import pyarrow.parquet as pq  # type: ignore[import-untyped]
+    import pyarrow.parquet as pq
 
     pq.write_table(table, path)
     arrow_back = pq.read_table(path)

@@ -3,12 +3,12 @@ from __future__ import annotations
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import pytest  # noqa: E402
+import matplotlib.pyplot as plt
+import pytest
 from matplotlib.text import Annotation
-from tools.documentation import schematic_diagrams as diagrams  # noqa: E402
+from tools.documentation import schematic_diagrams as diagrams
 
-from evaluation.plotting.shared.schematic import Node, canvas, draw_chain  # noqa: E402
+from evaluation.plotting.shared.schematic import Node, canvas, draw_chain
 
 
 @pytest.mark.parametrize(

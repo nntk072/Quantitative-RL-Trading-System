@@ -79,3 +79,65 @@ fn an_off_grid_quote_is_refused_instead_of_rounded() {
     let refused = environment_with(vec![20_000.1, 20_000.25], vec![20_000.5, 20_001.0]);
     assert!(matches!(refused, Err(EnvError::InvalidDataset(_))));
 }
+
+#[test]
+fn sub_unit_tick_size_normalizes_quotes_to_ticks_consistently() {
+    let bars: Vec<BarEvent> = (0..5)
+        .map(|i| {
+            let time_ns = BASE_NS + i as i64 * MINUTE;
+            BarEvent {
+                key: EventKey { time_ns, seq: 0 },
+                close_time_ns: time_ns + MINUTE,
+                open: if i <= 2 { 80_000 } else { 79_900 },
+                high: if i <= 2 { 80_000 } else { 79_900 },
+                low: if i == 2 {
+                    79_850
+                } else if i > 2 {
+                    79_900
+                } else {
+                    80_000
+                },
+                close: if i >= 2 { 79_900 } else { 80_000 },
+                spread_ticks: Some(0),
+            }
+        })
+        .collect();
+    let dataset = Dataset::new(bars, vec![1.0; 15], 3, None).expect("valid dataset");
+    let mut env = TradingEnvironment::new(spec(), Arc::new(dataset)).expect("valid environment");
+    env.set_tick_series(TickSeries {
+        ts_ns: vec![
+            BASE_NS + MINUTE + 500_000_000,
+            BASE_NS + 2 * MINUTE + 500_000_000,
+        ],
+        bid: vec![20_000.0, 19_962.5],
+        ask: vec![20_000.0, 19_962.75],
+    })
+    .expect("on-grid raw prices attach");
+    env.set_exit_layer(qrl_environment::exits::ExitLayer {
+        ema: None,
+        progress: None,
+        take_profit: None,
+        max_age_hours: None,
+        adverse_cut: None,
+        breakeven: None,
+        swing: None,
+        trailing: None,
+        tick_exits: true,
+        session_end: false,
+    })
+    .expect("valid exit layer");
+    env.reset(1).expect("reset succeeds");
+    env.step(qrl_environment::Action::Enter {
+        side: qrl_domain::Side::Buy,
+        lots: 1,
+        stop_ticks: 79_900,
+        target_ticks: 80_100,
+    })
+    .expect("entry step succeeds");
+    env.step(qrl_environment::Action::Hold)
+        .expect("bar 2 step succeeds");
+    let exit_step = env
+        .step(qrl_environment::Action::Hold)
+        .expect("exit step succeeds");
+    assert_eq!(exit_step.equity_cents, 1_000_000_000 - 150 * 2500);
+}

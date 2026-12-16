@@ -11,7 +11,7 @@ set -euo pipefail
 
 if ! command -v rtk >/dev/null 2>&1; then
   echo "ERROR: rtk is not installed." >&2
-  echo "  uv tool install code-review-graph" >&2
+  echo "  cargo install --locked rtk   # or install rtk binary into PATH" >&2
   exit 1
 fi
 

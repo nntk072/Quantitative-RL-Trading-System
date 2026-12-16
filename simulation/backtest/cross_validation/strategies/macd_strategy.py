@@ -46,7 +46,7 @@ class MACDStrategy(bt.Strategy):
             dt: Date or datetime shown before the message; defaults to the current bar's date.
             doprint: Print even when the ``printlog`` parameter is false.
         """
-        if self.p.printlog or doprint:  # noqa: SLF001
+        if self.p.printlog or doprint:
             dt = dt or self.datas[0].datetime.date(0)
             print(f"{dt.isoformat() if hasattr(dt, 'isoformat') else str(dt)} {txt}")
 
@@ -174,7 +174,7 @@ class EMAMACDStrategy(bt.Strategy):
             dt: Date or datetime shown before the message; defaults to the current bar's date.
             doprint: Print even when the ``printlog`` parameter is false.
         """
-        if self.p.printlog or doprint:  # noqa: SLF001
+        if self.p.printlog or doprint:
             dt = dt or self.datas[0].datetime.date(0)
             print(f"{dt.isoformat() if hasattr(dt, 'isoformat') else str(dt)} {txt}")
 

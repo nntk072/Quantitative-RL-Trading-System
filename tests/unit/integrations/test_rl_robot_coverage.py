@@ -14,8 +14,8 @@ if "MetaTrader5" not in sys.modules:
     except ImportError:
         sys.modules["MetaTrader5"] = ModuleType("MetaTrader5")
 
-from integrations.mt5.robot import rl_robot as rl_robot_module  # noqa: E402
-from live.runtime.contracts import LiveSignal  # noqa: E402
+from integrations.mt5.robot import rl_robot as rl_robot_module
+from live.runtime.contracts import LiveSignal
 
 _MT5 = SimpleNamespace(
     ORDER_TYPE_BUY=0,

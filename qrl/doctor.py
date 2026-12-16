@@ -35,7 +35,7 @@ VENV_BY_MACHINE: dict[str, str] = {
     "arm64": ".venv-arm",
 }
 KNOWN_VENVS = frozenset(VENV_BY_MACHINE.values())
-PACKAGES: tuple[str, ...] = ("numpy", "pandas", "torch", "MetaTrader5")
+PACKAGES: tuple[str, ...] = ("numpy", "pandas", "torch", "qrl_native", "MetaTrader5")
 OPTIONAL_PACKAGES = frozenset({"MetaTrader5"})
 SLURM_TOOLS: tuple[str, ...] = ("sinfo", "squeue")
 
@@ -232,7 +232,16 @@ def _check_packages() -> list[CheckResult]:
         else:
             present = importlib.util.find_spec(name) is not None
         if present:
-            results.append(CheckResult(f"package {name}", "ok", "installed"))
+            detail = "installed"
+            if name == "qrl_native":
+                try:
+                    mod = importlib.import_module("qrl_native")
+                    abi = mod.shared_data_abi_version()
+                    sem = mod.environment_semantics_version()
+                    detail = f"installed (abi={abi}, env_semantics={sem})"
+                except Exception as exc:
+                    detail = f"installed (ABI check failed: {type(exc).__name__})"
+            results.append(CheckResult(f"package {name}", "ok", detail))
         elif name in OPTIONAL_PACKAGES:
             results.append(CheckResult(f"package {name}", "warn", "not installed (optional)"))
         else:

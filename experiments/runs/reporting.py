@@ -23,7 +23,7 @@ from experiments.runs.summary_rendering import (
     _write_summary_outputs as _write_summary_outputs,
 )
 from experiments.runs.summary_rendering import (
-    render_markdown as render_markdown,  # noqa: F401 - retained as a public reporting helper
+    render_markdown as render_markdown,
 )
 
 

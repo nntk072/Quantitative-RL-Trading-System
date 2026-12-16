@@ -30,7 +30,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `paired_metric_difference_ci`](../../../../evaluation/metrics/bootstrap.py#L171)
+2. [production caller: `paired_metric_difference_ci`](../../../../evaluation/metrics/bootstrap.py#L172)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -129,7 +129,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Sharpe of bar returns (annualisation matching evaluation/metrics).
 
-**Exact API:** {py:obj}`evaluation.metrics.bootstrap.sharpe_stat` · **Source:** [evaluation/metrics/bootstrap.py:192](../../../../evaluation/metrics/bootstrap.py#L192)
+**Exact API:** {py:obj}`evaluation.metrics.bootstrap.sharpe_stat` · **Source:** [evaluation/metrics/bootstrap.py:193](../../../../evaluation/metrics/bootstrap.py#L193)
 
 **Inputs and outputs:**
 

@@ -19,10 +19,10 @@ if "MetaTrader5" not in sys.modules:
         sys.modules["MetaTrader5"] = mt5_stub
 if not hasattr(sys.modules["MetaTrader5"], "TIMEFRAME_H1"):
     cast(Any, sys.modules["MetaTrader5"]).TIMEFRAME_H1 = 16385
-import demo_trading  # noqa: E402
-import live_trading  # noqa: E402
+import demo_trading
+import live_trading
 
-from integrations.mt5.cli import multi_symbol_trading, single_symbol_demo  # noqa: E402
+from integrations.mt5.cli import multi_symbol_trading, single_symbol_demo
 
 
 def test_multi_symbol_module_entrypoint_dispatches_main_without_terminal(

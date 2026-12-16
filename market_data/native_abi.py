@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 
 from market_data.arrow_schemas import FEATURE_ROW_SCHEMA_ID, SCHEMA_VERSION, require_schema_id
 

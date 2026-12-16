@@ -480,21 +480,22 @@ def max_drawdown(equity: Sequence[float] | NDArray[np.float64]) -> float:
     if curve.size == 0:
         return 0.0
     running_peak = np.maximum.accumulate(curve)
-    drawdowns = 1.0 - curve / running_peak
-    return float(np.clip(drawdowns.max(), 0.0, 1.0))
+    safe_peak = np.where(running_peak > 0.0, running_peak, np.nan)
+    drawdowns = np.where(running_peak > 0.0, 1.0 - curve / safe_peak, 0.0)
+    return float(np.clip(np.nanmax(drawdowns), 0.0, 1.0))
 
 
 def _sharpe_details(
     returns: NDArray[np.float64], periods_per_year: int
 ) -> tuple[float | None, float | None, str | None]:
-    """Return the Sharpe ratio, its standard error, and the reason it is undefined, if it is.
+    """Return the Sharpe ratio, return standard deviation, and the reason it is undefined, if it is.
 
     Args:
         returns: Per-bar simple returns.
         periods_per_year: Numeric value used for the periods per year.
 
     Returns:
-        Sharpe ratio, its standard error and the reason it is undefined, if it is.
+        Sharpe ratio, return standard deviation, and the reason it is undefined, if it is.
     """
     if returns.size < 2:
         return None, None, "fewer_than_two_observations"
@@ -509,14 +510,14 @@ def _sharpe_details(
 def _sortino_details(
     returns: NDArray[np.float64], periods_per_year: int
 ) -> tuple[float | None, float | None, str | None]:
-    """Return the Sortino ratio, its standard error, and the reason it is undefined, if it is.
+    """Return the Sortino ratio, downside deviation, and the reason it is undefined, if it is.
 
     Args:
         returns: Per-bar simple returns.
         periods_per_year: Numeric value used for the periods per year.
 
     Returns:
-        Sortino ratio, its standard error and the reason it is undefined, if it is.
+        Sortino ratio, downside deviation, and the reason it is undefined, if it is.
     """
     if returns.size < 2:
         return None, None, "fewer_than_two_observations"
@@ -981,7 +982,7 @@ def calculate_metrics(
         equity.to_numpy(dtype=float)
         if hasattr(equity, "to_numpy")
         else np.asarray(equity, dtype=float)
-    )  # noqa: E501
+    )
     if curve.size == 0:
         raise ValueError("equity must contain at least one value")
     if n_breach_sessions is not None:

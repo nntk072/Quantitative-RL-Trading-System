@@ -5,19 +5,19 @@ from __future__ import annotations
 import csv
 
 import matplotlib
-import pytest  # noqa: E402
+import pytest
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-from evaluation.plotting.data.dataset_profile import (  # noqa: E402
+from evaluation.plotting.data.dataset_profile import (
     log_returns_pct,
     plot_return_shape,
 )
-from evaluation.plotting.diagnostics.trade_idea_summary import plot_setup_counts  # noqa: E402
-from evaluation.plotting.shared.figure_manifest import FigureManifest  # noqa: E402
+from evaluation.plotting.diagnostics.trade_idea_summary import plot_setup_counts
+from evaluation.plotting.shared.figure_manifest import FigureManifest
 
 
 def test_figure_set_publishes_real_and_example_figures_and_writes_manifest(tmp_path):

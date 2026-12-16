@@ -1,4 +1,4 @@
-//! Observation assembly: the sequence window and the account-state-v1 vector.
+//! Observation assembly: the sequence window, account-state-v1, and account-state-v2 vectors.
 //!
 //! Formulas mirror `decisioning/observations.py` (`pad_observation_window`,
 //! `normalized_account_vector`) and `simulation/environment/observation_runtime.py`. The Python
@@ -99,7 +99,6 @@ pub fn sequence_window(
     (seq, mask)
 }
 
-/// account-state-v1 coordinates, in the order of `normalized_account_vector`.
 /// Inputs of the account-state-v2 vector for a single structural target: the account, the open position and its
 /// trade state, all in account currency, lot steps, ticks and bars.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -396,7 +396,7 @@ def _day_spec(env: Any, limits: dict[str, Any]) -> dict[str, Any] | None:
     """
     # The account is created by ``reset`` (after the build), so the basis comes from the policy it is created from:
     # ``AccountState`` uses the policy override, else session equity.
-    requested = env.trading_policy.daily_pnl_basis or "session_equity"
+    requested = env.trading_policy.daily_pnl_basis or "session_net_equity"
     basis = BASIS_NAMES.get(str(requested))
     if basis is None:
         raise NativeBuildRefused("daily_basis", f"daily PnL basis {requested!r} is not ported")

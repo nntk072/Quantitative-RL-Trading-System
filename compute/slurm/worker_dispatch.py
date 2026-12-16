@@ -48,6 +48,8 @@ ENV_KEYS = (
     "OMP_NUM_THREADS",
     "MKL_NUM_THREADS",
     "OPENBLAS_NUM_THREADS",
+    "RAYON_NUM_THREADS",
+    "POLARS_MAX_THREADS",
 )
 # Optional per-worker RAM budget (bytes) exported by the requester; absent means no RAM admission.
 _MEMORY_REQUEST_ENV = "EXPERIMENT_RUN_WORKER_MEMORY_BYTES"

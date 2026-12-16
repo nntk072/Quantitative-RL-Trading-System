@@ -10,11 +10,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 918 |
+| stable | 921 |
 | experimental | 0 |
 | compatibility-only | 12 |
-| cross-package internal | 1049 |
-| private implementation | 1816 |
+| cross-package internal | 1038 |
+| private implementation | 1806 |
 
 ## Public package exports
 
@@ -25,7 +25,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `ArtifactId` | class | [artifacts.identity](../../artifacts/identity.py#L11) | stable |
 | `ArtifactLayout` | class | [artifacts.layout](../../artifacts/layout.py#L30) | stable |
 | `ArtifactManifest` | class | [artifacts.manifest](../../artifacts/manifest.py#L14) | stable |
-| `BaselineValidation` | class | [artifacts.promotion](../../artifacts/promotion.py#L19) | stable |
+| `BaselineValidation` | class | [artifacts.promotion](../../artifacts/promotion.py#L66) | stable |
 | `BlobStore` | class | [artifacts.blobs](../../artifacts/blobs.py#L64) | stable |
 | `ExperimentRunArtifactLayout` | class | [artifacts.layout](../../artifacts/layout.py#L147) | stable |
 | `InventoryEntry` | class | [artifacts.inventory](../../artifacts/inventory.py#L30) | stable |
@@ -35,7 +35,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `file_sha256` | function | [artifacts.identity](../../artifacts/identity.py#L65) | stable |
 | `inventory_tree` | function | [artifacts.inventory](../../artifacts/inventory.py#L212) | stable |
 | `mirror_verified_tree` | function | [artifacts.mirror](../../artifacts/mirror.py#L22) | stable |
-| `promote_to_baseline` | function | [artifacts.promotion](../../artifacts/promotion.py#L107) | stable |
+| `promote_to_baseline` | function | [artifacts.promotion](../../artifacts/promotion.py#L164) | stable |
 | `write_config_snapshot` | function | [artifacts.config_snapshot](../../artifacts/config_snapshot.py#L13) | stable |
 | `write_json_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L116) | stable |
 | `write_text_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L82) | stable |
@@ -80,7 +80,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `ExperimentRunArtifactLayout.worker_logs` | method | [artifacts.layout](../../artifacts/layout.py#L180) | stable |
 | `ArtifactManifest.read` | method | [artifacts.manifest](../../artifacts/manifest.py#L65) | stable |
 | `ArtifactManifest.to_dict` | method | [artifacts.manifest](../../artifacts/manifest.py#L54) | stable |
-| `BaselineValidation.to_dict` | method | [artifacts.promotion](../../artifacts/promotion.py#L36) | stable |
+| `BaselineValidation.to_dict` | method | [artifacts.promotion](../../artifacts/promotion.py#L86) | stable |
 
 ### `compute`
 
@@ -200,30 +200,30 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `CandidateLabelSplit` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L277) | stable |
 | `DEFAULT_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L19) | stable |
 | `DistributionMetrics` | class | [evaluation.metrics.distributions](../../evaluation/metrics/distributions.py#L31) | stable |
-| `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L880) | compatibility-only |
+| `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L881) | compatibility-only |
 | `PerformanceMetrics` | class | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L61) | stable |
 | `RandomEligibleSetupPolicy` | class | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L17) | stable |
 | `RandomEligibleSetupRolloutModel` | class | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L150) | stable |
 | `WFSplit` | class | [market_data.splits.walkforward](../../market_data/splits/walkforward.py#L22) | stable |
-| `account_path_metric_inputs` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L912) | stable |
+| `account_path_metric_inputs` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L913) | stable |
 | `aggregate_seeds` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L59) | stable |
 | `bootstrap_ci` | function | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L79) | stable |
 | `build_comparison_table` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L395) | stable |
 | `build_run_report` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L460) | stable |
 | `build_summary_table` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L374) | stable |
-| `calculate_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L941) | stable |
+| `calculate_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L942) | stable |
 | `calibration_report` | function | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L48) | stable |
 | `candidate_interval_uniqueness_weights` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L404) | stable |
 | `candidate_supervised_label` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L288) | stable |
 | `compute_distribution_metrics` | function | [evaluation.metrics.distributions](../../evaluation/metrics/distributions.py#L56) | stable |
-| `compute_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L641) | stable |
+| `compute_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L642) | stable |
 | `conditional_pnl_distributions` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L157) | stable |
 | `conditional_pnl_groups` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L136) | stable |
 | `evaluate_provider` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L955) | stable |
 | `evaluation_input_end` | function | [evaluation.period_role](../../evaluation/period_role.py#L104) | stable |
 | `evaluation_period_role` | function | [evaluation.period_role](../../evaluation/period_role.py#L26) | stable |
 | `evaluation_period_start` | function | [evaluation.period_role](../../evaluation/period_role.py#L47) | stable |
-| `evaluation_periods_per_year` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L883) | stable |
+| `evaluation_periods_per_year` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L884) | stable |
 | `holding_time_distribution` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L63) | stable |
 | `max_drawdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L470) | stable |
 | `partition_candidate_labels` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L327) | stable |
@@ -232,7 +232,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `purged_walk_forward` | function | [market_data.splits.walkforward](../../market_data/splits/walkforward.py#L36) | stable |
 | `run_episode` | function | [evaluation.rollout.episode_rollout](../../evaluation/rollout/episode_rollout.py#L84) | stable |
 | `save_metrics_json` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L437) | stable |
-| `sharpe_stat` | function | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L192) | stable |
+| `sharpe_stat` | function | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L193) | stable |
 | `sweep_delay_breakdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L227) | stable |
 | `sweep_delay_distribution` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L88) | stable |
 | `CandidateConditionalOutcome.to_record` | method | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L236) | stable |
@@ -268,15 +268,17 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `EpisodeLedger.resolve_chunk` | method | [evaluation.ledger.reader](../../evaluation/ledger/reader.py#L123) | stable |
 | `EvaluationRecord.to_dict` | method | [evaluation.ledger.record](../../evaluation/ledger/record.py#L137) | stable |
 | `DEFAULT_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L19) | stable |
-| `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L880) | compatibility-only |
+| `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L881) | compatibility-only |
 | `LIMIT_EXECUTION_SENSITIVITY_SCHEMA` | value | [evaluation.metrics.limit_execution_sensitivity](../../evaluation/metrics/limit_execution_sensitivity.py#L11) | stable |
+| `PBOResult` | class | [evaluation.metrics.pbo](../../evaluation/metrics/pbo.py#L20) | stable |
 | `PerformanceMetrics` | class | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L61) | stable |
-| `account_path_metric_inputs` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L912) | stable |
-| `calculate_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L941) | stable |
+| `account_path_metric_inputs` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L913) | stable |
+| `calculate_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L942) | stable |
 | `compare_limit_execution_sensitivity` | function | [evaluation.metrics.limit_execution_sensitivity](../../evaluation/metrics/limit_execution_sensitivity.py#L303) | stable |
-| `compute_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L641) | stable |
-| `evaluation_periods_per_year` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L883) | stable |
+| `compute_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L642) | stable |
+| `evaluation_periods_per_year` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L884) | stable |
 | `max_drawdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L470) | stable |
+| `probability_of_backtest_overfitting` | function | [evaluation.metrics.pbo](../../evaluation/metrics/pbo.py#L45) | stable |
 | `sweep_delay_breakdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L227) | stable |
 | `CI.as_tuple` | method | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L70) | stable |
 | `CalibrationReport.summary` | method | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L36) | stable |
@@ -441,7 +443,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `InputView` | class | [features.contracts](../../features/contracts.py#L46) | stable |
 | `OBS_RAW_PRICE_COLUMNS` | value | [features.pipeline.schema](../../features/pipeline/schema.py#L134) | stable |
 | `attach_reachable_r` | function | [features.context.reachability](../../features/context/reachability.py#L201) | stable |
-| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L216) | stable |
+| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L217) | stable |
 | `build_fvg_zone_features` | function | [features.po3.fvg](../../features/po3/fvg.py#L28) | stable |
 | `build_po3_phase_features` | function | [features.po3.entries](../../features/po3/entries.py#L11) | stable |
 | `build_walkforward_fold_features` | function | [features.pipeline.walkforward_feature_fitting](../../features/pipeline/walkforward_feature_fitting.py#L32) | stable |
@@ -460,7 +462,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `OBS_RAW_PRICE_COLUMNS` | value | [features.pipeline.schema](../../features/pipeline/schema.py#L134) | stable |
 | `apply_rolling_zscore_state` | function | [features.pipeline.normalization](../../features/pipeline/normalization.py#L117) | stable |
 | `attach_reachable_r` | function | [features.context.reachability](../../features/context/reachability.py#L201) | stable |
-| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L216) | stable |
+| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L217) | stable |
 | `build_walkforward_fold_features` | function | [features.pipeline.walkforward_feature_fitting](../../features/pipeline/walkforward_feature_fitting.py#L32) | stable |
 | `ensure_london_atr_distances` | function | [features.pipeline.session_context_features](../../features/pipeline/session_context_features.py#L8) | stable |
 | `feature_cache_content_hash` | function | [features.pipeline.feature_cache_identity](../../features/pipeline/feature_cache_identity.py#L21) | stable |
@@ -554,12 +556,12 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `TrendBreakoutStrategy.identify_consolidation` | method | [integrations.mt5.domain.strategies.trend_breakout_strategy](../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L65) | stable |
 | `TrendBreakoutStrategy.identify_support_resistance` | method | [integrations.mt5.domain.strategies.trend_breakout_strategy](../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L42) | stable |
 | `TrendBreakoutStrategy.signal` | method | [integrations.mt5.domain.strategies.trend_breakout_strategy](../../integrations/mt5/domain/strategies/trend_breakout_strategy.py#L186) | stable |
-| `MT5Trader.calculate_position_size` | method | [integrations.mt5.domain.trader](../../integrations/mt5/domain/trader.py#L346) | stable |
+| `MT5Trader.calculate_position_size` | method | [integrations.mt5.domain.trader](../../integrations/mt5/domain/trader.py#L365) | stable |
 | `MT5Trader.close_positions` | method | [integrations.mt5.domain.trader](../../integrations/mt5/domain/trader.py#L90) | stable |
 | `MT5Trader.get_all_positions` | method | [integrations.mt5.domain.trader](../../integrations/mt5/domain/trader.py#L237) | stable |
 | `MT5Trader.get_opened_positions` | method | [integrations.mt5.domain.trader](../../integrations/mt5/domain/trader.py#L190) | stable |
 | `MT5Trader.open_position` | method | [integrations.mt5.domain.trader](../../integrations/mt5/domain/trader.py#L16) | stable |
-| `MT5Trader.send_to_break_even` | method | [integrations.mt5.domain.trader](../../integrations/mt5/domain/trader.py#L258) | stable |
+| `MT5Trader.send_to_break_even` | method | [integrations.mt5.domain.trader](../../integrations/mt5/domain/trader.py#L259) | stable |
 | `VolatilityAnalyzer.calculate_atr` | method | [integrations.mt5.domain.volatility_analyzer](../../integrations/mt5/domain/volatility_analyzer.py#L55) | stable |
 | `VolatilityAnalyzer.calculate_volatility_metrics` | method | [integrations.mt5.domain.volatility_analyzer](../../integrations/mt5/domain/volatility_analyzer.py#L97) | stable |
 | `VolatilityAnalyzer.get_symbol_info` | method | [integrations.mt5.domain.volatility_analyzer](../../integrations/mt5/domain/volatility_analyzer.py#L236) | stable |
@@ -588,9 +590,9 @@ Compatibility names and experimental exports remain labeled explicitly.
 | Exported name | Kind | Source | Status |
 |---|---|---|---|
 | `RLStrategyAdapter` | class | [live.runtime.strategy](../../live/runtime/strategy.py#L78) | stable |
-| `RLStrategyAdapter.as_strategy` | method | [live.runtime.strategy](../../live/runtime/strategy.py#L379) | stable |
+| `RLStrategyAdapter.as_strategy` | method | [live.runtime.strategy](../../live/runtime/strategy.py#L383) | stable |
 | `RLStrategyAdapter.build_observation` | method | [live.runtime.strategy](../../live/runtime/strategy.py#L238) | stable |
-| `RLStrategyAdapter.predict_signal` | method | [live.runtime.strategy](../../live/runtime/strategy.py#L348) | stable |
+| `RLStrategyAdapter.predict_signal` | method | [live.runtime.strategy](../../live/runtime/strategy.py#L352) | stable |
 | `RLStrategyAdapter.update_bars` | method | [live.runtime.strategy](../../live/runtime/strategy.py#L205) | stable |
 
 ### `market_data`
@@ -630,25 +632,25 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `write_tick_cache` | function | [market_data.cache.ticks](../../market_data/cache/ticks.py#L134) | stable |
 | `BAR_CACHE_VERSION` | value | [market_data.loading.market_data_ingestion](../../market_data/loading/market_data_ingestion.py#L46) | stable |
 | `TickBook` | class | [market_data.loading.ticks](../../market_data/loading/ticks.py#L717) | stable |
-| `build_tick_book` | function | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1266) | stable |
+| `build_tick_book` | function | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1272) | stable |
 | `build_tick_books` | function | [market_data.loading.tick_book_pipeline](../../market_data/loading/tick_book_pipeline.py#L23) | stable |
 | `iter_ticks_chunks` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L204) | stable |
 | `load_bars` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L78) | stable |
 | `run_pipeline` | function | [market_data.loading.market_data_ingestion](../../market_data/loading/market_data_ingestion.py#L156) | stable |
-| `TickBook.arrays` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L884) | stable |
-| `TickBook.bar_arrays` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L979) | stable |
-| `TickBook.bar_quote_ns` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L960) | stable |
-| `TickBook.bar_quotes` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L999) | stable |
-| `TickBook.content_sha256` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L900) | stable |
-| `TickBook.delayed_exit_event` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1060) | stable |
-| `TickBook.delayed_exit_quote` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1022) | stable |
-| `TickBook.execution_quote_event_at` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L795) | stable |
-| `TickBook.first_limit_execution_event` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L823) | stable |
-| `TickBook.has_ticks_between` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L920) | stable |
-| `TickBook.last_bar_quote_ns` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L939) | stable |
+| `TickBook.arrays` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L890) | stable |
+| `TickBook.bar_arrays` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L985) | stable |
+| `TickBook.bar_quote_ns` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L966) | stable |
+| `TickBook.bar_quotes` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1005) | stable |
+| `TickBook.content_sha256` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L906) | stable |
+| `TickBook.delayed_exit_event` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1066) | stable |
+| `TickBook.delayed_exit_quote` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1028) | stable |
+| `TickBook.execution_quote_event_at` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L798) | stable |
+| `TickBook.first_limit_execution_event` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L829) | stable |
+| `TickBook.has_ticks_between` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L926) | stable |
+| `TickBook.last_bar_quote_ns` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L945) | stable |
 | `TickBook.quote_at` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L745) | stable |
 | `TickBook.quote_event_at` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L766) | stable |
-| `TickBook.slice` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1132) | stable |
+| `TickBook.slice` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1138) | stable |
 | `CalendarEvent` | class | [market_data.news.calendar](../../market_data/news/calendar.py#L60) | stable |
 | `NewsGuardConfig` | class | [market_data.news.guard](../../market_data/news/guard.py#L36) | stable |
 | `blackout_mask` | function | [market_data.news.calendar](../../market_data/news/calendar.py#L255) | stable |
@@ -690,18 +692,18 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `VAE.forward` | method | [models.auxiliary.vae](../../models/auxiliary/vae.py#L336) | stable |
 | `VAE.reparameterize` | method | [models.auxiliary.vae](../../models/auxiliary/vae.py#L319) | stable |
 | `GRUEncoder` | class | [models.encoders.gru](../../models/encoders/gru.py#L20) | stable |
-| `LegacyTCNEncoderV1` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L75) | compatibility-only |
+| `LegacyTCNEncoderV1` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L90) | compatibility-only |
 | `LiteTCNEncoder` | class | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L95) | stable |
 | `M1TCNHTFLiteReasoningEncoder` | class | [models.encoders.mtf_m1_htf_lite_reasoning](../../models/encoders/mtf_m1_htf_lite_reasoning.py#L19) | stable |
 | `M1TCNHTFSnapshotReasoningEncoder` | class | [models.encoders.mtf_m1_htf_snapshot_reasoning](../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L19) | stable |
 | `MTFEmptyStreamMaskedV1Encoder` | class | [models.encoders.mtf_empty_stream_masked](../../models/encoders/mtf_empty_stream_masked.py#L10) | stable |
 | `MTFEncoder` | class | [models.encoders.mtf](../../models/encoders/mtf.py#L206) | stable |
 | `MTFReasoningEncoder` | class | [models.encoders.mtf_reasoning](../../models/encoders/mtf_reasoning.py#L13) | stable |
-| `SharedTCNMTFReasoningEncoder` | class | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L81) | stable |
-| `TCNEncoder` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L147) | stable |
+| `SharedTCNMTFReasoningEncoder` | class | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L80) | stable |
+| `TCNEncoder` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L162) | stable |
 | `TCNRegimeEncoder` | class | [models.encoders.tcn_regime](../../models/encoders/tcn_regime.py#L15) | stable |
 | `TransformerEncoder` | class | [models.encoders.transformer](../../models/encoders/transformer.py#L54) | stable |
-| `LegacyTCNEncoderV1` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L75) | compatibility-only |
+| `LegacyTCNEncoderV1` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L90) | compatibility-only |
 | `GRUEncoder.forward` | method | [models.encoders.gru](../../models/encoders/gru.py#L81) | stable |
 | `LiteTCNEncoder.forward` | method | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L176) | stable |
 | `LiteTCNEncoder.receptive_field` | method | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L154) | stable |
@@ -712,13 +714,13 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `M1TCNHTFSnapshotReasoningEncoder.encoder_provenance` | method | [models.encoders.mtf_m1_htf_snapshot_reasoning](../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L92) | stable |
 | `M1TCNHTFSnapshotReasoningEncoder.forward` | method | [models.encoders.mtf_m1_htf_snapshot_reasoning](../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L112) | stable |
 | `MTFReasoningEncoder.forward` | method | [models.encoders.mtf_reasoning](../../models/encoders/mtf_reasoning.py#L90) | stable |
-| `SharedTCNMTFReasoningEncoder.encoder_provenance` | method | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L148) | stable |
-| `SharedTCNMTFReasoningEncoder.forward` | method | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L168) | stable |
-| `LegacyTCNEncoderV1.forward` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L128) | compatibility-only |
-| `TCNEncoder.forward` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L218) | stable |
-| `TCNEncoder.receptive_field` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L210) | stable |
+| `SharedTCNMTFReasoningEncoder.encoder_provenance` | method | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L147) | stable |
+| `SharedTCNMTFReasoningEncoder.forward` | method | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L167) | stable |
+| `LegacyTCNEncoderV1.forward` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L143) | compatibility-only |
+| `TCNEncoder.forward` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L233) | stable |
+| `TCNEncoder.receptive_field` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L225) | stable |
 | `TCNRegimeEncoder.forward` | method | [models.encoders.tcn_regime](../../models/encoders/tcn_regime.py#L60) | stable |
-| `TransformerEncoder.forward` | method | [models.encoders.transformer](../../models/encoders/transformer.py#L150) | stable |
+| `TransformerEncoder.forward` | method | [models.encoders.transformer](../../models/encoders/transformer.py#L152) | stable |
 | `ENCODER_TYPES` | value | [models.factory.encoder_registry](../../models/factory/encoder_registry.py#L26) | stable |
 | `encoder_for` | function | [models.factory.encoder_registry](../../models/factory/encoder_registry.py#L44) | stable |
 | `enable_extractor_autocast` | function | [models.runtime.precision](../../models/runtime/precision.py#L13) | stable |
@@ -809,21 +811,22 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `payout_due` | function | [trading.account.accounting](../../trading/account/accounting.py#L6) | stable |
 | `remaining_account_capacity` | function | [trading.account.limits](../../trading/account/limits.py#L48) | stable |
 | `remaining_daily_capacity` | function | [trading.account.limits](../../trading/account/limits.py#L32) | stable |
-| `AccountState.canonical_daily_loss` | method | [trading.account.account_state](../../trading/account/account_state.py#L165) | stable |
+| `AccountState.canonical_daily_loss` | method | [trading.account.account_state](../../trading/account/account_state.py#L189) | stable |
+| `AccountState.close_partial` | method | [trading.account.account_state](../../trading/account/account_state.py#L159) | stable |
 | `AccountState.close_trade` | method | [trading.account.account_state](../../trading/account/account_state.py#L131) | stable |
-| `AccountState.daily_floor` | method | [trading.account.account_state](../../trading/account/account_state.py#L235) | stable |
-| `AccountState.daily_pnl_basis` | method | [trading.account.account_state](../../trading/account/account_state.py#L176) | stable |
-| `AccountState.drawdown_pct` | method | [trading.account.account_state](../../trading/account/account_state.py#L351) | stable |
-| `AccountState.loss_from_initial` | method | [trading.account.account_state](../../trading/account/account_state.py#L343) | stable |
-| `AccountState.peak_eod_drawdown_usd` | method | [trading.account.account_state](../../trading/account/account_state.py#L385) | stable |
-| `AccountState.record_eod_equity` | method | [trading.account.account_state](../../trading/account/account_state.py#L370) | stable |
-| `AccountState.remaining_account_capacity` | method | [trading.account.account_state](../../trading/account/account_state.py#L273) | stable |
-| `AccountState.remaining_daily_capacity` | method | [trading.account.account_state](../../trading/account/account_state.py#L254) | stable |
-| `AccountState.reset_daily` | method | [trading.account.account_state](../../trading/account/account_state.py#L159) | stable |
-| `AccountState.reset_operating_balance` | method | [trading.account.account_state](../../trading/account/account_state.py#L284) | stable |
-| `AccountState.to_array` | method | [trading.account.account_state](../../trading/account/account_state.py#L393) | stable |
-| `AccountState.to_risk_state` | method | [trading.account.account_state](../../trading/account/account_state.py#L196) | stable |
-| `AccountState.trailing_drawdown_pct` | method | [trading.account.account_state](../../trading/account/account_state.py#L359) | stable |
+| `AccountState.daily_floor` | method | [trading.account.account_state](../../trading/account/account_state.py#L259) | stable |
+| `AccountState.daily_pnl_basis` | method | [trading.account.account_state](../../trading/account/account_state.py#L200) | stable |
+| `AccountState.drawdown_pct` | method | [trading.account.account_state](../../trading/account/account_state.py#L375) | stable |
+| `AccountState.loss_from_initial` | method | [trading.account.account_state](../../trading/account/account_state.py#L367) | stable |
+| `AccountState.peak_eod_drawdown_usd` | method | [trading.account.account_state](../../trading/account/account_state.py#L409) | stable |
+| `AccountState.record_eod_equity` | method | [trading.account.account_state](../../trading/account/account_state.py#L394) | stable |
+| `AccountState.remaining_account_capacity` | method | [trading.account.account_state](../../trading/account/account_state.py#L297) | stable |
+| `AccountState.remaining_daily_capacity` | method | [trading.account.account_state](../../trading/account/account_state.py#L278) | stable |
+| `AccountState.reset_daily` | method | [trading.account.account_state](../../trading/account/account_state.py#L183) | stable |
+| `AccountState.reset_operating_balance` | method | [trading.account.account_state](../../trading/account/account_state.py#L308) | stable |
+| `AccountState.to_array` | method | [trading.account.account_state](../../trading/account/account_state.py#L417) | stable |
+| `AccountState.to_risk_state` | method | [trading.account.account_state](../../trading/account/account_state.py#L220) | stable |
+| `AccountState.trailing_drawdown_pct` | method | [trading.account.account_state](../../trading/account/account_state.py#L383) | stable |
 | `AccountState.update_equity` | method | [trading.account.account_state](../../trading/account/account_state.py#L114) | stable |
 | `BaseStrategy` | class | [trading.baselines.step_indexed_strategy](../../trading/baselines/step_indexed_strategy.py#L16) | stable |
 | `BuyAndHoldStrategy` | class | [trading.baselines.classical](../../trading/baselines/classical.py#L37) | stable |
@@ -864,7 +867,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `undo_adverse_quote_level_slippage` | function | [trading.execution.quotes](../../trading/execution/quotes.py#L125) | stable |
 | `undo_adverse_tick_slippage_quote` | function | [trading.execution.quotes](../../trading/execution/quotes.py#L89) | stable |
 | `Broker.close_position` | method | [trading.execution.broker](../../trading/execution/broker.py#L230) | stable |
-| `Broker.mark_to_market` | method | [trading.execution.broker](../../trading/execution/broker.py#L285) | stable |
+| `Broker.mark_to_market` | method | [trading.execution.broker](../../trading/execution/broker.py#L295) | stable |
 | `Broker.open_position` | method | [trading.execution.broker](../../trading/execution/broker.py#L183) | stable |
 | `Broker.required_margin` | method | [trading.execution.broker](../../trading/execution/broker.py#L171) | stable |
 | `CostModel.bar_quote` | method | [trading.execution.costs](../../trading/execution/costs.py#L106) | stable |

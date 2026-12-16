@@ -168,7 +168,7 @@ def build_tick_books(
                     books.append(book)
             except UnorderedTickSourceError:
                 raise
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 log.warning("Failed to build TickBook for %s: %s", tick_path, exc)
                 result[sym] = None
                 books = []

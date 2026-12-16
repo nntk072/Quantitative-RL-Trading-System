@@ -68,6 +68,28 @@ def test_list_override_rejects_nested_or_non_finite_values(override: str) -> Non
         load_config([override])
 
 
+@pytest.mark.parametrize("override", ["ppo.learning_rate", "=1e-4", "   =1e-4"])
+def test_malformed_override_without_key_or_equals_raises(override: str) -> None:
+    with pytest.raises(ValueError):
+        load_config([override])
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        "account.initial_balance=0",
+        "account.leverage=-10",
+        "costs.spread_us100=-0.1",
+        "ftmo.soft_daily_loss_limit_pct=0.20",
+        "ftmo.soft_max_loss_limit_initial_pct=0.25",
+        "evaluation.periods_per_year=0",
+    ],
+)
+def test_domain_invariants_reject_invalid_physical_or_ordered_values(override: str) -> None:
+    with pytest.raises(ValueError, match="must be|must not exceed"):
+        load_config([override])
+
+
 @pytest.mark.parametrize(
     "override",
     [

@@ -142,9 +142,11 @@ class M1TCNHTFLiteReasoningEncoder(MTFReasoningOutput):
             projected = adapter(clean_seq)
             projected = torch.where(valid_rows, projected, torch.zeros_like(projected))
             latest, previous, has_values = latest_two_valid(projected, mask)
-            counts = mask.sum(dim=1, keepdim=True).clamp_min(1).to(projected.dtype)
-            mean = projected.sum(dim=1) / counts
-            summary = torch.cat((latest, mean, latest - previous), dim=-1)
+            counts = mask.sum(dim=1, keepdim=True)
+            has_previous = (counts >= 2).to(projected.dtype)
+            mean = projected.sum(dim=1) / counts.clamp_min(1).to(projected.dtype)
+            delta = (latest - previous) * has_previous
+            summary = torch.cat((latest, mean, delta), dim=-1)
             tokens.append(self.htf_summary(summary))
             validity.append(has_values)
         token_tensor = torch.stack(tokens, dim=1)

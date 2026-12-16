@@ -7,7 +7,7 @@ edited in place under the old id.
 
 from __future__ import annotations
 
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 import pytest
 
 from market_data.arrow_schemas import (

@@ -166,7 +166,7 @@ def snapshot_probe(n_bars: int = 120) -> dict[str, Any]:
     env.step(int(ORACLE_ACTIONS[0]))
     try:
         blob = pickle.dumps(env)
-    except Exception as exc:  # noqa: BLE001 - the probe records the exact failure
+    except Exception as exc:
         return {"pickle_ok": False, "error_type": type(exc).__name__, "error": str(exc)[:300]}
     return {"pickle_ok": True, "bytes": len(blob)}
 

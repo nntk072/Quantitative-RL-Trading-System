@@ -181,7 +181,7 @@ class _StubModel:
     action_space: Any = spaces.Discrete(20)
     _action_schema: dict[str, object] = build_discrete_trading_action_schema().to_dict()
 
-    def predict(self, obs: dict[str, Any], deterministic: bool = True) -> np.ndarray[Any, Any]:  # noqa: ARG002
+    def predict(self, obs: dict[str, Any], deterministic: bool = True) -> np.ndarray[Any, Any]:
         return np.array([1])
 
 
@@ -721,3 +721,58 @@ def test_live_observation_schema_refuses_entry_budget_inputs() -> None:
 
     with pytest.raises(ValueError, match="entry_budget_observation"):
         build_live_observation_schema(cfg)
+
+
+@pytest.mark.parametrize(
+    ("index", "name", "expected_signal"),
+    [
+        (0, "HOLD", "hold"),
+        (1, "BUY", "buy"),
+        (2, "SELL", "sell"),
+        (3, "CLOSE", "hold"),
+    ],
+)
+def test_discrete_action_name_maps_sell_and_close_correctly(
+    trending_bars: pd.DataFrame,
+    monkeypatch: pytest.MonkeyPatch,
+    index: int,
+    name: str,
+    expected_signal: str,
+) -> None:
+    from decisioning.contracts import (
+        ActionSchemaRef,
+        Decision,
+        DiscreteAction,
+        PredictorMetadata,
+    )
+    from live.runtime.strategy import RLStrategyAdapter
+
+    schema = ActionSchemaRef(
+        version="live-action-v1",
+        key="discrete",
+        coordinates=("HOLD", "BUY", "SELL", "CLOSE"),
+        kind="discrete",
+    )
+    decision = Decision(DiscreteAction(index=index, name=name), schema)
+
+    class Provider:
+        metadata = PredictorMetadata(
+            provider_id="test-provider",
+            model_family="test",
+            training_paradigm="test",
+            input_schema_version="account-state-v2",
+            action_schema=schema,
+        )
+
+        def predict(self, input: DecisionInput, *, deterministic: bool = True) -> Decision:
+            return decision
+
+    adapter = RLStrategyAdapter(
+        provider=Provider(),
+        config_path="config/base/default.yaml",
+        allow_runtime_normalization_fallback=True,
+    )
+    monkeypatch.setattr(adapter, "build_observation", lambda _account_state=None: {})
+    strategy = adapter.as_strategy(_StubData(trending_bars))
+    _symbol, sig = strategy.signal()
+    assert sig.value == expected_signal

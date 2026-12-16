@@ -334,6 +334,7 @@ case "$GATE" in
     run_docs
     run_graph_quality
     run_contracts
+    run_rust_quality
     QRL_COVERAGE_FILE=.coverage.full.unit run_unit
     run_build
     QRL_COVERAGE_FILE=.coverage.full.integration run_integration

@@ -25,7 +25,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 
 from market_data.arrow_schemas import mt5_export_to_bars
 from market_data.event_schemas import FEATURE_ROW_SCHEMA

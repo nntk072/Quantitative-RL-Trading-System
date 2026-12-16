@@ -127,12 +127,16 @@ def apply_overrides(cfg: DictConfig, overrides: list[str] | None) -> DictConfig:
     known_paths = _config_paths(cfg)
     mapping_paths = _mapping_paths(cfg)
     for ov in overrides:
-        key = ov.partition("=")[0].strip()
-        if key and key not in known_paths:
+        if "=" not in ov:
+            raise ValueError(f"override {ov!r} must be in KEY=VALUE form")
+        raw_key, _, val = ov.partition("=")
+        key = raw_key.strip()
+        if not key:
+            raise ValueError(f"override {ov!r} has an empty key")
+        if key not in known_paths:
             raise ValueError(
                 f"override key {key!r} does not exist in default.yaml — check for a typo"
             )
-        _, _, val = ov.partition("=")
         coerced: object = val
         if val.lstrip().startswith(("[", "{")):
             try:
@@ -181,7 +185,67 @@ def apply_overrides(cfg: DictConfig, overrides: list[str] | None) -> DictConfig:
         cast(Mapping[str, Any], schema_container),
     )
     _validate_optimizer_values(cfg)
+    _validate_domain_invariants(cfg)
     return cfg
+
+
+def _is_finite_number(value: Any) -> bool:
+    """Return True when ``value`` is a finite int/float (excluding bool).
+
+    Args:
+        value: Candidate configuration value.
+
+    Returns:
+        True when ``value`` is a finite ``int`` or ``float`` (and not ``bool``).
+    """
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _validate_domain_invariants(cfg: DictConfig) -> None:
+    """Validate physical positivity and ordering invariants across account, costs, FTMO, and eval.
+
+    Args:
+        cfg: Effective configuration mapping to validate.
+    """
+    account = cfg.get("account")
+    if isinstance(account, DictConfig):
+        for key in ("initial_balance", "leverage"):
+            val = account.get(key)
+            if val is not None and (not _is_finite_number(val) or float(val) <= 0.0):
+                raise ValueError(f"account.{key} must be finite and greater than zero")
+    costs = cfg.get("costs")
+    if isinstance(costs, DictConfig):
+        for key in ("spread_us100", "spread_us500", "slippage_points", "commission_per_lot"):
+            val = costs.get(key)
+            if val is not None and (not _is_finite_number(val) or float(val) < 0.0):
+                raise ValueError(f"costs.{key} must be finite and non-negative")
+    ftmo = cfg.get("ftmo")
+    if isinstance(ftmo, DictConfig):
+        soft_daily = ftmo.get("soft_daily_loss_limit_pct")
+        hard_daily = ftmo.get("daily_loss_limit_pct")
+        if (
+            _is_finite_number(soft_daily)
+            and _is_finite_number(hard_daily)
+            and float(soft_daily) > float(hard_daily)
+        ):
+            raise ValueError(
+                "ftmo.soft_daily_loss_limit_pct must not exceed ftmo.daily_loss_limit_pct"
+            )
+        soft_max = ftmo.get("soft_max_loss_limit_initial_pct")
+        hard_max = ftmo.get("max_loss_limit_initial_pct")
+        if (
+            _is_finite_number(soft_max)
+            and _is_finite_number(hard_max)
+            and float(soft_max) > float(hard_max)
+        ):
+            raise ValueError(
+                "ftmo.soft_max_loss_limit_initial_pct must not exceed ftmo.max_loss_limit_initial_pct"
+            )
+    evaluation = cfg.get("evaluation")
+    if isinstance(evaluation, DictConfig):
+        ppy = evaluation.get("periods_per_year")
+        if ppy is not None and (not _is_finite_number(ppy) or float(ppy) <= 0.0):
+            raise ValueError("evaluation.periods_per_year must be finite and greater than zero")
 
 
 def _validate_optimizer_values(cfg: DictConfig) -> None:

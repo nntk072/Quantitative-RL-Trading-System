@@ -314,8 +314,12 @@ class RLStrategyAdapter:
                 risk_per_trade_limit=float(st["risk_per_trade_limit"]),
                 current_price=close,
                 entry_price=float(st["entry_price"]),
-                initial_sl_price=float(st["initial_sl_price"]),
-                active_sl_price=float(st["active_sl_price"]),
+                initial_sl_price=(
+                    float(st["initial_sl_price"]) if st["initial_sl_price"] is not None else None
+                ),
+                active_sl_price=(
+                    float(st["active_sl_price"]) if st["active_sl_price"] is not None else None
+                ),
                 remaining_size=float(st["remaining_size"]),
                 initial_size=float(st["initial_size"]),
                 position_age_bars=float(st["position_age_bars"]),
@@ -324,9 +328,9 @@ class RLStrategyAdapter:
                 ),
                 tp_hit_mask=int(st["tp_hit_mask"]),
                 tp_prices=(
-                    float(st["tp1_price"]),
-                    float(st["tp2_price"]),
-                    float(st["tp3_price"]),
+                    float(st["tp1_price"]) if st["tp1_price"] is not None else None,
+                    float(st["tp2_price"]) if st["tp2_price"] is not None else None,
+                    float(st["tp3_price"]) if st["tp3_price"] is not None else None,
                 ),
                 sl_mode=str(st["sl_mode"]),
                 tp_mode=str(st["tp_mode"]),
@@ -418,9 +422,20 @@ class RLStrategyAdapter:
                 adapter.update_bars(bars, secondary_bars=secondary_bars)
                 try:
                     action = adapter.predict_signal()
-                except Exception as exc:  # noqa: BLE001  (live loop must not crash)
+                except Exception as exc:
                     logger.exception("Live policy inference failed for {}: {}", symbol, exc)
                     return symbol, LiveSignal.NONE
+                decision_action = (
+                    adapter.last_decision.action if adapter.last_decision is not None else None
+                )
+                if isinstance(decision_action, DiscreteAction):
+                    name = decision_action.name.strip().upper()
+                    if name == "BUY":
+                        return symbol, LiveSignal.BUY
+                    if name == "SELL":
+                        return symbol, LiveSignal.SELL
+                    if name in {"HOLD", "CLOSE", "FLAT"}:
+                        return symbol, LiveSignal.HOLD
                 if action > 0:
                     return symbol, LiveSignal.BUY
                 if action < 0:

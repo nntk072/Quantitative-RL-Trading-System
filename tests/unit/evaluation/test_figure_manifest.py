@@ -5,16 +5,16 @@ import csv
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import pytest  # noqa: E402
-from matplotlib.figure import Figure  # noqa: E402
+import matplotlib.pyplot as plt
+import pytest
+from matplotlib.figure import Figure
 
-from evaluation.plotting.shared.figure_manifest import (  # noqa: E402
+from evaluation.plotting.shared.figure_manifest import (
     EXAMPLE_WATERMARK,
     FigureManifest,
     add_example_watermark,
 )
-from evaluation.plotting.shared.figure_output import save_figure  # noqa: E402
+from evaluation.plotting.shared.figure_output import save_figure
 
 
 def _figure() -> Figure:

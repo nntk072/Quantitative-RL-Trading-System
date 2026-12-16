@@ -3,11 +3,11 @@ from __future__ import annotations
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-import pytest  # noqa: E402
+import matplotlib.pyplot as plt
+import pandas as pd
+import pytest
 
-from evaluation.plotting.diagnostics.normaliser_drift import plot_top_drift  # noqa: E402
+from evaluation.plotting.diagnostics.normaliser_drift import plot_top_drift
 
 
 def _frame(size: int) -> pd.DataFrame:

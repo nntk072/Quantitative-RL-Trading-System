@@ -24,7 +24,7 @@ pytest.importorskip("nautilus_trader")
 
 from planning.native_modernization.engine_reuse.fixture import load_bar_tape  # noqa: E402
 from planning.native_modernization.engine_reuse.nautilus_engine import (  # noqa: E402
-    NautilusTraderEngine,  # noqa: E402
+    NautilusTraderEngine,
 )
 from planning.native_modernization.engine_reuse.spike import (  # noqa: E402
     compare_documents,

@@ -254,7 +254,7 @@ def probe_pickle() -> None:
     try:
         pickle.dumps(eng)
         print("PROBE P6 pickle BacktestEngine: ok")
-    except Exception as exc:  # noqa: BLE001 - the probe records the exact failure
+    except Exception as exc:
         print(f"PROBE P6 pickle BacktestEngine: {type(exc).__name__}: {exc}")
     eng.dispose()
 
@@ -300,7 +300,7 @@ def probe_batching() -> None:
             try:
                 _feed(e, IID, BASE + i * NS, bid)
                 _step_orders(strats[k], i)
-            except Exception:  # noqa: BLE001 - count failures of interleaved engines
+            except Exception:
                 errors += 1
             lanes[k].append(str(strats[k].fills))
     same = all(lane == ref for lane in lanes)

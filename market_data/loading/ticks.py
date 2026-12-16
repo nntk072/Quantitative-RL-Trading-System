@@ -777,10 +777,13 @@ class TickBook:
             first
             tick, or no tick is at or after ``ts``.
         """
+        ts_obj = pd.Timestamp(ts)
+        if ts_obj.tz is None:
+            raise ValueError("quote_event_at requires a timezone-aware timestamp")
         n = len(self._ts)
         if n == 0:
             return None
-        ts_ns = ts.value
+        ts_ns = ts_obj.value
         if ts_ns < self._ts[0]:
             return None
         i = int(np.searchsorted(self._ts, ts_ns, side="left"))
@@ -808,10 +811,13 @@ class TickBook:
             ``(tick_time, bid, ask)``, or ``None`` when the book is empty or no tick is at or after
             ``ts``.
         """
+        ts_obj = pd.Timestamp(ts)
+        if ts_obj.tz is None:
+            raise ValueError("execution_quote_event_at requires a timezone-aware timestamp")
         n = len(self._ts)
         if n == 0:
             return None
-        i = int(np.searchsorted(self._ts, pd.Timestamp(ts).value, side="left"))
+        i = int(np.searchsorted(self._ts, ts_obj.value, side="left"))
         if i >= n:
             return None
         return (

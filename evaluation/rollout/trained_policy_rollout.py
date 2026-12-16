@@ -30,16 +30,16 @@ import pandas as pd
 from evaluation.metrics import max_drawdown
 from evaluation.metrics.reward_attribution import RewardAttribution
 from evaluation.rollout.trained_policy_decisions import (
-    _candidate_geometry_action_trace as _candidate_geometry_action_trace,  # noqa: F401 - compatibility helper
+    _candidate_geometry_action_trace as _candidate_geometry_action_trace,
 )
 from evaluation.rollout.trained_policy_decisions import (
-    _decision_result_record as _decision_result_record,  # noqa: F401 - compatibility helper
+    _decision_result_record as _decision_result_record,
 )
 from evaluation.rollout.trained_policy_decisions import (
-    _pre_action_setup_identity as _pre_action_setup_identity,  # noqa: F401 - compatibility helper
+    _pre_action_setup_identity as _pre_action_setup_identity,
 )
 from evaluation.rollout.trained_policy_decisions import (
-    _setup_choice_probability_summary as _setup_choice_probability_summary,  # noqa: F401 - compatibility helper
+    _setup_choice_probability_summary as _setup_choice_probability_summary,
 )
 from evaluation.rollout.trained_policy_decisions import (
     make_action_fn as make_action_fn,

@@ -1,6 +1,6 @@
 """Bootstrap confidence intervals for performance metrics (Chain D).
 
-Resamples bar-level returns (stationary bootstrap preserves mild
+Resamples bar-level returns (moving-block bootstrap preserves mild
 autocorrelation) and trade PnLs to produce percentile confidence
 intervals for Sharpe, Sortino, max drawdown and win rate. Multiple
 seeds per variant are the primary uncertainty reduction; these CIs
@@ -116,11 +116,12 @@ def bootstrap_ci(
     rng = np.random.default_rng(rng_seed)
     n_blocks = int(np.ceil(n / block_len))
     starts = rng.integers(0, n - block_len + 1, size=(n_boot, n_blocks))
-    stats = np.empty(n_boot, dtype=np.float64)
-    for b in range(n_boot):
-        pieces = [arr[s : s + block_len] for s in starts[b]]
-        sample = np.concatenate(pieces)[:n]
-        stats[b] = stat_fn(sample)
+    offsets = np.arange(block_len, dtype=np.intp)
+    indices = (starts[:, :, None] + offsets[None, None, :]).reshape(n_boot, n_blocks * block_len)[
+        :, :n
+    ]
+    samples = arr[indices]
+    stats = np.array([stat_fn(samples[b]) for b in range(n_boot)], dtype=np.float64)
     stats = stats[np.isfinite(stats)]
     if stats.size == 0:
         return CI(estimate, float("nan"), float("nan"), level)

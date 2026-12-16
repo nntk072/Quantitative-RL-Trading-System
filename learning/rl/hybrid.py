@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, cast
 
 import torch
@@ -22,29 +23,28 @@ from learning.rl.feature_graph import FeatureGraphCache, GraphedForwardCache
 from learning.rl.ppo import ClampedStdMultiInputPolicy, clip_policy_log_std
 
 _SETUP_COORDINATES = {"trade_setup"}
-#: Process-wide flag set by ``masks_prevalidated``. Not thread-safe.
-_PREVALIDATED_MASKS = {"active": False}
+#: Context-local flag set by ``masks_prevalidated``.
+_PREVALIDATED_MASKS: ContextVar[bool] = ContextVar("_PREVALIDATED_MASKS", default=False)
 
 
 @contextmanager
 def masks_prevalidated() -> Iterator[None]:
     """Skip per-call eligibility checks while a whole rollout is validated once.
 
-    The flag is process-wide and nests: the previous value is restored on exit.
+    The flag is context-local and nests: the previous value is restored on exit.
 
     Returns:
-        Context manager (``contextlib`` generator-based) that sets the process-wide pre-validated flag on entry and restores the previous value on exit.
+        Context manager (``contextlib`` generator-based) that sets the pre-validated flag on entry and restores the previous value on exit.
 
     Yields:
         None. Inside the block, ``_eligibility_mask`` returns the boolean mask without
         checking finiteness or the allowed-category count.
     """
-    previous = _PREVALIDATED_MASKS["active"]
-    _PREVALIDATED_MASKS["active"] = True
+    token = _PREVALIDATED_MASKS.set(True)
     try:
         yield
     finally:
-        _PREVALIDATED_MASKS["active"] = previous
+        _PREVALIDATED_MASKS.reset(token)
 
 
 @contextmanager
@@ -70,10 +70,8 @@ def distribution_validation_off() -> Iterator[None]:
 def masked_category_logit(dtype: torch.dtype) -> float:
     """Return the logit that ineligible categories carry in a masked categorical.
 
-    The value is the most negative finite number of ``dtype``, not ``-inf``. A masked
-    category then has probability zero and a finite log-probability, which
-    ``TransitionRecord`` requires. With ``-inf`` the PPO importance ratio of two masked
-    log-probabilities is ``exp(-inf - -inf)``, which is NaN; the finite value gives 1.
+    The value is the most negative finite number of ``dtype`` for float32/float64
+    (or ``-1e4`` in fp16/bf16 to avoid ``-inf`` overflow in ``Categorical``), not ``-inf``.
 
     Args:
         dtype: Floating dtype of the logits the mask is applied to.
@@ -81,6 +79,8 @@ def masked_category_logit(dtype: torch.dtype) -> float:
     Returns:
         Finite fill value for ineligible categories.
     """
+    if dtype in (torch.float16, torch.bfloat16):
+        return -1e4
     return float(torch.finfo(dtype).min)
 
 
@@ -98,7 +98,7 @@ def _eligibility_checks_skipped(mask_values: torch.Tensor) -> bool:
     Returns:
         True when the checks are skipped.
     """
-    return bool(_PREVALIDATED_MASKS["active"]) and mask_values.is_cuda
+    return bool(_PREVALIDATED_MASKS.get()) and mask_values.is_cuda
 
 
 def _eligibility_mask(
@@ -507,11 +507,14 @@ class HybridBoxDistribution(SB3Distribution):
         else:
             active = None
 
+        cont_actions = actions.index_select(1, continuous_index)
+        if active is not None:
+            cont_actions = torch.where(
+                active.unsqueeze(1), cont_actions, torch.zeros_like(cont_actions)
+            )
         execution_log_prob = cast(
             torch.Tensor,
-            self.normal.log_prob(  # type: ignore[no-untyped-call]
-                actions.index_select(1, continuous_index)
-            ),
+            self.normal.log_prob(cont_actions),  # type: ignore[no-untyped-call]
         ).sum(dim=1)
         if active is not None:
             execution_log_prob = torch.where(active, execution_log_prob, 0.0)
@@ -777,12 +780,21 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
         self.log_std = nn.Parameter(
             torch.full((continuous_count,), float(self.log_std_init), device=self.device)
         )
+        base_group = (
+            {k: v for k, v in self.optimizer.param_groups[0].items() if k != "params"}
+            if self.optimizer.param_groups
+            else {}
+        )
         for group in self.optimizer.param_groups:
             group["params"] = [
                 parameter for parameter in group["params"] if parameter not in old_parameters
             ]
         self.optimizer.add_param_group(
-            {"params": list(self.action_net.parameters()) + [self.log_std], "lr": lr_schedule(1)}
+            {
+                **base_group,
+                "params": list(self.action_net.parameters()) + [self.log_std],
+                "lr": lr_schedule(1),
+            }
         )
         self.hybrid_distribution = HybridBoxDistribution(actor_heads, int(action_shape[0]))
 
@@ -1445,16 +1457,25 @@ class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
             torch.Tensor,
             self.trade_setup.log_prob(trade_setup_ids),  # type: ignore[no-untyped-call]
         )
+        active = trade_setup_ids != NO_TRADE_ID
+        cont_actions = torch.where(
+            active.unsqueeze(1),
+            actions.index_select(1, continuous_index),
+            torch.zeros(
+                (actions.shape[0], continuous_index.numel()),
+                device=actions.device,
+                dtype=actions.dtype,
+            ),
+        )
         execution_log_prob = cast(
             torch.Tensor,
-            normal.log_prob(actions.index_select(1, continuous_index)),  # type: ignore[no-untyped-call]
+            normal.log_prob(cont_actions),  # type: ignore[no-untyped-call]
         ).sum(dim=1)
         for name, dist in categorical.items():
             execution_log_prob = execution_log_prob + cast(
                 torch.Tensor,
                 dist.log_prob(classes[name]),  # type: ignore[no-untyped-call]
             )
-        active = trade_setup_ids != NO_TRADE_ID
         return setup_log_prob + torch.where(active, execution_log_prob, 0.0)
 
     def trade_setup_entropy(self) -> torch.Tensor:
@@ -1629,10 +1650,19 @@ class TradeSetupConditionedClampedStdMultiInputPolicy(HybridClampedStdMultiInput
                 (len(actor_heads.continuous_indices),), float(self.log_std_init), device=self.device
             )
         )
+        base_group = (
+            {k: v for k, v in self.optimizer.param_groups[0].items() if k != "params"}
+            if self.optimizer.param_groups
+            else {}
+        )
         for group in self.optimizer.param_groups:
             group["params"] = [p for p in group["params"] if p not in old_parameters]
         self.optimizer.add_param_group(
-            {"params": list(self.action_net.parameters()) + [self.log_std], "lr": lr_schedule(1)}
+            {
+                **base_group,
+                "params": list(self.action_net.parameters()) + [self.log_std],
+                "lr": lr_schedule(1),
+            }
         )
         self.conditioned_distribution = TradeSetupConditionedHybridBoxDistribution(
             actor_heads, int(action_shape[0])

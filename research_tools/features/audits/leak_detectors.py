@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from evaluation.metrics.leakage import (  # noqa: E402
+from evaluation.metrics.leakage import (
     label_shuffle_score,
     time_shift_feature_scores,
 )

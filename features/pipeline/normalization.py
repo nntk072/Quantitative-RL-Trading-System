@@ -85,11 +85,11 @@ def fit_rolling_zscore_state(
         scales = train_df.rolling(int(window), min_periods=2).std(ddof=0)
     else:
         train_df = df.where(mask)
-        means = train_df.rolling(int(window), min_periods=1).mean().ffill()
-        scales = train_df.rolling(int(window), min_periods=2).std(ddof=0).ffill()
+        means = train_df.rolling(int(window), min_periods=1).mean().where(mask).ffill()
+        scales = train_df.rolling(int(window), min_periods=2).std(ddof=0).where(mask).ffill()
     last_train_index = df.index[np.flatnonzero(mask.to_numpy())[-1]]
-    mean_row = means.loc[last_train_index]
     scale_row = scales.loc[last_train_index].mask(scales.loc[last_train_index].eq(0.0), 1.0)
+    mean_row = means.loc[last_train_index].where(np.isfinite(scale_row), np.nan)
 
     def finite_or_none(value: Any) -> float | None:
         """Serialize a finite fitted statistic, using null otherwise.

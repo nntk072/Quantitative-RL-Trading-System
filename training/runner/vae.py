@@ -27,9 +27,9 @@ from torch.utils.data import DataLoader, Dataset, Subset
 
 # The project root must precede these imports so the packages resolve when run as a script.
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-from compute.environment.device import get_device  # noqa: E402
-from models.auxiliary.vae import VAE  # noqa: E402
-from training.configuration.vae_admission import require_vae_candidate_admissible  # noqa: E402
+from compute.environment.device import get_device
+from models.auxiliary.vae import VAE
+from training.configuration.vae_admission import require_vae_candidate_admissible
 
 logging.basicConfig(
     level=logging.INFO,

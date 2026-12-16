@@ -92,6 +92,7 @@ caller_paths:
 - tests/unit/artifacts/test_artifact_lifecycle.py
 - tests/unit/artifacts/test_artifact_mirror.py
 - tests/unit/artifacts/test_artifact_promotion.py
+- tests/unit/artifacts/test_artifact_promotion_statistical_gate.py
 - tests/unit/artifacts/test_artifact_store_offline.py
 - tests/unit/artifacts/test_checkpoint_durability_coverage.py
 - tests/unit/artifacts/test_checkpoint_export.py

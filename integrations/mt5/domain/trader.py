@@ -251,7 +251,8 @@ class MT5Trader(Trader):
             df_opened_positions = pd.DataFrame(
                 list(opened_positions), columns=opened_positions[0]._asdict().keys()
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("Failed to query MT5 positions in get_all_positions: {}", exc)
             df_opened_positions = pd.DataFrame()
         return df_opened_positions
 
@@ -291,8 +292,8 @@ class MT5Trader(Trader):
                     type_position = df_symbol["type"].iloc[0]
                     current_price = df_symbol["price_current"].iloc[0]
 
-                    if type_position == 1:
-                        distance = open_price - current_price
+                    if type_position == 1 and current_tp > 0 and current_tp < open_price:
+                        distance = open_price - current_tp
                         limit_price = open_price - percentage * distance
                         if current_price <= limit_price:
                             modify_order_request = {
@@ -305,9 +306,18 @@ class MT5Trader(Trader):
                                 "type_time": mt5.ORDER_TIME_GTC,
                                 "type_filling": mt5.ORDER_FILLING_IOC,
                             }
-                            mt5.order_send(modify_order_request)
+                            result = mt5.order_send(modify_order_request)
+                            if result is None or getattr(result, "retcode", None) != getattr(
+                                mt5, "TRADE_RETCODE_DONE", 10009
+                            ):
+                                logger.warning(
+                                    "Break-even SL update failed for {} {}: {}",
+                                    symbol,
+                                    ticket,
+                                    result,
+                                )
 
-                    if type_position == 0:
+                    if type_position == 0 and current_tp > open_price:
                         distance = current_tp - open_price
                         limit_price = open_price + percentage * distance
                         if current_price >= limit_price:
@@ -321,7 +331,16 @@ class MT5Trader(Trader):
                                 "type_time": mt5.ORDER_TIME_GTC,
                                 "type_filling": mt5.ORDER_FILLING_IOC,
                             }
-                            mt5.order_send(modify_order_request)
+                            result = mt5.order_send(modify_order_request)
+                            if result is None or getattr(result, "retcode", None) != getattr(
+                                mt5, "TRADE_RETCODE_DONE", 10009
+                            ):
+                                logger.warning(
+                                    "Break-even SL update failed for {} {}: {}",
+                                    symbol,
+                                    ticket,
+                                    result,
+                                )
 
     @staticmethod
     def _log_close_result(position: int, result: object | None) -> None:

@@ -225,6 +225,8 @@ pub struct BatchEnvironment {
     dataset: Arc<Dataset>,
     envs: Vec<TradingEnvironment>,
     diagnostics: Diagnostics,
+    exit_layer: Option<crate::exits::ExitLayer>,
+    entry_state_visibility: bool,
     /// Ledger entries of each environment already handed out or deliberately skipped.
     drained: Vec<usize>,
     /// Undrained entries of episodes that a reset or restore replaced, in call order.
@@ -266,6 +268,8 @@ impl BatchEnvironment {
             dataset,
             envs,
             diagnostics: Diagnostics::Full,
+            exit_layer: None,
+            entry_state_visibility: false,
             drained: vec![0; count],
             archived: Vec::new(),
             pool,
@@ -309,14 +313,16 @@ impl BatchEnvironment {
                 "the tick series must be attached before any reset",
             ));
         }
-        for env in &mut self.envs {
-            env.set_tick_series(ticks.clone())?;
-        }
-        self.dataset = self
+        let first = self
             .envs
             .first()
-            .map(|env| Arc::clone(env.dataset()))
             .ok_or(EnvError::InvalidBatch("batch has no environments"))?;
+        let normalized = first.normalize_tick_series(ticks)?;
+        let shared = Arc::new((*self.dataset).clone().with_ticks(normalized)?);
+        for env in &mut self.envs {
+            env.set_shared_dataset(Arc::clone(&shared))?;
+        }
+        self.dataset = shared;
         Ok(())
     }
 
@@ -326,7 +332,21 @@ impl BatchEnvironment {
         for env in &mut self.envs {
             env.set_exit_layer(layer)?;
         }
+        self.exit_layer = Some(layer);
         Ok(())
+    }
+
+    /// Sets entry-state visibility for every environment in the batch, including restored rows.
+    pub fn set_entry_state_visibility(&mut self, visible: bool) {
+        self.entry_state_visibility = visible;
+        for env in &mut self.envs {
+            env.set_entry_state_visibility(visible);
+        }
+    }
+
+    /// Width of the account observation vector for every environment in the batch.
+    pub const fn account_width(&self) -> usize {
+        self.spec.account_width(self.entry_state_visibility)
     }
 
     /// The environment at `index`, for inspection.
@@ -424,10 +444,9 @@ impl BatchEnvironment {
         let mut outcomes = self.run(&work, operation, || Err(EnvError::WorkerPanicked("reset")));
         Ok(indices
             .iter()
-            .map(|&index| {
-                outcomes[index]
-                    .take()
-                    .expect("every selected row has an outcome")
+            .map(|&index| match outcomes[index].take() {
+                Some(outcome) => outcome,
+                None => Err(EnvError::WorkerPanicked("reset")),
             })
             .collect())
     }
@@ -562,6 +581,10 @@ impl BatchEnvironment {
         })?;
         for (&index, mut env) in indices.iter().zip(rebuilt) {
             env.set_diagnostics(self.diagnostics);
+            env.set_entry_state_visibility(self.entry_state_visibility);
+            if let Some(layer) = self.exit_layer {
+                env.set_exit_layer(layer)?;
+            }
             self.archive_undrained(index);
             self.drained[index] = env.ledger().len();
             self.envs[index] = env;
