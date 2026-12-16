@@ -242,6 +242,13 @@ impl ExecutionEngine {
             .and_then(|protection| protection.targets.first().map(|target| target.ticks))
     }
 
+    /// The protective targets of the open position, in submission order.
+    pub fn active_targets(&self) -> &[Target] {
+        self.active
+            .as_ref()
+            .map_or(&[], |protection| protection.targets.as_slice())
+    }
+
     /// The active stop of the open position, in ticks, or `None` when flat or unprotected.
     pub fn active_stop_ticks(&self) -> Option<i64> {
         self.active

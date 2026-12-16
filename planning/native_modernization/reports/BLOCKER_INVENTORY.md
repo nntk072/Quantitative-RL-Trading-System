@@ -1,6 +1,6 @@
 # Blocker inventory (main-native)
 
-Generated from work_package_ledger.json on head 24528233 (132 commits ahead of origin/main).
+Generated from work_package_ledger.json on head 513e118c (136 commits ahead of origin/main).
 Do not edit by hand; regenerate with generate_reports.py.
 
 Packages: 35. accepted 22, partial 13, active 0, blocked 0, rejected_with_evidence 0, not_applicable_with_evidence 0.
@@ -14,7 +14,7 @@ Every package that is not accepted, with its exact remaining need from the ledge
 | PERFORMANCE-BASELINE | BENCH | GPU benchmark allocation for full learner/PPO throughput baseline. |
 | NATIVE-TOOLCHAIN | OFFLINE | Slurm CPU allocation on a GH200 aarch64 node for the aarch64 wheel build. |
 | NATIVE-EXECUTION | OFFLINE | Captured broker execution report export for real-latency stress comparison. |
-| NATIVE-ENVIRONMENT | OFFLINE/BENCH | Optional porting of remaining named refusal (trade_pattern_filter). |
+| NATIVE-ENVIRONMENT | OFFLINE/BENCH | Optional porting of remaining non-study-blocking refusals. |
 | LEARNER-OPTIMIZATION | OFFLINE/BENCH | GPU allocation and profiling before enabling conditional CUDA graphs or torch.compile. |
 | RESOURCE-RUNTIME | OFFLINE/BENCH | GH200 interactive allocation for online O1-O3 GPU runtime checks. |
 | EVIDENCE-GENERATION | OFFLINE | Production qrl.evidence_manifest.v1 manifests from an owner-named training campaign. |

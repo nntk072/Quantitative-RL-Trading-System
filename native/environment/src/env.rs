@@ -23,7 +23,9 @@ use crate::exits::{ExitLayer, TradeState};
 use crate::observation::{
     account_vector, account_vector_v2, sequence_window, AccountInputs, AccountV2Inputs, Observation,
 };
-use crate::reward::{breach_reward, transition_reward, Parts, RewardInputs, RewardState};
+use crate::reward::{
+    breach_reward, sweep_breach_reward, transition_reward, Parts, RewardInputs, RewardState,
+};
 use crate::spec::EnvSpec;
 use crate::spec::PayoutSpec;
 use crate::spec::{
@@ -242,6 +244,10 @@ pub struct TradingEnvironment {
     deferred_entry: Option<DeferredEntry>,
     /// The placed ladder legs of the deferred trade-setup entry (absolute legs); `None` for a single target.
     deferred_ladder: Option<Vec<(i64, f64)>>,
+    /// The three TP slots `(tp1, tp2, tp3)` in ticks for the deferred trade-setup entry.
+    deferred_tp_slots: Option<[Option<i64>; 3]>,
+    /// The three TP slots `(tp1, tp2, tp3)` in ticks for the currently open position.
+    open_tp_slots: [Option<i64>; 3],
     /// The reward-to-risk ratio of the decided entry resolved on this step (its tick-mode target is set at the fill).
     pending_rr: Option<f64>,
     /// The shared random stream of the episode (Python's `np_random`): consumed by the unkeyed tick quotes only.
@@ -297,6 +303,10 @@ pub struct TradingEnvironment {
     planned_sign: Option<i64>,
     /// The per-bar sweep inputs (`set_sweep_inputs`), for the sweep composite.
     sweep_inputs: Option<Vec<crate::reward::SweepBar>>,
+    /// Per-bar weighted strategy-reward bonuses `(long_bonus, short_bonus)` applied on entry.
+    strategy_reward_inputs: Option<Vec<(f64, f64)>>,
+    /// Append the 4-element entry-state one-hot to the account observation vector.
+    entry_state_visibility: bool,
     active_stop: Option<i64>,
     trajectory: u64,
     reward_state: RewardState,
@@ -344,6 +354,8 @@ impl TradingEnvironment {
             pending_entry_order_ns: None,
             deferred_entry: None,
             deferred_ladder: None,
+            deferred_tp_slots: None,
+            open_tp_slots: [None; 3],
             pending_rr: None,
             shared_rng: None,
             entry_machine: None,
@@ -379,12 +391,19 @@ impl TradingEnvironment {
             planned_risk_usd: None,
             planned_sign: None,
             sweep_inputs: None,
+            strategy_reward_inputs: None,
+            entry_state_visibility: false,
             active_stop: None,
             trajectory: FNV_OFFSET,
             reward_state: RewardState::default(),
             breach: None,
             diagnostics: Diagnostics::Full,
         })
+    }
+
+    /// Sets whether the 4-element entry-state one-hot is appended to the account vector.
+    pub fn set_entry_state_visibility(&mut self, visible: bool) {
+        self.entry_state_visibility = visible;
     }
 
     /// Sets the diagnostics level of the following transitions. The trajectory, the ledger and the
@@ -439,6 +458,8 @@ impl TradingEnvironment {
         self.step_start = None;
         self.deferred_entry = None;
         self.deferred_ladder = None;
+        self.deferred_tp_slots = None;
+        self.open_tp_slots = [None; 3];
         self.pending_rr = None;
         self.pending_reference_ticks = None;
         self.pending_modes = None;
@@ -454,7 +475,9 @@ impl TradingEnvironment {
         } else {
             None
         };
-        self.observe_entry_evidence(0)?;
+        if !self.entry_state_visibility {
+            self.observe_entry_evidence(0)?;
+        }
         self.active_stop = None;
         self.trajectory = FNV_OFFSET;
         self.reward_state = RewardState::default();
@@ -904,6 +927,7 @@ impl TradingEnvironment {
         let entry = match ladder {
             Some(ladder) => {
                 self.deferred_ladder = Some(ladder.legs);
+                self.deferred_tp_slots = Some(ladder.tp_slots);
                 DeferredEntry {
                     lots: None,
                     risk_input: ladder.risk_frac,
@@ -912,6 +936,7 @@ impl TradingEnvironment {
             }
             None => {
                 self.deferred_ladder = None;
+                self.deferred_tp_slots = None;
                 entry
             }
         };
@@ -1028,6 +1053,9 @@ impl TradingEnvironment {
                 lots: lots - runner_lots,
             }],
         };
+        self.open_tp_slots = self
+            .deferred_tp_slots
+            .unwrap_or([None, None, Some(target)]);
         let request = EntryRequest {
             key,
             side: entry.side,
@@ -1783,8 +1811,12 @@ impl TradingEnvironment {
         self.pending_reference_ticks = placed
             .entry_reference
             .map(|price| (price / tick).round() as i64);
+        let tp_slots = placed
+            .tp_slots
+            .map(|p| p.map(|price| (price / tick).round() as i64));
         self.pending_ladder = Some(PendingLadder {
             legs,
+            tp_slots,
             limit: limit_ticks.map(|price_ticks| LadderLimit { price_ticks }),
             expires_ns,
             submit_ns,
@@ -2063,8 +2095,12 @@ impl TradingEnvironment {
         self.pending_reference_ticks = placed
             .entry_reference
             .map(|price| (price / tick).round() as i64);
+        let tp_slots = placed
+            .tp_slots
+            .map(|p| p.map(|price| (price / tick).round() as i64));
         self.pending_ladder = Some(PendingLadder {
             legs,
+            tp_slots,
             limit: None,
             expires_ns: None,
             submit_ns: 0,
@@ -2120,6 +2156,30 @@ impl TradingEnvironment {
             ));
         }
         self.sweep_inputs = Some(bars);
+        Ok(())
+    }
+
+    /// Attaches the per-bar weighted strategy-reward bonuses `(long_bonus, short_bonus)` before the first reset.
+    pub fn set_strategy_reward_inputs(&mut self, rows: Vec<(f64, f64)>) -> Result<(), EnvError> {
+        if !matches!(self.phase, Phase::Unstarted) {
+            return Err(EnvError::NotReady(
+                "strategy reward inputs must be attached before reset",
+            ));
+        }
+        if rows.len() != self.dataset.len() {
+            return Err(EnvError::InvalidDataset(
+                "strategy reward inputs length does not match dataset length",
+            ));
+        }
+        if rows
+            .iter()
+            .any(|(long_b, short_b)| !long_b.is_finite() || !short_b.is_finite())
+        {
+            return Err(EnvError::InvalidDataset(
+                "strategy reward inputs must be finite",
+            ));
+        }
+        self.strategy_reward_inputs = Some(rows);
         Ok(())
     }
 
@@ -2485,6 +2545,9 @@ impl TradingEnvironment {
             };
             // A trade-setup ladder carries its legs; otherwise the single target covers the entry size.
             let ladder = self.pending_ladder.take();
+            self.open_tp_slots = ladder
+                .as_ref()
+                .map_or([None, None, Some(target_ticks)], |ladder| ladder.tp_slots);
             let legs: Vec<Target> = match &ladder {
                 Some(ladder) => ladder_targets(&ladder.legs, lots, lots - runner_lots)?,
                 None => vec![Target {
@@ -2670,18 +2733,35 @@ impl TradingEnvironment {
         // The planned risk of the open trade is captured on the first bar that holds it (see `capture_planned_risk`).
         self.capture_planned_risk();
         self.actions.push(action);
-        // The entry-state machine returns to flat when the trade has closed, and then reads the evidence of the
-        // bar that is now current.
-        if self.engine.account().position().lots() == 0 {
+        // The entry-state machine transitions to InPosition on fill and returns to Flat when closed,
+        // then observes the bar's evidence.
+        if let Some(machine) = self.entry_machine.as_mut() {
+            let opened_this_step = self.engine.account().position().lots() != 0
+                && self.engine.ledger()[ledger_start..]
+                    .iter()
+                    .any(|row| row.kind == EntryKind::Fill && row.reason == Reason::EntryFill);
+            if opened_this_step && machine.state() != qrl_decisioning::EntryState::InPosition {
+                let _ = machine.mark_position_opened();
+            }
+            if flat && machine.state() == qrl_decisioning::EntryState::InPosition {
+                machine
+                    .mark_closed()
+                    .map_err(|_| EnvError::InvalidAction("entry machine refused the close"))?;
+            }
+        }
+        let evidence_idx = if self.entry_state_visibility {
+            current
+        } else {
+            next
+        };
+        self.observe_entry_evidence(evidence_idx)?;
+        if self.entry_state_visibility && flat {
             if let Some(machine) = self.entry_machine.as_mut() {
                 if machine.state() == qrl_decisioning::EntryState::InPosition {
-                    machine
-                        .mark_closed()
-                        .map_err(|_| EnvError::InvalidAction("entry machine refused the close"))?;
+                    let _ = machine.mark_closed();
                 }
             }
         }
-        self.observe_entry_evidence(next)?;
         self.current = next;
         self.breach = breached.or(self.breach);
 
@@ -2705,11 +2785,29 @@ impl TradingEnvironment {
             }
             Some(_) => {
                 let penalty = self.spec.breach.map_or(0.0, |breach| breach.breach_penalty);
-                breach_reward(penalty)
+                if let RewardSpec::Sweep(composite) = self.spec.reward {
+                    if self.sweep_inputs.is_some() {
+                        let inputs = self.reward_inputs(before, after, None, current);
+                        sweep_breach_reward(&composite, &mut self.reward_state, &inputs, penalty)
+                    } else {
+                        breach_reward(penalty)
+                    }
+                } else {
+                    breach_reward(penalty)
+                }
             }
             None if payout_breach => {
                 let penalty = self.spec.breach.map_or(0.0, |breach| breach.breach_penalty);
-                breach_reward(penalty)
+                if let RewardSpec::Sweep(composite) = self.spec.reward {
+                    if self.sweep_inputs.is_some() {
+                        let inputs = self.reward_inputs(before, after, None, current);
+                        sweep_breach_reward(&composite, &mut self.reward_state, &inputs, penalty)
+                    } else {
+                        breach_reward(penalty)
+                    }
+                } else {
+                    breach_reward(penalty)
+                }
             }
             None => {
                 if self.planned_risk_usd.is_none() {
@@ -2719,8 +2817,26 @@ impl TradingEnvironment {
                     }
                 }
                 let realized = self.realized_close_cents(ledger_start)?;
-                let inputs = self.reward_inputs(before, after, realized, next);
-                transition_reward(&self.spec.reward, &mut self.reward_state, &inputs)
+                let inputs = self.reward_inputs(before, after, realized, current);
+                let (mut r, mut p) =
+                    transition_reward(&self.spec.reward, &mut self.reward_state, &inputs);
+                if let Some(strategy_rows) = self.strategy_reward_inputs.as_ref() {
+                    let pos_lots = self.engine.account().position().lots();
+                    let opened_this_step = pos_lots != 0
+                        && self.engine.ledger()[ledger_start..]
+                            .iter()
+                            .any(|row| row.kind == EntryKind::Fill && row.reason == Reason::EntryFill);
+                    if opened_this_step {
+                        let (long_bonus, short_bonus) = strategy_rows[current];
+                        let shaped = if pos_lots > 0 { long_bonus } else { short_bonus };
+                        r += shaped;
+                        match p.iter_mut().find(|(name, _)| *name == "strategy") {
+                            Some(entry) => entry.1 += shaped,
+                            None => p.push(("strategy", shaped)),
+                        }
+                    }
+                }
+                (r, p)
             }
         };
         // The planned risk is read by the reward above and belongs to one trade. It is released when the account is
@@ -3192,10 +3308,25 @@ impl TradingEnvironment {
             close_ticks: self.dataset.bar(self.current).close,
             tick_size_price: self.spec.tick_size_price,
         };
-        let account = match self.spec.account_v2 {
+        let mut account = match self.spec.account_v2 {
             None => account_vector(&inputs)?.to_vec(),
             Some(limits) => self.account_v2_vector(&inputs, limits)?,
         };
+        if self.entry_state_visibility {
+            let state = self
+                .entry_machine
+                .as_ref()
+                .map_or(qrl_decisioning::EntryState::Flat, |machine| machine.state());
+            let idx = match state {
+                qrl_decisioning::EntryState::Flat => 0,
+                qrl_decisioning::EntryState::Candidate => 1,
+                qrl_decisioning::EntryState::Armed => 2,
+                qrl_decisioning::EntryState::InPosition => 3,
+            };
+            let mut tail = [0.0; 4];
+            tail[idx] = 1.0;
+            account.extend_from_slice(&tail);
+        }
         Ok(Observation {
             decision_index: self.current,
             seq,
@@ -3241,6 +3372,30 @@ impl TradingEnvironment {
             }
             _ => 0.0,
         };
+        let (tp_ticks, tp_hit_mask) = if has {
+            let targets = self.engine.active_targets();
+            if self.open_tp_slots.iter().any(|slot| slot.is_some()) && !targets.is_empty() {
+                let mut ticks = [None; 3];
+                let mut mask = 0_u8;
+                let mut iter = targets.iter();
+                for (slot_idx, slot) in self.open_tp_slots.iter().enumerate() {
+                    if slot.is_some() {
+                        if let Some(target) = iter.next() {
+                            if target.lots == 0 {
+                                mask |= 1 << slot_idx;
+                            } else {
+                                ticks[slot_idx] = Some(target.ticks);
+                            }
+                        }
+                    }
+                }
+                (ticks, mask)
+            } else {
+                ([None, None, trade.target_ticks], 0)
+            }
+        } else {
+            ([None; 3], 0)
+        };
         let account = AccountV2Inputs {
             equity_cents: inputs.equity_cents,
             initial_cents: inputs.initial_cents,
@@ -3253,7 +3408,8 @@ impl TradingEnvironment {
             entry_ticks: inputs.entry_ticks,
             initial_stop_ticks: trade.initial_stop_ticks,
             active_stop_ticks: self.engine.active_stop_ticks(),
-            target_ticks: trade.target_ticks,
+            tp_ticks,
+            tp_hit_mask,
             remaining_lots: position.lots().abs(),
             initial_lots: open.map_or(0, |trade_open| trade_open.entry_lots),
             position_age_bars,
@@ -3394,6 +3550,7 @@ struct RefusedLimit {
 #[derive(Debug, Clone, PartialEq)]
 struct PendingLadder {
     legs: Vec<(i64, f64)>,
+    tp_slots: [Option<i64>; 3],
     limit: Option<LadderLimit>,
     expires_ns: Option<i64>,
     submit_ns: i64,

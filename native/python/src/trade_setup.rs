@@ -115,6 +115,8 @@ fn parse_strategy(bar: &Bound<'_, PyDict>, key: &str) -> PyResult<StrategySnapsh
 
 fn parse_bar(bar: &Bound<'_, PyDict>) -> PyResult<PlacementBar> {
     let mask: Option<Vec<f32>> = optional(bar, "mask")?;
+    let stop_pattern_bands: Option<Vec<Vec<(f64, Option<f64>)>>> =
+        optional(bar, "stop_pattern_bands")?;
     Ok(PlacementBar {
         mask,
         menu: parse_menu(bar)?,
@@ -123,6 +125,7 @@ fn parse_bar(bar: &Bound<'_, PyDict>) -> PyResult<PlacementBar> {
         min_dist: required(bar, "min_dist")?,
         max_tp_distance: required(bar, "max_tp_distance")?,
         atr: required(bar, "atr")?,
+        stop_pattern_bands,
     })
 }
 

@@ -1310,6 +1310,15 @@ pub fn place_strategy_order(
     row: &MenuRow,
     params: &OrderParams,
 ) -> Result<OrderGeometry, DecisioningError> {
+    place_strategy_order_with_stop_bands(strategy, row, params, None)
+}
+
+pub fn place_strategy_order_with_stop_bands(
+    strategy: &StrategySnapshot,
+    row: &MenuRow,
+    params: &OrderParams,
+    stop_bands: Option<&[(f64, Option<f64>)]>,
+) -> Result<OrderGeometry, DecisioningError> {
     let mode: &'static str = if params.exit_mode == "ema_21" {
         "ema_21"
     } else {
@@ -1344,7 +1353,7 @@ pub fn place_strategy_order(
         standard_deviation_timeframes: sd_timeframes.as_deref(),
         price_increment: params.price_increment,
     };
-    let (stops, mut audit) = stop_menu(strategy, row, &stop_inputs)?;
+    let (mut stops, mut audit) = stop_menu(strategy, row, &stop_inputs)?;
     let no_source: HashMap<String, f64> = HashMap::new();
     if stops.is_empty() {
         let mut geometry = OrderGeometry::shell(buffer, mode, state, 0, 0);
@@ -1366,6 +1375,29 @@ pub fn place_strategy_order(
         .iter()
         .find(|(name, _, _)| name == "sl_reference")
         .map_or(stops[0].2, |(_, _, distance)| *distance);
+    if let Some(bands) = stop_bands {
+        stops.retain(|(_, _, distance)| {
+            bands
+                .iter()
+                .any(|&(lo, hi)| *distance >= lo && hi.is_none_or(|h| *distance < h))
+        });
+        if stops.is_empty() {
+            let mut geometry = OrderGeometry::shell(buffer, mode, state, 0, 0);
+            geometry.rejected = true;
+            geometry.reject_kind = "pattern";
+            return with_menus(
+                geometry,
+                &stops,
+                &audit,
+                &[],
+                Provenance {
+                    row: None,
+                    source: &no_source,
+                    fallback: None,
+                },
+            );
+        }
+    }
     let sl_at = if anchor_dist > 1e-12 {
         let desired = clip_nonnegative(params.sl_fraction) * anchor_dist;
         let mut best = 0usize;

@@ -613,6 +613,8 @@ impl PyTradingEnvironment {
         diagnostics: &str,
         day_ids: Option<Vec<i64>>,
     ) -> PyResult<Self> {
+        let entry_state_visibility =
+            optional::<bool>(spec, "entry_state_visibility")?.unwrap_or(false);
         let spec = parse_spec(spec)?;
         let level = parse_diagnostics(diagnostics)?;
         let bars = bars
@@ -626,6 +628,7 @@ impl PyTradingEnvironment {
             dataset = dataset.with_day_ids(ids).map_err(to_py_err)?;
         }
         let mut inner = TradingEnvironment::new(spec, Arc::new(dataset)).map_err(to_py_err)?;
+        inner.set_entry_state_visibility(entry_state_visibility);
         inner.set_diagnostics(level);
         Ok(Self { inner })
     }
@@ -885,6 +888,11 @@ impl PyTradingEnvironment {
             )
             .collect();
         self.inner.set_sweep_inputs(bars).map_err(to_py_err)
+    }
+
+    /// Attaches per-bar weighted strategy-reward bonuses `(long_bonus, short_bonus)` before the first reset.
+    fn set_strategy_reward_inputs(&mut self, rows: Vec<(f64, f64)>) -> PyResult<()> {
+        self.inner.set_strategy_reward_inputs(rows).map_err(to_py_err)
     }
 
     /// Attaches the NY decision bar indices (sorted, inside the dataset) before the first reset. Without them every

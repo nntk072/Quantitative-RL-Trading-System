@@ -314,9 +314,14 @@ def test_reward_spec_kinds(mode: str, kind: str) -> None:
 
 def test_reward_spec_refusals() -> None:
     from simulation.environment import native_environment_builder as builder
+    from simulation.environment.sweep_reward import CompositeReward, SweepConfirmationReward
 
-    with pytest.raises(NativeBuildRefused, match="sweep composite"):
-        builder._reward_spec(_builder_env(reward_mode="pnl", use_sweep_reward=True))
+    composite = CompositeReward(sweep_reward=SweepConfirmationReward())
+    sweep_spec = builder._reward_spec(
+        _builder_env(reward_mode="dsr", use_sweep_reward=True, reward_fn=composite)
+    )
+    assert sweep_spec["kind"] == "sweep"
+    assert sweep_spec["base"] == "dsr"
     with pytest.raises(NativeBuildRefused, match="not ported"):
         builder._reward_spec(_builder_env(reward_mode="other"))
 
@@ -333,12 +338,12 @@ def test_facade_refuses_unsupported_main_features_by_name() -> None:
     )
     reasons = facade.refusals(env)
     assert "reset_start_mode_unknown_mode" in reasons
-    assert facade.TRADE_PATTERN_FILTER in reasons
+    assert facade.TRADE_PATTERN_FILTER not in reasons
     assert facade.MAX_ROOM_RISK_FRAC not in reasons
     for mode in ("first_bar", "random_session"):
         clean = SimpleNamespace(
             reset_start_mode=mode,
-            trade_pattern_filter=False,
+            trade_pattern_filter=True,
             guardrails=SimpleNamespace(max_room_risk_frac=0.0),
         )
         assert facade.refusals(clean) == []

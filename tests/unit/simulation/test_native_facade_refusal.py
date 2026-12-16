@@ -115,3 +115,15 @@ def test_repeated_payout_with_dollar_band_is_refused_by_name_until_ported() -> N
     dynamic = SimpleNamespace(repeated_payout_policy=True, risk_mode="dynamic")
     assert REPEATED_PAYOUT in refusals(band)
     assert REPEATED_PAYOUT not in refusals(dynamic)
+
+
+def test_newly_ported_features_are_not_refused() -> None:
+    """Sweep reward, entry-state observation, account-state-v2, and pattern filter are ported."""
+    from types import SimpleNamespace
+
+    assert not refusals(SimpleNamespace(use_sweep_reward=True, trade_pattern_filter=True))
+    assert not variant_refusals(
+        {"env.use_sweep_reward": "true"},
+        observation_schema_version="account-state-v2",
+        entry_state_observation=True,
+    )

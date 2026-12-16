@@ -123,8 +123,10 @@ pub struct AccountV2Inputs {
     pub initial_stop_ticks: Option<i64>,
     /// Active stop of the open position in ticks.
     pub active_stop_ticks: Option<i64>,
-    /// The structural target of the trade in ticks.
-    pub target_ticks: Option<i64>,
+    /// The three structural target slots of the trade in ticks (`tp1`, `tp2`, `tp3`).
+    pub tp_ticks: [Option<i64>; 3],
+    /// Bitmask of hit take-profit slots (`1 << 0` = tp1, `1 << 1` = tp2, `1 << 2` = tp3).
+    pub tp_hit_mask: u8,
     /// Remaining lot steps of the open position (absolute).
     pub remaining_lots: i64,
     /// Lot steps of the trade at entry.
@@ -200,10 +202,10 @@ pub fn account_vector_v2(inputs: &AccountV2Inputs) -> Result<Vec<f64>, EnvError>
         Some(pct) => equity.max(0.0) * pct,
         None => limits.risk_per_trade_usd,
     };
-    let target_distance = match (has, inputs.target_ticks) {
+    let target_distances = inputs.tp_ticks.map(|slot| match (has, slot) {
         (true, Some(target)) => direction * (target as f64 * tick - current),
         _ => 0.0,
-    };
+    });
     let sl_modes = mode_one_hot(has, inputs.sl_mode);
     let tp_modes = mode_one_hot(has, inputs.tp_mode);
     let (structural, ema) = if has {
@@ -254,14 +256,24 @@ pub fn account_vector_v2(inputs: &AccountV2Inputs) -> Result<Vec<f64>, EnvError>
         } else {
             0.0
         },
-        // A single structural target leaves no partial hits while the position is open. Production right-aligns the one
-        // leg into the third take-profit slot (`tp3_price`), so the distance sits in the third coordinate.
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        ratio(target_distance, initial_risk),
+        if has && (inputs.tp_hit_mask & 0b001) != 0 {
+            1.0
+        } else {
+            0.0
+        },
+        if has && (inputs.tp_hit_mask & 0b010) != 0 {
+            1.0
+        } else {
+            0.0
+        },
+        if has && (inputs.tp_hit_mask & 0b100) != 0 {
+            1.0
+        } else {
+            0.0
+        },
+        ratio(target_distances[0], initial_risk),
+        ratio(target_distances[1], initial_risk),
+        ratio(target_distances[2], initial_risk),
     ];
     values.extend_from_slice(&sl_modes);
     values.extend_from_slice(&tp_modes);

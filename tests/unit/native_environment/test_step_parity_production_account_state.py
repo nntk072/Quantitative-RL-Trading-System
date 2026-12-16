@@ -139,13 +139,10 @@ def test_account_state_v2_position_coordinates_are_exercised(
     assert any(vector[TRAILING_INDEX] == 1.0 for vector in open_positions), "no trailing position"
 
 
-def test_account_state_v2_refuses_multi_target_ladders_by_name(
+def test_account_state_v2_builds_without_trade_setup_actions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """v2 is ported on the trade-setup path (one explicit target); a target ladder is refused by name.
-
-    The entry-decoding refusal is set aside, as in the probes, so the account-schema refusal is the one that names it.
-    """
+    """``account-state-v2`` builds on the strategy path without ``trade_setup_actions``."""
     bars = _bars(1)
     features = _features(bars)
     original = facade.refusals
@@ -154,23 +151,25 @@ def test_account_state_v2_refuses_multi_target_ladders_by_name(
         "refusals",
         lambda env: [name for name in original(env) if name != facade.ENTRY_DECODING],
     )
-    with pytest.raises(NotImplementedError, match="trade-setup path"):
-        TradingEnv(
-            bars=bars,
-            features=features,
-            obs_window=1,
-            initial_balance=100_000.0,
-            episodic=True,
-            use_sweep_reward=False,
-            cost_model=COST,
-            tick_execution_required=False,
-            allow_ema_exit=False,
-            open_manipulation_bars=0,
-            block_overnight=False,
-            max_episode_steps=BARS,
-            native_environment=True,
-            strategy_actions=True,
-            strategy=_ReferenceStrategy(),
-            eod_risk=EOD_RISK,
-            observation_schema_version="account-state-v2",
-        )
+    env = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=1,
+        initial_balance=100_000.0,
+        episodic=True,
+        use_sweep_reward=False,
+        cost_model=COST,
+        tick_execution_required=False,
+        allow_ema_exit=False,
+        open_manipulation_bars=0,
+        block_overnight=False,
+        max_episode_steps=BARS,
+        native_environment=True,
+        strategy_actions=True,
+        strategy=_ReferenceStrategy(),
+        eod_risk=EOD_RISK,
+        observation_schema_version="account-state-v2",
+        normalize_account=True,
+    )
+    obs, _ = env.reset(seed=1)
+    assert obs["account"].shape == (28,)

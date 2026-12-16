@@ -155,8 +155,6 @@ def refusals(env: Any) -> list[str]:
         and not bool(getattr(env, "trade_setup_actions", False))
     ):
         names.append(ENTRY_DECODING)
-    if bool(getattr(env, "use_sweep_reward", False)):
-        names.append(SWEEP_REWARD)
     # The repeated-payout budget is ported for the fixed and dynamic modes; the dollar band is not (the builder refuses it).
     if (
         bool(getattr(env, "repeated_payout_policy", False))
@@ -167,8 +165,6 @@ def refusals(env: Any) -> list[str]:
     reset_start_mode = str(getattr(env, "reset_start_mode", "first_bar"))
     if reset_start_mode not in ("first_bar", "random_session"):
         names.append(f"reset_start_mode_{reset_start_mode}")
-    if bool(getattr(env, "trade_pattern_filter", False)):
-        names.append(TRADE_PATTERN_FILTER)
     reward_mode = str(getattr(env, "reward_mode", "dsr"))
     if reward_mode not in _SUPPORTED_REWARDS_NATIVE + ("survival", "rr"):
         names.append(f"reward_{reward_mode}")
@@ -233,10 +229,8 @@ def variant_refusals(
     ):
         named.append(ENTRY_DECODING)
     ported_schemas = (PORTED_OBSERVATION_SCHEMA, PORTED_OBSERVATION_SCHEMA_V2)
-    if observation_schema_version not in ported_schemas or entry_state_observation:
+    if observation_schema_version not in ported_schemas:
         named.append(ACCOUNT_SCHEMA)
-    if value("env.use_sweep_reward", "false") == "true":
-        named.append(SWEEP_REWARD)
     reward_mode = str(overrides.get("env.reward_mode", "dsr"))
     if reward_mode not in _SUPPORTED_REWARDS_NATIVE + ("survival", "rr"):
         named.append(f"reward_{reward_mode}")

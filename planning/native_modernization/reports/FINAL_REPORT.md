@@ -1,6 +1,6 @@
 # Final report: native modernization (main-native)
 
-Generated from work_package_ledger.json on head 24528233 (132 commits ahead of origin/main).
+Generated from work_package_ledger.json on head 513e118c (136 commits ahead of origin/main).
 Do not edit by hand; regenerate with generate_reports.py.
 
 ## Ledger status (condition a)
