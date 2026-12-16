@@ -928,7 +928,7 @@ def test_market_tick_slippage_is_included_before_risk_sizing() -> None:
             column = "last_swing_low" if direction == 1 else "last_swing_high"
             return [(column, float(row[column]))]
 
-        def sl_reference(self, *, direction: int, row: pd.Series) -> None:  # noqa: ARG002
+        def sl_reference(self, *, direction: int, row: pd.Series) -> None:
             return None
 
     result = run_backtest(
@@ -974,7 +974,7 @@ def test_limit_entry_sizes_from_intended_price_when_fill_improves() -> None:
             column = "last_swing_low" if direction == 1 else "last_swing_high"
             return [(column, float(row[column]))]
 
-        def sl_reference(self, *, direction: int, row: pd.Series) -> None:  # noqa: ARG002
+        def sl_reference(self, *, direction: int, row: pd.Series) -> None:
             return None
 
     result = run_backtest(

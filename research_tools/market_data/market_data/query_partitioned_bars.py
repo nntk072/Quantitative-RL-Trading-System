@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 
 from market_data import dataset_sql as sql
 from market_data.dataset_views import (

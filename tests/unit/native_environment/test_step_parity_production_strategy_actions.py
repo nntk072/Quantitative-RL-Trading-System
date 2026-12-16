@@ -38,7 +38,7 @@ class _ContextStrategy(_SwingStrategy):
     def __init__(self) -> None:
         self.side = 1
 
-    def context_direction(self, row: pd.Series) -> int:  # noqa: ARG002
+    def context_direction(self, row: pd.Series) -> int:
         return self.side
 
 

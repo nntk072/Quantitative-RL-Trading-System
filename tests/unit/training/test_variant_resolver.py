@@ -571,7 +571,7 @@ if __name__ == "__main__":
             try:
                 fn()
                 print(f"PASS {name}")
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 failures += 1
                 print(f"FAIL {name}: {exc}")
     sys.exit(1 if failures else 0)

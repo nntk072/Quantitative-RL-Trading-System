@@ -40,6 +40,7 @@ class OverlapCollector:
         self._spare = self._new_buffer(model.rollout_buffer)
         self._pending: Future[bool] | None = None
         self._pending_buffer: Any = None
+        self._pending_infos: list[tuple[Any, Any]] = []
         self._obs: Any = None
         self._starts: Any = None
         self.callback: Any = None
@@ -71,10 +72,14 @@ class OverlapCollector:
         return fresh
 
     def sync_weights(self) -> None:
-        """Copy the learner's current parameters into the snapshot policy, in place."""
+        """Copy the learner's current parameters and buffers into the snapshot policy, in place."""
         with torch.no_grad():
             for dst, src in zip(
                 self.snapshot_policy.parameters(), self.model.policy.parameters(), strict=True
+            ):
+                dst.copy_(src)
+            for dst, src in zip(
+                self.snapshot_policy.buffers(), self.model.policy.buffers(), strict=True
             ):
                 dst.copy_(src)
 
@@ -84,7 +89,15 @@ class OverlapCollector:
             self._obs = self.model._last_obs
             self._starts = self.model._last_episode_starts
 
-    def _collect(self, env: Any, callback: Any, buffer: Any, n_steps: int) -> bool:
+    def _collect(
+        self,
+        env: Any,
+        callback: Any,
+        buffer: Any,
+        n_steps: int,
+        *,
+        defer_model_updates: bool = False,
+    ) -> bool:
         """Fill ``buffer`` with ``n_steps`` vector steps sampled from the snapshot policy.
 
         Advances ``model.num_timesteps`` by ``env.num_envs`` per step. Truncated episodes get
@@ -96,6 +109,9 @@ class OverlapCollector:
             callback: SB3 callback, called per step as in SB3's collector.
             buffer: Rollout buffer to fill.
             n_steps: Steps per environment.
+            defer_model_updates: When True, stash collected info pairs on ``_pending_infos``
+                to be applied on the main thread after joining instead of mutating ``model`` /
+                ``callback`` on the background thread.
 
         Returns:
             ``False`` if a callback stopped collection early, ``True`` otherwise.
@@ -104,6 +120,7 @@ class OverlapCollector:
         model = self.model
         policy.set_training_mode(False)
         policy._collecting_rollout = True
+        collected_infos: list[tuple[Any, Any]] = []
         try:
             obs, starts = self._obs, self._starts
             buffer.reset()
@@ -116,11 +133,14 @@ class OverlapCollector:
                 actions_np = actions.cpu().numpy()
                 clipped = np.clip(actions_np, model.action_space.low, model.action_space.high)
                 new_obs, rewards, dones, infos = env.step(clipped)
-                model.num_timesteps += env.num_envs
-                callback.update_locals(locals())
-                if not callback.on_step():
-                    return False
-                model._update_info_buffer(infos, dones)
+                if defer_model_updates:
+                    collected_infos.append((infos, dones))
+                else:
+                    model.num_timesteps += env.num_envs
+                    callback.update_locals(locals())
+                    if not callback.on_step():
+                        return False
+                    model._update_info_buffer(infos, dones)
                 steps += 1
                 for idx, done in enumerate(dones):
                     if (
@@ -138,6 +158,9 @@ class OverlapCollector:
                 last_values = policy.predict_values(obs_as_tensor(new_obs, self.device))
             buffer.compute_returns_and_advantage(last_values=last_values, dones=dones)
             self._obs, self._starts = new_obs, dones
+            if defer_model_updates:
+                self._pending_infos = collected_infos
+                return True
             callback.update_locals(locals())
             return True
         finally:
@@ -183,15 +206,14 @@ class OverlapCollector:
         target = self._spare
 
         def job() -> bool:
-            """Collect the next rollout on the background thread.
+            """Collect the next rollout on the background thread without mutating ``model``.
 
             Returns:
-                Whether the background collection completed.
+                True when rollout collection completed without early callback stop.
             """
-            callback.on_rollout_start()
-            ok = self._collect(env, callback, target, n_steps)
-            return ok
+            return self._collect(env, callback, target, n_steps, defer_model_updates=True)
 
+        self._pending_infos = []
         self._pending_buffer = target
         self._pending = self._executor.submit(job)
 
@@ -210,11 +232,23 @@ class OverlapCollector:
             raise RuntimeError("no background collection to take")
         ok = self._pending.result()
         self._pending = None
+        collected_infos = self._pending_infos
+        self._pending_infos = []
         if ok:
-            previous = self.model.rollout_buffer
-            self.model.rollout_buffer = self._pending_buffer
-            self._spare = previous
-            self.callback.on_rollout_end()
+            self.callback.on_rollout_start()
+            step_envs = max(1, int(getattr(self.model.get_env(), "num_envs", 1)))
+            for infos, dones in collected_infos:
+                self.model.num_timesteps += step_envs
+                self.callback.update_locals({"infos": infos, "dones": dones})
+                if not self.callback.on_step():
+                    ok = False
+                    break
+                self.model._update_info_buffer(infos, dones)
+            if ok:
+                previous = self.model.rollout_buffer
+                self.model.rollout_buffer = self._pending_buffer
+                self._spare = previous
+                self.callback.on_rollout_end()
         return ok
 
     def drain(self) -> None:

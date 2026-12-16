@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import copy
 import hashlib
-import pickle
+import json
 import random
 from collections.abc import Mapping
 from pathlib import Path
@@ -17,6 +18,96 @@ from stable_baselines3.common.callbacks import BaseCallback, CallbackList
 from artifacts.atomic import write_bytes_atomic
 
 RUNTIME_STATE_SCHEMA = "sb3-training-runtime-v1"
+_JSON_PAYLOAD_SCHEMA = "sb3-training-runtime-json-v1"
+
+
+def _encode_runtime_value(value: Any) -> Any:
+    """Encode Python/NumPy/Torch runtime state values into JSON-safe structures.
+
+    Args:
+        value: Arbitrary runtime state value to encode.
+
+    Returns:
+        JSON-serializable representation with type tags for non-JSON types.
+    """
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, tuple):
+        return {"__qrl_type__": "tuple", "items": [_encode_runtime_value(v) for v in value]}
+    if isinstance(value, list):
+        return [_encode_runtime_value(v) for v in value]
+    if isinstance(value, set):
+        return {
+            "__qrl_type__": "set",
+            "items": [_encode_runtime_value(v) for v in sorted(value, key=repr)],
+        }
+    if isinstance(value, Mapping):
+        return {str(k): _encode_runtime_value(v) for k, v in value.items()}
+    if isinstance(value, Path):
+        return {"__qrl_type__": "path", "value": str(value)}
+    if isinstance(value, bytes):
+        return {"__qrl_type__": "bytes", "data_b64": base64.b64encode(value).decode("ascii")}
+    if isinstance(value, np.ndarray):
+        arr = np.ascontiguousarray(value)
+        return {
+            "__qrl_type__": "ndarray",
+            "dtype": str(arr.dtype),
+            "shape": list(arr.shape),
+            "data_b64": base64.b64encode(arr.tobytes()).decode("ascii"),
+        }
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, torch.Tensor):
+        arr = value.detach().cpu().contiguous().numpy()
+        return {
+            "__qrl_type__": "tensor",
+            "dtype": str(value.dtype).removeprefix("torch."),
+            "shape": list(value.shape),
+            "data_b64": base64.b64encode(arr.tobytes()).decode("ascii"),
+        }
+    raise TypeError(
+        f"unsupported runtime state type for JSON checkpointing: {type(value).__name__}"
+    )
+
+
+def _decode_runtime_value(value: Any) -> Any:
+    """Decode tagged JSON structures back into Python/NumPy/Torch runtime state values.
+
+    Args:
+        value: Decoded JSON value potentially containing ``__qrl_type__`` tags.
+
+    Returns:
+        Restored Python, NumPy, or PyTorch runtime value.
+    """
+    if isinstance(value, list):
+        return [_decode_runtime_value(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    tag = value.get("__qrl_type__")
+    if tag == "tuple":
+        return tuple(_decode_runtime_value(v) for v in value["items"])
+    if tag == "set":
+        return {_decode_runtime_value(v) for v in value["items"]}
+    if tag == "path":
+        return Path(value["value"])
+    if tag == "bytes":
+        return base64.b64decode(value["data_b64"])
+    if tag == "ndarray":
+        raw = base64.b64decode(value["data_b64"])
+        return np.frombuffer(raw, dtype=np.dtype(value["dtype"])).reshape(value["shape"]).copy()
+    if tag == "tensor":
+        raw = base64.b64decode(value["data_b64"])
+        np_dtype = getattr(torch, value["dtype"])
+        arr = (
+            np.frombuffer(
+                raw,
+                dtype=torch.empty(0, dtype=np_dtype).numpy().dtype,
+            )
+            .reshape(value["shape"])
+            .copy()
+        )
+        return torch.from_numpy(arr).to(dtype=np_dtype)
+    return {k: _decode_runtime_value(v) for k, v in value.items()}
 
 
 def capture_training_runtime(model: Any, callback_root: Any | None = None) -> dict[str, Any]:
@@ -157,18 +248,20 @@ def write_training_runtime(model: Any, path: Path) -> str:
 
 
 def serialize_training_runtime(model: Any, callback_root: Any | None = None) -> bytes:
-    """Serialize one runtime snapshot so it can be written beside several checkpoint aliases.
+    """Serialize one runtime snapshot as canonical JSON so it can be written safely.
 
     Args:
         model: Training model with an attached serial vector environment.
-        callback_root: Callback tree whose picklable attributes are captured, or ``None``.
+        callback_root: Callback tree whose state attributes are captured, or ``None``.
 
     Returns:
-        Pickle bytes, using the highest pickle protocol, of ``capture_training_runtime``.
+        UTF-8 JSON bytes encoding ``capture_training_runtime``.
     """
-    return pickle.dumps(
-        capture_training_runtime(model, callback_root), protocol=pickle.HIGHEST_PROTOCOL
-    )
+    encoded = {
+        "__qrl_payload_schema__": _JSON_PAYLOAD_SCHEMA,
+        "state": _encode_runtime_value(capture_training_runtime(model, callback_root)),
+    }
+    return json.dumps(encoded, separators=(",", ":"), allow_nan=True).encode("utf-8")
 
 
 def capture_callback_states(callback_root: Any | None) -> list[dict[str, Any]]:
@@ -342,10 +435,7 @@ def write_training_runtime_payload(path: Path, payload: bytes) -> None:
 
 
 def load_training_runtime(path: Path, *, expected_sha256: str) -> dict[str, Any]:
-    """Load a runtime sidecar, but only after its bytes match the registered SHA-256 digest.
-
-    The digest is checked before ``pickle.loads`` runs, so the sidecar is only unpickled when it
-    is the exact file the receipt recorded.
+    """Load a JSON runtime sidecar after verifying its SHA-256 digest.
 
     Args:
         path: Runtime sidecar file, as produced by ``training_runtime_path``.
@@ -355,14 +445,20 @@ def load_training_runtime(path: Path, *, expected_sha256: str) -> dict[str, Any]
         Runtime state dict as produced by ``capture_training_runtime``.
 
     Raises:
-        ValueError: If the digest does not match, or the unpickled payload is not a dict with the
+        ValueError: If the digest does not match, or the decoded payload is not a dict with the
             expected schema.
     """
     payload = Path(path).read_bytes()
     observed_sha256 = hashlib.sha256(payload).hexdigest()
     if observed_sha256 != expected_sha256:
         raise ValueError("checkpoint runtime content differs from its receipt")
-    state = pickle.loads(payload)
+    try:
+        raw = json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("checkpoint runtime payload has an unsupported schema") from exc
+    if not isinstance(raw, dict) or raw.get("__qrl_payload_schema__") != _JSON_PAYLOAD_SCHEMA:
+        raise ValueError("checkpoint runtime payload has an unsupported schema")
+    state = _decode_runtime_value(raw.get("state"))
     if not isinstance(state, dict) or state.get("schema") != RUNTIME_STATE_SCHEMA:
         raise ValueError("checkpoint runtime payload has an unsupported schema")
     return state

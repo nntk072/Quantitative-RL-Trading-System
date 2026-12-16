@@ -17,33 +17,33 @@ from typing import Any
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.dates as mdates  # noqa: E402
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import pyarrow.parquet as pq  # type: ignore[import-untyped]  # noqa: E402
-from matplotlib.axes import Axes  # noqa: E402
-from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
-from matplotlib.lines import Line2D  # noqa: E402
-from matplotlib.patches import Circle, Rectangle  # noqa: E402
-from matplotlib.table import Table  # noqa: E402
+import matplotlib.dates as mdates
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+from matplotlib.axes import Axes
+from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.lines import Line2D
+from matplotlib.patches import Circle, Rectangle
+from matplotlib.table import Table
 from numpy.typing import NDArray
 
-from evaluation.plotting.orders.charts import plot_per_trade_orders  # noqa: E402
-from evaluation.trade_ideas.descriptions import (  # noqa: E402
+from evaluation.plotting.orders.charts import plot_per_trade_orders
+from evaluation.trade_ideas.descriptions import (
     DESCRIPTIONS,
     DISPLAY_NAMES,
     SKETCHES,
     Sketch,
 )
-from evaluation.trade_ideas.settings import TradeIdeaSettings, wall_clock  # noqa: E402
+from evaluation.trade_ideas.settings import TradeIdeaSettings, wall_clock
 from evaluation.trade_ideas.statistics import (
     Overlap,
     PauseRule,
     after_loss_table,
     pause_table,
-)  # noqa: E402
-from features.context.entry_ideas import zone_contexts  # noqa: E402
+)
+from features.context.entry_ideas import zone_contexts
 
 PAGE = (11.7, 8.3)
 

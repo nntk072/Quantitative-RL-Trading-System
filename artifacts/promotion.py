@@ -16,22 +16,72 @@ from .retention import RetentionClass
 
 
 @dataclass(frozen=True, slots=True)
+class StatisticalGate:
+    """Multiple-testing and multi-seed promotion thresholds (DSR, PBO, seed count)."""
+
+    deflated_sharpe_prob: float
+    pbo: float | None = None
+    min_dsr: float = 0.95
+    max_pbo: float = 0.50
+    seed_count: int = 1
+    min_seeds: int = 1
+
+    def validate(self) -> None:
+        """Raise ValueError if any statistical promotion threshold fails."""
+        if not 0.0 <= self.deflated_sharpe_prob <= 1.0:
+            raise ValueError("deflated_sharpe_prob must be within [0, 1]")
+        if self.deflated_sharpe_prob < self.min_dsr:
+            raise ValueError(
+                f"promotion blocked: DSR {self.deflated_sharpe_prob:.4f} < min_dsr {self.min_dsr:.4f}"
+            )
+        if self.pbo is not None:
+            if not 0.0 <= self.pbo <= 1.0:
+                raise ValueError("pbo must be within [0, 1]")
+            if self.pbo > self.max_pbo:
+                raise ValueError(
+                    f"promotion blocked: PBO {self.pbo:.4f} > max_pbo {self.max_pbo:.4f}"
+                )
+        if self.seed_count < self.min_seeds:
+            raise ValueError(
+                f"promotion blocked: seed_count {self.seed_count} < min_seeds {self.min_seeds}"
+            )
+
+    def to_dict(self) -> dict[str, object]:
+        """Serialize the statistical gate evidence.
+
+        Returns:
+            JSON-serializable dictionary of statistical gate values and thresholds.
+        """
+        return {
+            "deflated_sharpe_prob": self.deflated_sharpe_prob,
+            "pbo": self.pbo,
+            "min_dsr": self.min_dsr,
+            "max_pbo": self.max_pbo,
+            "seed_count": self.seed_count,
+            "min_seeds": self.min_seeds,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class BaselineValidation:
     """Validation evidence returned only after every promotion check passes."""
 
     command: str
     checks: tuple[str, ...]
+    statistical_gate: StatisticalGate | None = None
 
     def __post_init__(self) -> None:
-        """Require a non-empty command and a non-empty list of non-blank checks.
+        """Require a non-empty command, non-blank checks, and passing statistical gate if set.
 
         Raises:
-            ValueError: If the command is blank or no check, or a blank check, is listed.
+            ValueError: If the command is blank, checks are empty/blank, or statistical gate fails.
         """
         if not self.command.strip():
             raise ValueError("baseline validation evidence must record its command")
         if not self.checks or any(not check.strip() for check in self.checks):
             raise ValueError("baseline validation evidence must list the checks that passed")
+        if self.statistical_gate is not None:
+            self.statistical_gate.validate()
 
     def to_dict(self) -> dict[str, object]:
         """Return validation results as a JSON-compatible mapping.
@@ -39,7 +89,14 @@ class BaselineValidation:
         Returns:
             Mapping with ``accepted`` set to ``True``, the command, and the checks list.
         """
-        return {"accepted": True, "command": self.command, "checks": list(self.checks)}
+        payload: dict[str, object] = {
+            "accepted": True,
+            "command": self.command,
+            "checks": list(self.checks),
+        }
+        if self.statistical_gate is not None:
+            payload["statistical_gate"] = self.statistical_gate.to_dict()
+        return payload
 
 
 Validator = Callable[[Path], BaselineValidation]

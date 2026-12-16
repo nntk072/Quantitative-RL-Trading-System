@@ -13,7 +13,7 @@ consumer needs the current view. Source revisions and corrections therefore rema
 from __future__ import annotations
 
 import numpy as np
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 
 from market_data.arrow_schemas import (
     BAR_REVISED_SCHEMA,

@@ -563,7 +563,7 @@ components:
       identity: design
       version: v1
       source: {section: algorithms, fact: algo}
-      modules: [learning/rl/agent.py, learning/rl/transition_contract.py]
+      modules: [learning/rl/agent.py]
     reward:
       kind: component
       identity: design

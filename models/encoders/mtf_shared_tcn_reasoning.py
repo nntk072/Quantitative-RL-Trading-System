@@ -71,10 +71,9 @@ class _SharedTCNCore(nn.Module):
         """
         hidden = seq.transpose(1, 2)
         valid = mask.to(device=hidden.device, dtype=hidden.dtype).unsqueeze(1)
-        # Re-zero after each block: conv biases would otherwise write pre-history state into left padding.
+        # Re-zero after each conv stage and residual: conv1.bias would otherwise leak through conv2 from left padding.
         for block in self.tcn:
-            hidden = block(hidden)
-            hidden = hidden * valid
+            hidden = block.forward_masked(hidden, valid)  # type: ignore[operator]
         return cast(torch.Tensor, self.proj(hidden[:, :, -1]))
 
 

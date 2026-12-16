@@ -69,7 +69,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a duck-typed MT5 strategy that wraps this adapter.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.as_strategy` · **Source:** [live/runtime/strategy.py:379](../../../../live/runtime/strategy.py#L379)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.as_strategy` · **Source:** [live/runtime/strategy.py:383](../../../../live/runtime/strategy.py#L383)
 
 **Inputs and outputs:**
 
@@ -248,7 +248,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Run the provider and return its discrete id or scalar direction.
 
-**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.predict_signal` · **Source:** [live/runtime/strategy.py:348](../../../../live/runtime/strategy.py#L348)
+**Exact API:** {py:obj}`live.runtime.strategy.RLStrategyAdapter.predict_signal` · **Source:** [live/runtime/strategy.py:352](../../../../live/runtime/strategy.py#L352)
 
 **Inputs and outputs:**
 

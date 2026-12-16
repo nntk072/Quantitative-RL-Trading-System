@@ -8,11 +8,13 @@ Sharpe (mean / sample std), not the annualised number stored on run summaries.
 from __future__ import annotations
 
 import math
+from statistics import NormalDist
 from typing import Any
 
 import numpy as np
 
 _EULER = 0.5772156649015329
+_STANDARD_NORMAL = NormalDist()
 
 
 def _norm_cdf(z: float) -> float:
@@ -31,19 +33,12 @@ def _norm_ppf(p: float) -> float:
     """Return the standard normal quantile at probability ``p``.
 
     Args:
-        p: Numeric value used for the p.
+        p: Probability in ``(0, 1)``.
 
     Returns:
         Standard normal quantile at probability ``p``.
     """
-    lo, hi = -12.0, 12.0
-    for _ in range(80):
-        mid = 0.5 * (lo + hi)
-        if _norm_cdf(mid) < p:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
+    return float(_STANDARD_NORMAL.inv_cdf(p))
 
 
 def expected_maximum_sharpe(sharpe_std: float, n_trials: int) -> float:

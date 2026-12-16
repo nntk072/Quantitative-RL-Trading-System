@@ -126,7 +126,7 @@ def compare_matched_returns(
     if not isinstance(treatment.index, pd.DatetimeIndex) or not isinstance(
         control.index, pd.DatetimeIndex
     ):
-        raise ValueError("Paired series require timestamp indexes")  # noqa: TRY004 - existing API contract
+        raise ValueError("Paired series require timestamp indexes")
     if treatment.index.hasnans or control.index.hasnans:
         raise ValueError("Paired timestamps must not be missing")
     if not treatment.index.is_monotonic_increasing or not control.index.is_monotonic_increasing:

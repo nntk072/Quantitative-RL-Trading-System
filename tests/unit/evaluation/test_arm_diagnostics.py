@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import matplotlib
-import pytest  # noqa: E402
+import pytest
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-from evaluation.plotting.performance.arm_diagnostics import (  # noqa: E402
+from evaluation.plotting.performance.arm_diagnostics import (
     arm_summary_table,
     drawdown_series,
     plot_daily_change_by_arm,

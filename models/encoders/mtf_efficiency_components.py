@@ -170,7 +170,9 @@ class MTFReasoningOutput(BaseFeaturesExtractor):
             batch_first=True,
             norm_first=True,
         )
-        self.cross_timeframe = nn.TransformerEncoder(layer, num_layers=1)
+        self.cross_timeframe = nn.TransformerEncoder(
+            layer, num_layers=1, enable_nested_tensor=False
+        )
         self.market_norm = nn.LayerNorm(latent_dim)
         self.register_buffer(
             "timeframe_ids",
@@ -208,5 +210,6 @@ class MTFReasoningOutput(BaseFeaturesExtractor):
         attended = self.cross_timeframe(tokens, src_key_padding_mask=~valid)
         weights = valid.to(dtype=attended.dtype).unsqueeze(-1)
         pooled = (attended * weights).sum(dim=1) / weights.sum(dim=1).clamp_min(1.0)
+        pooled = pooled * (~empty).to(dtype=pooled.dtype).unsqueeze(-1)
         market = cast(torch.Tensor, self.market_norm(pooled))
         return torch.cat((market, self.account_mlp(account)), dim=1)

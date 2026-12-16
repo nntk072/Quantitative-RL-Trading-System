@@ -659,13 +659,6 @@ impl PyTradingEnvironment {
         self.inner.set_feature_names(names).map_err(to_py_err)
     }
 
-    /// Selects the PO3/IFVG strategy's evidence before the first reset. One tuple per bar, in order:
-    /// `(dist_after_ifvg, dist_long, dist_short, ifvg_bull_active, ifvg_bear_active, ob_bull_retest,
-    /// ob_bear_retest, sd_long, sd_short, fvg_retest_bull, ifvg_retest_bull, fvg_retest_bear, ifvg_retest_bear,
-    /// Selects the distribution strategy's evidence before the first reset. One list per bar, in order:
-    /// `(po3_distribution, po3_distribution_direction, htf_day_bias, po3_distribution_after_ifvg,
-    /// po3_ifvg_confirmed, ifvg_bull_confirmed, ifvg_bear_confirmed, ifvg_retest_bull, ifvg_retest_bear,
-    /// ifvg_bull_age, ifvg_bear_age)`, the reference's resolved values (NaN allowed). `mode` is `legacy`,
     /// Attaches the structural levels, one list per bar in order: `(po3_manipulation_low,
     /// po3_manipulation_high, sweep_low_level, sweep_high_level, prev_day_high, prev_day_low)`, NaN when absent.
     fn attach_structure_levels(&mut self, levels: Vec<Vec<f64>>) -> PyResult<()> {
@@ -690,6 +683,10 @@ impl PyTradingEnvironment {
         self.inner.set_structure_levels(levels).map_err(to_py_err)
     }
 
+    /// Selects the distribution strategy's evidence before the first reset. One list per bar, in order:
+    /// `(po3_distribution, po3_distribution_direction, htf_day_bias, po3_distribution_after_ifvg,
+    /// po3_ifvg_confirmed, ifvg_bull_confirmed, ifvg_bear_confirmed, ifvg_retest_bull, ifvg_retest_bear,
+    /// ifvg_bull_age, ifvg_bear_age)`, the reference's resolved values (NaN allowed). `mode` is `legacy`,
     /// `confirmed_first_eligible` or `confirmed_retest`.
     fn attach_distribution_strategy(
         &mut self,
@@ -741,6 +738,9 @@ impl PyTradingEnvironment {
             .map_err(to_py_err)
     }
 
+    /// Selects the PO3/IFVG strategy's evidence before the first reset. One tuple per bar, in order:
+    /// `(dist_after_ifvg, dist_long, dist_short, ifvg_bull_active, ifvg_bear_active, ob_bull_retest,
+    /// ob_bear_retest, sd_long, sd_short, fvg_retest_bull, ifvg_retest_bull, fvg_retest_bear, ifvg_retest_bear,
     /// fvg_bull_active, fvg_bear_active)`. `require_price_retest` is the strategy's setting.
     fn attach_po3_strategy(
         &mut self,
@@ -946,7 +946,7 @@ impl PyTradingEnvironment {
 
     /// Starts an episode at bar 0 and returns the observation.
     fn reset<'py>(&mut self, py: Python<'py>, seed: u64) -> PyResult<Bound<'py, PyDict>> {
-        let observation = self.inner.reset(seed).map_err(to_py_err)?;
+        let observation = py.detach(|| self.inner.reset(seed)).map_err(to_py_err)?;
         observation_dict(py, &observation)
     }
 
@@ -957,7 +957,7 @@ impl PyTradingEnvironment {
         action: &Bound<'_, PyDict>,
     ) -> PyResult<Bound<'py, PyDict>> {
         let action = parse_action(action)?;
-        let transition = self.inner.step(action).map_err(to_py_err)?;
+        let transition = py.detach(|| self.inner.step(action)).map_err(to_py_err)?;
         transition_dict(py, &transition)
     }
 
@@ -971,7 +971,9 @@ impl PyTradingEnvironment {
     /// dataset, the semantics version or the replayed trajectory differs from the snapshot.
     #[staticmethod]
     #[pyo3(signature = (spec, bars, features, snapshot, session_ids=None, diagnostics="full", day_ids=None))]
+    #[allow(clippy::too_many_arguments)] // Python staticmethod keywords are the API; adding `py` for GIL detach crosses 7.
     fn restore(
+        py: Python<'_>,
         spec: &Bound<'_, PyDict>,
         bars: &Bound<'_, PyList>,
         features: Vec<Vec<Option<f64>>>,
@@ -980,6 +982,8 @@ impl PyTradingEnvironment {
         diagnostics: &str,
         day_ids: Option<Vec<i64>>,
     ) -> PyResult<Self> {
+        let entry_state_visibility =
+            optional::<bool>(spec, "entry_state_visibility")?.unwrap_or(false);
         let spec = parse_spec(spec)?;
         let level = parse_diagnostics(diagnostics)?;
         let bars = bars
@@ -993,8 +997,11 @@ impl PyTradingEnvironment {
             dataset = dataset.with_day_ids(ids).map_err(to_py_err)?;
         }
         let snapshot: Snapshot = parse_snapshot(snapshot)?;
-        let mut inner =
-            TradingEnvironment::restore(spec, Arc::new(dataset), &snapshot).map_err(to_py_err)?;
+        let shared_dataset = Arc::new(dataset);
+        let mut inner = py
+            .detach(|| TradingEnvironment::restore(spec, shared_dataset, &snapshot))
+            .map_err(to_py_err)?;
+        inner.set_entry_state_visibility(entry_state_visibility);
         inner.set_diagnostics(level);
         Ok(Self { inner })
     }

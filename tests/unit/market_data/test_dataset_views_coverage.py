@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 
 from market_data.dataset_views import EquityRunMetrics, _optional_float, equity_run_metrics
 

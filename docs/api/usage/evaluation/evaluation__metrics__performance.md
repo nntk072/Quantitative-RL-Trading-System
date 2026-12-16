@@ -91,7 +91,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return only complete, typed account-path evidence for metric calculation.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:912](../../../../evaluation/metrics/performance.py#L912)
+**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:913](../../../../evaluation/metrics/performance.py#L913)
 
 **Inputs and outputs:**
 
@@ -137,7 +137,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Pandas-friendly adapter matching the legacy ``eval.metrics`` signature.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:941](../../../../evaluation/metrics/performance.py#L941)
+**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:942](../../../../evaluation/metrics/performance.py#L942)
 
 **Inputs and outputs:**
 
@@ -231,7 +231,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Compute the standard metric set for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:641](../../../../evaluation/metrics/performance.py#L641)
+**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:642](../../../../evaluation/metrics/performance.py#L642)
 
 **Inputs and outputs:**
 
@@ -335,7 +335,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve annualization basis, preserving legacy M1 values for old configs.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:883](../../../../evaluation/metrics/performance.py#L883)
+**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:884](../../../../evaluation/metrics/performance.py#L884)
 
 **Inputs and outputs:**
 
@@ -449,7 +449,7 @@ print(f"Synthetic drawdown: {drawdown:.0%}, payout-aware return: {economic_retur
 print(f"Synthetic paired return difference: {interval.estimate:.2%}")
 ```
 
-2. [production caller: `max_drawdown_stat`](../../../../evaluation/metrics/bootstrap.py#L246)
+2. [production caller: `max_drawdown_stat`](../../../../evaluation/metrics/bootstrap.py#L247)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -606,7 +606,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return only complete, typed account-path evidence for metric calculation.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:912](../../../../evaluation/metrics/performance.py#L912)
+**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:913](../../../../evaluation/metrics/performance.py#L913)
 
 **Inputs and outputs:**
 
@@ -652,7 +652,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Pandas-friendly adapter matching the legacy ``eval.metrics`` signature.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:941](../../../../evaluation/metrics/performance.py#L941)
+**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:942](../../../../evaluation/metrics/performance.py#L942)
 
 **Inputs and outputs:**
 
@@ -746,7 +746,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Compute the standard metric set for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:641](../../../../evaluation/metrics/performance.py#L641)
+**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:642](../../../../evaluation/metrics/performance.py#L642)
 
 **Inputs and outputs:**
 
@@ -850,7 +850,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Resolve annualization basis, preserving legacy M1 values for old configs.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:883](../../../../evaluation/metrics/performance.py#L883)
+**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:884](../../../../evaluation/metrics/performance.py#L884)
 
 **Inputs and outputs:**
 
@@ -964,7 +964,7 @@ print(f"Synthetic drawdown: {drawdown:.0%}, payout-aware return: {economic_retur
 print(f"Synthetic paired return difference: {interval.estimate:.2%}")
 ```
 
-2. [production caller: `max_drawdown_stat`](../../../../evaluation/metrics/bootstrap.py#L246)
+2. [production caller: `max_drawdown_stat`](../../../../evaluation/metrics/bootstrap.py#L247)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

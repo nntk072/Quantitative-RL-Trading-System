@@ -31,9 +31,9 @@ from dataclasses import dataclass
 from datetime import date
 
 import numpy as np
-import pyarrow as pa  # type: ignore[import-untyped]
-import pyarrow.compute as pc  # type: ignore[import-untyped]
-import pyarrow.parquet as pq  # type: ignore[import-untyped]
+import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
 
 from market_data.partitioned_bars import PartitionEntry, ResolvedDataset
 

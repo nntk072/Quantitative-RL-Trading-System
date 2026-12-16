@@ -15,7 +15,7 @@
 //!   evidence; reports must not describe them as broker-equivalent.
 //! - Accounting, positions and the order state machine come from `qrl-domain` unchanged.
 //! - Single instrument, single position, no pyramiding, no reversal through zero.
-//! - Margin, trade-risk guardrails and daily-loss breach latches are not applied here.
+//! - Margin (`margin_cents_per_tick_per_lot`) is enforced when configured; trade-risk guardrails and daily-loss breach latches live in `qrl-environment`.
 
 pub mod clock;
 pub mod config;

@@ -58,7 +58,7 @@ def _data_store_check() -> dict[Any, Any]:
     parts = os.environ.get("QUOTE_PARTS")
     if not parts or not Path(parts).is_dir():
         return {"checked": False, "reason": "QUOTE_PARTS not set"}
-    import pyarrow.parquet as pq  # type: ignore[import-untyped]
+    import pyarrow.parquet as pq
 
     first = sorted(Path(parts).glob("quotes_part_*.parquet"))[0]
     rows = pq.ParquetFile(first).metadata.num_rows

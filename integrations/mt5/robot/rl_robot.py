@@ -117,7 +117,7 @@ class RLRobot:
         try:
             size = self.risk_manager.calculate_position_size(symbol, self.stop_loss_pips)
             return float(size) if size > 0.0 else 0.0
-        except Exception as exc:  # noqa: BLE001  (live loop must not crash)
+        except Exception as exc:
             logger.error(f"Error calculating position size for {symbol}: {exc}")
             return 0.0
 
@@ -164,7 +164,7 @@ class RLRobot:
             stop_price = self.risk_manager.calculate_stop_loss_price(
                 symbol, position_type, self.stop_loss_pips
             )
-        except Exception as exc:  # noqa: BLE001  (live loop must fail closed)
+        except Exception as exc:
             logger.error(f"Refusing to open {symbol}: cannot calculate broker stop loss: {exc}")
             return
         is_allowed, reason = self.check_risk_before_trade(symbol, position_size)
@@ -233,7 +233,7 @@ class RLRobot:
         logger.info("Searching for trading signal")
         try:
             symbol, signal = self.strategy.signal()
-        except Exception as exc:  # noqa: BLE001  (live loop must not crash)
+        except Exception as exc:
             logger.exception(f"Error getting signal: {exc}")
             return
 

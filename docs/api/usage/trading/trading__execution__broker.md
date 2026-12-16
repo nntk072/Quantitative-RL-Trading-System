@@ -219,7 +219,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Recompute and record unrealised P&L using the close-side price.
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker.mark_to_market` · **Source:** [trading/execution/broker.py:285](../../../../trading/execution/broker.py#L285)
+**Exact API:** {py:obj}`trading.execution.broker.Broker.mark_to_market` · **Source:** [trading/execution/broker.py:295](../../../../trading/execution/broker.py#L295)
 
 **Inputs and outputs:**
 
@@ -419,19 +419,18 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `close_position`](../../../../trading/execution/broker.py#L281)
+2. [production caller: `close_position`](../../../../trading/execution/broker.py#L292)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        position.size -= close_size
-        if position.size <= 1e-9:
-            position.size = 0.0
-            position.margin_used = 0.0
-        else:
+                * self.cost_model.point_value
+            )
+            acc.close_partial(pnl, remaining_open_pnl)
+            position.size = remaining
+            position.mark_price = exit_mark
             position.margin_used = self.required_margin(position.entry_price, position.size)
-            self.mark_to_market(acc, position, quote)
         return pnl, fill
 ```
 

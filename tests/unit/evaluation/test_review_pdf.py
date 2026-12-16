@@ -5,10 +5,10 @@ import re
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import pytest  # noqa: E402
+import matplotlib.pyplot as plt
+import pytest
 
-from evaluation.plotting.shared.review_pdf import (  # noqa: E402
+from evaluation.plotting.shared.review_pdf import (
     INDEX_ROWS_PER_PAGE,
     ReviewFigure,
     write_review_pdf,

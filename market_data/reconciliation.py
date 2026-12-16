@@ -15,8 +15,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-import pyarrow as pa  # type: ignore[import-untyped]
-import pyarrow.parquet as pq  # type: ignore[import-untyped]
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from market_data.arrow_schemas import SOURCE_CLOCK, RowProblem
 
@@ -57,7 +57,7 @@ def independent_utc_open(date_label: str, time_label: str) -> OracleInstant:
         The UTC instant for an unambiguous label, or ``None`` with the DST class when the local
         time does not exist or repeats.
     """
-    naive = datetime.strptime(f"{date_label} {time_label}", "%Y.%m.%d %H:%M:%S")  # noqa: DTZ007
+    naive = datetime.strptime(f"{date_label} {time_label}", "%Y.%m.%d %H:%M:%S")
     zone = ZoneInfo(SOURCE_CLOCK)
 
     def _round_trips(fold: int) -> bool:

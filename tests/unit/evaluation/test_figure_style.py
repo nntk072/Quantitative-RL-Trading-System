@@ -6,10 +6,10 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import pytest  # noqa: E402
+import matplotlib.pyplot as plt
+import pytest
 
-from evaluation.plotting.shared.figure_output import (  # noqa: E402
+from evaluation.plotting.shared.figure_output import (
     COLUMN_WIDTH_IN,
     FULL_WIDTH_IN,
     MIN_HEIGHT_IN,

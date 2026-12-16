@@ -54,7 +54,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Encode sequence and account observations with causal self-attention.
 
-**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder.forward` · **Source:** [models/encoders/transformer.py:150](../../../../models/encoders/transformer.py#L150)
+**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder.forward` · **Source:** [models/encoders/transformer.py:152](../../../../models/encoders/transformer.py#L152)
 
 **Inputs and outputs:**
 

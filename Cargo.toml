@@ -12,3 +12,7 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

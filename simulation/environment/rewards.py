@@ -190,9 +190,9 @@ class DSRReward:
         trailing_dd_limit: float = 0.0,
         initial_balance: float = 100_000.0,
         breach: bool = False,
-        realized_close_pnl: float | None = None,  # noqa: ARG002
-        realized_r: float | None = None,  # noqa: ARG002
-        equity: float | None = None,  # noqa: ARG002
+        realized_close_pnl: float | None = None,
+        realized_r: float | None = None,
+        equity: float | None = None,
     ) -> float:
         """Compute the differential Sharpe reward for one step plus soft-band penalties.
 
@@ -628,7 +628,7 @@ class EquityLogGrowthReward:
 
     def __call__(
         self,
-        step_pnl: float,  # noqa: ARG002
+        step_pnl: float,
         *,
         previous_equity: float | None = None,
         equity: float | None = None,
@@ -717,7 +717,7 @@ class EquityLogGrowthDrawdownReward:
 
     def __call__(
         self,
-        step_pnl: float,  # noqa: ARG002
+        step_pnl: float,
         *,
         previous_equity: float | None = None,
         equity: float | None = None,

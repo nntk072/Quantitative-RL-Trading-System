@@ -40,7 +40,7 @@ from market_data.splits.definitions import (  # noqa: E402
 from market_data.transforms.cleaning import clean  # noqa: E402
 from market_data.transforms.sessions import add_session_id, add_session_labels  # noqa: E402
 from training.configuration.variant_resolution import (  # noqa: E402
-    RANDOMIZED_FILL_LATENCY_MS,  # noqa: E402
+    RANDOMIZED_FILL_LATENCY_MS,
 )
 from training.setup.tick_execution_preflight import (  # noqa: E402
     tick_execution_split_coverage,

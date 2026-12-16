@@ -14,8 +14,8 @@ from pathlib import Path
 from types import ModuleType
 from zoneinfo import ZoneInfo
 
-import pyarrow as pa  # type: ignore[import-untyped]
-import pyarrow.parquet as pq  # type: ignore[import-untyped]
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from planning.native_modernization.data_schemas import value_parity_day as day_mod
 from planning.native_modernization.data_schemas import value_parity_full as full_mod

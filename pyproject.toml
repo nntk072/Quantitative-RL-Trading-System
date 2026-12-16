@@ -177,12 +177,13 @@ skip_empty = true
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 extend-exclude = ["evidence/research/archive_2026"]
 src = ["configuration", "artifacts", "market_data", "features", "trading", "simulation", "models", "decisioning", "learning", "training", "evaluation", "experiments", "live", "integrations", "compute"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "UP", "D2", "D3", "D4", "B", "SIM"]
+select = ["E4", "E7", "E9", "F", "I", "UP", "D2", "D3", "D4", "B", "SIM", "RUF100"]
+ignore = ["UP040", "UP046", "UP047"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -233,6 +234,7 @@ explicit_package_bases = true
 module = [
     "stable_baselines3", "stable_baselines3.*", "plotly", "plotly.*", "backtrader", "backtrader.*",
     "MetaTrader5", "MetaTrader5.*", "loguru", "loguru.*", "mplfinance", "mplfinance.*", "scipy", "scipy.*",
+    "pyarrow", "pyarrow.*",
     "wandb", "yaml", "yfinance", "yfinance.*",
 ]
 ignore_missing_imports = true

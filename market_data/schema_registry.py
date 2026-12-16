@@ -16,7 +16,7 @@ import hashlib
 import json
 from typing import Final
 
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 
 LayoutSignature = tuple[tuple[str, str, bool], ...]
 """Column name, canonical type text and nullability, in column order."""

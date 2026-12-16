@@ -16,8 +16,8 @@ import matplotlib
 from cycler import cycler
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.figure import Figure  # noqa: E402
+import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 
 FORMATS = ("png", "pdf", "svg")
 PUBLISH_DPI = 200

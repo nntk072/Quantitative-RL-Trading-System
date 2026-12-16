@@ -211,20 +211,35 @@ def test_pending_callback_state_is_attached_after_rebuilding_callbacks() -> None
 
 
 def test_runtime_sidecar_load_requires_exact_digest_and_schema(tmp_path: Path) -> None:
+    import json
+
     from learning.rl.checkpoint_runtime import (
+        _JSON_PAYLOAD_SCHEMA,
         RUNTIME_STATE_SCHEMA,
         load_training_runtime,
         write_training_runtime_payload,
     )
 
     path = tmp_path / "checkpoint.runtime"
-    payload = pickle.dumps({"schema": RUNTIME_STATE_SCHEMA})
+    payload = json.dumps(
+        {"__qrl_payload_schema__": _JSON_PAYLOAD_SCHEMA, "state": {"schema": RUNTIME_STATE_SCHEMA}}
+    ).encode("utf-8")
     write_training_runtime_payload(path, payload)
     digest = hashlib.sha256(payload).hexdigest()
     assert load_training_runtime(path, expected_sha256=digest) == {"schema": RUNTIME_STATE_SCHEMA}
     with pytest.raises(ValueError, match="content differs"):
         load_training_runtime(path, expected_sha256="0" * 64)
-    path.write_bytes(pickle.dumps({"schema": "invalid"}))
+    path.write_bytes(
+        json.dumps(
+            {"__qrl_payload_schema__": _JSON_PAYLOAD_SCHEMA, "state": {"schema": "invalid"}}
+        ).encode("utf-8")
+    )
     invalid_digest = hashlib.sha256(path.read_bytes()).hexdigest()
     with pytest.raises(ValueError, match="unsupported schema"):
         load_training_runtime(path, expected_sha256=invalid_digest)
+    # Raw pickle payloads must be rejected even if their digest matches.
+    pickle_payload = pickle.dumps({"schema": RUNTIME_STATE_SCHEMA})
+    path.write_bytes(pickle_payload)
+    pickle_digest = hashlib.sha256(pickle_payload).hexdigest()
+    with pytest.raises(ValueError, match="unsupported schema"):
+        load_training_runtime(path, expected_sha256=pickle_digest)

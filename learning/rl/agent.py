@@ -28,25 +28,25 @@ from compute.environment.precision import get_autocast_dtype
 from decisioning.actions import ActionSchema
 from decisioning.trade_setup import TradeSetupActionSchema
 from learning.rl.agent_contracts import (
-    bind_discrete_action_schema as bind_discrete_action_schema,  # noqa: F401 - re-exported checkpoint contract
+    bind_discrete_action_schema as bind_discrete_action_schema,
 )
 from learning.rl.agent_contracts import (
     persist_action_schema as persist_action_schema,
 )
 from learning.rl.agent_contracts import (
-    validate_model_action_schema as validate_model_action_schema,  # noqa: F401 - re-exported checkpoint contract
+    validate_model_action_schema as validate_model_action_schema,
 )
 from learning.rl.agent_contracts import (
-    validate_model_candidate_geometry_observation_schema as validate_model_candidate_geometry_observation_schema,  # noqa: F401 - re-export
+    validate_model_candidate_geometry_observation_schema as validate_model_candidate_geometry_observation_schema,
 )
 from learning.rl.agent_contracts import (
-    validate_model_discrete_action_schema as validate_model_discrete_action_schema,  # noqa: F401 - re-exported checkpoint contract
+    validate_model_discrete_action_schema as validate_model_discrete_action_schema,
 )
 from learning.rl.agent_contracts import (
-    validate_model_observation_schema as validate_model_observation_schema,  # noqa: F401 - re-exported checkpoint contract
+    validate_model_observation_schema as validate_model_observation_schema,
 )
 from learning.rl.agent_contracts import (
-    validate_model_trade_setup_observation_schema as validate_model_trade_setup_observation_schema,  # noqa: F401 - re-export
+    validate_model_trade_setup_observation_schema as validate_model_trade_setup_observation_schema,
 )
 from learning.rl.ppo import ClampedStdMultiInputPolicy
 from models.factory import encoder_for

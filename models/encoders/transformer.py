@@ -125,7 +125,9 @@ class TransformerEncoder(BaseFeaturesExtractor):
             activation="gelu",
             norm_first=True,
         )
-        self.transformer = nn.TransformerEncoder(enc_layer, num_layers=num_layers)
+        self.transformer = nn.TransformerEncoder(
+            enc_layer, num_layers=num_layers, enable_nested_tensor=False
+        )
         self.proj = nn.Linear(d_model, latent_dim)
 
         mask = torch.triu(torch.ones(seq_len, seq_len) * float("-inf"), diagonal=1)

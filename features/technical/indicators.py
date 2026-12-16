@@ -274,11 +274,11 @@ def vwap_level(df: pd.DataFrame) -> pd.Series:
     if act is None:
         raise ValueError("DataFrame needs tickvol/tick_count activity for VWAP")
     typical = (df["high"] + df["low"] + df["close"]) / 3
-    vol = act.reindex(df.index).replace(0, np.nan)
+    vol = act.reindex(df.index).fillna(0.0)
     tp_vol = typical * vol
     cum_tp_vol = tp_vol.groupby(df["session_id"]).cumsum()
     cum_vol = vol.groupby(df["session_id"]).cumsum()
-    vwap = cum_tp_vol / cum_vol
+    vwap = cum_tp_vol / cum_vol.where(cum_vol > 0)
     vwap.name = "vwap"
     return vwap
 

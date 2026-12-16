@@ -45,7 +45,7 @@ class _GeometryStrategy:
         value = float(row[column]) if column in row.index else float("nan")
         return [(column, value)] if np.isfinite(value) else []
 
-    def sl_reference(self, *, direction: int, row: pd.Series) -> None:  # noqa: ARG002
+    def sl_reference(self, *, direction: int, row: pd.Series) -> None:
         return None
 
 

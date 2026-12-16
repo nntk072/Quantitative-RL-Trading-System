@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 import numpy as np
-import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow as pa
 
 LEDGER_SCHEMA_VERSION: Final = "qrl.episode_ledger.v1"
 MANIFEST_NAME: Final = "ledger.json"

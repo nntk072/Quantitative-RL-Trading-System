@@ -59,6 +59,7 @@ class RuntimeState:
     orphan_execution_ids: list[str] = field(default_factory=list)
     broker_to_client: dict[str, str] = field(default_factory=dict)
     latest_quote: dict[str, MarketQuote] = field(default_factory=dict)
+    operator_halt_required: bool = False
 
 
 def _intent_from(payload: dict[str, Any]) -> OrderIntent:
@@ -123,6 +124,7 @@ class LiveExecutionRuntime:
     session_start_equity_cents: int
     daily_loss_limit_cents: int
     max_heartbeat_gap_ns: int
+    max_drawdown_floor_cents: int | None = None
     state: RuntimeState = field(default_factory=RuntimeState)
     halt_switch: EmergencyHalt | None = None
     _lock_path: Path | None = None
@@ -136,6 +138,8 @@ class LiveExecutionRuntime:
         session_start_equity_cents: int,
         daily_loss_limit_cents: int,
         max_heartbeat_gap_ns: int,
+        *,
+        max_drawdown_floor_cents: int | None = None,
     ) -> LiveExecutionRuntime:
         """Take ownership of the log and rebuild state from it.
 
@@ -148,6 +152,7 @@ class LiveExecutionRuntime:
             session_start_equity_cents: Equity at the session start.
             daily_loss_limit_cents: Daily loss limit in cents.
             max_heartbeat_gap_ns: Largest tolerated broker silence.
+            max_drawdown_floor_cents: Optional rollout-scoped maximum-loss equity floor in cents.
 
         Returns:
             The opened runtime, halted until its first clean reconciliation.
@@ -170,6 +175,7 @@ class LiveExecutionRuntime:
             session_start_equity_cents=session_start_equity_cents,
             daily_loss_limit_cents=daily_loss_limit_cents,
             max_heartbeat_gap_ns=max_heartbeat_gap_ns,
+            max_drawdown_floor_cents=max_drawdown_floor_cents,
         )
         runtime._lock_path = lock
         runtime._replay()
@@ -204,6 +210,23 @@ class LiveExecutionRuntime:
             elif record.kind == "fill":
                 execution = _execution_from(record.payload)
                 self._apply_execution(execution, log_it=False)
+            elif record.kind == "breach":
+                if record.payload.get("kind") == "max_loss":
+                    self.gate.latch_account_breach()
+                else:
+                    self.gate.latch_breach()
+            elif record.kind in {
+                "submit_unacknowledged",
+                "cancel_failed",
+                "heartbeat_lost",
+                "broker_error",
+                "order_violation",
+            }:
+                self.state.operator_halt_required = True
+                self.gate.halt()
+            elif record.kind == "operator_resumed":
+                self.state.operator_halt_required = False
+                self.gate.resume()
 
     def _apply_execution(self, execution: Execution, *, log_it: bool) -> bool:
         """Apply an execution to its order and report whether it was new.
@@ -275,6 +298,7 @@ class LiveExecutionRuntime:
                 "submit_unacknowledged",
                 {"client_order_id": intent.client_order_id, "reason": str(exc)},
             )
+            self.state.operator_halt_required = True
             self.gate.halt()
             return SubmitResult(intent.client_order_id, "unacknowledged", str(exc))
         order.broker_order_id = broker_id
@@ -303,6 +327,7 @@ class LiveExecutionRuntime:
             self.log.append(
                 "cancel_failed", {"client_order_id": client_order_id, "reason": str(exc)}
             )
+            self.state.operator_halt_required = True
             self.gate.halt()
 
     def process(self, now_ns: int) -> ReconciliationReport | None:
@@ -322,6 +347,7 @@ class LiveExecutionRuntime:
             account = self.broker.account()
         except BrokerError as exc:
             self.log.append("broker_error", {"reason": str(exc)})
+            self.state.operator_halt_required = True
             self.gate.halt()
             return None
         for quote in quotes:
@@ -333,11 +359,28 @@ class LiveExecutionRuntime:
             self._apply_execution(execution, log_it=False)
         if now_ns - self.broker.heartbeat_ns() > self.max_heartbeat_gap_ns:
             self.log.append("heartbeat_lost", {"now_ns": now_ns})
+            self.state.operator_halt_required = True
             self.gate.halt()
         floor = self.session_start_equity_cents - self.daily_loss_limit_cents
+        was_breached = self.gate.breached
         self.gate.observe_equity(account.equity_cents, floor)
-        if self.gate.breached:
-            self.log.append("breach", {"equity_cents": account.equity_cents, "floor_cents": floor})
+        if not was_breached and self.gate.breached:
+            self.log.append(
+                "breach",
+                {"kind": "daily_loss", "equity_cents": account.equity_cents, "floor_cents": floor},
+            )
+        if self.max_drawdown_floor_cents is not None:
+            was_account_breached = self.gate.account_breached
+            self.gate.observe_account_equity(account.equity_cents, self.max_drawdown_floor_cents)
+            if not was_account_breached and self.gate.account_breached:
+                self.log.append(
+                    "breach",
+                    {
+                        "kind": "max_loss",
+                        "equity_cents": account.equity_cents,
+                        "floor_cents": self.max_drawdown_floor_cents,
+                    },
+                )
         if self.halt_switch is not None and self.halt_switch.active():
             self.gate.halt()
         recon = reconcile(self.state.local_net_lots, positions, self.state.orphan_execution_ids)
@@ -358,21 +401,23 @@ class LiveExecutionRuntime:
             self.gate.halt()
         return recon
 
+    def operator_resume(self, reason: str = "operator_confirmed") -> None:
+        """Clear an operator-required halt after manual verification.
+
+        Args:
+            reason: Audit reason recorded with the ``operator_resumed`` log event.
+        """
+        self.state.operator_halt_required = False
+        self.log.append("operator_resumed", {"reason": reason})
+        self.gate.resume()
+
     def _halt_reason_outstanding(self) -> bool:
-        """Return whether the last log record is a halt that an operator must clear.
+        """Return whether an unresolved operator-required halt is active.
 
         Returns:
-            True when the last log record is an unresolved halt.
+            True when an unresolved operator-required halt must be cleared manually.
         """
-        # A halt raised by an unacknowledged submit or a failed cancel stays until an operator
-        # resumes; reconciliation alone clears only the halts it raised.
-        last = self.log.records[-1] if self.log.records else None
-        return last is not None and last.kind in {
-            "submit_unacknowledged",
-            "cancel_failed",
-            "heartbeat_lost",
-            "broker_error",
-        }
+        return self.state.operator_halt_required
 
     def _apply_report(self, report: BrokerOrderReport) -> None:
         """Apply a broker order report to its order, logging reports for unknown orders.
@@ -397,6 +442,7 @@ class LiveExecutionRuntime:
             self.log.append(
                 "order_violation", {"client_order_id": report.client_order_id, "reason": str(exc)}
             )
+            self.state.operator_halt_required = True
             self.gate.halt()
             return
         if applied:

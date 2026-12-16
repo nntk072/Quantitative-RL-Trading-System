@@ -3,11 +3,11 @@ from __future__ import annotations
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-import pytest  # noqa: E402
+import matplotlib.pyplot as plt
+import pandas as pd
+import pytest
 
-from training.reporting.training_curves import plot_mode_means  # noqa: E402
+from training.reporting.training_curves import plot_mode_means
 
 
 @pytest.fixture(autouse=True)

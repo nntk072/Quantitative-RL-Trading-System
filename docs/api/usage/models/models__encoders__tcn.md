@@ -8,7 +8,7 @@ This page contains 6 public callable records owned by `models.encoders.tcn`. Sta
 
 **Purpose:** Archived Sep-2026 TCN layout retained for explicit 4D checkpoint migration.
 
-**Exact API:** {py:obj}`models.encoders.tcn.LegacyTCNEncoderV1` · **Source:** [models/encoders/tcn.py:75](../../../../models/encoders/tcn.py#L75)
+**Exact API:** {py:obj}`models.encoders.tcn.LegacyTCNEncoderV1` · **Source:** [models/encoders/tcn.py:90](../../../../models/encoders/tcn.py#L90)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -35,7 +35,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Dilated causal TCN that maps a sequence window to a latent vector.
 
-**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder` · **Source:** [models/encoders/tcn.py:147](../../../../models/encoders/tcn.py#L147)
+**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder` · **Source:** [models/encoders/tcn.py:162](../../../../models/encoders/tcn.py#L162)
 
 **Inputs and outputs:**
 
@@ -77,7 +77,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Archived Sep-2026 TCN layout retained for explicit 4D checkpoint migration.
 
-**Exact API:** {py:obj}`models.encoders.tcn.LegacyTCNEncoderV1` · **Source:** [models/encoders/tcn.py:75](../../../../models/encoders/tcn.py#L75)
+**Exact API:** {py:obj}`models.encoders.tcn.LegacyTCNEncoderV1` · **Source:** [models/encoders/tcn.py:90](../../../../models/encoders/tcn.py#L90)
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
 
@@ -104,7 +104,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Encode the legacy sequence and account layout.
 
-**Exact API:** {py:obj}`models.encoders.tcn.LegacyTCNEncoderV1.forward` · **Source:** [models/encoders/tcn.py:128](../../../../models/encoders/tcn.py#L128)
+**Exact API:** {py:obj}`models.encoders.tcn.LegacyTCNEncoderV1.forward` · **Source:** [models/encoders/tcn.py:143](../../../../models/encoders/tcn.py#L143)
 
 **Inputs and outputs:**
 
@@ -149,7 +149,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Encode sequence and account observations with a temporal convolutional network.
 
-**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder.forward` · **Source:** [models/encoders/tcn.py:218](../../../../models/encoders/tcn.py#L218)
+**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder.forward` · **Source:** [models/encoders/tcn.py:233](../../../../models/encoders/tcn.py#L233)
 
 **Inputs and outputs:**
 
@@ -192,7 +192,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Bars visible at the last timestep for the configured kernel and dilations.
 
-**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder.receptive_field` · **Source:** [models/encoders/tcn.py:210](../../../../models/encoders/tcn.py#L210)
+**Exact API:** {py:obj}`models.encoders.tcn.TCNEncoder.receptive_field` · **Source:** [models/encoders/tcn.py:225](../../../../models/encoders/tcn.py#L225)
 
 **Inputs and outputs:**
 

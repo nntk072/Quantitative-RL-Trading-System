@@ -351,3 +351,18 @@ def test_po3_stage_validation_and_mtf_skips() -> None:
         align_blocks=lambda base, blocks: base,
     )
     assert "po3_distribution_after_ifvg" in out.columns
+
+
+def test_rolling_zscore_state_single_finite_observation_roundtrips_without_crash() -> None:
+    import numpy as np
+
+    from features.pipeline.normalization import apply_rolling_zscore_state, fit_rolling_zscore_state
+
+    dates = pd.date_range("2025-01-01 09:30", periods=4, freq="min", tz="UTC")
+    df = pd.DataFrame({"a": [np.nan, np.nan, np.nan, 42.0], "b": [1.0, 2.0, 3.0, 4.0]}, index=dates)
+    mask = pd.Series([True, True, True, True], index=dates)
+    state = fit_rolling_zscore_state(df, train_mask=mask, window=3, mode="frozen_fold")
+    assert state["mean"]["a"] is None
+    assert state["scale"]["a"] is None
+    applied = apply_rolling_zscore_state(df, state)
+    assert np.isfinite(applied["b"].iloc[-1])

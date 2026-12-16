@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `models.encoders.mtf_share
 
 **Purpose:** Nine-stream MTF encoder with per-stream adapters feeding one shared causal TCN core.
 
-**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:81](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L81)
+**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:80](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L80)
 
 **Observed usage:**
 
@@ -67,7 +67,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Describe the shared-core architecture for checkpoint provenance.
 
-**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.encoder_provenance` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:148](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L148)
+**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.encoder_provenance` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:147](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L147)
 
 **Inputs and outputs:**
 
@@ -127,7 +127,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Encode the nine streams through the shared core and attend over their tokens.
 
-**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.forward` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:168](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L168)
+**Exact API:** {py:obj}`models.encoders.mtf_shared_tcn_reasoning.SharedTCNMTFReasoningEncoder.forward` · **Source:** [models/encoders/mtf_shared_tcn_reasoning.py:167](../../../../models/encoders/mtf_shared_tcn_reasoning.py#L167)
 
 **Inputs and outputs:**
 

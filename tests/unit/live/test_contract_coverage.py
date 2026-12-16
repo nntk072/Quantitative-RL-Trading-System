@@ -1178,3 +1178,50 @@ def test_direct_fill_with_log_flag_is_written_to_the_log(tmp_path: Path) -> None
     assert runtime._apply_execution(fill, log_it=True) is True
     assert _kinds(runtime)[-1] == "fill"
     assert runtime.state.local_net_lots == {"US100": 1}
+
+
+def test_operator_halt_and_breach_persist_across_log_append_and_restart(tmp_path: Path) -> None:
+    """Operator halts and breaches survive intervening log appends and runtime restarts."""
+    broker = _broker()
+    runtime = LiveExecutionRuntime.open(
+        broker=broker,
+        gate=RiskGate(_limits()),
+        log_path=tmp_path / "events.jsonl",
+        session_start_equity_cents=10_000,
+        daily_loss_limit_cents=500,
+        max_heartbeat_gap_ns=FAR_NS,
+        max_drawdown_floor_cents=9_000,
+    )
+    runtime.process(NOW)
+    broker.feed_quote(_quote_at())
+    runtime.process(NOW)
+    assert not runtime.gate.halted
+    broker.script_disconnect()
+    runtime.submit(_market_intent("U_ERR"), NOW)
+    assert runtime.gate.halted
+    assert runtime.state.operator_halt_required
+    # Reconnect and append another poll/breach: clean reconciliation must NOT clear operator_halt_required.
+    broker.connected = True
+    broker.set_balance(9_400)
+    runtime.process(NOW)
+    assert runtime.gate.halted
+    assert runtime.gate.breached
+    assert runtime.state.operator_halt_required
+    runtime.close()
+
+    reopened = LiveExecutionRuntime.open(
+        broker=_broker(),
+        gate=RiskGate(_limits()),
+        log_path=tmp_path / "events.jsonl",
+        session_start_equity_cents=10_000,
+        daily_loss_limit_cents=500,
+        max_heartbeat_gap_ns=FAR_NS,
+        max_drawdown_floor_cents=9_000,
+    )
+    assert reopened.gate.breached
+    assert reopened.gate.halted
+    assert reopened.state.operator_halt_required
+    reopened.operator_resume("verified")
+    assert not reopened.gate.halted
+    assert not reopened.state.operator_halt_required
+    reopened.close()

@@ -3,12 +3,12 @@ from __future__ import annotations
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import pytest  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import pytest
 
-from training.reporting.arm_training_comparison import (  # noqa: E402
+from training.reporting.arm_training_comparison import (
     find_arm_artifacts,
     plot_learning_curves_by_arm,
     plot_reward_components,

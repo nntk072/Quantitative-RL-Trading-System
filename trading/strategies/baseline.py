@@ -19,7 +19,7 @@ class BaselineStrategy(TradingStrategy):
     required_features = ()
     raw_columns = ()
 
-    def validate_entry(self, *, direction: int, row: pd.Series) -> bool:  # noqa: ARG002
+    def validate_entry(self, *, direction: int, row: pd.Series) -> bool:
         """No gate: the baseline agent decides freely.
 
         Args:
@@ -31,7 +31,7 @@ class BaselineStrategy(TradingStrategy):
         """
         return True
 
-    def sl_reference(self, *, direction: int, row: FeatureRow | pd.Series) -> float | None:  # noqa: ARG002
+    def sl_reference(self, *, direction: int, row: FeatureRow | pd.Series) -> float | None:
         """No structural stop: baseline keeps its existing SL behaviour.
 
         Args:
@@ -43,7 +43,7 @@ class BaselineStrategy(TradingStrategy):
         """
         return None
 
-    def target_candidates(self, *, direction: int, row: pd.Series) -> dict[str, float]:  # noqa: ARG002
+    def target_candidates(self, *, direction: int, row: pd.Series) -> dict[str, float]:
         """No structural targets: baseline keeps its existing TP behaviour.
 
         Args:

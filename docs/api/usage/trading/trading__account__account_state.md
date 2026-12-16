@@ -1,6 +1,6 @@
 # Trading · `account.account_state`
 
-This page contains 18 public callable records owned by `trading.account.account_state`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 19 public callable records owned by `trading.account.account_state`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `AccountState`
 
@@ -102,7 +102,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the session loss under the selected daily-PnL basis.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.canonical_daily_loss` · **Source:** [trading/account/account_state.py:165](../../../../trading/account/account_state.py#L165)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.canonical_daily_loss` · **Source:** [trading/account/account_state.py:189](../../../../trading/account/account_state.py#L189)
 
 **Inputs and outputs:**
 
@@ -152,6 +152,43 @@ def test_gross_closed_loss_counter_is_separate_from_net_daily_loss() -> None:
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/trading/index`
+
+## `AccountState.close_partial`
+
+**Kind:** method · **Status:** stable · **Owner:** `trading.account.account_state`
+
+**Purpose:** Realise P&L on a partial close and immediately set remaining open P&L.
+
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.close_partial` · **Source:** [trading/account/account_state.py:159](../../../../trading/account/account_state.py#L159)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  pnl: Realised P&L for the closed portion in account currency.
+  remaining_open_pnl: Unrealised P&L on the remaining open position.
+  ```
+
+**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+
+**Invocation shape (placeholders):**
+
+Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+
+```python
+instance = AccountState(...)
+result = instance.close_partial(pnl=..., remaining_open_pnl=...)
+```
+
+**Lifecycle context:** This callable participates in `AccountState`: Mutable account state for the backtester / environment. Related public lifecycle methods: {py:obj}`trading.account.account_state.AccountState.update_equity`, {py:obj}`trading.account.account_state.AccountState.close_trade`, {py:obj}`trading.account.account_state.AccountState.close_partial`, {py:obj}`trading.account.account_state.AccountState.reset_daily`, {py:obj}`trading.account.account_state.AccountState.canonical_daily_loss`, {py:obj}`trading.account.account_state.AccountState.daily_pnl_basis`, {py:obj}`trading.account.account_state.AccountState.to_risk_state`, {py:obj}`trading.account.account_state.AccountState.daily_floor`
+
+The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
 **Workflow context:**
 
@@ -228,7 +265,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the session equity anchor minus its fixed loss allowance.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.daily_floor` · **Source:** [trading/account/account_state.py:235](../../../../trading/account/account_state.py#L235)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.daily_floor` · **Source:** [trading/account/account_state.py:259](../../../../trading/account/account_state.py#L259)
 
 **Inputs and outputs:**
 
@@ -292,7 +329,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the versioned daily-PnL basis used for daily risk.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.daily_pnl_basis` · **Source:** [trading/account/account_state.py:176](../../../../trading/account/account_state.py#L176)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.daily_pnl_basis` · **Source:** [trading/account/account_state.py:200](../../../../trading/account/account_state.py#L200)
 
 **Inputs and outputs:**
 
@@ -311,7 +348,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `to_risk_state`](../../../../trading/account/account_state.py#L219)
+1. [production caller: `to_risk_state`](../../../../trading/account/account_state.py#L243)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -330,7 +367,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `daily_floor`](../../../../trading/account/account_state.py#L249)
+2. [production caller: `daily_floor`](../../../../trading/account/account_state.py#L273)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -355,7 +392,7 @@ def daily_floor(self, daily_loss_limit: float) -> float:
 
 **Purpose:** Return the peak loss from the initial balance as a fraction of it.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.drawdown_pct` · **Source:** [trading/account/account_state.py:351](../../../../trading/account/account_state.py#L351)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.drawdown_pct` · **Source:** [trading/account/account_state.py:375](../../../../trading/account/account_state.py#L375)
 
 **Inputs and outputs:**
 
@@ -376,7 +413,7 @@ instance = AccountState(...)
 result = instance.drawdown_pct()
 ```
 
-**Lifecycle context:** This callable participates in `AccountState`: Mutable account state for the backtester / environment. Related public lifecycle methods: {py:obj}`trading.account.account_state.AccountState.update_equity`, {py:obj}`trading.account.account_state.AccountState.close_trade`, {py:obj}`trading.account.account_state.AccountState.reset_daily`, {py:obj}`trading.account.account_state.AccountState.canonical_daily_loss`, {py:obj}`trading.account.account_state.AccountState.daily_pnl_basis`, {py:obj}`trading.account.account_state.AccountState.to_risk_state`, {py:obj}`trading.account.account_state.AccountState.daily_floor`, {py:obj}`trading.account.account_state.AccountState.remaining_daily_capacity`
+**Lifecycle context:** This callable participates in `AccountState`: Mutable account state for the backtester / environment. Related public lifecycle methods: {py:obj}`trading.account.account_state.AccountState.update_equity`, {py:obj}`trading.account.account_state.AccountState.close_trade`, {py:obj}`trading.account.account_state.AccountState.close_partial`, {py:obj}`trading.account.account_state.AccountState.reset_daily`, {py:obj}`trading.account.account_state.AccountState.canonical_daily_loss`, {py:obj}`trading.account.account_state.AccountState.daily_pnl_basis`, {py:obj}`trading.account.account_state.AccountState.to_risk_state`, {py:obj}`trading.account.account_state.AccountState.daily_floor`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -391,7 +428,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the current loss versus the initial balance, floored at zero.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.loss_from_initial` · **Source:** [trading/account/account_state.py:343](../../../../trading/account/account_state.py#L343)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.loss_from_initial` · **Source:** [trading/account/account_state.py:367](../../../../trading/account/account_state.py#L367)
 
 **Inputs and outputs:**
 
@@ -447,7 +484,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Current dollar drawdown from the last completed-session equity peak.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.peak_eod_drawdown_usd` · **Source:** [trading/account/account_state.py:385](../../../../trading/account/account_state.py#L385)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.peak_eod_drawdown_usd` · **Source:** [trading/account/account_state.py:409](../../../../trading/account/account_state.py#L409)
 
 **Inputs and outputs:**
 
@@ -480,7 +517,7 @@ def test_account_state_records_drawdown_from_prior_eod_peak_once() -> None:
     assert acc.peak_eod_equity == 111_000.0
 ```
 
-2. [production caller: `record_eod_equity`](../../../../trading/account/account_state.py#L379)
+2. [production caller: `record_eod_equity`](../../../../trading/account/account_state.py#L403)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -505,7 +542,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Record end-of-session equity and return drawdown from the prior EOD peak.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.record_eod_equity` · **Source:** [trading/account/account_state.py:370](../../../../trading/account/account_state.py#L370)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.record_eod_equity` · **Source:** [trading/account/account_state.py:394](../../../../trading/account/account_state.py#L394)
 
 **Inputs and outputs:**
 
@@ -551,7 +588,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return equity capacity above the account floor.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.remaining_account_capacity` · **Source:** [trading/account/account_state.py:273](../../../../trading/account/account_state.py#L273)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.remaining_account_capacity` · **Source:** [trading/account/account_state.py:297](../../../../trading/account/account_state.py#L297)
 
 **Inputs and outputs:**
 
@@ -598,7 +635,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return equity above the daily floor, clamped at zero.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.remaining_daily_capacity` · **Source:** [trading/account/account_state.py:254](../../../../trading/account/account_state.py#L254)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.remaining_daily_capacity` · **Source:** [trading/account/account_state.py:278](../../../../trading/account/account_state.py#L278)
 
 **Inputs and outputs:**
 
@@ -668,7 +705,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Set a new session equity anchor and clear the prior loss counter.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.reset_daily` · **Source:** [trading/account/account_state.py:159](../../../../trading/account/account_state.py#L159)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.reset_daily` · **Source:** [trading/account/account_state.py:183](../../../../trading/account/account_state.py#L183)
 
 **Observed usage:**
 
@@ -716,7 +753,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reset account anchors after payout while preserving retained profit.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.reset_operating_balance` · **Source:** [trading/account/account_state.py:284](../../../../trading/account/account_state.py#L284)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.reset_operating_balance` · **Source:** [trading/account/account_state.py:308](../../../../trading/account/account_state.py#L308)
 
 **Inputs and outputs:**
 
@@ -789,7 +826,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the account block of the environment observation.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.to_array` · **Source:** [trading/account/account_state.py:393](../../../../trading/account/account_state.py#L393)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.to_array` · **Source:** [trading/account/account_state.py:417](../../../../trading/account/account_state.py#L417)
 
 **Inputs and outputs:**
 
@@ -812,7 +849,7 @@ instance = AccountState(...)
 result = instance.to_array()
 ```
 
-**Lifecycle context:** This callable participates in `AccountState`: Mutable account state for the backtester / environment. Related public lifecycle methods: {py:obj}`trading.account.account_state.AccountState.update_equity`, {py:obj}`trading.account.account_state.AccountState.close_trade`, {py:obj}`trading.account.account_state.AccountState.reset_daily`, {py:obj}`trading.account.account_state.AccountState.canonical_daily_loss`, {py:obj}`trading.account.account_state.AccountState.daily_pnl_basis`, {py:obj}`trading.account.account_state.AccountState.to_risk_state`, {py:obj}`trading.account.account_state.AccountState.daily_floor`, {py:obj}`trading.account.account_state.AccountState.remaining_daily_capacity`
+**Lifecycle context:** This callable participates in `AccountState`: Mutable account state for the backtester / environment. Related public lifecycle methods: {py:obj}`trading.account.account_state.AccountState.update_equity`, {py:obj}`trading.account.account_state.AccountState.close_trade`, {py:obj}`trading.account.account_state.AccountState.close_partial`, {py:obj}`trading.account.account_state.AccountState.reset_daily`, {py:obj}`trading.account.account_state.AccountState.canonical_daily_loss`, {py:obj}`trading.account.account_state.AccountState.daily_pnl_basis`, {py:obj}`trading.account.account_state.AccountState.to_risk_state`, {py:obj}`trading.account.account_state.AccountState.daily_floor`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
@@ -827,7 +864,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Build the versioned risk-policy view of the current account.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.to_risk_state` · **Source:** [trading/account/account_state.py:196](../../../../trading/account/account_state.py#L196)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.to_risk_state` · **Source:** [trading/account/account_state.py:220](../../../../trading/account/account_state.py#L220)
 
 **Inputs and outputs:**
 
@@ -895,7 +932,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Current drawdown from peak equity (HWM) as a fraction of peak.
 
-**Exact API:** {py:obj}`trading.account.account_state.AccountState.trailing_drawdown_pct` · **Source:** [trading/account/account_state.py:359](../../../../trading/account/account_state.py#L359)
+**Exact API:** {py:obj}`trading.account.account_state.AccountState.trailing_drawdown_pct` · **Source:** [trading/account/account_state.py:383](../../../../trading/account/account_state.py#L383)
 
 **Inputs and outputs:**
 

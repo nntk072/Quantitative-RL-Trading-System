@@ -17,7 +17,7 @@ if "MetaTrader5" not in sys.modules:
         sys.modules["MetaTrader5"] = ModuleType("MetaTrader5")
         sys.modules["MetaTrader5"].TIMEFRAME_H1 = 16385  # type: ignore[attr-defined]
 
-from integrations.mt5.domain import volatility_analyzer as va  # noqa: E402
+from integrations.mt5.domain import volatility_analyzer as va
 
 mt5: Any = sys.modules["MetaTrader5"]
 

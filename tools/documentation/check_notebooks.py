@@ -130,7 +130,7 @@ def execute_tier_a(paths: tuple[Path, ...]) -> list[str]:
                 allow_errors=False,
                 resources={"metadata": {"path": str(ROOT)}},
             ).execute()
-        except Exception as error:  # noqa: BLE001 - include kernel and cell failures in the report
+        except Exception as error:
             errors.append(f"{relative}: execution failed: {error}")
             continue
         elapsed_seconds = perf_counter() - started

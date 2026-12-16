@@ -13,8 +13,8 @@
 //!   cash plus realized gross PnL minus fees over the ledger; open PnL is equity minus balance.
 //! - `truncated` is set when the transition reaches the last bar. Decisions are taken only on bars
 //!   `0 .. n - 1`, so the last bar is never a decision bar. The end-of-data behavior is the
-//!   engine's terminal policy. `terminated` is never set: a breach or ruin path is not modelled and
-//!   an equity at or below zero is refused as an error.
+//!   engine's terminal policy. With `EnvSpec::breach` configured, a breach sets `terminated` and
+//!   closes the environment; without it, equity at or below zero is refused as an error.
 //! - The sequence window contains the feature rows strictly before the current bar, clipped to the
 //!   current session when session identifiers are supplied, and left-padded with a mask. This is
 //!   the window of the Python `TradingEnv._get_observation`.

@@ -6,7 +6,8 @@ missing fields, wrong types and unknown enumerations, so a corrupt or foreign fi
 evidence. Writing is canonical (sorted keys, fixed separators), so the same content always has the
 same SHA-256.
 
-safetensors is not used: adding it is a dependency change that needs owner approval.
+Tensor checkpoints use ``artifacts.safetensors_format`` (F32 safetensors serialization)
+without pickle or torch.load fallback.
 """
 
 from __future__ import annotations

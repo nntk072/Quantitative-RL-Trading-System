@@ -85,7 +85,7 @@ impl Position {
                 i128::from(scaled),
                 i128::from(AVERAGE_ENTRY_SCALE),
             ))
-            .expect("an i64 divided by a positive scale fits in i64")
+            .unwrap_or(0)
         })
     }
 

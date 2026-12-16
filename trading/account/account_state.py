@@ -156,6 +156,30 @@ class AccountState:
         self._update_loss_from_initial()
         self.daily_loss = daily_loss
 
+    def close_partial(self, pnl: float, remaining_open_pnl: float) -> None:
+        """Realise P&L on a partial close and immediately set remaining open P&L.
+
+        Args:
+            pnl: Realised P&L for the closed portion in account currency.
+            remaining_open_pnl: Unrealised P&L on the remaining open position.
+        """
+        realized_pnl = self._validated_amount(pnl, "pnl")
+        rem_pnl = self._validated_amount(remaining_open_pnl, "remaining_open_pnl")
+        balance = self.balance + realized_pnl
+        equity = balance + rem_pnl
+        if not math.isfinite(balance) or not math.isfinite(equity):
+            raise ValueError("balance and equity must remain finite")
+        daily_loss = self.daily_loss
+        if realized_pnl < 0:
+            daily_loss += abs(realized_pnl)
+            if not math.isfinite(daily_loss):
+                raise ValueError("daily_loss must remain finite")
+        self.balance = balance
+        self.open_pnl = rem_pnl
+        self.equity = equity
+        self._update_loss_from_initial()
+        self.daily_loss = daily_loss
+
     def reset_daily(self) -> None:
         """Set a new session equity anchor and clear the prior loss counter."""
         self.session_start_balance = self.balance

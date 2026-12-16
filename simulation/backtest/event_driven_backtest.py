@@ -1100,8 +1100,12 @@ def run_backtest(
                     state.account
                 ),
                 soft_max_loss_limit_usd=guardrails.soft_max_loss_limit_for(state.account),
-                trailing_drawdown_limit_usd=float(guardrails.trailing_dd_limit),
-                soft_trailing_drawdown_limit_usd=float(guardrails.soft_trailing_dd_limit),
+                trailing_drawdown_limit_usd=(
+                    float(guardrails.trailing_dd_limit) * float(state.account.initial_balance)
+                ),
+                soft_trailing_drawdown_limit_usd=(
+                    float(guardrails.soft_trailing_dd_limit) * float(state.account.initial_balance)
+                ),
                 risk_per_trade_limit_usd=guardrails.risk_per_trade_limit_for(state.account),
                 position=state.position,
                 pending_order=state.pending_entry_order,
@@ -2997,11 +3001,7 @@ def run_backtest(
         ),
         "daily_pnl_basis": state.account.daily_pnl_basis,
         "loss_limit_value_mode": str(guardrails.limit_value_mode),
-        "daily_loss_limit_pct": (
-            float(guardrails.daily_loss_limit_pct)
-            if guardrails.limit_value_mode == "percent_equity"
-            else None
-        ),
+        "daily_loss_limit_pct": float(guardrails.daily_loss_limit_pct),
         "daily_loss_limit_usd": float(guardrails.daily_limit_for(state.account)),
         "market_fill_slippage_points": float(resolved_market_slippage),
         "execution_contract": {

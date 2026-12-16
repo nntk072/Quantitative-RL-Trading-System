@@ -69,9 +69,12 @@ class RiskGate:
                 raise ValueError(f"risk limit {name} must be positive")
         if limits.max_clock_skew_ns < 0:
             raise ValueError("max_clock_skew_ns must not be negative")
+        if limits.min_lots > limits.max_lots:
+            raise ValueError("min_lots must not exceed max_lots")
         self.limits = limits
         self._halted = False
         self._breached = False
+        self._account_breached = False
         self._sent_ns: list[int] = []
 
     @property
@@ -92,6 +95,15 @@ class RiskGate:
         """
         return self._breached
 
+    @property
+    def account_breached(self) -> bool:
+        """Whether the rollout-scoped maximum-loss breach latch is set.
+
+        Returns:
+            True when the rollout-scoped maximum-loss breach latch is set.
+        """
+        return self._account_breached
+
     def halt(self) -> None:
         """Block all new orders until ``resume`` is called by the operator."""
         self._halted = True
@@ -99,6 +111,14 @@ class RiskGate:
     def resume(self) -> None:
         """Clear the emergency halt. The breach latch is not cleared by this."""
         self._halted = False
+
+    def latch_breach(self) -> None:
+        """Set the session daily-loss breach latch (e.g. during log replay)."""
+        self._breached = True
+
+    def latch_account_breach(self) -> None:
+        """Set the rollout-scoped maximum-loss breach latch."""
+        self._account_breached = True
 
     def observe_equity(self, equity_cents: int, floor_cents: int) -> None:
         """Latch a breach when equity is strictly below the session floor (Python predicate).
@@ -109,6 +129,16 @@ class RiskGate:
         """
         if equity_cents < floor_cents:
             self._breached = True
+
+    def observe_account_equity(self, equity_cents: int, max_loss_floor_cents: int) -> None:
+        """Latch a permanent account breach when equity is strictly below the max-loss floor.
+
+        Args:
+            equity_cents: Current account equity in cents.
+            max_loss_floor_cents: Rollout-scoped maximum drawdown floor in cents.
+        """
+        if equity_cents < max_loss_floor_cents:
+            self._account_breached = True
 
     def start_session(self) -> None:
         """Clear the breach latch at a new session. The emergency halt is not cleared."""
@@ -132,6 +162,8 @@ class RiskGate:
         """
         if self._halted:
             return GateDecision(False, "emergency_halt")
+        if self._account_breached:
+            return GateDecision(False, "max_loss_breach")
         if self._breached:
             return GateDecision(False, "daily_loss_breach")
         if intent.expires_ns and now_ns >= intent.expires_ns:

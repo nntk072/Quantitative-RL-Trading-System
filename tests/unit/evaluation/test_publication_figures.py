@@ -8,17 +8,17 @@ import pandas as pd
 import pytest
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
-from evaluation.plotting.diagnostics.observation_scale import (  # noqa: E402
+from evaluation.plotting.diagnostics.observation_scale import (
     plot_observation_scale,
 )
-from evaluation.plotting.diagnostics.trade_idea_cells import plot_cell_expectancy  # noqa: E402
-from evaluation.plotting.performance.arm_comparison import (  # noqa: E402
+from evaluation.plotting.diagnostics.trade_idea_cells import plot_cell_expectancy
+from evaluation.plotting.performance.arm_comparison import (
     normalised_equity,
     plot_arm_comparison,
 )
-from evaluation.plotting.shared.figure_output import save_figure  # noqa: E402
+from evaluation.plotting.shared.figure_output import save_figure
 
 
 def _figure() -> matplotlib.figure.Figure:

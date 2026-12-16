@@ -49,7 +49,7 @@ class _Native:
             "mask": [True],
         }
 
-    def NativeTickBook(self, ts: Any, bid: Any, ask: Any) -> tuple[str, int]:  # noqa: N802
+    def NativeTickBook(self, ts: Any, bid: Any, ask: Any) -> tuple[str, int]:
         """Record a tick book and return a handle for it."""
         self.books.append((list(ts), list(bid), list(ask)))
         return ("book", len(self.books))

@@ -71,6 +71,21 @@ class _TemporalBlock(nn.Module):
         res = x if self.downsample is None else self.downsample(x)
         return cast(torch.Tensor, self.relu(out + res))
 
+    def forward_masked(self, x: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
+        """Apply the dilated causal stack while keeping padded timesteps zeroed between convs.
+
+        Args:
+            x: Channel-first sequence tensor with shape ``[batch, channels, time]``.
+            valid: Broadcastable validity mask ``[batch, 1, time]`` (1 for valid, 0 for pad).
+
+        Returns:
+            Tensor ``[batch, n_out, time]`` with padded positions zeroed.
+        """
+        res = x if self.downsample is None else self.downsample(x)
+        out = self.net[:4](x) * valid
+        out = self.net[4:](out) * valid
+        return cast(torch.Tensor, self.relu(out + res) * valid)
+
 
 class LegacyTCNEncoderV1(BaseFeaturesExtractor):
     """Archived Sep-2026 TCN layout retained for explicit 4D checkpoint migration.

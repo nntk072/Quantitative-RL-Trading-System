@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pandas as pd
-import pyarrow.parquet as pq  # type: ignore[import-untyped]
+import pyarrow.parquet as pq
 
 ROOT = Path(__file__).resolve().parents[3]
 CACHE = ROOT / "cache/us100_us500_20241230_20261016"

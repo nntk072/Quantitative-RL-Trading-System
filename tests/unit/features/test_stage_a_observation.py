@@ -26,7 +26,7 @@ class _StubModel:
     _action_schema = build_discrete_trading_action_schema().to_dict()
     action_space: Any = spaces.Discrete(20)
 
-    def predict(self, obs: dict[str, Any], deterministic: bool = True) -> np.ndarray[Any, Any]:  # noqa: ARG002
+    def predict(self, obs: dict[str, Any], deterministic: bool = True) -> np.ndarray[Any, Any]:
         return np.array([1])
 
 

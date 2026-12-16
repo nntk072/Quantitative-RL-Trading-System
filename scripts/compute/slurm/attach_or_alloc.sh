@@ -95,7 +95,7 @@ echo "Selected: partition=$PARTITION gpus=$GPUS mem=$MEM cpus=$CPUS time=$TIME"
 if [[ "$GPUS" == h200:* ]]; then
   echo "NOTE: H200 is x86_64 — activate_venv.sh will use .venv-x86 on the compute node."
 elif [[ "$GPUS" == gh200:* ]]; then
-  echo "NOTE: GH200 is aarch64 — activate_venv.sh will use .venv on the compute node."
+  echo "NOTE: GH200 is aarch64 — activate_venv.sh will use .venv-arm on the compute node."
 fi
 
 if command -v squeue >/dev/null 2>&1; then

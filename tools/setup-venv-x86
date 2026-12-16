@@ -9,7 +9,7 @@ cd "$REPO"
 
 machine="$(uname -m)"
 if [[ "$machine" != "x86_64" ]]; then
-  echo "ERROR: setup_venv_x86.sh must run on x86_64 (got $machine)" >&2
+  echo "ERROR: tools/setup-venv-x86 must run on x86_64 (got $machine)" >&2
   exit 1
 fi
 
