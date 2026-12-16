@@ -38,6 +38,11 @@ pub struct PlacementSpec {
     pub require_trade_through: bool,
 }
 
+/// Allowed stop-distance interval ``[lo, hi)`` in price units.
+pub type StopBand = (f64, Option<f64>);
+/// Allowed stop-distance intervals for one candidate.
+pub type CandidateStopBands = Vec<StopBand>;
+
 /// The per-bar inputs of the placement at one decision bar.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlacementBar {
@@ -52,7 +57,7 @@ pub struct PlacementBar {
     /// The average true range of the decision bar, for the limit offset.
     pub atr: f64,
     /// Optional per-candidate allowed stop-distance intervals `[lo, hi)` in price units (`trade_pattern_filter`).
-    pub stop_pattern_bands: Option<Vec<Vec<(f64, Option<f64>)>>>,
+    pub stop_pattern_bands: Option<Vec<CandidateStopBands>>,
 }
 
 impl PlacementBar {

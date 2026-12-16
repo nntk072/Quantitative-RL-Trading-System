@@ -115,7 +115,7 @@ fn parse_strategy(bar: &Bound<'_, PyDict>, key: &str) -> PyResult<StrategySnapsh
 
 fn parse_bar(bar: &Bound<'_, PyDict>) -> PyResult<PlacementBar> {
     let mask: Option<Vec<f32>> = optional(bar, "mask")?;
-    let stop_pattern_bands: Option<Vec<Vec<(f64, Option<f64>)>>> =
+    let stop_pattern_bands: Option<Vec<qrl_environment::trade_setup::CandidateStopBands>> =
         optional(bar, "stop_pattern_bands")?;
     Ok(PlacementBar {
         mask,
