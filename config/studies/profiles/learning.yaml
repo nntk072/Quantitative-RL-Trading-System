@@ -68,6 +68,7 @@ caller_paths:
 - tests/unit/learning/test_learning_supervised_reference.py
 - tests/unit/learning/test_overlap_collect.py
 - tests/unit/learning/test_resume_replay_arrays.py
+- tests/unit/learning/test_rollout_buffer.py
 - tests/unit/learning/test_rollout_geometry.py
 - tests/unit/learning/test_overlap_collect_action_clipping.py
 - tests/unit/learning/test_rl_edge_contracts.py
