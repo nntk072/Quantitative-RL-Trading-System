@@ -8,8 +8,8 @@
 //! `limit_price_from_atr_offset` (`trading/orders/entry_execution.py`).
 
 use qrl_decisioning::protective_menus::{
-    place_strategy_order, place_strategy_order_with_stop_bands, MenuRow, OrderGeometry, OrderParams,
-    SetupRef, StrategySnapshot, TpSelection,
+    place_strategy_order, place_strategy_order_with_stop_bands, MenuRow, OrderGeometry,
+    OrderParams, SetupRef, StrategySnapshot, TpSelection,
 };
 use qrl_decisioning::trade_setup::{
     candidate, decode_action, EntryType, SetupStatus, TradeSetupParams, TradeSetupSchema,

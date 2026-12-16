@@ -371,3 +371,53 @@ def pattern_possible_before_stop(
         )
         for pattern in validate_trade_patterns(patterns)
     )
+
+
+def pattern_stop_bands(
+    patterns: Sequence[Mapping[str, Any]] | None,
+    *,
+    setup: str | None,
+    timeframe: str | None,
+    direction: int,
+    time: datetime | pd.Timestamp,
+    h1_trend: float,
+    atr_m15: float,
+) -> list[tuple[float, float | None]]:
+    """Return allowed stop-distance intervals ``(lo, hi)`` in price units for a bar/candidate.
+
+    Args:
+        patterns: Configured pattern mappings; an empty sequence allows nothing.
+        setup: Setup idea id of the trade.
+        timeframe: Setup timeframe of the trade.
+        direction: +1 for long, -1 for short.
+        time: Timezone-aware decision time.
+        h1_trend: Sign of the last completed H1 trend.
+        atr_m15: Last completed M15 ATR in price units.
+
+    Returns:
+        List of ``(lo_dist, hi_dist)`` intervals in price units (``hi_dist`` is ``None`` when unbounded).
+    """
+    if direction not in (1, -1):
+        raise ValueError("direction must be +1 or -1")
+    session = session_of(time)
+    side = _trade_side(direction, h1_trend)
+    atr_valid = _finite(atr_m15) and float(atr_m15) > 0.0
+    atr = float(atr_m15) if atr_valid else 0.0
+    bands: list[tuple[float, float | None]] = []
+    for pattern in validate_trade_patterns(patterns):
+        if _pattern_matches(
+            pattern,
+            setup=setup,
+            timeframe=timeframe,
+            direction=direction,
+            session=session,
+            side=side,
+            stop_ratio=None,
+            check_stop=False,
+        ):
+            if "stop_atr" not in pattern:
+                bands.append((0.0, None))
+            elif atr_valid:
+                lo, hi = pattern["stop_atr"]
+                bands.append((float(lo) * atr, None if hi is None else float(hi) * atr))
+    return bands

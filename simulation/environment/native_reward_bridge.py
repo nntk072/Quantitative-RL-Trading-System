@@ -73,6 +73,14 @@ def attach_reward_and_entry_inputs(native: Any, env: Any) -> None:
         n_bars = int(env._n_bars)
 
         def _opt_col(name: str) -> np.ndarray[Any, Any]:
+            """Return feature column ``name`` or a NaN-filled array when absent.
+
+            Args:
+                name: Feature column name.
+
+            Returns:
+                Column array of shape ``(n_bars,)``.
+            """
             idx = col_idx.get(name)
             if idx is None:
                 return np.full(n_bars, float("nan"), dtype=float)

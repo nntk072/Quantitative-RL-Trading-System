@@ -148,52 +148,35 @@ def _placement_bar(env: Any, index: int) -> dict[str, Any]:
     if bool(getattr(env, "trade_pattern_filter", False)):
         from decisioning.trade_setup import NO_TRADE_ID, trade_setup_candidate
         from simulation.entry_candidate_mask import pattern_filtered_candidate_mask
-        from trading.orders.patterns import (
-            _pattern_matches,
-            _trade_side,
-            session_of,
-            validate_trade_patterns,
-        )
+        from trading.orders import pattern_stop_bands, validate_trade_patterns
 
         patterns = validate_trade_patterns(getattr(env, "allowed_trade_patterns", None))
         time = env._pattern_times[index]
         h1_trend = float(env._pattern_h1_trend[index])
         atr_m15 = float(env._pattern_atr_m15[index])
-        session = session_of(time)
         mask = pattern_filtered_candidate_mask(
             mask,
             patterns=patterns,
             time=time,
             h1_trend=h1_trend,
         )
-        atr_valid = bool(np.isfinite(atr_m15) and atr_m15 > 0.0)
         stop_pattern_bands = []
         for cid in range(len(mask)):
             if cid == NO_TRADE_ID:
                 stop_pattern_bands.append([])
                 continue
             cand = trade_setup_candidate(cid)
-            side = _trade_side(int(cand.direction), h1_trend)
-            bands: list[tuple[float, float | None]] = []
-            for pattern in patterns:
-                if _pattern_matches(
-                    pattern,
+            stop_pattern_bands.append(
+                pattern_stop_bands(
+                    patterns,
                     setup=str(cand.idea),
                     timeframe=str(cand.setup_timeframe),
                     direction=int(cand.direction),
-                    session=session,
-                    side=side,
-                    stop_ratio=None,
-                    check_stop=False,
-                ):
-                    if "stop_atr" not in pattern:
-                        bands.append((0.0, None))
-                    elif atr_valid:
-                        lo, hi = pattern["stop_atr"]
-                        bands.append(
-                            (float(lo) * atr_m15, None if hi is None else float(hi) * atr_m15)
-                        )
-            stop_pattern_bands.append(bands)
+                    time=time,
+                    h1_trend=h1_trend,
+                    atr_m15=atr_m15,
+                )
+            )
     return {
         "mask": [float(value) for value in mask],
         "columns": list(columns),

@@ -6992,6 +6992,7 @@
         "../../trading/orders/patterns.py#L269",
         "../../trading/orders/patterns.py#L82",
         "../../trading/orders/patterns.py#L326",
+        "../../trading/orders/patterns.py#L376",
         "../../trading/orders/entries.py#L257",
         "../../trading/orders/timeframes.py#L35",
         "../../trading/orders/timeframes.py#L83",

@@ -892,7 +892,9 @@ impl PyTradingEnvironment {
 
     /// Attaches per-bar weighted strategy-reward bonuses `(long_bonus, short_bonus)` before the first reset.
     fn set_strategy_reward_inputs(&mut self, rows: Vec<(f64, f64)>) -> PyResult<()> {
-        self.inner.set_strategy_reward_inputs(rows).map_err(to_py_err)
+        self.inner
+            .set_strategy_reward_inputs(rows)
+            .map_err(to_py_err)
     }
 
     /// Attaches the NY decision bar indices (sorted, inside the dataset) before the first reset. Without them every

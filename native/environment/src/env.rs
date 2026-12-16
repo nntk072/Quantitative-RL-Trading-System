@@ -1053,9 +1053,7 @@ impl TradingEnvironment {
                 lots: lots - runner_lots,
             }],
         };
-        self.open_tp_slots = self
-            .deferred_tp_slots
-            .unwrap_or([None, None, Some(target)]);
+        self.open_tp_slots = self.deferred_tp_slots.unwrap_or([None, None, Some(target)]);
         let request = EntryRequest {
             key,
             side: entry.side,
@@ -2823,12 +2821,16 @@ impl TradingEnvironment {
                 if let Some(strategy_rows) = self.strategy_reward_inputs.as_ref() {
                     let pos_lots = self.engine.account().position().lots();
                     let opened_this_step = pos_lots != 0
-                        && self.engine.ledger()[ledger_start..]
-                            .iter()
-                            .any(|row| row.kind == EntryKind::Fill && row.reason == Reason::EntryFill);
+                        && self.engine.ledger()[ledger_start..].iter().any(|row| {
+                            row.kind == EntryKind::Fill && row.reason == Reason::EntryFill
+                        });
                     if opened_this_step {
                         let (long_bonus, short_bonus) = strategy_rows[current];
-                        let shaped = if pos_lots > 0 { long_bonus } else { short_bonus };
+                        let shaped = if pos_lots > 0 {
+                            long_bonus
+                        } else {
+                            short_bonus
+                        };
                         r += shaped;
                         match p.iter_mut().find(|(name, _)| *name == "strategy") {
                             Some(entry) => entry.1 += shaped,

@@ -66,6 +66,7 @@ caller_paths:
 - simulation/environment/episode/lifecycle.py
 - simulation/environment/episode_spaces_initialization.py
 - simulation/environment/native_candidate_bridge.py
+- simulation/environment/native_trade_setup_bridge.py
 - simulation/environment/observation_arrays_initialization.py
 - simulation/environment/observations/runtime.py
 - simulation/environment/observations/schema.py
