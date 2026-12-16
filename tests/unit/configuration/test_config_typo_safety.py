@@ -79,14 +79,14 @@ def test_malformed_override_without_key_or_equals_raises(override: str) -> None:
     [
         "account.initial_balance=0",
         "account.leverage=-10",
-        "costs.spread_points=-0.1",
+        "costs.spread_us100=-0.1",
         "ftmo.soft_daily_loss_limit_pct=0.20",
         "ftmo.soft_max_loss_limit_initial_pct=0.25",
         "evaluation.periods_per_year=0",
     ],
 )
 def test_domain_invariants_reject_invalid_physical_or_ordered_values(override: str) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be|must not exceed"):
         load_config([override])
 
 

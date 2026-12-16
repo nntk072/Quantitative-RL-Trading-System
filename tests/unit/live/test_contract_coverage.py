@@ -1225,3 +1225,56 @@ def test_operator_halt_and_breach_persist_across_log_append_and_restart(tmp_path
     assert not reopened.gate.halted
     assert not reopened.state.operator_halt_required
     reopened.close()
+
+
+def test_max_loss_breach_and_operator_resume_replay_across_restarts(tmp_path: Path) -> None:
+    """Max-loss breach latches, RiskLimits validation, and operator_resumed replay work end-to-end."""
+    with pytest.raises(ValueError, match="min_lots must not exceed max_lots"):
+        RiskGate(replace(_limits(), min_lots=5, max_lots=2))
+
+    gate = RiskGate(_limits())
+    gate.latch_account_breach()
+    assert gate.account_breached is True
+    assert gate.check(_market_intent("M_LATCH"), _quote_at(), NOW) == GateDecision(
+        False, "max_loss_breach"
+    )
+
+    gate2 = RiskGate(_limits())
+    gate2.observe_account_equity(8_900, 9_000)
+    assert gate2.account_breached is True
+
+    broker = _broker()
+    runtime = LiveExecutionRuntime.open(
+        broker=broker,
+        gate=RiskGate(_limits()),
+        log_path=tmp_path / "max_loss_events.jsonl",
+        session_start_equity_cents=10_000,
+        daily_loss_limit_cents=500,
+        max_heartbeat_gap_ns=FAR_NS,
+        max_drawdown_floor_cents=9_000,
+    )
+    runtime.process(NOW)
+    broker.feed_quote(_quote_at())
+    runtime.process(NOW)
+    broker.script_disconnect()
+    runtime.submit(_market_intent("U_ERR2"), NOW)
+    assert runtime.state.operator_halt_required
+    broker.connected = True
+    broker.set_balance(8_900)
+    runtime.process(NOW)
+    assert runtime.gate.account_breached is True
+    runtime.operator_resume("verified")
+    runtime.close()
+
+    reopened = LiveExecutionRuntime.open(
+        broker=_broker(),
+        gate=RiskGate(_limits()),
+        log_path=tmp_path / "max_loss_events.jsonl",
+        session_start_equity_cents=10_000,
+        daily_loss_limit_cents=500,
+        max_heartbeat_gap_ns=FAR_NS,
+        max_drawdown_floor_cents=9_000,
+    )
+    assert reopened.gate.account_breached is True
+    assert reopened.state.operator_halt_required is False
+    reopened.close()

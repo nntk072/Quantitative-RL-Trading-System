@@ -215,7 +215,7 @@ def _validate_domain_invariants(cfg: DictConfig) -> None:
                 raise ValueError(f"account.{key} must be finite and greater than zero")
     costs = cfg.get("costs")
     if isinstance(costs, DictConfig):
-        for key in ("spread_points", "slippage_points", "commission_per_lot"):
+        for key in ("spread_us100", "spread_us500", "slippage_points", "commission_per_lot"):
             val = costs.get(key)
             if val is not None and (not _is_finite_number(val) or float(val) < 0.0):
                 raise ValueError(f"costs.{key} must be finite and non-negative")

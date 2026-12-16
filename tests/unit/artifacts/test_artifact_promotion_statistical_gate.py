@@ -6,6 +6,10 @@ from artifacts.promotion import BaselineValidation, StatisticalGate
 
 
 def test_statistical_gate_rejects_below_dsr_above_pbo_and_insufficient_seeds() -> None:
+    with pytest.raises(ValueError, match="deflated_sharpe_prob"):
+        StatisticalGate(deflated_sharpe_prob=1.5).validate()
+    with pytest.raises(ValueError, match="pbo must be within"):
+        StatisticalGate(deflated_sharpe_prob=0.98, pbo=-0.1).validate()
     with pytest.raises(ValueError, match="DSR"):
         BaselineValidation(
             command="check",

@@ -243,3 +243,31 @@ def test_runtime_sidecar_load_requires_exact_digest_and_schema(tmp_path: Path) -
     pickle_digest = hashlib.sha256(pickle_payload).hexdigest()
     with pytest.raises(ValueError, match="unsupported schema"):
         load_training_runtime(path, expected_sha256=pickle_digest)
+
+
+def test_runtime_value_json_codec_covers_tagged_types_and_write_runtime(tmp_path: Path) -> None:
+    from learning.rl.checkpoint_runtime import (
+        _decode_runtime_value,
+        _encode_runtime_value,
+        write_training_runtime,
+    )
+
+    sample = {
+        "tags": {"a", "b"},
+        "path": Path("/tmp/example"),
+        "raw": b"abc",
+        "scalar": np.float32(1.5),
+    }
+    decoded = _decode_runtime_value(_encode_runtime_value(sample))
+    assert decoded["tags"] == {"a", "b"}
+    assert decoded["path"] == Path("/tmp/example")
+    assert decoded["raw"] == b"abc"
+    assert decoded["scalar"] == pytest.approx(1.5)
+    with pytest.raises(TypeError, match="unsupported runtime state type"):
+        _encode_runtime_value(object())
+
+    model = _Model(_VectorEnv([_CheckpointEnv()]))
+    out = tmp_path / "checkpoint.runtime"
+    digest = write_training_runtime(model, out)
+    assert out.exists()
+    assert digest == hashlib.sha256(out.read_bytes()).hexdigest()
