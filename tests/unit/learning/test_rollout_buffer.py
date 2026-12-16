@@ -101,3 +101,52 @@ def test_the_frozen_batch_is_reproducible() -> None:
     second = _frozen_batch()
     for key in first:
         np.testing.assert_array_equal(first[key], second[key])
+
+
+def test_install_single_copy_replay_add_handles_dtypes_discrete_timeouts_and_wraparound() -> None:
+    from stable_baselines3.common.buffers import DictReplayBuffer
+
+    from learning.rl.rollout_buffer import install_single_copy_replay_add
+
+    install_single_copy_replay_add(object())
+
+    obs_space = spaces.Dict(
+        {
+            "box": spaces.Box(-10.0, 10.0, shape=(2,), dtype=np.float32),
+            "disc": spaces.Discrete(3),
+        }
+    )
+    act_space = spaces.Box(-1.0, 1.0, shape=(1,), dtype=np.float32)
+    buf = DictReplayBuffer(
+        buffer_size=2,
+        observation_space=obs_space,
+        action_space=act_space,
+        device="cpu",
+        n_envs=2,
+        handle_timeout_termination=True,
+    )
+    install_single_copy_replay_add(buf)
+    install_single_copy_replay_add(buf)
+
+    for step in range(2):
+        obs = {
+            "box": np.full((2, 2), float(step + 1), dtype=np.float64),
+            "disc": np.array([step % 3, (step + 1) % 3], dtype=np.int64),
+        }
+        next_obs = {
+            "box": np.full((2, 2), float(step + 2), dtype=np.float64),
+            "disc": np.array([(step + 1) % 3, (step + 2) % 3], dtype=np.int64),
+        }
+        buf.add(
+            obs,
+            next_obs,
+            np.zeros((2, 1), dtype=np.float32),
+            np.ones((2,), dtype=np.float32),
+            np.array([False, True]),
+            [{"TimeLimit.truncated": True}, {}],
+        )
+
+    assert buf.full is True
+    assert buf.pos == 0
+    assert buf.timeouts[0].tolist() == [1.0, 0.0]
+    np.testing.assert_allclose(buf.observations["box"][0], np.full((2, 2), 2.0, dtype=np.float32))
