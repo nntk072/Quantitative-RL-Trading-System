@@ -10,6 +10,7 @@ api_paths:
 - compute/environment/precision.py
 - compute/slurm/__init__.py
 - compute/slurm/admission.py
+- compute/slurm/clusters.py
 - compute/slurm/continuation.py
 - compute/slurm/inventory.py
 - compute/slurm/resources.py
@@ -28,6 +29,7 @@ caller_paths:
 - learning/rl/agent.py
 - tests/integration/test_device.py
 - tests/unit/compute/test_admission_control.py
+- tests/unit/compute/test_cluster_config.py
 - tests/unit/compute/test_compute_cli.py
 - tests/unit/compute/test_compute_cli.py
 - tests/unit/compute/test_compute_contracts.py
@@ -79,7 +81,7 @@ source_scopes:
   - {path: compute/__init__.py, study_ids: [compute.device_and_precision_selection]}
   - {path: research_tools/compute, study_ids: [compute.device_and_precision_selection, compute.resource_and_worker_contract]}
   - {path: research_tools/compute/benchmarks/performance_promotion.py, study_ids: [compute.performance_promotion_policy]}
-config_paths: [config/base/default.yaml]
+config_paths: [config/base/default.yaml, config/compute/clusters.yaml]
 test_paths: [tests/unit/compute, tests/integration/test_device.py]
 studies:
   - id: compute.device_and_precision_selection

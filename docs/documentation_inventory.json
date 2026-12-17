@@ -3111,7 +3111,7 @@
         "../../../../models/encoders/mtf_reasoning.py#L13",
         "../../../../tests/unit/models/test_mtf_efficient_encoders.py#L274",
         "../../../../tests/unit/models/test_mtf_efficient_encoders.py#L438",
-        "../../../../models/encoders/mtf_reasoning.py#L90"
+        "../../../../models/encoders/mtf_reasoning.py#L92"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/models/models__encoders__mtf_reasoning.md",
@@ -6848,7 +6848,7 @@
         "../../models/encoders/mtf_m1_htf_lite_reasoning.py#L112",
         "../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L92",
         "../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L112",
-        "../../models/encoders/mtf_reasoning.py#L90",
+        "../../models/encoders/mtf_reasoning.py#L92",
         "../../models/encoders/mtf_shared_tcn_reasoning.py#L147",
         "../../models/encoders/mtf_shared_tcn_reasoning.py#L167",
         "../../models/encoders/tcn.py#L142",

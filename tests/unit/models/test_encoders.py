@@ -817,7 +817,12 @@ def test_mtf_reasoning_encoder_handles_all_invalid_streams_with_finite_gradients
     with torch.no_grad():
         original_invalid_row = encoder(observations)[0]
         changed_invalid_row = encoder(changed_payload)[0]
+        expected_market_zero = encoder.market_norm(torch.zeros(encoder.latent_dim))
     torch.testing.assert_close(original_invalid_row, changed_invalid_row, rtol=0.0, atol=0.0)
+    torch.testing.assert_close(
+        original_invalid_row[: encoder.latent_dim], expected_market_zero, rtol=1e-5, atol=1e-5
+    )
+    assert encoder.cross_timeframe.enable_nested_tensor is False
 
 
 @pytest.mark.gpu
