@@ -19,19 +19,12 @@ use crate::dataset::TickSeries;
 /// Candidate lifetime of the entry-state machine, the production default (`candidate_max_age_bars`).
 const DEFAULT_CANDIDATE_MAX_AGE_BARS: i64 = 5;
 use crate::dataset::Dataset;
-use crate::exits::{ExitLayer, TradeState};
-use crate::observation::{
-    account_vector, account_vector_v2, sequence_window, AccountInputs, AccountV2Inputs, Observation,
-};
-use crate::reward::{
-    breach_reward, sweep_breach_reward, transition_reward, Parts, RewardInputs, RewardState,
-};
+use crate::observation::Observation;
+use crate::reward::{breach_reward, sweep_breach_reward, transition_reward, Parts, RewardState};
 use crate::spec::EnvSpec;
 use crate::spec::PayoutSpec;
-use crate::spec::{
-    AccountV2Spec, BreachSpec, DailyBasis, DayAccounting, DrawdownAnchor, RewardSpec,
-};
-use crate::{fold, EnvError, ENVIRONMENT_SEMANTICS_VERSION, FNV_OFFSET};
+use crate::spec::{DrawdownAnchor, RewardSpec};
+use crate::{fold, EnvError, FNV_OFFSET};
 
 /// The executable tick of a market entry ordered at `order`: the first tick at or after its keyed arrival (Python
 /// `bar_fill:{order}` latency), within the quote wait; otherwise the nearest tick at or after the order. Returns the
@@ -133,7 +126,7 @@ pub enum BreachReason {
     TrailingDd,
     /// `equity < maximum-loss floor` (static or ratcheted).
     MaxDrawdown,
-    /// `daily_pnl < -daily loss limit`, on the basis of [`DayAccounting`].
+    /// `daily_pnl < -daily loss limit`, on the basis of [`crate::spec::DayAccounting`].
     DailyLoss,
     /// Equity at or below zero with the breach latch enabled.
     EquityNonPositive,
@@ -197,7 +190,7 @@ pub struct Snapshot {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Phase {
+pub(crate) enum Phase {
     Unstarted,
     Ready,
     Truncated,
@@ -208,24 +201,24 @@ enum Phase {
 /// One episode over an immutable dataset.
 #[derive(Debug)]
 pub struct TradingEnvironment {
-    spec: EnvSpec,
+    pub(crate) spec: EnvSpec,
     /// Risk policy for sized entries. Not part of the snapshot: restore needs it again.
-    risk_policy: Option<crate::sizing::RiskPolicy>,
-    exit_layer: Option<crate::exits::ExitLayer>,
-    trade_state: Option<crate::exits::TradeState>,
+    pub(crate) risk_policy: Option<crate::sizing::RiskPolicy>,
+    pub(crate) exit_layer: Option<crate::exits::ExitLayer>,
+    pub(crate) trade_state: Option<crate::exits::TradeState>,
     /// A guard exit requested on the previous bar in tick mode. It fills at the first quote tick of the next bar
     /// (`close_guard_from_ticks`), not at that bar's open.
-    pending_close: Option<Reason>,
+    pub(crate) pending_close: Option<Reason>,
     /// Tick mode: the entry time of a fill made on the bar the last step processed, which the next step's protective
     /// search starts from (`protect_decision_bar`).
-    entry_on_decision_bar: Option<i64>,
+    pub(crate) entry_on_decision_bar: Option<i64>,
     /// The equity, balance and ledger length at the start of the step, read before its decision-bar protection.
-    step_start: Option<(i64, i64, usize)>,
-    pending_reference_ticks: Option<i64>,
+    pub(crate) step_start: Option<(i64, i64, usize)>,
+    pub(crate) pending_reference_ticks: Option<i64>,
     /// The agent's explicit trade modes of the entry being filled (set on each entry, taken when the trade opens).
-    pending_modes: Option<crate::exits::TradeModes>,
+    pub(crate) pending_modes: Option<crate::exits::TradeModes>,
     /// Trade-setup inputs (decoding and placement), attached before reset.
-    trade_setup: Option<crate::trade_setup::TradeSetupInputs>,
+    pub(crate) trade_setup: Option<crate::trade_setup::TradeSetupInputs>,
     /// The ladder of the entry being submitted: its legs, and its limit when the entry rests.
     pending_ladder: Option<PendingLadder>,
     /// The submission time of the resting limit, which opens its fill window.
@@ -243,75 +236,75 @@ pub struct TradingEnvironment {
     /// A tick-mode market entry, sized and placed at its executable tick (`fill_deferred_entry`).
     deferred_entry: Option<DeferredEntry>,
     /// The placed ladder legs of the deferred trade-setup entry (absolute legs); `None` for a single target.
-    deferred_ladder: Option<Vec<(i64, f64)>>,
+    pub(crate) deferred_ladder: Option<Vec<(i64, f64)>>,
     /// The three TP slots `(tp1, tp2, tp3)` in ticks for the deferred trade-setup entry.
-    deferred_tp_slots: Option<[Option<i64>; 3]>,
+    pub(crate) deferred_tp_slots: Option<[Option<i64>; 3]>,
     /// The three TP slots `(tp1, tp2, tp3)` in ticks for the currently open position.
-    open_tp_slots: [Option<i64>; 3],
+    pub(crate) open_tp_slots: [Option<i64>; 3],
     /// The reward-to-risk ratio of the decided entry resolved on this step (its tick-mode target is set at the fill).
-    pending_rr: Option<f64>,
+    pub(crate) pending_rr: Option<f64>,
     /// The shared random stream of the episode (Python's `np_random`): consumed by the unkeyed tick quotes only.
-    shared_rng: Option<NumpyGenerator>,
-    entry_machine: Option<qrl_decisioning::EntryStateMachine>,
-    po3_require_price_retest: bool,
-    po3_mode: crate::po3_direction::Po3Mode,
-    distribution_config: Option<crate::distribution::DistributionConfig>,
-    dataset: Arc<Dataset>,
-    spec_digest: u64,
-    dataset_digest: u64,
-    seed: u64,
-    phase: Phase,
-    engine: ExecutionEngine,
-    current: usize,
+    pub(crate) shared_rng: Option<NumpyGenerator>,
+    pub(crate) entry_machine: Option<qrl_decisioning::EntryStateMachine>,
+    pub(crate) po3_require_price_retest: bool,
+    pub(crate) po3_mode: crate::po3_direction::Po3Mode,
+    pub(crate) distribution_config: Option<crate::distribution::DistributionConfig>,
+    pub(crate) dataset: Arc<Dataset>,
+    pub(crate) spec_digest: u64,
+    pub(crate) dataset_digest: u64,
+    pub(crate) seed: u64,
+    pub(crate) phase: Phase,
+    pub(crate) engine: ExecutionEngine,
+    pub(crate) current: usize,
     /// The first decision bar of an episode (Python `step_idx` at reset: the first NY bar from the observation window).
-    start_index: usize,
-    actions: Vec<Action>,
-    peak_cents: i64,
+    pub(crate) start_index: usize,
+    pub(crate) actions: Vec<Action>,
+    pub(crate) peak_cents: i64,
     /// Highest equity at a completed day (end-of-day anchor of the `EndOfDay` floor).
-    peak_eod_cents: i64,
+    pub(crate) peak_eod_cents: i64,
     /// Equity and balance at the start of the current day (the daily-loss anchors).
-    session_start_equity_cents: i64,
-    session_start_balance_cents: i64,
-    fees_cents: i64,
-    equity_cents: i64,
-    ledger_cursor: usize,
-    pending_stop: Option<i64>,
+    pub(crate) session_start_equity_cents: i64,
+    pub(crate) session_start_balance_cents: i64,
+    pub(crate) fees_cents: i64,
+    pub(crate) equity_cents: i64,
+    pub(crate) ledger_cursor: usize,
+    pub(crate) pending_stop: Option<i64>,
     /// The NY decision bar indices (sorted). Unset: every bar is a decision bar. Set: the agent decides only on these
     /// bars, and an overnight gap is replayed when the position is held across it (`block_overnight=False`).
-    ny_indices: Option<Vec<usize>>,
+    pub(crate) ny_indices: Option<Vec<usize>>,
     /// The peak drawdown rules (`set_peak_dd`); off when `None`.
-    peak_dd: Option<PeakDd>,
+    pub(crate) peak_dd: Option<PeakDd>,
     /// Entries are refused on the decision bar (Python `peak_dd_block`).
-    peak_dd_blocked: bool,
+    pub(crate) peak_dd_blocked: bool,
     /// The end-of-day dollar limit has locked entries until a later end-of-day high (`_peak_eod_dd_locked`).
-    peak_eod_locked: bool,
+    pub(crate) peak_eod_locked: bool,
     /// A non-episodic breach has latched the year: entries are refused and no further breach is judged (Python
     /// `_year_failed`).
-    year_failed: bool,
+    pub(crate) year_failed: bool,
     /// The breach judged on the decision bar's mark before the decision and the guard exits (bar mode, D-111).
-    pre_breach: Option<BreachReason>,
+    pub(crate) pre_breach: Option<BreachReason>,
     /// The bar on which a resting limit filled. Production books that fill after the bar's protective check, so the
     /// bar is not protected by the position it opened (D-112).
-    limit_fill_bar: Option<usize>,
+    pub(crate) limit_fill_bar: Option<usize>,
     /// Cents withdrawn by repeated payouts. Equity is the engine's mark less this withdrawal.
-    withdrawn_cents: i64,
+    pub(crate) withdrawn_cents: i64,
     /// The payout floor of a dynamic drawdown, set by a payout (Python `payout_drawdown_floor`).
-    payout_floor_cents: Option<i64>,
+    pub(crate) payout_floor_cents: Option<i64>,
     /// The open trade's planned risk in account currency, captured on its first bar and cleared when flat.
-    planned_risk_usd: Option<f64>,
+    pub(crate) planned_risk_usd: Option<f64>,
     /// Sign of the position when `planned_risk_usd` was captured; a reversal releases the planned risk.
-    planned_sign: Option<i64>,
+    pub(crate) planned_sign: Option<i64>,
     /// The per-bar sweep inputs (`set_sweep_inputs`), for the sweep composite.
-    sweep_inputs: Option<Vec<crate::reward::SweepBar>>,
+    pub(crate) sweep_inputs: Option<Vec<crate::reward::SweepBar>>,
     /// Per-bar weighted strategy-reward bonuses `(long_bonus, short_bonus)` applied on entry.
-    strategy_reward_inputs: Option<Vec<(f64, f64)>>,
+    pub(crate) strategy_reward_inputs: Option<Vec<(f64, f64)>>,
     /// Append the 4-element entry-state one-hot to the account observation vector.
-    entry_state_visibility: bool,
-    active_stop: Option<i64>,
-    trajectory: u64,
-    reward_state: RewardState,
-    breach: Option<BreachReason>,
-    diagnostics: Diagnostics,
+    pub(crate) entry_state_visibility: bool,
+    pub(crate) active_stop: Option<i64>,
+    pub(crate) trajectory: u64,
+    pub(crate) reward_state: RewardState,
+    pub(crate) breach: Option<BreachReason>,
+    pub(crate) diagnostics: Diagnostics,
 }
 
 impl TradingEnvironment {
@@ -2323,7 +2316,7 @@ impl TradingEnvironment {
     /// Requests a manual close of the open position at the next bar's executable quote: the next bar's open in
     /// bar mode (applied now), the next bar's first quote tick in tick mode (applied in that bar's step, before
     /// any entry fill). The last bar closes at its last quote.
-    fn request_close_next(&mut self, index: usize) -> Result<(), EnvError> {
+    pub(crate) fn request_close_next(&mut self, index: usize) -> Result<(), EnvError> {
         if index + 1 < self.dataset.len() && self.exit_layer.is_some_and(|layer| layer.tick_exits) {
             self.pending_close = Some(Reason::ManualClose);
         } else if index + 1 < self.dataset.len() {
@@ -2930,620 +2923,6 @@ impl TradingEnvironment {
             reward_parts,
             ledger_delta,
         })
-    }
-
-    /// The peak drawdown rules at decision bar `index`, after its ledger. The intraday fraction closes an open trade and
-    /// blocks entries while the drawdown from the account peak holds; the end-of-day dollar limit locks entries after
-    /// an end-of-day breach, until a later end-of-day high. A close is booked at the next open. Returns whether
-    /// entries are blocked and the penalty part of a bar that fired.
-    fn apply_peak_dd(&mut self, index: usize) -> Result<(bool, Option<&'static str>), EnvError> {
-        let Some(rule) = self.peak_dd else {
-            return Ok((false, None));
-        };
-        let mut blocked = false;
-        let mut closing = false;
-        let mut intraday_active = false;
-        if rule.intraday_fraction > 0.0 && self.peak_cents > 0 {
-            let drawdown = (self.peak_cents - self.equity_cents) as f64 / self.peak_cents as f64;
-            if drawdown >= rule.intraday_fraction {
-                intraday_active = true;
-                blocked = true;
-                closing = true;
-            }
-        }
-        let mut eod_bar_locked = false;
-        if rule.eod_usd > 0.0 {
-            // `index` is the bar after the decision bar; the end-of-day check reads the decision bar (`index - 1`).
-            if self.dataset.ends_day(index.saturating_sub(1)) {
-                let drawdown_usd = (self.peak_eod_cents - self.equity_cents).max(0) as f64
-                    / MONEY_UNITS_PER_USD as f64;
-                self.peak_eod_locked = drawdown_usd >= rule.eod_usd;
-                eod_bar_locked = self.peak_eod_locked;
-                if eod_bar_locked {
-                    closing = true;
-                }
-            }
-            blocked |= self.peak_eod_locked;
-        }
-        if closing && self.engine.account().position().lots() != 0 {
-            self.request_close_next(index)?;
-        }
-        // Python fires the penalty on an intraday active bar, and on an end-of-day bar that locks.
-        let fired = intraday_active || eod_bar_locked;
-        let penalty = if !fired {
-            None
-        } else if self.peak_eod_locked {
-            Some("peak_eod_dd")
-        } else {
-            Some("peak_dd")
-        };
-        Ok((blocked, penalty))
-    }
-
-    /// Runs the exit layer's guards on processed bar `index` (`eod` on an end-of-day bar): the trade state is
-    /// opened from the decision row or read back, the guard closes at the next bar's open, and a flat account
-    /// clears the state.
-    fn run_guard(&mut self, index: usize, eod: bool) -> Result<(), EnvError> {
-        if let Some(layer) = self.exit_layer {
-            if self.engine.account().position().lots() == 0 {
-                self.trade_state = None;
-            } else {
-                let mut state = match self.trade_state {
-                    Some(state) => state,
-                    None => {
-                        let decision_row = self.dataset.feature_row(index.saturating_sub(1));
-                        let reference = self.pending_reference_ticks.take();
-                        let modes = self.pending_modes.take().unwrap_or_default();
-                        layer.open_state(
-                            &self.engine,
-                            reference,
-                            modes,
-                            decision_row,
-                            self.spec.tick_size_price,
-                        )
-                    }
-                };
-                if let Some(reason) = layer.guard_bar(
-                    &mut self.engine,
-                    &mut state,
-                    self.dataset.bar(index),
-                    self.dataset.feature_row(index),
-                    self.spec.tick_size_price,
-                    eod,
-                )? {
-                    // The guard fills at the index bar's open and is booked on this bar, as production books it (D-67).
-                    // shortcut: a trigger on the final bar has no index open and stays open for the terminal policy; in
-                    // tick mode the exit fills at that bar's open, not its first tick. Upgrade with the tick guard path.
-                    if index + 1 < self.dataset.len() {
-                        if self.exit_layer.is_some_and(|layer| layer.tick_exits) {
-                            // Tick mode: the exit fills at the next bar's first quote tick, in that bar's step.
-                            self.pending_close = Some(reason);
-                        } else {
-                            let following = MarketEvent::Bar(*self.dataset.bar(index + 1));
-                            self.engine.close_at_next_open(following, reason)?;
-                        }
-                    }
-                }
-                self.trade_state = if self.engine.account().position().lots() == 0 {
-                    None
-                } else {
-                    Some(state)
-                };
-            }
-        }
-        Ok(())
-    }
-
-    /// Reward inputs of a transition that did not breach, in account currency and fractions.
-    fn reward_inputs(
-        &self,
-        before_cents: i64,
-        after_cents: i64,
-        realized_close_cents: Option<i64>,
-        index: usize,
-    ) -> RewardInputs {
-        let initial = self.spec.initial_balance();
-        let equity = after_cents as f64 / MONEY_UNITS_PER_USD as f64;
-        let peak = self.peak_cents as f64 / MONEY_UNITS_PER_USD as f64;
-        let day = self.spec.day_accounting;
-        let anchor = self.daily_anchor_cents(day);
-        RewardInputs {
-            sweep: self
-                .sweep_inputs
-                .as_ref()
-                .and_then(|bars| bars.get(index).copied()),
-            planned_risk_usd: self.planned_risk_usd,
-            realized_close_pnl: realized_close_cents
-                .map(|cents| cents as f64 / MONEY_UNITS_PER_USD as f64),
-            step_pnl: (after_cents - before_cents) as f64 / MONEY_UNITS_PER_USD as f64,
-            before: before_cents as f64 / MONEY_UNITS_PER_USD as f64,
-            after: equity,
-            initial,
-            loss_from_initial: (initial - equity).max(0.0),
-            trailing_dd: if peak <= 0.0 {
-                0.0
-            } else {
-                ((peak - equity) / peak).max(0.0)
-            },
-            daily_loss: ((anchor - after_cents) as f64 / MONEY_UNITS_PER_USD as f64).max(0.0),
-            daily_loss_limit: day
-                .and_then(|day| day.daily_loss_limit_cents)
-                .map(|cents| cents as f64 / MONEY_UNITS_PER_USD as f64),
-            soft_daily_loss_limit: day
-                .and_then(|day| day.soft_daily_loss_limit_cents)
-                .map(|cents| cents as f64 / MONEY_UNITS_PER_USD as f64),
-        }
-    }
-
-    /// The planned risk of the open trade: its entry-to-initial-stop distance in account currency, as
-    /// `stop_loss_risk_usd` sizes it. Captured once per position, while the position is open and not yet captured.
-    fn capture_planned_risk(&mut self) {
-        if self.planned_risk_usd.is_some() || self.engine.account().position().lots() == 0 {
-            return;
-        }
-        if let (Some(trade), Some(stop)) = (ExitLayer::open_trade(&self.engine), self.active_stop) {
-            let usd_per_tick =
-                self.engine.config().cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64;
-            self.planned_risk_usd = Some(
-                (trade.entry_price_ticks - stop).abs() as f64
-                    * usd_per_tick
-                    * trade.entry_lots as f64,
-            );
-            self.planned_sign = Some(self.engine.account().position().lots().signum());
-        }
-    }
-
-    /// Planned risk of a trade that opened and closed inside this step, from its entry fills in the ledger since
-    /// `ledger_start` and the stop it was placed with. A trade held at a step start is captured there; this one is
-    /// never held at a step start, so the start-of-step capture does not see it.
-    fn same_step_planned_risk(&self, ledger_start: usize, stop: Option<i64>) -> Option<f64> {
-        let mut entry: Option<i64> = None;
-        let mut lots = 0_i64;
-        for row in self.engine.ledger().iter().skip(ledger_start) {
-            if row.kind == EntryKind::Fill && row.reason == Reason::EntryFill {
-                entry = entry.or(row.price_ticks);
-                lots += row.lots.abs();
-            }
-        }
-        let (entry, stop) = (entry?, stop?);
-        if lots == 0 {
-            return None;
-        }
-        let usd_per_tick =
-            self.engine.config().cents_per_tick_per_lot as f64 / MONEY_UNITS_PER_USD as f64;
-        Some((entry - stop).abs() as f64 * usd_per_tick * lots as f64)
-    }
-
-    /// Net realized P&L of the position closes filled from `ledger_start`, in cents, or None when
-    /// no close filled. Each exit books its gross realized change less its own fee and the entry fee
-    /// of the lots it closes, pro rata. This is the Python `net_pnl` of `_stamp_exit`.
-    fn realized_close_cents(&self, ledger_start: usize) -> Result<Option<i64>, EnvError> {
-        let ledger = self.engine.ledger();
-        let mut total: Option<i64> = None;
-        for index in ledger_start..ledger.len() {
-            let exit = &ledger[index];
-            let is_exit = exit.kind == EntryKind::Fill
-                && matches!(
-                    exit.reason,
-                    Reason::StopLoss
-                        | Reason::TakeProfit
-                        | Reason::ForcedExit
-                        | Reason::ManualClose
-                        | Reason::TerminalClose
-                        | Reason::EmaExit
-                );
-            if !is_exit {
-                continue;
-            }
-            let previous_gross = index
-                .checked_sub(1)
-                .map_or(0, |i| ledger[i].realized_gross_cents);
-            let gross = exit.realized_gross_cents - previous_gross;
-            let entry = ledger[..index]
-                .iter()
-                .rev()
-                .find(|e| e.kind == EntryKind::Fill && e.reason == Reason::EntryFill);
-            // An exit always follows its entry fill; a missing entry is a ledger error, not a zero.
-            let entry = entry.ok_or(EnvError::InvalidDataset("exit fill without an entry fill"))?;
-            let closed = exit.lots.abs();
-            let entry_fee = entry.fee_cents * closed / entry.lots.abs().max(1);
-            total = Some(total.unwrap_or(0) + gross - exit.fee_cents - entry_fee);
-        }
-        Ok(total)
-    }
-
-    /// The daily-loss anchor in cents for the basis of `day`; the session equity when there is no
-    /// day accounting (the anchor is then the initial balance for the whole episode).
-    fn daily_anchor_cents(&self, day: Option<DayAccounting>) -> i64 {
-        match day.map(|day| day.basis) {
-            Some(DailyBasis::MidnightBalance) => self.session_start_balance_cents,
-            Some(DailyBasis::SessionEquity) | None => self.session_start_equity_cents,
-        }
-    }
-
-    /// The maximum-loss floor of the breach latch in cents, when one is configured. The ratchets
-    /// read the running equity high or the completed-day high; the result is capped at the initial
-    /// balance (Python `FTMOGuardrails.max_loss_floor_for`, payout floor absent).
-    fn max_loss_floor_cents(&self, breach: &BreachSpec) -> Option<i64> {
-        let initial = self.spec.execution.starting_cash_cents;
-        let anchor = match breach.drawdown_anchor {
-            DrawdownAnchor::Static => return breach.max_loss_floor_cents,
-            DrawdownAnchor::EndOfDay => self.peak_eod_cents,
-            DrawdownAnchor::IntradayTrailing => self.peak_cents,
-        };
-        let allowance = breach.max_loss_allowance_cents.unwrap_or(0);
-        let mut floor = (initial - allowance).max(anchor - allowance);
-        if let Some(payout_floor) = self.payout_floor_cents {
-            floor = floor.max(payout_floor);
-        }
-        Some(floor.min(initial))
-    }
-
-    /// The first guardrail the current mark breaches, when the breach latch is enabled. The order
-    /// is the Python `TradingGuardrails.breach_reason` order, then the fail-closed equity check.
-    /// Whether a breach ends the episode: an episodic breach, repeated payouts, survival, and equity at or below
-    /// zero do (Python `done = episodic or repeated_payout or survival`; equity at or below zero stays fail-closed).
-    fn breach_ends_episode(&self, reason: BreachReason) -> bool {
-        let episodic = self.spec.breach.is_none_or(|breach| breach.episodic);
-        episodic
-            || self.spec.repeated_payout.is_some()
-            || matches!(reason, BreachReason::EquityNonPositive)
-            || matches!(self.spec.reward, RewardSpec::Survival)
-    }
-
-    /// Withdraws the repeated payout of a flat account whose balance reached the target (Python
-    /// `_handle_repeated_payout`): equity drops by the payout, the peak and the day anchors reset to the remaining
-    /// balance, and a dynamic drawdown floors at the initial balance. Returns the payout in cents, zero when none is due.
-    fn repeated_payout_step(&mut self, flat: bool) -> Result<i64, EnvError> {
-        let Some(policy) = self.spec.repeated_payout else {
-            return Ok(0);
-        };
-        if !flat || self.balance_cents() < policy.profit_target_cents {
-            return Ok(0);
-        }
-        let balance = self.balance_cents();
-        let (fraction, floor) = match self.spec.breach.map(|breach| breach.drawdown_anchor) {
-            Some(DrawdownAnchor::Static) => (1.0, None),
-            _ => (0.5, Some(self.spec.execution.starting_cash_cents)),
-        };
-        // Shortcut: the payout is rounded to whole cents; Python keeps the fractional cent of a 1/2 fraction.
-        let profit = (balance - policy.operating_balance_cents).max(0) as f64;
-        let payout = (profit * fraction).round() as i64;
-        if payout <= 0 {
-            return Ok(0);
-        }
-        self.withdrawn_cents = self
-            .withdrawn_cents
-            .checked_add(payout)
-            .ok_or(EnvError::InvalidDataset("withdrawal overflow"))?;
-        self.equity_cents -= payout;
-        self.peak_cents = self.peak_cents.max(self.equity_cents);
-        self.session_start_equity_cents = self.equity_cents;
-        self.session_start_balance_cents = self.balance_cents();
-        self.payout_floor_cents = floor;
-        Ok(payout)
-    }
-
-    /// Latches the year after a non-episodic breach on processed bar `index`: the open position is closed at the
-    /// bar's quote, a resting entry is cancelled, and entries are refused from then on (Python `_year_failed`).
-    fn latch_year(&mut self, index: usize) -> Result<(), EnvError> {
-        self.year_failed = true;
-        // A last bar has already finished the engine, which liquidated the position and cancelled the entry.
-        if self.engine.is_finished() {
-            return Ok(());
-        }
-        let key = self.dataset.bar(index).key;
-        self.engine.close_at_last_quote(Reason::ManualClose)?;
-        let after = EventKey {
-            time_ns: key.time_ns,
-            seq: key
-                .seq
-                .checked_add(2)
-                .ok_or(EnvError::InvalidDataset("event sequence overflow"))?,
-        };
-        self.engine
-            .cancel_pending_at(after, Reason::SessionBlockedBeforeFill)?;
-        Ok(())
-    }
-
-    /// The breach of an account at `equity` with the account peak `peak` (see `breach_reason`).
-    fn breach_reason_at(&self, equity: i64, peak: i64) -> Option<BreachReason> {
-        let breach = self.spec.breach?;
-        if breach.trailing_dd_fraction > 0.0 {
-            let drawdown = (peak - equity) as f64;
-            let cap = breach.trailing_dd_fraction * self.spec.execution.starting_cash_cents as f64;
-            if drawdown >= cap {
-                return Some(BreachReason::TrailingDd);
-            }
-        }
-        if let Some(floor) = self.max_loss_floor_cents(&breach) {
-            if equity < floor {
-                return Some(BreachReason::MaxDrawdown);
-            }
-        }
-        if let Some(limit) = self
-            .spec
-            .day_accounting
-            .and_then(|day| day.daily_loss_limit_cents)
-        {
-            // Python: `daily_pnl < -daily_loss_limit`, strict.
-            let daily_pnl = equity - self.daily_anchor_cents(self.spec.day_accounting);
-            if daily_pnl < -limit {
-                return Some(BreachReason::DailyLoss);
-            }
-        }
-        if equity <= 0 {
-            return Some(BreachReason::EquityNonPositive);
-        }
-        None
-    }
-
-    /// Folds ledger entries added since the last call into fees, equity and peak. Equity is the
-    /// latest mark; the ledger's mark entries are the only source of equity.
-    fn absorb_ledger(&mut self) -> Result<(), EnvError> {
-        let length = self.engine.ledger().len();
-        for index in self.ledger_cursor..length {
-            let entry: LedgerEntry = self.engine.ledger()[index];
-            self.fees_cents = self
-                .fees_cents
-                .checked_add(entry.fee_cents)
-                .ok_or(EnvError::InvalidDataset("fee overflow"))?;
-            if entry.kind == EntryKind::Mark {
-                if let Some(equity) = entry.equity_cents {
-                    self.equity_cents = equity - self.withdrawn_cents;
-                    self.peak_cents = self.peak_cents.max(self.equity_cents);
-                }
-            }
-        }
-        self.ledger_cursor = length;
-        Ok(())
-    }
-
-    /// Balance in cents: initial cash plus gross realized PnL minus fees. Equals the domain
-    /// identity `equity = balance + unrealized` at every mark.
-    pub fn balance_cents(&self) -> i64 {
-        self.spec.execution.starting_cash_cents
-            + self.engine.account().position().realized_pnl_cents()
-            - self.fees_cents
-            - self.withdrawn_cents
-    }
-
-    fn observation(&self) -> Result<Observation, EnvError> {
-        let (seq, seq_mask) = sequence_window(
-            &self.dataset,
-            self.current,
-            self.spec.obs_window,
-            self.spec.feature_validity_channels,
-        );
-        let position = self.engine.account().position();
-        let inputs = AccountInputs {
-            equity_cents: self.equity_cents,
-            initial_cents: self.spec.execution.starting_cash_cents,
-            position_lots: position.lots(),
-            open_pnl_cents: if position.lots() == 0 {
-                0
-            } else {
-                self.equity_cents - self.balance_cents()
-            },
-            entry_ticks: position.average_entry_ticks(),
-            // The engine's stop: the exit guard moves it (breakeven, trailing) and `self.active_stop` lags those moves.
-            stop_ticks: self.engine.active_stop_ticks(),
-            peak_cents: self.peak_cents,
-            close_ticks: self.dataset.bar(self.current).close,
-            tick_size_price: self.spec.tick_size_price,
-        };
-        let mut account = match self.spec.account_v2 {
-            None => account_vector(&inputs)?.to_vec(),
-            Some(limits) => self.account_v2_vector(&inputs, limits)?,
-        };
-        if self.entry_state_visibility {
-            let state = self
-                .entry_machine
-                .as_ref()
-                .map_or(qrl_decisioning::EntryState::Flat, |machine| machine.state());
-            let idx = match state {
-                qrl_decisioning::EntryState::Flat => 0,
-                qrl_decisioning::EntryState::Candidate => 1,
-                qrl_decisioning::EntryState::Armed => 2,
-                qrl_decisioning::EntryState::InPosition => 3,
-            };
-            let mut tail = [0.0; 4];
-            tail[idx] = 1.0;
-            account.extend_from_slice(&tail);
-        }
-        Ok(Observation {
-            decision_index: self.current,
-            seq,
-            seq_mask,
-            account,
-        })
-    }
-
-    /// The account-state-v2 coordinates at the decision bar (`account_state_v2`): the account ratios from the reward's
-    /// day and loss inputs, the open position with the trade state, and the bar time from the fill.
-    fn account_v2_vector(
-        &self,
-        inputs: &AccountInputs,
-        limits: AccountV2Spec,
-    ) -> Result<Vec<f64>, EnvError> {
-        let position = self.engine.account().position();
-        let has = position.lots() != 0;
-        // The guard opens the trade state on a later step, so at the fill step the state is derived as the guard would open
-        // it, from the pending reference and modes (read, not taken, so the guard still consumes them).
-        let trade = match (self.trade_state, self.exit_layer) {
-            (Some(state), _) => state,
-            (None, Some(layer)) if has => layer.open_state(
-                &self.engine,
-                self.pending_reference_ticks,
-                self.pending_modes.unwrap_or_default(),
-                self.dataset.feature_row(self.current),
-                self.spec.tick_size_price,
-            ),
-            _ => TradeState {
-                initial_stop_ticks: self.engine.active_stop_ticks(),
-                target_ticks: self.engine.active_target_ticks(),
-                ..TradeState::default()
-            },
-        };
-        let open = ExitLayer::open_trade(&self.engine);
-        let anchor = self.daily_anchor_cents(self.spec.day_accounting);
-        // Production divides the fill-to-decision time by at least one minute per bar (`max(_minutes_per_step, 1.0)`).
-        let minutes = limits.minutes_per_step.max(1.0);
-        let now = self.dataset.bar(self.current).key.time_ns;
-        let position_age_bars = match (has, open) {
-            (true, Some(trade_open)) => {
-                ((now - trade_open.time_ns) as f64 / 1e9 / 60.0 / minutes).max(0.0)
-            }
-            _ => 0.0,
-        };
-        let (tp_ticks, tp_hit_mask) = if has {
-            let targets = self.engine.active_targets();
-            if self.open_tp_slots.iter().any(|slot| slot.is_some()) && !targets.is_empty() {
-                let mut ticks = [None; 3];
-                let mut mask = 0_u8;
-                let mut iter = targets.iter();
-                for (slot_idx, slot) in self.open_tp_slots.iter().enumerate() {
-                    if slot.is_some() {
-                        if let Some(target) = iter.next() {
-                            if target.lots == 0 {
-                                mask |= 1 << slot_idx;
-                            } else {
-                                ticks[slot_idx] = Some(target.ticks);
-                            }
-                        }
-                    }
-                }
-                (ticks, mask)
-            } else {
-                ([None, None, trade.target_ticks], 0)
-            }
-        } else {
-            ([None; 3], 0)
-        };
-        let account = AccountV2Inputs {
-            equity_cents: inputs.equity_cents,
-            initial_cents: inputs.initial_cents,
-            position_lots: inputs.position_lots,
-            open_pnl_cents: inputs.open_pnl_cents,
-            planned_risk_usd: self.planned_risk_usd.unwrap_or(0.0),
-            peak_cents: inputs.peak_cents,
-            daily_loss_cents: (anchor - self.equity_cents).max(0),
-            loss_from_initial_cents: (inputs.initial_cents - self.equity_cents).max(0),
-            entry_ticks: inputs.entry_ticks,
-            initial_stop_ticks: trade.initial_stop_ticks,
-            active_stop_ticks: self.engine.active_stop_ticks(),
-            tp_ticks,
-            tp_hit_mask,
-            remaining_lots: position.lots().abs(),
-            initial_lots: open.map_or(0, |trade_open| trade_open.entry_lots),
-            position_age_bars,
-            close_ticks: inputs.close_ticks,
-            tick_size_price: inputs.tick_size_price,
-            sl_mode: trade.mode,
-            tp_mode: trade.tp_mode,
-            ema_exit: trade.ema_exit,
-            limits,
-        };
-        account_vector_v2(&account)
-    }
-
-    /// Captures a replay recipe of the episode so far.
-    pub fn snapshot(&self) -> Result<Snapshot, EnvError> {
-        match self.phase {
-            Phase::Unstarted | Phase::Closed => Err(EnvError::NotReady("nothing to snapshot")),
-            Phase::Ready | Phase::Truncated | Phase::Terminated => Ok(Snapshot {
-                semantics_version: ENVIRONMENT_SEMANTICS_VERSION,
-                spec_digest: self.spec_digest,
-                dataset_digest: self.dataset_digest,
-                seed: self.seed,
-                actions: self.actions.clone(),
-                decision_index: self.current,
-                trajectory_digest: self.trajectory,
-            }),
-        }
-    }
-
-    /// Rebuilds an episode from a snapshot by replaying its actions. Fails if the spec, dataset,
-    /// semantics version or replayed trajectory differs from the snapshot.
-    pub fn restore(
-        spec: EnvSpec,
-        dataset: Arc<Dataset>,
-        snapshot: &Snapshot,
-    ) -> Result<Self, EnvError> {
-        if snapshot.semantics_version != ENVIRONMENT_SEMANTICS_VERSION {
-            return Err(EnvError::SnapshotMismatch("semantics version differs"));
-        }
-        if snapshot.spec_digest != spec.digest() {
-            return Err(EnvError::SnapshotMismatch("spec digest differs"));
-        }
-        if snapshot.dataset_digest != dataset.digest() {
-            return Err(EnvError::SnapshotMismatch("dataset digest differs"));
-        }
-        let mut env = Self::new(spec, dataset)?;
-        env.reset(snapshot.seed)?;
-        for action in &snapshot.actions {
-            env.step(*action)
-                .map_err(|_| EnvError::SnapshotMismatch("replay refused an action"))?;
-        }
-        if env.current != snapshot.decision_index || env.trajectory != snapshot.trajectory_digest {
-            return Err(EnvError::SnapshotMismatch("replayed trajectory differs"));
-        }
-        Ok(env)
-    }
-
-    /// Ends the environment. Further calls other than `snapshot` are refused.
-    pub fn close(&mut self) {
-        self.phase = Phase::Closed;
-    }
-
-    /// Whether the environment is closed, explicitly or by a failed transition.
-    pub fn is_closed(&self) -> bool {
-        self.phase == Phase::Closed
-    }
-
-    /// Whether the breach latch has terminated the episode.
-    pub fn is_terminated(&self) -> bool {
-        self.phase == Phase::Terminated
-    }
-
-    /// The guardrail that latched the breach of the current episode, if any.
-    pub fn breach(&self) -> Option<BreachReason> {
-        self.breach
-    }
-
-    /// The execution ledger of the episode in clock order.
-    pub fn ledger(&self) -> &[LedgerEntry] {
-        self.engine.ledger()
-    }
-
-    /// Actions applied so far in this episode.
-    pub fn actions(&self) -> &[Action] {
-        &self.actions
-    }
-
-    /// Current decision index.
-    pub fn decision_index(&self) -> usize {
-        self.current
-    }
-
-    /// Current equity mark in cents.
-    pub fn equity_cents(&self) -> i64 {
-        self.equity_cents
-    }
-
-    /// Signed lot steps of the open position; zero when flat.
-    pub fn position_lots(&self) -> i64 {
-        self.engine.account().position().lots()
-    }
-
-    /// The spec the environment was built with.
-    /// The dataset the episode reads.
-    pub fn dataset(&self) -> &Arc<Dataset> {
-        &self.dataset
-    }
-
-    pub fn spec(&self) -> &EnvSpec {
-        &self.spec
     }
 }
 

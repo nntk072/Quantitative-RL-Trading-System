@@ -172,7 +172,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         np.testing.assert_array_equal(channels[0, 3:], np.zeros(3, dtype=np.float32))
 ```
 
-2. [production caller: `policy_observation_at`](../../../../simulation/backtest/event_driven_backtest.py#L1344)
+2. [production caller: `policy_observation_at`](../../../../simulation/backtest/event_driven_backtest.py#L1554)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -318,7 +318,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `policy_observation_at`](../../../../simulation/backtest/event_driven_backtest.py#L1499)
+1. [production caller: `policy_observation_at`](../../../../simulation/backtest/event_driven_backtest.py#L1709)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -390,7 +390,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1177)
+1. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1387)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
