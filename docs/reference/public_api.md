@@ -14,7 +14,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | experimental | 0 |
 | compatibility-only | 12 |
 | cross-package internal | 1039 |
-| private implementation | 1810 |
+| private implementation | 1813 |
 
 ## Public package exports
 
@@ -101,11 +101,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `CURRENT_CONFIG_SCHEMA_VERSION` | value | [configuration.schema](../../configuration/schema.py#L6) | stable |
 | `ConfigSchemaError` | class | [configuration.schema](../../configuration/schema.py#L52) | stable |
 | `RepositoryPaths` | class | [configuration.paths](../../configuration/paths.py#L8) | stable |
-| `apply_overrides` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L99) | stable |
+| `apply_overrides` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L134) | stable |
 | `config_sha256` | function | [configuration.hashing](../../configuration/hashing.py#L23) | stable |
 | `load_config` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L30) | stable |
 | `load_config_overlay` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L51) | stable |
-| `merge_config_overlay` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L69) | stable |
+| `merge_config_overlay` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L104) | stable |
 | `RepositoryPaths.from_root` | method | [configuration.paths](../../configuration/paths.py#L30) | stable |
 
 ### `decisioning`

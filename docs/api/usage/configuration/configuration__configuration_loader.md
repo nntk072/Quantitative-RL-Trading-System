@@ -8,7 +8,7 @@ This page contains 4 public callable records owned by `configuration.configurati
 
 **Purpose:** Apply ``key=value`` string overrides on top of an already-merged ``cfg``.
 
-**Exact API:** {py:obj}`configuration.configuration_loader.apply_overrides` · **Source:** [configuration/configuration_loader.py:99](../../../../configuration/configuration_loader.py#L99)
+**Exact API:** {py:obj}`configuration.configuration_loader.apply_overrides` · **Source:** [configuration/configuration_loader.py:134](../../../../configuration/configuration_loader.py#L134)
 
 **Inputs and outputs:**
 
@@ -153,7 +153,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Kind:** function · **Status:** stable · **Owner:** `configuration.configuration_loader`
 
-**Purpose:** Load one YAML mapping and reject list/scalar roots before merging.
+**Purpose:** Load one YAML mapping, resolving optional ``extends`` parent overlays.
 
 **Exact API:** {py:obj}`configuration.configuration_loader.load_config_overlay` · **Source:** [configuration/configuration_loader.py:51](../../../../configuration/configuration_loader.py#L51)
 
@@ -163,18 +163,21 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
   ```text
   path: YAML file to read.
+  _seen: Internal set of already-visited canonical paths used to reject cycles.
   ```
 
 - **Returns:**
 
   ```text
-  Parsed YAML mapping.
+  Parsed YAML mapping with any parent overlays merged underneath it and
+  ``extends`` removed.
   ```
 
 - **Raises:**
 
   ```text
-  ValueError: If the YAML root is not a mapping.
+  ValueError: If the YAML root is not a mapping, an ``extends`` value is
+      invalid, or an inheritance cycle is detected.
   ```
 
 **Observed usage:**
@@ -194,19 +197,27 @@ def test_configuration_overlay_and_override_reject_invalid_roots(tmp_path) -> No
         merge_config_overlay(OmegaConf.create([]), {})  # type: ignore[arg-type]
 ```
 
-2. [production caller: `_load_default_config`](../../../../configuration/configuration_loader.py#L24)
+2. [test fixture: `test_load_config_overlay_resolves_extends_and_rejects_cycles`](../../../../tests/unit/configuration/test_configuration_helpers.py#L119)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def _load_default_config() -> DictConfig:
-    checkout_default = Path(__file__).resolve().parents[1] / "config" / "base" / "default.yaml"
-    if checkout_default.is_file():
-        return load_config_overlay(checkout_default)
-    packaged_default = files("configuration").joinpath("_resources", "default.yaml")
-    with as_file(packaged_default) as default_path:
-        return load_config_overlay(default_path)
+# … caller setup omitted …
+        f"extends: [{base.name}, {extra.name}]\nagent:\n  arch: gru\n",
+        encoding="utf-8",
+    )
+    leaf.write_text(f"extends: {mid.name}\nppo:\n  n_steps: 512\n", encoding="utf-8")
+
+    resolved = load_config_overlay(leaf)
+    assert "extends" not in resolved
+    assert resolved.agent.arch == "gru"
+    assert resolved.ppo.n_steps == 512
+    assert resolved.ppo.batch_size == 64
+
+# … caller assertions omitted …
 ```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -219,7 +230,7 @@ def _load_default_config() -> DictConfig:
 
 **Purpose:** Validate a partial config against ``base`` and merge it once.
 
-**Exact API:** {py:obj}`configuration.configuration_loader.merge_config_overlay` · **Source:** [configuration/configuration_loader.py:69](../../../../configuration/configuration_loader.py#L69)
+**Exact API:** {py:obj}`configuration.configuration_loader.merge_config_overlay` · **Source:** [configuration/configuration_loader.py:104](../../../../configuration/configuration_loader.py#L104)
 
 **Inputs and outputs:**
 

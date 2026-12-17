@@ -48,22 +48,57 @@ def load_config(
     return apply_overrides(cfg, overrides)
 
 
-def load_config_overlay(path: str | Path) -> DictConfig:
-    """Load one YAML mapping and reject list/scalar roots before merging.
+def load_config_overlay(
+    path: str | Path,
+    *,
+    _seen: frozenset[Path] = frozenset(),
+) -> DictConfig:
+    """Load one YAML mapping, resolving optional ``extends`` parent overlays.
 
     Args:
         path: YAML file to read.
+        _seen: Internal set of already-visited canonical paths used to reject cycles.
 
     Returns:
-        Parsed YAML mapping.
+        Parsed YAML mapping with any parent overlays merged underneath it and
+        ``extends`` removed.
 
     Raises:
-        ValueError: If the YAML root is not a mapping.
+        ValueError: If the YAML root is not a mapping, an ``extends`` value is
+            invalid, or an inheritance cycle is detected.
     """
-    overlay = OmegaConf.load(Path(path))
+    overlay_path = Path(path).resolve()
+    if overlay_path in _seen:
+        raise ValueError(f"circular configuration extends reference: {overlay_path}")
+    overlay = OmegaConf.load(overlay_path)
     if not isinstance(overlay, DictConfig):
         raise ValueError(f"configuration overlay root must be a mapping: {path}")
-    return overlay
+    raw_container = OmegaConf.to_container(overlay, resolve=False)
+    if not isinstance(raw_container, dict) or "extends" not in raw_container:
+        return overlay
+    extends_value = raw_container.pop("extends")
+    if isinstance(extends_value, str):
+        parent_specs = [extends_value]
+    elif (
+        isinstance(extends_value, list)
+        and extends_value
+        and all(isinstance(item, str) for item in extends_value)
+    ):
+        parent_specs = list(extends_value)
+    else:
+        raise ValueError(f"invalid extends declaration in {overlay_path}: {extends_value!r}")
+    seen = _seen | {overlay_path}
+    merged: DictConfig = OmegaConf.create()
+    for parent_spec in parent_specs:
+        if not parent_spec.strip():
+            raise ValueError(f"empty extends path in {overlay_path}")
+        parent_path = Path(parent_spec)
+        if not parent_path.is_absolute():
+            parent_path = (overlay_path.parent / parent_path).resolve()
+        parent_overlay = load_config_overlay(parent_path, _seen=seen)
+        merged = cast(DictConfig, OmegaConf.merge(merged, parent_overlay))
+    child_cfg = OmegaConf.create(raw_container)
+    return cast(DictConfig, OmegaConf.merge(merged, child_cfg))
 
 
 def merge_config_overlay(base: DictConfig, overlay: Mapping[str, Any] | DictConfig) -> DictConfig:

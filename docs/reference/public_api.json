@@ -2812,7 +2812,7 @@
       "name": "apply_overrides",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 99,
+      "source_line": 134,
       "source_module": "configuration.configuration_loader",
       "source_path": "configuration/configuration_loader.py"
     },
@@ -2860,7 +2860,7 @@
       "name": "merge_config_overlay",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 69,
+      "source_line": 104,
       "source_module": "configuration.configuration_loader",
       "source_path": "configuration/configuration_loader.py"
     },
@@ -2872,7 +2872,7 @@
       "name": "_config_paths",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 285,
+      "source_line": 320,
       "source_module": "configuration.configuration_loader",
       "source_path": "configuration/configuration_loader.py"
     },
@@ -2884,7 +2884,7 @@
       "name": "_is_finite_number",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 192,
+      "source_line": 227,
       "source_module": "configuration.configuration_loader",
       "source_path": "configuration/configuration_loader.py"
     },
@@ -2908,7 +2908,7 @@
       "name": "_mapping_paths",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 306,
+      "source_line": 341,
       "source_module": "configuration.configuration_loader",
       "source_path": "configuration/configuration_loader.py"
     },
@@ -2920,7 +2920,7 @@
       "name": "_validate_domain_invariants",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 204,
+      "source_line": 239,
       "source_module": "configuration.configuration_loader",
       "source_path": "configuration/configuration_loader.py"
     },
@@ -2932,7 +2932,7 @@
       "name": "_validate_optimizer_values",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 251,
+      "source_line": 286,
       "source_module": "configuration.configuration_loader",
       "source_path": "configuration/configuration_loader.py"
     },
@@ -20649,6 +20649,42 @@
       "source_path": "experiments/runs/execution.py"
     },
     {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.execution",
+      "kind": "function",
+      "name": "_parse_execution_args",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 555,
+      "source_module": "experiments.runs.execution",
+      "source_path": "experiments/runs/execution.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.execution",
+      "kind": "function",
+      "name": "_print_dry_run_summary",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 779,
+      "source_module": "experiments.runs.execution",
+      "source_path": "experiments/runs/execution.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.runs.execution",
+      "kind": "function",
+      "name": "_resolve_experiment_run_inputs",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 648,
+      "source_module": "experiments.runs.execution",
+      "source_path": "experiments/runs/execution.py"
+    },
+    {
       "classification": "cross-package internal",
       "documented": true,
       "exported_from": "experiments.runs.execution",
@@ -20860,7 +20896,7 @@
       "name": "main",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 555,
+      "source_line": 837,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },

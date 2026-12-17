@@ -101,3 +101,44 @@ def test_schema_validation_rejects_broken_references_and_container_shapes() -> N
         )
     with pytest.raises(ConfigSchemaError, match="unsupported nullable schema kind"):
         _matches_nullable_kind("x", "unknown")
+
+
+def test_load_config_overlay_resolves_extends_and_rejects_cycles(tmp_path) -> None:
+    base = tmp_path / "base.yaml"
+    mid = tmp_path / "mid.yaml"
+    leaf = tmp_path / "leaf.yaml"
+    extra = tmp_path / "extra.yaml"
+    base.write_text("agent:\n  arch: tcn\nppo:\n  n_steps: 256\n", encoding="utf-8")
+    extra.write_text("ppo:\n  batch_size: 64\n", encoding="utf-8")
+    mid.write_text(
+        f"extends: [{base.name}, {extra.name}]\nagent:\n  arch: gru\n",
+        encoding="utf-8",
+    )
+    leaf.write_text(f"extends: {mid.name}\nppo:\n  n_steps: 512\n", encoding="utf-8")
+
+    resolved = load_config_overlay(leaf)
+    assert "extends" not in resolved
+    assert resolved.agent.arch == "gru"
+    assert resolved.ppo.n_steps == 512
+    assert resolved.ppo.batch_size == 64
+
+    cyc_a = tmp_path / "cyc_a.yaml"
+    cyc_b = tmp_path / "cyc_b.yaml"
+    cyc_a.write_text(f"extends: {cyc_b.name}\n", encoding="utf-8")
+    cyc_b.write_text(f"extends: {cyc_a.name}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="circular configuration extends reference"):
+        load_config_overlay(cyc_a)
+
+    bad_type = tmp_path / "bad_type.yaml"
+    bad_type.write_text("extends: 123\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid extends declaration"):
+        load_config_overlay(bad_type)
+
+    empty_ext = tmp_path / "empty_ext.yaml"
+    empty_ext.write_text('extends: "   "\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="empty extends path"):
+        load_config_overlay(empty_ext)
+
+    abs_child = tmp_path / "abs_child.yaml"
+    abs_child.write_text(f"extends: {base}\n", encoding="utf-8")
+    assert load_config_overlay(abs_child).agent.arch == "tcn"
