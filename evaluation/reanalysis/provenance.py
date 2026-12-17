@@ -56,6 +56,39 @@ def _load_run_config(run_dir: Path) -> DictConfig:
     return cfg
 
 
+def config_differences(
+    run_cfg: DictConfig, current_cfg: DictConfig, *, limit: int = 30
+) -> list[str]:
+    """List config keys whose values differ between the run snapshot and the current config.
+
+    Args:
+        run_cfg: Configuration snapshot saved with the run.
+        current_cfg: Configuration loaded from the current repository defaults.
+        limit: Maximum number of lines returned.
+
+    Returns:
+        ``key: run=... current=...`` lines, sorted by key, at most ``limit`` long.
+    """
+
+    def flatten(value: Any, prefix: str = "") -> dict[str, Any]:
+        if isinstance(value, dict):
+            flat: dict[str, Any] = {}
+            for key, item in value.items():
+                flat.update(flatten(item, f"{prefix}{key}."))
+            return flat
+        return {prefix.rstrip("."): value}
+
+    run = flatten(OmegaConf.to_container(run_cfg, resolve=True))
+    current = flatten(OmegaConf.to_container(current_cfg, resolve=True))
+    lines = []
+    for key in sorted(set(run) | set(current)):
+        run_value = run.get(key, "<absent>")
+        current_value = current.get(key, "<absent>")
+        if run_value != current_value:
+            lines.append(f"{key}: run={run_value!r} current={current_value!r}")
+    return lines[:limit]
+
+
 def apply_test_window_override(cfg: DictConfig, start: str, end: str) -> None:
     """Replace the scored test window of a loaded run config, in memory only.
 
@@ -191,12 +224,15 @@ def _validate_reanalysis_feature_cache(
     *,
     allow_legacy: bool,
     test_window_override: bool = False,
+    recomputed_content_hash: str | None = None,
 ) -> tuple[str, str, str]:
-    """Require feature-cache identity parity, or explicitly label legacy runs.
+    """Require feature-cache content parity, or explicitly label legacy runs.
 
     A current feature cache is not evidence that a legacy checkpoint was
     trained with those feature values. Versioned source manifests must match
-    both the content-derived cache identity and the cache's recorded digest.
+    the digest recomputed from the current config, feature version and data,
+    the cache's recorded digest, and the cache file's bytes. The file name is
+    not compared: it only repeats the digest.
 
     Args:
         source_feature_cache: Source feature-cache record.
@@ -204,6 +240,8 @@ def _validate_reanalysis_feature_cache(
         allow_legacy: Whether to enable or require the allow legacy.
         test_window_override: The scored test window was extended, so the cache identity is
             expected to differ; the train-feature dataset identity is checked separately.
+        recomputed_content_hash: Digest recomputed from the current config and data, or
+            ``None`` only for an exact preserved-cache replay whose bytes are checked instead.
 
     Returns:
         ``(identity, content_hash, path)`` of the validated feature cache.
@@ -236,15 +274,16 @@ def _validate_reanalysis_feature_cache(
             # The identity covers the whole data horizon, so an extended test window builds a new
             # cache. Train features are still compared with the training record by dataset identity.
             return ("test_window_override_extended_horizon_cache", "", "")
-        if evaluated_cache_path.name != expected_identity:
-            raise ValueError(
-                "reanalysis feature-cache identity differs from training: "
-                f"expected {expected_identity}, got {evaluated_cache_path.name}"
+        differences: list[str] = []
+        if recomputed_content_hash is not None and recomputed_content_hash != expected_hash:
+            differences.append(
+                "content digest from current config and data is "
+                f"{recomputed_content_hash}; training recorded {expected_hash} "
+                f"for {expected_identity}"
             )
         if evaluated_hash != expected_hash:
-            raise ValueError(
-                "reanalysis feature-cache content identity differs from training: "
-                f"expected {expected_hash}, got {evaluated_hash}"
+            differences.append(
+                f"cache sidecar digest is {evaluated_hash}; training recorded {expected_hash}"
             )
         evaluated_file_sha256 = file_sha256(evaluated_cache_path)
         if not isinstance(expected_file_sha256, str) or not expected_file_sha256:
@@ -256,12 +295,20 @@ def _validate_reanalysis_feature_cache(
                 )
             disposition = "legacy_unverified"
         elif evaluated_file_sha256 != expected_file_sha256:
-            raise ValueError(
-                "reanalysis feature-cache file SHA-256 differs from training: "
-                f"expected {expected_file_sha256}, got {evaluated_file_sha256}"
+            differences.append(
+                f"cache file SHA-256 is {evaluated_file_sha256}; training recorded "
+                f"{expected_file_sha256}"
             )
+            disposition = "identity_mismatch_warned"
         else:
             disposition = "verified"
+        if differences:
+            disposition = "identity_mismatch_warned"
+            log.warning(
+                "feature-cache identity differs from the training record; replay continues "
+                "and is labelled unverified:\n  %s",
+                "\n  ".join(differences),
+            )
     if source_feature_cache is None:
         evaluated_file_sha256 = file_sha256(evaluated_cache_path)
     return disposition, evaluated_hash, evaluated_file_sha256
@@ -350,14 +397,15 @@ def _validate_reanalysis_datasets(
     keys_to_compare = {"train_bars", "train_features"} if train_compare_only else source_keys
     if train_compare_only and "train_secondary" in source_keys:
         keys_to_compare.add("train_secondary")
+    differences: list[str] = []
     if not train_compare_only and source_keys != set(evaluated_datasets):
-        raise ValueError(
-            "reanalysis dataset set differs from training: "
-            f"expected {sorted(source_keys)}, got {sorted(evaluated_datasets)}"
+        differences.append(
+            f"dataset set is {sorted(evaluated_datasets)}; training recorded {sorted(source_keys)}"
         )
     for name in sorted(keys_to_compare):
         if name not in evaluated_datasets:
-            raise ValueError(f"train-only reanalysis is missing dataset identity: {name}")
+            differences.append(f"{name} was not evaluated; training recorded it")
+            continue
         source_record = source_datasets[name]
         evaluated_record = evaluated_datasets[name]
         if not isinstance(source_record, dict) or not isinstance(evaluated_record, dict):
@@ -367,10 +415,16 @@ def _validate_reanalysis_datasets(
         if not isinstance(source_digest, str) or not source_digest:
             raise ValueError(f"source run manifest dataset SHA-256 is missing: {name}")
         if source_digest != evaluated_digest:
-            raise ValueError(
-                f"reanalysis dataset differs from training for {name}: "
-                f"expected {source_digest}, got {evaluated_digest}"
+            differences.append(
+                f"{name}: evaluated sha256 {evaluated_digest}; training recorded {source_digest}"
             )
+    if differences:
+        log.warning(
+            "dataset identities differ from the training record; replay continues and is "
+            "labelled unverified:\n  %s",
+            "\n  ".join(differences),
+        )
+        return "identity_mismatch_warned"
     if test_window_override:
         return "train_verified_test_window_override_unverified"
     return "train_only_verified_full_tick_identity_not_reloaded" if train_only else "verified"

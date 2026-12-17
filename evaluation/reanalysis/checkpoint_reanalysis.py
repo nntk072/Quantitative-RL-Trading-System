@@ -36,6 +36,7 @@ from evaluation.reanalysis.provenance import (
     _load_run_config,
     _validate_reanalysis_request,
     apply_test_window_override,
+    config_differences,
 )
 from evaluation.reanalysis.sb3_checkpoint_backend import (
     is_sb3_box_model,
@@ -637,6 +638,13 @@ def main() -> None:
             seed_sb3(action_rng_seed)
 
     cfg = _load_run_config(run_dir)
+    diffs = config_differences(cfg, load_config())
+    if diffs:
+        log.warning(
+            "Replay config differs from the current default config (%d key(s) shown):\n  %s",
+            len(diffs),
+            "\n  ".join(diffs),
+        )
     if args.test_window is not None:
         apply_test_window_override(cfg, *args.test_window)
     source_stop_menu = [

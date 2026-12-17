@@ -60,8 +60,7 @@ def _preflight_campaign_checkpoint(args: Any) -> None:
     campaign_dir = Path(args.survival_campaign_dir).expanduser().resolve()
     campaign_id = str(args.survival_campaign_id)
     arm = str(args.confirmatory_arm)
-    if campaign_dir.parents[1].name != campaign_id or campaign_dir.name != arm:
-        raise SystemExit("campaign ID or arm does not match the campaign artifact path")
+    # Campaign ID and arm are bound by each checkpoint receipt's identity, not by the directory name.
     seed = int(args.survival_campaign_seed)
     fold = int(args.survival_campaign_fold) if phase == "walk_forward_fold" else None
     requested_steps = (

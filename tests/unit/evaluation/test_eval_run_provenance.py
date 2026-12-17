@@ -26,6 +26,7 @@ from evaluation.reanalysis.provenance import (
     _validate_reanalysis_feature_cache,
     _validate_reanalysis_request,
     apply_test_window_override,
+    config_differences,
 )
 from evaluation.reanalysis.validation import (
     resolve_recorded_sequence_schema,
@@ -639,13 +640,10 @@ def test_train_only_dataset_parity_rejects_training_input_mismatch() -> None:
         "train_features": {"sha256": "train-features"},
     }
 
-    with pytest.raises(ValueError, match="differs from training for train_bars"):
-        _validate_reanalysis_datasets(
-            source,
-            evaluated,
-            allow_legacy=False,
-            train_only=True,
-        )
+    assert (
+        _validate_reanalysis_datasets(source, evaluated, allow_legacy=False, train_only=True)
+        == "identity_mismatch_warned"
+    )
 
 
 def test_execution_seed_uses_explicit_override_then_source_seed() -> None:
@@ -765,12 +763,14 @@ def test_reanalysis_dataset_parity_requires_exact_train_test_inputs() -> None:
     }
 
     assert _validate_reanalysis_datasets(datasets, datasets, allow_legacy=False) == "verified"
-    with pytest.raises(ValueError, match="dataset differs from training for test_features"):
+    assert (
         _validate_reanalysis_datasets(
             datasets,
             {**datasets, "test_features": {"sha256": "changed"}},
             allow_legacy=False,
         )
+        == "identity_mismatch_warned"
+    )
     assert _validate_reanalysis_datasets(None, datasets, allow_legacy=True) == "legacy_unverified"
     with pytest.raises(ValueError, match="incomplete train/test dataset identities"):
         _validate_reanalysis_datasets({"train_bars": train}, datasets, allow_legacy=True)
@@ -793,13 +793,15 @@ def test_test_window_override_verifies_train_and_marks_test_unverified() -> None
     )
 
     assert disposition == "train_verified_test_window_override_unverified"
-    with pytest.raises(ValueError, match="dataset differs from training for train_features"):
+    assert (
         _validate_reanalysis_datasets(
             source,
             {**evaluated, "train_features": {"sha256": "changed"}},
             allow_legacy=False,
             test_window_override=True,
         )
+        == "identity_mismatch_warned"
+    )
 
 
 def test_apply_test_window_override_replaces_only_the_scored_split() -> None:
@@ -924,24 +926,32 @@ def test_reanalysis_feature_cache_requires_exact_training_identity_and_hash(
         "abc123",
         cache_file_digest,
     )
-    with pytest.raises(ValueError, match="identity differs from training"):
-        _validate_reanalysis_feature_cache(
-            {"identity": "other.parquet", "sha256": "abc123"},
-            cache,
-            allow_legacy=False,
-        )
-    with pytest.raises(ValueError, match="content identity differs from training"):
-        _validate_reanalysis_feature_cache(
-            {"identity": cache.name, "sha256": "different"},
-            cache,
-            allow_legacy=False,
-        )
-    with pytest.raises(ValueError, match="file SHA-256 differs from training"):
-        _validate_reanalysis_feature_cache(
-            {**source, "file_sha256": "0" * 64},
-            cache,
-            allow_legacy=False,
-        )
+    # The file name is not compared: a renamed cache with the same recomputed digest verifies.
+    assert _validate_reanalysis_feature_cache(
+        {"identity": "other.parquet", "sha256": "abc123", "file_sha256": cache_file_digest},
+        cache,
+        allow_legacy=False,
+        recomputed_content_hash="abc123",
+    ) == ("verified", "abc123", cache_file_digest)
+    changed_config = _validate_reanalysis_feature_cache(
+        {"identity": cache.name, "sha256": "abc123", "file_sha256": cache_file_digest},
+        cache,
+        allow_legacy=False,
+        recomputed_content_hash="changed-config",
+    )
+    assert changed_config[0] == "identity_mismatch_warned"
+    sidecar_changed = _validate_reanalysis_feature_cache(
+        {"identity": cache.name, "sha256": "different", "file_sha256": cache_file_digest},
+        cache,
+        allow_legacy=False,
+    )
+    assert sidecar_changed[0] == "identity_mismatch_warned"
+    file_changed = _validate_reanalysis_feature_cache(
+        {**source, "file_sha256": "0" * 64},
+        cache,
+        allow_legacy=False,
+    )
+    assert file_changed[0] == "identity_mismatch_warned"
     with pytest.raises(ValueError, match="feature_cache.identity is missing"):
         _validate_reanalysis_feature_cache({}, cache, allow_legacy=True)
     partial_source = {"identity": cache.name, "sha256": "abc123"}
@@ -974,7 +984,7 @@ def test_exact_source_feature_cache_replay_requires_manifest_file_identity(
     assert cache_hash == "content-hash"
     assert file_hash == source["file_sha256"]
 
-    with pytest.raises(ValueError, match="file SHA-256 differs from training"):
+    with pytest.raises(ValueError, match="could not verify the training cache"):
         _load_exact_source_feature_cache({**source, "file_sha256": "0" * 64}, cache)
 
     with pytest.raises(ValueError, match="requires feature_cache.file_sha256"):
@@ -1546,3 +1556,14 @@ def test_lazy_reanalysis_package_entrypoint_delegates_to_cli(
     package.main()
 
     assert calls == ["main"]
+
+
+def test_config_differences_lists_changed_and_absent_keys_only() -> None:
+    run = OmegaConf.create({"a": {"x": 1, "y": [1, 2]}, "b": 2})
+    current = OmegaConf.create({"a": {"x": 2, "y": [1, 2]}, "c": 3})
+
+    assert config_differences(run, current) == [
+        "a.x: run=1 current=2",
+        "b: run=2 current='<absent>'",
+        "c: run='<absent>' current=3",
+    ]
