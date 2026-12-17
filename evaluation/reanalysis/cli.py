@@ -35,6 +35,15 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--accept-identity-mismatch",
+        action="store_true",
+        help=(
+            "Replay even when an identity differs from training: an exact preserved-cache replay "
+            "that cannot verify its bytes proceeds, and the result is labelled as accepted. The "
+            "differing fields are always logged."
+        ),
+    )
+    parser.add_argument(
         "--test-window",
         nargs=2,
         metavar=("START", "END"),

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from pathlib import Path
 from typing import Any, cast
 
@@ -18,9 +19,30 @@ from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 from evaluation.reporting.run_manifest import array_sha256, dataset_record
 from features import feature_cache_content_hash, feature_cache_path
+from features.pipeline.feature_cache_identity import FEATURE_CACHE_VERSION
 from market_data.splits.definitions import make_train_mask
 
 log = logging.getLogger(__name__)
+
+
+_FEATURE_IDENTITY_PATTERN = re.compile(r"_features_(?P<version>.+)_[0-9a-f]{16}\.parquet$")
+
+
+def _feature_version_from_identity(identity: str) -> str | None:
+    """Return the feature version embedded in a feature-cache identity, or ``None``."""
+    match = _FEATURE_IDENTITY_PATTERN.search(identity)
+    return match.group("version") if match else None
+
+
+def _dataset_cause(name: str) -> str:
+    """Name what a differing dataset record usually means, from its record name."""
+    if name.endswith("_features"):
+        return "feature computation or feature config differs from training"
+    if name.endswith("_bars") or name.endswith("_secondary"):
+        return "raw bar data differs from training (file or preprocessing changed)"
+    if name.endswith("_ticks"):
+        return "tick data differs from training (file or preprocessing changed)"
+    return "dataset record differs from training"
 
 
 def _load_run_config(run_dir: Path) -> DictConfig:
@@ -276,10 +298,18 @@ def _validate_reanalysis_feature_cache(
             return ("test_window_override_extended_horizon_cache", "", "")
         differences: list[str] = []
         if recomputed_content_hash is not None and recomputed_content_hash != expected_hash:
+            recorded_version = _feature_version_from_identity(expected_identity)
+            if recorded_version != FEATURE_CACHE_VERSION:
+                cause = (
+                    f"feature code version changed: training used {recorded_version}, "
+                    f"current code is {FEATURE_CACHE_VERSION}"
+                )
+            else:
+                cause = "same feature version; bar or feature inputs differ (see dataset lines)"
             differences.append(
                 "content digest from current config and data is "
                 f"{recomputed_content_hash}; training recorded {expected_hash} "
-                f"for {expected_identity}"
+                f"for {expected_identity}. Likely cause: {cause}"
             )
         if evaluated_hash != expected_hash:
             differences.append(
@@ -317,6 +347,8 @@ def _validate_reanalysis_feature_cache(
 def _load_exact_source_feature_cache(
     source_feature_cache: Any,
     cache_path: Path,
+    *,
+    accept_identity_mismatch: bool = False,
 ) -> tuple[pd.DataFrame, Path, str, str]:
     """Load a preserved training cache only when manifest identity and bytes match.
 
@@ -327,6 +359,8 @@ def _load_exact_source_feature_cache(
     Args:
         source_feature_cache: Source feature-cache record.
         cache_path: Path of the cache file.
+        accept_identity_mismatch: Replay the cache even when its bytes or digest cannot be
+            verified against the training record; the mismatch is logged, not hidden.
 
     Returns:
         Feature frame, its path, identity and content hash, from the exact source cache.
@@ -344,7 +378,14 @@ def _load_exact_source_feature_cache(
         allow_legacy=False,
     )
     if disposition != "verified":
-        raise ValueError("exact source-cache replay could not verify the training cache")
+        if not accept_identity_mismatch:
+            raise ValueError(
+                "exact source-cache replay could not verify the training cache; "
+                "pass --accept-identity-mismatch to replay the cache anyway"
+            )
+        log.warning(
+            "exact source-cache replay accepted an unverified cache (--accept-identity-mismatch)"
+        )
     features = pd.read_parquet(resolved_path)
     if not isinstance(features, pd.DataFrame):
         raise TypeError("source feature cache did not load as a DataFrame")
@@ -416,7 +457,8 @@ def _validate_reanalysis_datasets(
             raise ValueError(f"source run manifest dataset SHA-256 is missing: {name}")
         if source_digest != evaluated_digest:
             differences.append(
-                f"{name}: evaluated sha256 {evaluated_digest}; training recorded {source_digest}"
+                f"{name}: evaluated sha256 {evaluated_digest}; training recorded {source_digest}."
+                f" Likely cause: {_dataset_cause(name)}"
             )
     if differences:
         log.warning(

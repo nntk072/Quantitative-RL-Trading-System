@@ -103,12 +103,48 @@ def _file_sha256(path: Path) -> str:
     return hasher.hexdigest()
 
 
+#: Likely cause of each identity field that can differ between a checkpoint and the current fit.
+_IDENTITY_CAUSES = {
+    "config_sha256": "campaign config file changed since the checkpoint was written",
+    "data_manifest_sha256": "data manifest changed since the checkpoint was written",
+    "source_commit": "source commit changed since the checkpoint was written",
+    "phase": "checkpoint belongs to a different phase of the campaign",
+    "seed": "checkpoint belongs to a different seed",
+    "fold": "checkpoint belongs to a different walk-forward fold",
+    "requested_transitions": "requested step budget changed",
+}
+
+
+def checkpoint_identity_differences(recorded: Any, expected: Mapping[str, Any]) -> list[str]:
+    """Name each identity field whose recorded value differs from the expected one.
+
+    Args:
+        recorded: Identity stored in the checkpoint receipt, or ``None`` when unreadable.
+        expected: Identity the current fit requires.
+
+    Returns:
+        One ``field: recorded=... expected=... (likely cause)`` line per differing field.
+    """
+    if not isinstance(recorded, Mapping):
+        return ["receipt identity is missing or not an object"]
+    lines = []
+    for field in sorted(set(recorded) | set(expected)):
+        recorded_value = recorded.get(field, "<absent>")
+        expected_value = expected.get(field, "<absent>")
+        if recorded_value == expected_value:
+            continue
+        cause = _IDENTITY_CAUSES.get(field, "identity field differs")
+        lines.append(f"{field}: recorded={recorded_value!r} expected={expected_value!r} ({cause})")
+    return lines
+
+
 def validate_checkpoint_receipt(
     checkpoint_path: Path,
     *,
     expected_identity: Mapping[str, Any],
     maximum_timesteps: int,
     require_training_runtime: bool = True,
+    accept_identity_mismatch: bool = False,
 ) -> dict[str, Any]:
     """Fail closed unless a checkpoint is intact, identity-matched, and in budget.
 
@@ -117,29 +153,41 @@ def validate_checkpoint_receipt(
         expected_identity: Registered checkpoint identity expected by the caller.
         maximum_timesteps: Largest timestep count allowed by the registered budget.
         require_training_runtime: Reject receipts that carry no resumable runtime sidecar.
+        accept_identity_mismatch: Skip only the identity comparison, so the caller can
+            resume a checkpoint whose recorded identity differs. Every other check still applies.
 
     Returns:
         The parsed receipt.
 
     Raises:
         ValueError: If the receipt is missing, unreadable, or for a different
-            checkpoint or identity; lacks required runtime state; has invalid
-            step or hash metadata; has a step count outside ``(0, maximum_timesteps]``;
-            or the checkpoint or runtime file hash or ZIP integrity check fails.
+            checkpoint or identity (the message names each differing field); lacks required
+            runtime state; has invalid step or hash metadata; has a step count outside
+            ``(0, maximum_timesteps]``; or the checkpoint or runtime file hash or ZIP integrity
+            check fails.
     """
     checkpoint_path = Path(checkpoint_path)
     try:
         receipt = json.loads(checkpoint_receipt_path(checkpoint_path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"checkpoint receipt is missing or unreadable: {checkpoint_path}") from exc
-    if (
-        not isinstance(receipt, dict)
-        or receipt.get("schema_version")
-        not in {RECEIPT_SCHEMA_VERSION, RESUMABLE_RECEIPT_SCHEMA_VERSION}
-        or receipt.get("checkpoint") != checkpoint_path.name
-        or receipt.get("identity") != dict(expected_identity)
-    ):
-        raise ValueError("checkpoint receipt identity does not match the requested fit")
+    if not isinstance(receipt, dict) or receipt.get("schema_version") not in {
+        RECEIPT_SCHEMA_VERSION,
+        RESUMABLE_RECEIPT_SCHEMA_VERSION,
+    }:
+        raise ValueError(
+            "checkpoint receipt identity does not match the requested fit: unsupported schema"
+        )
+    if receipt.get("checkpoint") != checkpoint_path.name:
+        raise ValueError(
+            "checkpoint receipt identity does not match the requested fit: different checkpoint file"
+        )
+    if receipt.get("identity") != dict(expected_identity) and not accept_identity_mismatch:
+        differences = checkpoint_identity_differences(receipt.get("identity"), expected_identity)
+        raise ValueError(
+            "checkpoint receipt identity does not match the requested fit: "
+            + "; ".join(differences)
+        )
     if receipt.get("schema_version") != RESUMABLE_RECEIPT_SCHEMA_VERSION:
         if require_training_runtime:
             raise ValueError("checkpoint receipt has no resumable training runtime state")
@@ -177,6 +225,7 @@ def select_latest_verified_checkpoint(
     *,
     expected_identity: Mapping[str, Any],
     maximum_timesteps: int,
+    accept_identity_mismatch: bool = False,
 ) -> Path | None:
     """Return the highest-step valid checkpoint, skipping corrupt or foreign files.
 
@@ -184,6 +233,8 @@ def select_latest_verified_checkpoint(
         directory: Directory searched for verified checkpoint archives.
         expected_identity: Registered checkpoint identity expected by the caller.
         maximum_timesteps: Largest timestep count allowed by the registered budget.
+        accept_identity_mismatch: Also accept checkpoints whose identity differs; the caller
+            is responsible for reporting the differences.
 
     Returns:
         The valid checkpoint with the most timesteps (a numbered file beats
@@ -197,6 +248,7 @@ def select_latest_verified_checkpoint(
                 expected_identity=expected_identity,
                 maximum_timesteps=maximum_timesteps,
                 require_training_runtime=True,
+                accept_identity_mismatch=accept_identity_mismatch,
             )
         except ValueError:
             continue

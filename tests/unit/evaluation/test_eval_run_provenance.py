@@ -17,8 +17,10 @@ from evaluation.reanalysis import checkpoint_reanalysis as eval_run
 from evaluation.reanalysis import provenance as reanalysis_provenance
 from evaluation.reanalysis.datasets import _load_train_only_feature_snapshot
 from evaluation.reanalysis.provenance import (
+    _dataset_cause,
     _evaluation_dataset_records,
     _feature_build_scope,
+    _feature_version_from_identity,
     _load_exact_source_feature_cache,
     _load_run_config,
     _reanalysis_backend_disposition,
@@ -1567,3 +1569,46 @@ def test_config_differences_lists_changed_and_absent_keys_only() -> None:
         "b: run=2 current='<absent>'",
         "c: run='<absent>' current=3",
     ]
+
+
+def test_exact_source_replay_refuses_mismatch_unless_accepted(tmp_path: Path) -> None:
+    cache = tmp_path / "features.parquet"
+    pd.DataFrame({"a": [1.0]}).to_parquet(cache)
+    (tmp_path / "features.parquet.hash").write_text("content-hash\n")
+    source = {"identity": cache.name, "sha256": "content-hash", "file_sha256": "0" * 64}
+
+    with pytest.raises(ValueError, match="could not verify the training cache"):
+        _load_exact_source_feature_cache(source, cache)
+
+    frame, resolved, _cache_hash, file_hash = _load_exact_source_feature_cache(
+        source, cache, accept_identity_mismatch=True
+    )
+    assert len(frame) == 1
+    assert resolved == cache.resolve()
+    assert file_hash == file_sha256(cache)
+
+
+def test_dataset_mismatch_warning_names_the_dataset_and_its_likely_cause(caplog) -> None:
+    source = {"train_bars": {"sha256": "trained"}, "train_features": {"sha256": "same"}}
+    evaluated = {"train_bars": {"sha256": "now"}, "train_features": {"sha256": "same"}}
+
+    with caplog.at_level("WARNING"):
+        disposition = _validate_reanalysis_datasets(
+            source, evaluated, allow_legacy=False, train_only=True
+        )
+
+    assert disposition == "identity_mismatch_warned"
+    assert "train_bars: evaluated sha256 now; training recorded trained" in caplog.text
+    assert "Likely cause: raw bar data differs from training" in caplog.text
+
+
+def test_feature_version_and_dataset_cause_helpers() -> None:
+    assert (
+        _feature_version_from_identity(
+            "US100.cash_features_v56-fvg-dist-raw_23e76c6ecbd1fd76.parquet"
+        )
+        == "v56-fvg-dist-raw"
+    )
+    assert _feature_version_from_identity("not-a-cache.parquet") is None
+    assert _dataset_cause("test_features").startswith("feature computation")
+    assert _dataset_cause("train_ticks").startswith("tick data")

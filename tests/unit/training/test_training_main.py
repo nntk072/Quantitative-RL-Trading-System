@@ -684,3 +684,12 @@ def test_training_rejects_resume_checkpoint_without_a_valid_receipt(
 
     with pytest.raises(SystemExit, match="campaign resume checkpoint is not valid"):
         training.main()
+
+
+def test_identity_problem_refuses_by_default_and_logs_when_accepted(caplog) -> None:
+    with pytest.raises(SystemExit, match="accept_checkpoint_identity_mismatch: true"):
+        training._identity_problem(False, "campaign config changed: sha256 aaa -> bbb")
+
+    with caplog.at_level("WARNING"):
+        training._identity_problem(True, "campaign config changed: sha256 aaa -> bbb")
+    assert "campaign config changed: sha256 aaa -> bbb; proceeding" in caplog.text

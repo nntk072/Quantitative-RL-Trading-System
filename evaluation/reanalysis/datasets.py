@@ -185,13 +185,22 @@ def reconstruct_reanalysis_datasets(
         if not source_cache_replay_path.is_absolute():
             source_cache_replay_path = repository_root(__file__) / source_cache_replay_path
         train_mask = make_train_mask(pd.DatetimeIndex(primary_m1.index), train_end, train_start)
+        accept_identity_mismatch = bool(getattr(args, "accept_identity_mismatch", False))
         (
             features,
             feature_cache,
             evaluated_feature_cache_hash,
             evaluated_feature_cache_file_sha256,
-        ) = _load_exact_source_feature_cache(source_feature_cache, source_cache_replay_path)
-        feature_cache_disposition = "source_cache_replay_verified"
+        ) = _load_exact_source_feature_cache(
+            source_feature_cache,
+            source_cache_replay_path,
+            accept_identity_mismatch=accept_identity_mismatch,
+        )
+        feature_cache_disposition = (
+            "source_cache_replay_accept_flag_set"
+            if accept_identity_mismatch
+            else "source_cache_replay_verified"
+        )
     else:
         train_mask, feature_cache = _feature_build_scope(
             primary_m1,

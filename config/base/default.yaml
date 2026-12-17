@@ -768,6 +768,7 @@ risk:
   rr_ratio_default: 2.0
 
 training:
+  accept_checkpoint_identity_mismatch: false # true resumes a campaign whose config, data, commit or fit identity differs; the differing fields are logged
   survival_gate_manifest: null        # required before any non-survival portfolio reward training
   require_survival_gate_for_portfolio: true # explicit false permits direct economic optimization for a registered study
   mode: "full"           # "full" = all data / "mvp" = M1-only minimal slice
