@@ -12,9 +12,8 @@ from models.encoders.sequence_encoder_components import (
     AccountMLP,
     BaseFeaturesExtractor,
     Chomp1d,
-    _encode_valid_suffix,
+    _normalized_valid_mask,
     _resolve_account_dim,
-    _valid_lengths,
 )
 
 
@@ -60,6 +59,22 @@ class _DepthwiseSeparableConv1d(nn.Module):
         x = self.dropout(x)
         return cast(torch.Tensor, self.pointwise(x))
 
+    def forward_masked(self, x: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
+        """Apply causal depthwise-separable filtering while keeping padded timesteps zeroed.
+
+        Args:
+            x: Channel-first sequence tensor ``[batch, channels, time]``.
+            valid: Broadcastable mask ``[batch, 1, time]`` (1 for valid, 0 for pad).
+
+        Returns:
+            Causally filtered tensor with padded positions zeroed.
+        """
+        x = self.depthwise(x)
+        x = self.chomp(x)
+        x = self.activation(x) * valid
+        x = self.dropout(x)
+        return cast(torch.Tensor, self.pointwise(x) * valid)
+
 
 class _LiteTemporalBlock(nn.Module):
     """Residual block with two depthwise-separable causal convolutions."""
@@ -90,6 +105,21 @@ class _LiteTemporalBlock(nn.Module):
             Activated residual features with the same shape as ``x``.
         """
         return cast(torch.Tensor, self.activation(x + self.temporal(x)))
+
+    def forward_masked(self, x: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
+        """Add two causal temporal convolutions while keeping padded timesteps zeroed.
+
+        Args:
+            x: Channel-first sequence tensor ``[batch, channels, time]``.
+            valid: Broadcastable mask ``[batch, 1, time]`` (1 for valid, 0 for pad).
+
+        Returns:
+            Activated residual features with padded positions zeroed.
+        """
+        out = x
+        for layer in self.temporal:
+            out = cast(_DepthwiseSeparableConv1d, layer).forward_masked(out, valid)
+        return cast(torch.Tensor, self.activation(x + out) * valid)
 
 
 class LiteTCNEncoder(BaseFeaturesExtractor):
@@ -188,19 +218,14 @@ class LiteTCNEncoder(BaseFeaturesExtractor):
         """
         seq = observations["seq"]
         account = observations["account"]
-        lengths = _valid_lengths(seq, observations)
-
-        def _encode(valid: torch.Tensor) -> torch.Tensor:
-            """Encode one group of valid suffixes into latent vectors.
-
-            Args:
-                valid: Valid suffixes ``[rows, length, features]``, all of one length.
-
-            Returns:
-                Latent vectors ``[rows, latent_dim]``.
-            """
-            hidden = self._encode_hidden(valid)
-            return cast(torch.Tensor, self.proj(hidden[:, -1, :]))
-
-        latent = _encode_valid_suffix(seq, lengths, _encode)
+        valid_mask = _normalized_valid_mask(seq, observations)
+        if valid_mask is None:
+            hidden = self._encode_hidden(seq)
+            latent = cast(torch.Tensor, self.proj(hidden[:, -1, :]))
+        else:
+            valid = valid_mask.unsqueeze(1).to(dtype=seq.dtype)
+            hidden_ch = self.input_proj(seq.transpose(1, 2) * valid) * valid
+            for block in self.blocks:
+                hidden_ch = cast(_LiteTemporalBlock, block).forward_masked(hidden_ch, valid)
+            latent = cast(torch.Tensor, self.proj(hidden_ch[:, :, -1]))
         return torch.cat([latent, self.account_mlp(account)], dim=1)

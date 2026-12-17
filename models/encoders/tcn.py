@@ -13,9 +13,8 @@ from models.encoders.sequence_encoder_components import (
     AccountMLP,
     BaseFeaturesExtractor,
     Chomp1d,
-    _encode_valid_suffix,
+    _normalized_valid_mask,
     _resolve_account_dim,
-    _valid_lengths,
 )
 
 
@@ -245,19 +244,13 @@ class TCNEncoder(BaseFeaturesExtractor):
         """
         seq = observations["seq"]
         account = observations["account"]
-        lengths = _valid_lengths(seq, observations)
-
-        def _encode(valid: torch.Tensor) -> torch.Tensor:
-            """Encode one group of valid suffixes into latent vectors.
-
-            Args:
-                valid: Valid suffixes ``[rows, length, features]``, all of one length.
-
-            Returns:
-                Latent vectors ``[rows, latent_dim]``.
-            """
-            hidden = self.tcn(valid.transpose(1, 2))
-            return cast(torch.Tensor, self.proj(hidden[:, :, -1]))
-
-        latent = _encode_valid_suffix(seq, lengths, _encode)
+        valid_mask = _normalized_valid_mask(seq, observations)
+        if valid_mask is None:
+            hidden = self.tcn(seq.transpose(1, 2))
+        else:
+            valid = valid_mask.unsqueeze(1).to(dtype=seq.dtype)
+            hidden = seq.transpose(1, 2) * valid
+            for block in self.tcn:
+                hidden = cast(_TemporalBlock, block).forward_masked(hidden, valid)
+        latent = cast(torch.Tensor, self.proj(hidden[:, :, -1]))
         return torch.cat([latent, self.account_mlp(account)], dim=1)

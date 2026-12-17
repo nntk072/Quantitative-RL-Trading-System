@@ -16,10 +16,11 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
+from numpy.typing import NDArray
 
 # Money units per cent: the native ledger counts 1/100 cent (native/domain/src/units.rs MONEY_UNITS_PER_CENT).
 MONEY_UNITS_PER_CENT = 100
@@ -46,6 +47,27 @@ def _to_ticks(price: float, tick_size_price: float, label: str) -> int:
     return int(nearest)
 
 
+def _column_to_ticks(values: NDArray[np.float64], tick_size_price: float, label: str) -> list[int]:
+    """Convert a float price column to integer ticks, failing on the first off-grid value.
+
+    Args:
+        values: One-dimensional float64 price array.
+        tick_size_price: Tick size in price units.
+        label: Name of the quantity in the refusal message.
+
+    Returns:
+        Integer tick counts, one per element in ``values``.
+    """
+    ticks = values / tick_size_price
+    nearest = np.rint(ticks)
+    valid = np.isfinite(ticks) & (np.abs(ticks - nearest) <= _GRID_TOLERANCE)
+    if not bool(valid.all()):
+        bad_idx = int(np.flatnonzero(~valid)[0])
+        bad_price = float(values[bad_idx])
+        raise ValueError(f"{label} {bad_price!r} is not on the tick grid of {tick_size_price!r}")
+    return cast(list[int], nearest.astype(np.int64).tolist())
+
+
 def bars_to_native(bars: pd.DataFrame, tick_size_price: float) -> list[dict[str, Any]]:
     """Native bar records from a bar frame. Refuses anything the native kernel cannot represent exactly.
 
@@ -66,20 +88,34 @@ def bars_to_native(bars: pd.DataFrame, tick_size_price: float) -> list[dict[str,
     times = bars["time_ns"].to_numpy()
     if len(times) > 1 and not np.all(np.diff(times) > 0):
         raise ValueError("bar times must be strictly increasing")
-    records: list[dict[str, Any]] = []
-    for row in bars.to_dict("records"):
-        records.append(
-            {
-                "time_ns": int(row["time_ns"]),
-                "close_time_ns": int(row["close_time_ns"]),
-                "open": _to_ticks(float(row["open"]), tick_size_price, "open"),
-                "high": _to_ticks(float(row["high"]), tick_size_price, "high"),
-                "low": _to_ticks(float(row["low"]), tick_size_price, "low"),
-                "close": _to_ticks(float(row["close"]), tick_size_price, "close"),
-                "spread_ticks": int(row["spread_ticks"]),
-            }
+    opens = _column_to_ticks(bars["open"].to_numpy(dtype=np.float64), tick_size_price, "open")
+    highs = _column_to_ticks(bars["high"].to_numpy(dtype=np.float64), tick_size_price, "high")
+    lows = _column_to_ticks(bars["low"].to_numpy(dtype=np.float64), tick_size_price, "low")
+    closes = _column_to_ticks(bars["close"].to_numpy(dtype=np.float64), tick_size_price, "close")
+    times_list = times.astype(np.int64).tolist()
+    close_times_list = cast(list[int], bars["close_time_ns"].to_numpy(dtype=np.int64).tolist())
+    spreads_list = cast(list[int], bars["spread_ticks"].to_numpy(dtype=np.int64).tolist())
+    return [
+        {
+            "time_ns": time_ns,
+            "close_time_ns": close_time_ns,
+            "open": open_tick,
+            "high": high_tick,
+            "low": low_tick,
+            "close": close_tick,
+            "spread_ticks": spread_ticks,
+        }
+        for time_ns, close_time_ns, open_tick, high_tick, low_tick, close_tick, spread_ticks in zip(
+            times_list,
+            close_times_list,
+            opens,
+            highs,
+            lows,
+            closes,
+            spreads_list,
+            strict=True,
         )
-    return records
+    ]
 
 
 def features_to_native(features: pd.DataFrame, width: int) -> list[list[float]]:
@@ -97,7 +133,7 @@ def features_to_native(features: pd.DataFrame, width: int) -> list[list[float]]:
     values = features.to_numpy(dtype=float)
     if not np.isfinite(values).all():
         raise ValueError("features contain non-finite values")
-    return [[float(v) for v in row] for row in values]
+    return cast(list[list[float]], values.tolist())
 
 
 # Refusal names. Each names one feature the native kernel does not implement.

@@ -142,6 +142,34 @@ def _valid_lengths(seq: torch.Tensor, observations: dict[str, torch.Tensor]) -> 
     return lengths.clamp(min=1, max=timesteps)
 
 
+def _normalized_valid_mask(
+    seq: torch.Tensor, observations: dict[str, torch.Tensor]
+) -> torch.Tensor | None:
+    """Return a boolean ``[batch, time]`` mask with the last step valid, or ``None`` if unmasked.
+
+    Args:
+        seq: Sequence tensor ``[batch, time, features]``.
+        observations: Observation mapping whose optional ``seq_mask`` marks valid timesteps.
+
+    Returns:
+        Boolean mask ``[batch, time]`` on ``seq.device`` with the final step forced ``True``
+        (matching ``_valid_lengths(...).clamp(min=1)``), or ``None`` when ``seq_mask`` is absent.
+    """
+    mask = observations.get("seq_mask")
+    if mask is None:
+        return None
+    batch, timesteps, _ = seq.shape
+    valid = mask.to(device=seq.device) > 0.5
+    if valid.ndim == 1:
+        valid = valid.unsqueeze(0)
+    if valid.shape[0] == 1 and batch > 1:
+        valid = valid.expand(batch, -1)
+    last_true = torch.ones((batch, 1), device=seq.device, dtype=torch.bool)
+    if timesteps <= 1:
+        return last_true
+    return torch.cat((valid[:, :-1], last_true), dim=-1)
+
+
 def _encode_valid_suffix(
     seq: torch.Tensor,
     lengths: torch.Tensor,

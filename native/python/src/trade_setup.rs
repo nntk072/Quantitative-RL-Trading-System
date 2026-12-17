@@ -2,10 +2,12 @@
 //! parameters, the placement parameters, and one row per decision bar with its feature row, candidate mask and
 //! strategy snapshot. Decoding and placement stay in the decisioning crate; this module only reads the values.
 
+use std::sync::Arc;
+
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
-use qrl_decisioning::protective_menus::{MenuRow, StrategySnapshot};
+use qrl_decisioning::protective_menus::{ColumnSchema, MenuRow, StrategySnapshot};
 use qrl_decisioning::trade_setup::{
     EntryLimits, TradeSetupFlags, TradeSetupParams, TradeSetupSchema,
 };
@@ -85,22 +87,51 @@ fn parse_placement(spec: &Bound<'_, PyDict>) -> PyResult<PlacementSpec> {
 }
 
 /// Feature cells of a menu row: `None` or NaN is missing, every other number is a value.
-fn parse_menu(bar: &Bound<'_, PyDict>) -> PyResult<MenuRow> {
+/// Reuses `cached_schema` whenever a bar's column names match the cached schema in order.
+fn parse_menu(
+    bar: &Bound<'_, PyDict>,
+    cached_schema: &mut Option<Arc<ColumnSchema>>,
+) -> PyResult<MenuRow> {
     use qrl_decisioning::event_identity::FeatureCell;
     let columns: Vec<(String, Option<f64>)> = required(bar, "columns")?;
-    let cells = columns
-        .into_iter()
-        .map(|(name, value)| {
+    let decision_ns: Option<i64> = optional(bar, "decision_ns")?;
+    let schema_matches = cached_schema.as_ref().is_some_and(|schema| {
+        schema.names().len() == columns.len()
+            && schema
+                .names()
+                .iter()
+                .zip(columns.iter())
+                .all(|(expected, (actual, _))| expected == actual)
+    });
+    let mut cells = Vec::with_capacity(columns.len());
+    if let (true, Some(schema)) = (schema_matches, cached_schema.as_ref()) {
+        for (_, value) in columns {
             let cell = match value {
                 Some(number) if number.is_nan() => FeatureCell::Missing,
                 Some(number) => FeatureCell::Number(number),
                 None => FeatureCell::Missing,
             };
-            (name, cell)
-        })
-        .collect();
-    let decision_ns: Option<i64> = optional(bar, "decision_ns")?;
-    MenuRow::new(cells, decision_ns).map_err(|error| PyValueError::new_err(format!("{error:?}")))
+            cells.push(cell);
+        }
+        return MenuRow::from_schema(Arc::clone(schema), cells, decision_ns)
+            .map_err(|error| PyValueError::new_err(format!("{error:?}")));
+    }
+    let mut names = Vec::with_capacity(columns.len());
+    for (name, value) in columns {
+        names.push(name);
+        let cell = match value {
+            Some(number) if number.is_nan() => FeatureCell::Missing,
+            Some(number) => FeatureCell::Number(number),
+            None => FeatureCell::Missing,
+        };
+        cells.push(cell);
+    }
+    let schema = Arc::new(
+        ColumnSchema::new(names).map_err(|error| PyValueError::new_err(format!("{error:?}")))?,
+    );
+    *cached_schema = Some(Arc::clone(&schema));
+    MenuRow::from_schema(schema, cells, decision_ns)
+        .map_err(|error| PyValueError::new_err(format!("{error:?}")))
 }
 
 fn parse_strategy(bar: &Bound<'_, PyDict>, key: &str) -> PyResult<StrategySnapshot> {
@@ -113,13 +144,16 @@ fn parse_strategy(bar: &Bound<'_, PyDict>, key: &str) -> PyResult<StrategySnapsh
     })
 }
 
-fn parse_bar(bar: &Bound<'_, PyDict>) -> PyResult<PlacementBar> {
+fn parse_bar(
+    bar: &Bound<'_, PyDict>,
+    cached_schema: &mut Option<Arc<ColumnSchema>>,
+) -> PyResult<PlacementBar> {
     let mask: Option<Vec<f32>> = optional(bar, "mask")?;
     let stop_pattern_bands: Option<Vec<qrl_environment::trade_setup::CandidateStopBands>> =
         optional(bar, "stop_pattern_bands")?;
     Ok(PlacementBar {
         mask,
-        menu: parse_menu(bar)?,
+        menu: parse_menu(bar, cached_schema)?,
         strategy_long: parse_strategy(bar, "strategy_long")?,
         strategy_short: parse_strategy(bar, "strategy_short")?,
         min_dist: required(bar, "min_dist")?,
@@ -139,9 +173,10 @@ pub(crate) fn parse_trade_setup_inputs(
     let params_dict = required::<Bound<'_, PyDict>>(spec, "params")?;
     let placement_dict = required::<Bound<'_, PyDict>>(spec, "placement")?;
     let mut parsed = Vec::with_capacity(bars.len());
+    let mut cached_menu_schema: Option<Arc<ColumnSchema>> = None;
     for item in bars.iter() {
         let bar = item.cast::<PyDict>()?;
-        parsed.push(parse_bar(bar)?);
+        parsed.push(parse_bar(bar, &mut cached_menu_schema)?);
     }
     Ok(TradeSetupInputs {
         schema,

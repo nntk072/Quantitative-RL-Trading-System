@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `models.encoders.lite_tcn`
 
 **Purpose:** Compact causal depthwise-separable TCN with the standard 160-wide output.
 
-**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder` · **Source:** [models/encoders/lite_tcn.py:95](../../../../models/encoders/lite_tcn.py#L95)
+**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder` · **Source:** [models/encoders/lite_tcn.py:125](../../../../models/encoders/lite_tcn.py#L125)
 
 **Observed usage:**
 
@@ -37,7 +37,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Encode sequence and account observations with the lightweight temporal convolution.
 
-**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder.forward` · **Source:** [models/encoders/lite_tcn.py:176](../../../../models/encoders/lite_tcn.py#L176)
+**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder.forward` · **Source:** [models/encoders/lite_tcn.py:206](../../../../models/encoders/lite_tcn.py#L206)
 
 **Inputs and outputs:**
 
@@ -80,7 +80,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return the number of input bars visible at the last timestep of the full stack.
 
-**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder.receptive_field` · **Source:** [models/encoders/lite_tcn.py:154](../../../../models/encoders/lite_tcn.py#L154)
+**Exact API:** {py:obj}`models.encoders.lite_tcn.LiteTCNEncoder.receptive_field` · **Source:** [models/encoders/lite_tcn.py:184](../../../../models/encoders/lite_tcn.py#L184)
 
 **Inputs and outputs:**
 
