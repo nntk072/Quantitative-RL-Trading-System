@@ -18,7 +18,6 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
@@ -28,6 +27,7 @@ from typing import Any
 import yaml
 from omegaconf import OmegaConf
 
+from artifacts.atomic import write_json_atomic
 from artifacts.checkpoint_resume import build_checkpoint_identity
 from artifacts.identity import file_sha256
 from compute.slurm.worker_resources import available_resources, gpu_memory_inventory
@@ -718,24 +718,13 @@ def _state_lock(run_dir: Path) -> Iterator[None]:
 
 
 def _atomic_json(path: Path, value: Any) -> None:
-    """Atomically replace a JSON state file with a durable serialized value.
+    """Atomically replace a JSON state file via ``artifacts.atomic.write_json_atomic``.
 
     Args:
         path: File path read or updated by this operation.
         value: Mapping value checked while validating the state record.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    payload = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode("utf-8")
-    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(payload)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, path)
-    finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
+    write_json_atomic(path, value, new_file_mode=0o644)
 
 
 def initialize_campaign(run_dir: Path, plan: dict[str, Any]) -> None:

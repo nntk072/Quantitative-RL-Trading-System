@@ -1188,7 +1188,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L434)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L431)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1301,7 +1301,7 @@ def recovery_checkpoint(self, value: str | Path) -> Path:
         ) from None
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L527)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L524)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1589,7 +1589,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L529)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L526)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -11,12 +11,12 @@ goal decisions log); until it is decided, real checkpoints are not published.
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from artifacts.blobs import BlobStore
+from artifacts.identity import file_sha256
 from training.configuration.variant_registry import RunIdentity, attempt_key
 
 from .publish import _artifact_row, publish_rows
@@ -28,7 +28,7 @@ CHECKPOINT_MEDIA_TYPE = "application/octet-stream"
 
 
 def _sha256_file(path: Path) -> str:
-    """Return the SHA-256 digest of a file, read in chunks.
+    """Return the SHA-256 digest of a file via ``artifacts.identity.file_sha256``.
 
     Args:
         path: File to hash.
@@ -36,11 +36,7 @@ def _sha256_file(path: Path) -> str:
     Returns:
         The lowercase hexadecimal digest.
     """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return file_sha256(path)
 
 
 def declared_checkpoint(manifest: Mapping[str, Any]) -> tuple[str, str, int]:

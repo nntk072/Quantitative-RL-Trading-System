@@ -42,7 +42,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `record_checkpoint`](../../../../experiments/registry/checkpoint_completion.py#L107)
+1. [production caller: `record_checkpoint`](../../../../experiments/registry/checkpoint_completion.py#L103)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

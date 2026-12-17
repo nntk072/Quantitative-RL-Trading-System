@@ -14,7 +14,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | experimental | 0 |
 | compatibility-only | 12 |
 | cross-package internal | 1038 |
-| private implementation | 1808 |
+| private implementation | 1810 |
 
 ## Public package exports
 
@@ -99,7 +99,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | Exported name | Kind | Source | Status |
 |---|---|---|---|
 | `CURRENT_CONFIG_SCHEMA_VERSION` | value | [configuration.schema](../../configuration/schema.py#L6) | stable |
-| `ConfigSchemaError` | class | [configuration.schema](../../configuration/schema.py#L9) | stable |
+| `ConfigSchemaError` | class | [configuration.schema](../../configuration/schema.py#L52) | stable |
 | `RepositoryPaths` | class | [configuration.paths](../../configuration/paths.py#L8) | stable |
 | `apply_overrides` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L99) | stable |
 | `config_sha256` | function | [configuration.hashing](../../configuration/hashing.py#L23) | stable |
