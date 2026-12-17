@@ -1,0 +1,36 @@
+clusters:
+  triton:
+    scheduler: slurm
+    shared_filesystem: lustre
+    thread_env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      TORCH_NUM_THREADS: "1"
+      RAYON_NUM_THREADS: "1"
+    partitions:
+      batch-milan:
+        arch: x86_64
+        venv: .venv-x86
+        accelerator: none
+      batch-skl:
+        arch: x86_64
+        venv: .venv-x86
+        accelerator: none
+      gpu-h200-141g-short:
+        arch: x86_64
+        venv: .venv-x86
+        accelerator: h200
+      gpu-h200-141g-m:
+        arch: x86_64
+        venv: .venv-x86
+        accelerator: h200
+      gpu-grace-h200-141g:
+        arch: aarch64
+        venv: .venv-arm
+        accelerator: gh200
+        nodes:
+          - gpuarm1
+          - gpuarm2
+        max_gpu_hours: 12
+        dev_only: true

@@ -84,7 +84,9 @@ class MTFReasoningEncoder(MTFEncoder):
             batch_first=True,
             norm_first=True,
         )
-        self.cross_timeframe = nn.TransformerEncoder(layer, num_layers=1)
+        self.cross_timeframe = nn.TransformerEncoder(
+            layer, num_layers=1, enable_nested_tensor=False
+        )
         self.market_norm = nn.LayerNorm(latent_dim)
 
     def forward(self, observations: dict[str, torch.Tensor]) -> torch.Tensor:
@@ -122,6 +124,7 @@ class MTFReasoningEncoder(MTFEncoder):
         tokens = self.cross_timeframe(tokens, src_key_padding_mask=~valid)
         weights = valid.to(dtype=tokens.dtype).unsqueeze(-1)
         pooled = (tokens * weights).sum(dim=1) / weights.sum(dim=1).clamp_min(1.0)
+        pooled = pooled * (~empty_rows).to(dtype=pooled.dtype).unsqueeze(-1)
         market = self.market_norm(pooled)
         return torch.cat((market, self.account_mlp(observations["account"])), dim=1)
 

@@ -2063,6 +2063,54 @@
     {
       "classification": "cross-package internal",
       "documented": false,
+      "exported_from": "compute.slurm.clusters",
+      "kind": "value",
+      "name": "DEFAULT_CLUSTERS_CONFIG",
+      "numpy_style": false,
+      "package": "compute",
+      "source_line": 11,
+      "source_module": "compute.slurm.clusters",
+      "source_path": "compute/slurm/clusters.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "compute.slurm.clusters",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "compute",
+      "source_line": 71,
+      "source_module": "compute.slurm.clusters",
+      "source_path": "compute/slurm/clusters.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "compute.slurm.clusters",
+      "kind": "function",
+      "name": "load_cluster_registry",
+      "numpy_style": false,
+      "package": "compute",
+      "source_line": 16,
+      "source_module": "compute.slurm.clusters",
+      "source_path": "compute/slurm/clusters.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "compute.slurm.clusters",
+      "kind": "function",
+      "name": "partition_profile",
+      "numpy_style": false,
+      "package": "compute",
+      "source_line": 39,
+      "source_module": "compute.slurm.clusters",
+      "source_path": "compute/slurm/clusters.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": false,
       "exported_from": "compute.slurm.inventory",
       "kind": "value",
       "name": "CGROUP_ROOT",
@@ -33328,7 +33376,7 @@
       "name": "MTFReasoningEncoder.forward",
       "numpy_style": false,
       "package": "models",
-      "source_line": 90,
+      "source_line": 92,
       "source_module": "models.encoders.mtf_reasoning",
       "source_path": "models/encoders/mtf_reasoning.py"
     },
@@ -33340,7 +33388,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "models",
-      "source_line": 129,
+      "source_line": 132,
       "source_module": "models.encoders.mtf_reasoning",
       "source_path": "models/encoders/mtf_reasoning.py"
     },

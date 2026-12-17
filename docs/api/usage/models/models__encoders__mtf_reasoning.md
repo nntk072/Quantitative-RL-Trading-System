@@ -58,7 +58,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Encode each present timeframe stream and pool the attended tokens over valid streams.
 
-**Exact API:** {py:obj}`models.encoders.mtf_reasoning.MTFReasoningEncoder.forward` · **Source:** [models/encoders/mtf_reasoning.py:90](../../../../models/encoders/mtf_reasoning.py#L90)
+**Exact API:** {py:obj}`models.encoders.mtf_reasoning.MTFReasoningEncoder.forward` · **Source:** [models/encoders/mtf_reasoning.py:92](../../../../models/encoders/mtf_reasoning.py#L92)
 
 **Inputs and outputs:**
 
