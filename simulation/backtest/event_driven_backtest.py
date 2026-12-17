@@ -437,6 +437,216 @@ def _ny_gap_guard_mask(bars: pd.DataFrame) -> np.ndarray[Any, np.dtype[np.bool_]
     return mask
 
 
+def _assemble_backtest_result(
+    *,
+    state: Any,
+    bar_times: pd.DatetimeIndex,
+    trades_df: pd.DataFrame,
+    account_state_trace_rows: list[dict[str, Any]],
+    policy_decision_rows: list[dict[str, Any]],
+    entry_machine: Any,
+    resolved_observation_schema: Any,
+    resolved_trading_policy: Any,
+    guardrails: Any,
+    resolved_market_slippage: float,
+    cost_model: CostModel,
+    settings: Any,
+    randomized_fill_latency_ms: float,
+    tick_execution_required: bool,
+    max_tick_quote_wait_ms: int,
+    setup_action_schema: Any,
+    limit_order_max_offset_atr: float,
+    limit_order_max_ttl_bars: int,
+    limit_order_require_trade_through: bool,
+    observation_columns: list[str],
+    m1_columns: np.ndarray[Any, Any],
+    mtf_observation: bool,
+    resolved_mtf_windows: dict[str, int],
+    session_start: Any,
+    scheduled_session_closes: Any,
+    htf_columns: dict[str, np.ndarray[Any, Any]],
+    regime_observation: bool,
+    feature_validity_channels: bool,
+    vae: Any,
+    pre_ny_by_date: Any,
+) -> dict[str, Any]:
+    """Assemble the structured event-driven backtest output mapping.
+
+    Args:
+        state: Final runtime backtest state (account, equity curve, ledgers).
+        bar_times: Bar timestamp index matching input bars.
+        trades_df: Tabulated trade event dataframe.
+        account_state_trace_rows: Stepwise account-state trace rows.
+        policy_decision_rows: Policy decision audit rows.
+        entry_machine: Optional entry-state machine instance.
+        resolved_observation_schema: Active observation schema, or ``None``.
+        resolved_trading_policy: Active trading policy, or ``None``.
+        guardrails: Active risk guardrail configuration.
+        resolved_market_slippage: Applied market-fill slippage in points.
+        cost_model: Execution cost model configuration.
+        settings: Resolved backtest runtime settings.
+        randomized_fill_latency_ms: Sampled execution latency upper bound.
+        tick_execution_required: Whether tick execution is required.
+        max_tick_quote_wait_ms: Maximum tick wait window in milliseconds.
+        setup_action_schema: Optional trade-setup action schema.
+        limit_order_max_offset_atr: Maximum ATR offset for resting limits.
+        limit_order_max_ttl_bars: Maximum bar TTL for resting limits.
+        limit_order_require_trade_through: Whether limit fills require trade-through.
+        observation_columns: Ordered feature column names in observations.
+        m1_columns: Column indices assigned to the M1 sequence stream.
+        mtf_observation: Whether MTF observation windows are enabled.
+        resolved_mtf_windows: Per-timeframe MTF window lengths.
+        session_start: Local session-start clock string.
+        scheduled_session_closes: Optional scheduled session closes mapping.
+        htf_columns: Mapping from HTF branch name to feature column indices.
+        regime_observation: Whether D1 regime vectors are enabled.
+        feature_validity_channels: Whether finite-validity channels are appended.
+        vae: Optional frozen VAE encoder.
+        pre_ny_by_date: Per-session VAE input mapping.
+
+    Returns:
+        Dictionary of equity series, trade tables, policy traces, and contract metadata.
+    """
+    equity_series = pd.Series(
+        state.equity_curve,
+        index=pd.DatetimeIndex(state.equity_times, name=bar_times.name),
+        dtype=float,
+    )
+    total_economic_value_series = pd.Series(
+        state.total_economic_value_curve,
+        index=pd.DatetimeIndex(state.equity_times, name=bar_times.name),
+        dtype=float,
+    )
+    return {
+        "equity": equity_series,
+        "total_economic_value_curve": total_economic_value_series,
+        "equity_valuation_times": pd.DatetimeIndex(state.equity_times, name=bar_times.name),
+        "account_state_trace": pd.DataFrame.from_records(account_state_trace_rows),
+        "account_state_trace_complete": True,
+        "policy_decisions": pd.DataFrame.from_records(policy_decision_rows),
+        "policy_decisions_complete": True,
+        "entry_state_diagnostics": _entry_state_diagnostics(
+            entry_machine, decision_count=len(policy_decision_rows)
+        ),
+        "entry_state_config": (
+            None
+            if entry_machine is None
+            else {
+                "candidate_max_age_bars": int(entry_machine.candidate_max_age_bars),
+                "arm_requires_retest": bool(entry_machine.arm_requires_retest),
+                "entry_state_visibility": bool(
+                    resolved_observation_schema is not None
+                    and resolved_observation_schema.entry_state_visibility
+                ),
+            }
+        ),
+        "trades": trades_df,
+        "account": state.account,
+        "breaches": state.breach_log,
+        "breach_events": state.breach_events,
+        "n_sessions": len(state.session_set),
+        "n_breach_sessions": len(state.breached_sessions),
+        "n_sessions_with_trades": len(state.sessions_with_trades),
+        "n_sessions_skipped": len(state.session_set) - len(state.sessions_with_trades),
+        "payout_events": list(state.payout_events),
+        "cycle_events": list(state.cycle_events),
+        "cumulative_payouts": float(state.cumulative_payouts),
+        "cycle_count": int(state.cycle_count),
+        "cycle_successes": int(state.cycle_successes),
+        "cycle_failures": int(state.cycle_failures),
+        "trading_policy_mode": (
+            "legacy" if resolved_trading_policy is None else resolved_trading_policy.mode
+        ),
+        "daily_pnl_basis": state.account.daily_pnl_basis,
+        "loss_limit_value_mode": str(guardrails.limit_value_mode),
+        "daily_loss_limit_pct": float(guardrails.daily_loss_limit_pct),
+        "daily_loss_limit_usd": float(guardrails.daily_limit_for(state.account)),
+        "market_fill_slippage_points": float(resolved_market_slippage),
+        "execution_contract": {
+            "schema_version": "backtest_execution_contract.v1",
+            "cost_model": {
+                "spread_points": float(cost_model.spread_points),
+                "slippage_points": float(cost_model.slippage_points),
+                "commission_per_lot": float(cost_model.commission_per_lot),
+                "point_size": float(cost_model.point_size),
+                "point_value": float(cost_model.point_value),
+            },
+            "market_fill": {
+                "slippage_points": float(resolved_market_slippage),
+                "fill_latency_bars": int(settings.fill_latency_bars),
+                "randomized_fill_latency_ms": float(randomized_fill_latency_ms),
+                "tick_execution_required": bool(tick_execution_required),
+                "max_tick_quote_wait_ms": int(max_tick_quote_wait_ms),
+            },
+            "limit_order": {
+                "policy_selectable": bool(
+                    setup_action_schema is not None and setup_action_schema.has_entry_execution
+                ),
+                "quote_source": (
+                    "TickBook"
+                    if setup_action_schema is not None and setup_action_schema.has_entry_execution
+                    else None
+                ),
+                "max_offset_atr": float(limit_order_max_offset_atr),
+                "max_ttl_bars": int(limit_order_max_ttl_bars),
+                "require_trade_through": bool(limit_order_require_trade_through),
+                "fill_rule": (
+                    "strict_executable_quote_trade_through"
+                    if limit_order_require_trade_through
+                    else "executable_quote_exact_touch_or_better"
+                ),
+            },
+        },
+        "action_schema": None if setup_action_schema is None else setup_action_schema.to_dict(),
+        "observation_schema": (
+            None if resolved_observation_schema is None else resolved_observation_schema.to_dict()
+        ),
+        "observation_inputs": (
+            None
+            if resolved_observation_schema is None
+            else {
+                "sequence_columns": (
+                    [observation_columns[index] for index in m1_columns]
+                    if mtf_observation
+                    else observation_columns
+                ),
+                "regime": regime_observation_schema() if regime_observation else None,
+                "mtf": {
+                    "enabled": bool(mtf_observation),
+                    "windows": dict(resolved_mtf_windows) if mtf_observation else {},
+                    "timeframes": [key.upper() for key, _, _ in HTF_BRANCHES]
+                    if mtf_observation
+                    else [],
+                    "session_start": str(session_start) if mtf_observation else None,
+                    "scheduled_session_closes": dict(scheduled_session_closes or {})
+                    if mtf_observation
+                    else {},
+                    "feature_columns": {
+                        key: [observation_columns[index] for index in htf_columns[key]]
+                        for key, _, _ in HTF_BRANCHES
+                    }
+                    if mtf_observation
+                    else {},
+                },
+                "feature_validity_channels": bool(feature_validity_channels),
+                "vae": (
+                    {
+                        "enabled": True,
+                        "latent_dim": int(vae.encoder.latent_dim),
+                        "sequence_length": int(vae.encoder.seq_len),
+                        "feature_count": int(vae.encoder.n_features),
+                        "input_source": "per_date" if pre_ny_by_date else "legacy_row_aligned",
+                    }
+                    if vae is not None
+                    else {"enabled": False}
+                ),
+            }
+        ),
+        "total_economic_value": float(state.account.equity + state.cumulative_payouts),
+        "ending_total_economic_value": float(state.account.equity + state.cumulative_payouts),
+    }
+
+
 def run_backtest(
     bars: pd.DataFrame,
     features: pd.DataFrame,
@@ -2953,141 +3163,35 @@ def run_backtest(
     trades_df = pd.DataFrame(state.trade_log)
     if "type" not in trades_df.columns:
         trades_df["type"] = pd.Series(dtype=object)
-    equity_series = pd.Series(
-        state.equity_curve,
-        index=pd.DatetimeIndex(state.equity_times, name=bar_times.name),
-        dtype=float,
+    return _assemble_backtest_result(
+        state=state,
+        bar_times=bar_times,
+        trades_df=trades_df,
+        account_state_trace_rows=account_state_trace_rows,
+        policy_decision_rows=policy_decision_rows,
+        entry_machine=entry_machine,
+        resolved_observation_schema=resolved_observation_schema,
+        resolved_trading_policy=resolved_trading_policy,
+        guardrails=guardrails,
+        resolved_market_slippage=resolved_market_slippage,
+        cost_model=cost_model,
+        settings=settings,
+        randomized_fill_latency_ms=randomized_fill_latency_ms,
+        tick_execution_required=tick_execution_required,
+        max_tick_quote_wait_ms=max_tick_quote_wait_ms,
+        setup_action_schema=setup_action_schema,
+        limit_order_max_offset_atr=limit_order_max_offset_atr,
+        limit_order_max_ttl_bars=limit_order_max_ttl_bars,
+        limit_order_require_trade_through=limit_order_require_trade_through,
+        observation_columns=observation_columns,
+        m1_columns=m1_columns,
+        mtf_observation=mtf_observation,
+        resolved_mtf_windows=resolved_mtf_windows,
+        session_start=session_start,
+        scheduled_session_closes=scheduled_session_closes,
+        htf_columns=htf_columns,
+        regime_observation=regime_observation,
+        feature_validity_channels=feature_validity_channels,
+        vae=vae,
+        pre_ny_by_date=pre_ny_by_date,
     )
-    total_economic_value_series = pd.Series(
-        state.total_economic_value_curve,
-        index=pd.DatetimeIndex(state.equity_times, name=bar_times.name),
-        dtype=float,
-    )
-    return {
-        "equity": equity_series,
-        "total_economic_value_curve": total_economic_value_series,
-        "equity_valuation_times": pd.DatetimeIndex(state.equity_times, name=bar_times.name),
-        "account_state_trace": pd.DataFrame.from_records(account_state_trace_rows),
-        "account_state_trace_complete": True,
-        "policy_decisions": pd.DataFrame.from_records(policy_decision_rows),
-        "policy_decisions_complete": True,
-        "entry_state_diagnostics": _entry_state_diagnostics(
-            entry_machine, decision_count=len(policy_decision_rows)
-        ),
-        "entry_state_config": (
-            None
-            if entry_machine is None
-            else {
-                "candidate_max_age_bars": int(entry_machine.candidate_max_age_bars),
-                "arm_requires_retest": bool(entry_machine.arm_requires_retest),
-                "entry_state_visibility": bool(
-                    resolved_observation_schema is not None
-                    and resolved_observation_schema.entry_state_visibility
-                ),
-            }
-        ),
-        "trades": trades_df,
-        "account": state.account,
-        "breaches": state.breach_log,
-        "breach_events": state.breach_events,
-        "n_sessions": len(state.session_set),
-        "n_breach_sessions": len(state.breached_sessions),
-        "n_sessions_with_trades": len(state.sessions_with_trades),
-        "n_sessions_skipped": len(state.session_set) - len(state.sessions_with_trades),
-        "payout_events": list(state.payout_events),
-        "cycle_events": list(state.cycle_events),
-        "cumulative_payouts": float(state.cumulative_payouts),
-        "cycle_count": int(state.cycle_count),
-        "cycle_successes": int(state.cycle_successes),
-        "cycle_failures": int(state.cycle_failures),
-        "trading_policy_mode": (
-            "legacy" if resolved_trading_policy is None else resolved_trading_policy.mode
-        ),
-        "daily_pnl_basis": state.account.daily_pnl_basis,
-        "loss_limit_value_mode": str(guardrails.limit_value_mode),
-        "daily_loss_limit_pct": float(guardrails.daily_loss_limit_pct),
-        "daily_loss_limit_usd": float(guardrails.daily_limit_for(state.account)),
-        "market_fill_slippage_points": float(resolved_market_slippage),
-        "execution_contract": {
-            "schema_version": "backtest_execution_contract.v1",
-            "cost_model": {
-                "spread_points": float(cost_model.spread_points),
-                "slippage_points": float(cost_model.slippage_points),
-                "commission_per_lot": float(cost_model.commission_per_lot),
-                "point_size": float(cost_model.point_size),
-                "point_value": float(cost_model.point_value),
-            },
-            "market_fill": {
-                "slippage_points": float(resolved_market_slippage),
-                "fill_latency_bars": int(settings.fill_latency_bars),
-                "randomized_fill_latency_ms": float(randomized_fill_latency_ms),
-                "tick_execution_required": bool(tick_execution_required),
-                "max_tick_quote_wait_ms": int(max_tick_quote_wait_ms),
-            },
-            "limit_order": {
-                "policy_selectable": bool(
-                    setup_action_schema is not None and setup_action_schema.has_entry_execution
-                ),
-                "quote_source": (
-                    "TickBook"
-                    if setup_action_schema is not None and setup_action_schema.has_entry_execution
-                    else None
-                ),
-                "max_offset_atr": float(limit_order_max_offset_atr),
-                "max_ttl_bars": int(limit_order_max_ttl_bars),
-                "require_trade_through": bool(limit_order_require_trade_through),
-                "fill_rule": (
-                    "strict_executable_quote_trade_through"
-                    if limit_order_require_trade_through
-                    else "executable_quote_exact_touch_or_better"
-                ),
-            },
-        },
-        "action_schema": None if setup_action_schema is None else setup_action_schema.to_dict(),
-        "observation_schema": (
-            None if resolved_observation_schema is None else resolved_observation_schema.to_dict()
-        ),
-        "observation_inputs": (
-            None
-            if resolved_observation_schema is None
-            else {
-                "sequence_columns": (
-                    [observation_columns[index] for index in m1_columns]
-                    if mtf_observation
-                    else observation_columns
-                ),
-                "regime": regime_observation_schema() if regime_observation else None,
-                "mtf": {
-                    "enabled": bool(mtf_observation),
-                    "windows": dict(resolved_mtf_windows) if mtf_observation else {},
-                    "timeframes": [key.upper() for key, _, _ in HTF_BRANCHES]
-                    if mtf_observation
-                    else [],
-                    "session_start": str(session_start) if mtf_observation else None,
-                    "scheduled_session_closes": dict(scheduled_session_closes or {})
-                    if mtf_observation
-                    else {},
-                    "feature_columns": {
-                        key: [observation_columns[index] for index in htf_columns[key]]
-                        for key, _, _ in HTF_BRANCHES
-                    }
-                    if mtf_observation
-                    else {},
-                },
-                "feature_validity_channels": bool(feature_validity_channels),
-                "vae": (
-                    {
-                        "enabled": True,
-                        "latent_dim": int(vae.encoder.latent_dim),
-                        "sequence_length": int(vae.encoder.seq_len),
-                        "feature_count": int(vae.encoder.n_features),
-                        "input_source": "per_date" if pre_ny_by_date else "legacy_row_aligned",
-                    }
-                    if vae is not None
-                    else {"enabled": False}
-                ),
-            }
-        ),
-        "total_economic_value": float(state.account.equity + state.cumulative_payouts),
-        "ending_total_economic_value": float(state.account.equity + state.cumulative_payouts),
-    }

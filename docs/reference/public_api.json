@@ -34216,7 +34216,7 @@
       "name": "run_backtest",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 440,
+      "source_line": 650,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -34591,6 +34591,18 @@
       "source_line": 3,
       "source_module": "simulation.backtest.cross_validation.utils",
       "source_path": "simulation/backtest/cross_validation/utils/__init__.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.backtest.event_driven_backtest",
+      "kind": "function",
+      "name": "_assemble_backtest_result",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 440,
+      "source_module": "simulation.backtest.event_driven_backtest",
+      "source_path": "simulation/backtest/event_driven_backtest.py"
     },
     {
       "classification": "private implementation",
