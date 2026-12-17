@@ -126,7 +126,7 @@ pub enum BreachReason {
     TrailingDd,
     /// `equity < maximum-loss floor` (static or ratcheted).
     MaxDrawdown,
-    /// `daily_pnl < -daily loss limit`, on the basis of [`DayAccounting`].
+    /// `daily_pnl < -daily loss limit`, on the basis of [`crate::spec::DayAccounting`].
     DailyLoss,
     /// Equity at or below zero with the breach latch enabled.
     EquityNonPositive,
