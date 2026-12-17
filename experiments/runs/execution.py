@@ -552,20 +552,16 @@ def distribute_worker_slots(total: int, capacities: dict[str, int]) -> dict[str,
     return targets
 
 
-def main() -> int:
-    """Parse the experiment-run command line, validate the schedule, and run its worker jobs.
-
-    With ``--dry-run``, the resolved plan is printed and the function returns before any worker starts.
+def _parse_execution_args() -> argparse.Namespace:
+    """Parse and validate CLI flags for the experiment-run launcher.
 
     Returns:
-        ``1`` when the run was stopped or any job did not succeed; otherwise ``0``.
+        Parsed namespace with ``workers``, ``workers_auto``, ``worker_cpus``, and
+        ``worker_cpus_auto`` normalized.
 
     Raises:
-        ValueError: When command-line or spec values are invalid, including unknown variants, conflicting identity or
-            split overrides, unsafe run IDs, invalid worker or GPU counts, or a benchmark request outside its limits.
-        RuntimeError: When the run cannot be resumed or started safely, such as an existing run without ``--resume``,
-            a fingerprint or source-snapshot mismatch, completed artifacts that changed or are invalid, missing market-data
-            inputs, insufficient CPU, RAM, or GPU capacity, or a request outside an existing Slurm allocation.
+        ValueError: If ``--workers`` or ``--worker-cpus`` is neither ``auto`` nor
+            a valid integer literal.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--experiment-run-spec", type=pathlib.Path)
@@ -646,6 +642,30 @@ def main() -> int:
     else:
         # Placeholder; the per-node CPU share replaces it after capacity planning.
         args.worker_cpus = 1
+    return args
+
+
+def _resolve_experiment_run_inputs(
+    args: argparse.Namespace,
+) -> tuple[
+    dict[str, Any],
+    dict[str, ExperimentRunOverride],
+    list[dict[str, Any]],
+    list[str] | None,
+]:
+    """Resolve ``--experiment-run-spec`` or fallback CLI run settings on ``args``.
+
+    Args:
+        args: Parsed CLI namespace whose variant, seed, step, data-source, and
+            run-ID attributes are populated in place.
+
+    Returns:
+        Tuple ``(evaluation, config_overrides, family_selections, selected_variants)``.
+
+    Raises:
+        ValueError: If the experiment run spec conflicts with CLI flags, lies outside the
+            repository, or fails family/variant/split contract checks.
+    """
     import yaml
 
     evaluation: dict[str, Any] = {"locked_oos_role": "unspecified", "deterministic": False}
@@ -753,6 +773,88 @@ def main() -> int:
         args.timesteps = args.timesteps or 20_000_000
         args.data_source = args.data_source or "frames"
         args.experiment_run_id = args.experiment_run_id or "core-18x5"
+    return evaluation, config_overrides, family_selections, selected_variants
+
+
+def _print_dry_run_summary(
+    args: argparse.Namespace,
+    *,
+    jobs: list[dict[str, Any]],
+    family_selections: list[dict[str, Any]],
+    worker_nodes: list[str],
+    config_overrides: dict[str, ExperimentRunOverride],
+    initial_checkpoints: dict[str, dict[str, Any]],
+) -> None:
+    """Format and print the resolved ``--dry-run`` experiment run plan.
+
+    Args:
+        args: Parsed CLI namespace with resolved schedule options.
+        jobs: Planned job specifications for the campaign.
+        family_selections: Resolved variant family selections.
+        worker_nodes: Target Slurm hostnames, or empty for single-host launch.
+        config_overrides: Normalized dotted configuration overrides.
+        initial_checkpoints: Validated lineage mapping for migrated checkpoints.
+    """
+    print(
+        json.dumps(
+            {
+                "experiment_run_id": args.experiment_run_id,
+                "output_root": str(
+                    ArtifactLayout(ROOT / "outputs").gpu_experiment_run(args.experiment_run_id).root
+                ),
+                "variant_file": str(args.variant_file) if args.variant_file else None,
+                "variant_family": family_selections[0] if len(family_selections) == 1 else None,
+                "comparison_families": family_selections,
+                "seeds": [int(seed) for seed in args.seeds.replace(",", " ").split()],
+                "steps_per_run": args.timesteps,
+                "runs": len(jobs),
+                "total_timesteps": len(jobs) * args.timesteps,
+                "workers": "auto (resolved inside allocation)"
+                if args.workers_auto
+                else args.workers,
+                "n_envs": args.n_envs,
+                "worker_nodes": worker_nodes,
+                "worker_cpus": (
+                    "auto (resolved per node)"
+                    if args.worker_cpus_auto and worker_nodes
+                    else args.worker_cpus
+                    if worker_nodes
+                    else None
+                ),
+                "worker_gpu_type": args.worker_gpu_type if worker_nodes else None,
+                "worker_gpus_per_node": (args.worker_gpus_per_node if worker_nodes else None),
+                "data_source": args.data_source,
+                "config_overrides": config_overrides,
+                "fast_reports": args.fast_reports,
+                "initial_checkpoints": len(initial_checkpoints),
+                "keys": [j["key"] for j in jobs],
+            },
+            indent=2,
+        )
+    )
+
+
+def main() -> int:
+    """Parse the experiment-run command line, validate the schedule, and run its worker jobs.
+
+    With ``--dry-run``, the resolved plan is printed and the function returns before any worker starts.
+
+    Returns:
+        ``1`` when the run was stopped or any job did not succeed; otherwise ``0``.
+
+    Raises:
+        ValueError: When command-line or spec values are invalid, including unknown variants, conflicting identity or
+            split overrides, unsafe run IDs, invalid worker or GPU counts, or a benchmark request outside its limits.
+        RuntimeError: When the run cannot be resumed or started safely, such as an existing run without ``--resume``,
+            a fingerprint or source-snapshot mismatch, completed artifacts that changed or are invalid, missing market-data
+            inputs, insufficient CPU, RAM, or GPU capacity, or a request outside an existing Slurm allocation.
+    """
+    import yaml
+
+    args = _parse_execution_args()
+    evaluation, config_overrides, family_selections, selected_variants = (
+        _resolve_experiment_run_inputs(args)
+    )
     args.n_envs = resolve_run_n_envs(args.n_envs, config_overrides)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,100}", args.experiment_run_id):
         raise ValueError("unsafe experiment run id")
@@ -790,44 +892,13 @@ def main() -> int:
     if args.benchmark and (len(jobs) != 1 or args.timesteps > 100_000):
         raise ValueError("benchmark requires one run and <=100000 training steps")
     if args.dry_run:
-        print(
-            json.dumps(
-                {
-                    "experiment_run_id": args.experiment_run_id,
-                    "output_root": str(
-                        ArtifactLayout(ROOT / "outputs")
-                        .gpu_experiment_run(args.experiment_run_id)
-                        .root
-                    ),
-                    "variant_file": str(args.variant_file) if args.variant_file else None,
-                    "variant_family": family_selections[0] if len(family_selections) == 1 else None,
-                    "comparison_families": family_selections,
-                    "seeds": [int(seed) for seed in args.seeds.replace(",", " ").split()],
-                    "steps_per_run": args.timesteps,
-                    "runs": len(jobs),
-                    "total_timesteps": len(jobs) * args.timesteps,
-                    "workers": "auto (resolved inside allocation)"
-                    if args.workers_auto
-                    else args.workers,
-                    "n_envs": args.n_envs,
-                    "worker_nodes": worker_nodes,
-                    "worker_cpus": (
-                        "auto (resolved per node)"
-                        if args.worker_cpus_auto and worker_nodes
-                        else args.worker_cpus
-                        if worker_nodes
-                        else None
-                    ),
-                    "worker_gpu_type": args.worker_gpu_type if worker_nodes else None,
-                    "worker_gpus_per_node": (args.worker_gpus_per_node if worker_nodes else None),
-                    "data_source": args.data_source,
-                    "config_overrides": config_overrides,
-                    "fast_reports": args.fast_reports,
-                    "initial_checkpoints": len(initial_checkpoints),
-                    "keys": [j["key"] for j in jobs],
-                },
-                indent=2,
-            )
+        _print_dry_run_summary(
+            args,
+            jobs=jobs,
+            family_selections=family_selections,
+            worker_nodes=worker_nodes,
+            config_overrides=config_overrides,
+            initial_checkpoints=initial_checkpoints,
         )
         return 0
     if not os.getenv("SLURM_JOB_ID") and not args.test_worker:
