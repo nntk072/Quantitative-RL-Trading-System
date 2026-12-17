@@ -1141,3 +1141,17 @@ def test_masked_tcn_lite_tcn_and_transformer_avoid_unique_sync_and_match_suffix(
         assert torch.allclose(mixed[1:2], short_1, atol=1e-5)
         assert torch.allclose(empty_out, empty_short, atol=1e-5)
         assert torch.isfinite(empty_out).all()
+
+
+def test_normalized_valid_mask_handles_1d_broadcast_and_single_timestep() -> None:
+    from models.encoders.sequence_encoder_components import _normalized_valid_mask
+
+    seq = torch.zeros(3, 4, 2)
+    m1d = _normalized_valid_mask(seq, {"seq_mask": torch.tensor([0.0, 1.0, 1.0, 0.0])})
+    assert m1d is not None and m1d.shape == (3, 4)
+    assert m1d[:, -1].all()
+    assert not m1d[:, 0].any()
+
+    single_seq = torch.zeros(2, 1, 2)
+    m_single = _normalized_valid_mask(single_seq, {"seq_mask": torch.zeros(2, 1)})
+    assert m_single is not None and m_single.shape == (2, 1) and m_single.all()
