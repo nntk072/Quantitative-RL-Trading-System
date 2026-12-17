@@ -106,15 +106,22 @@ def _source_identity(root: Path) -> dict[str, Any]:
     return {"commit": commit, "dirty": bool(dirty_files), "dirty_files": dirty_files}
 
 
-def _arm_config_paths(root: Path) -> dict[str, Path]:
-    """Resolve the four registered arm configurations.
+def _arm_config_paths(root: Path, arm_configs: dict[str, Path] | None = None) -> dict[str, Path]:
+    """Resolve the registered arm configurations.
 
     Args:
         root: Repository root used to resolve registered files.
+        arm_configs: Optional explicit ``{arm: config_path}`` mapping overriding the
+            default Plan 2 protocol arms.
 
     Returns:
-        The validated metadata required by the caller.
+        Mapping from arm name to resolved configuration path.
     """
+    if arm_configs is not None:
+        return {
+            arm: (root / path if not Path(path).is_absolute() else Path(path))
+            for arm, path in arm_configs.items()
+        }
     protocol = load_research_protocol(root / "config/research/prospective_research_protocol.yaml")
     policy = protocol["policy"]
     return {
@@ -125,11 +132,17 @@ def _arm_config_paths(root: Path) -> dict[str, Path]:
     }
 
 
-def _data_identities(root: Path) -> dict[str, dict[str, str]]:
+def _data_identities(
+    root: Path,
+    data_gate_path: Path | None = None,
+    arms: tuple[str, ...] | None = None,
+) -> dict[str, dict[str, str]]:
     """Load and validate the registered quote and representation bundles.
 
     Args:
         root: Repository root used to resolve registered files.
+        data_gate_path: Optional path to the data gate admission audit; defaults to ``DATA_GATE_PATH``.
+        arms: Optional tuple of arm names to resolve; defaults to ``ARMS``.
 
     Returns:
         Per-arm identity metadata for the quote and representation bundles, checked against the admission audit.
@@ -138,7 +151,7 @@ def _data_identities(root: Path) -> dict[str, dict[str, str]]:
         ValueError: When the quote/bundle gate file is missing, not verified, when the B/C history
             contract is violated, when a bundle manifest is missing, or when its hash differs from the audit record.
     """
-    path = root / DATA_GATE_PATH
+    path = root / (data_gate_path or DATA_GATE_PATH)
     try:
         audit = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -148,19 +161,25 @@ def _data_identities(root: Path) -> dict[str, dict[str, str]]:
     ):
         raise ValueError("Plan 2 quote and B/C bundle gates are not verified")
     bundles = audit.get("representation_gate", {}).get("bundles", {})
-    if (
-        bundles.get("B", {}).get("completed_htf_history_enabled") is not False
-        or bundles.get("C", {}).get("completed_htf_history_enabled") is not True
-        or audit.get("representation_gate", {}).get("B_C_differ_only_in_history_toggle") is not True
-    ):
-        raise ValueError("Plan 2 representation B/C history contract is invalid")
-    c_bundle = bundles["C"]
-    bundle_for_arm = {
-        "q0_control": c_bundle,
-        "q0_canonical": c_bundle,
-        "representation_b": bundles["B"],
-        "representation_c": c_bundle,
-    }
+    target_arms = tuple(arms or ARMS)
+    if all(arm in bundles for arm in target_arms):
+        bundle_for_arm = {arm: bundles[arm] for arm in target_arms}
+    else:
+        if (
+            bundles.get("B", {}).get("completed_htf_history_enabled") is not False
+            or bundles.get("C", {}).get("completed_htf_history_enabled") is not True
+            or audit.get("representation_gate", {}).get("B_C_differ_only_in_history_toggle")
+            is not True
+        ):
+            raise ValueError("Plan 2 representation B/C history contract is invalid")
+        c_bundle = bundles["C"]
+        plan2_map = {
+            "q0_control": c_bundle,
+            "q0_canonical": c_bundle,
+            "representation_b": bundles["B"],
+            "representation_c": c_bundle,
+        }
+        bundle_for_arm = {arm: plan2_map[arm] for arm in target_arms}
     identities: dict[str, dict[str, str]] = {}
     for arm, record in bundle_for_arm.items():
         bundle = Path(record["path"]).expanduser()
@@ -183,6 +202,8 @@ def _capacity_lock(
     root: Path,
     configs: dict[str, Path],
     capacity_lock_path: Path | None = None,
+    *,
+    transitions_per_fit: int = TRANSITIONS_PER_FIT,
 ) -> dict[str, Any]:
     """Load the registered capacity lock and check it against the selected arms, configs, and current sources.
 
@@ -190,6 +211,7 @@ def _capacity_lock(
         root: Repository root used to resolve registered files.
         configs: Arm configuration paths used for identity checks.
         capacity_lock_path: Optional path to the registered capacity lock; defaults to the registered location.
+        transitions_per_fit: Expected environment transitions per single fit.
 
     Returns:
         Lock path and hash, measured throughput, and the reserve factors used by the planner.
@@ -220,15 +242,15 @@ def _capacity_lock(
     main_fit_count = len(scope_arms) * seeds_per_arm
     fold_fit_count = int(scope.get("walk_forward_retraining_fits", -1))
     total_fit_count = int(scope.get("fits_total", 0))
-    transitions_per_fit = int(scope.get("transitions_per_fit", 0))
+    scope_transitions_per_fit = int(scope.get("transitions_per_fit", 0))
     if (
         seeds_per_arm <= 0
         or fits_per_arm < seeds_per_arm
         or fold_fit_count < 0
         or total_fit_count != main_fit_count + fold_fit_count
         or fits_per_arm * len(scope_arms) != total_fit_count
-        or transitions_per_fit != TRANSITIONS_PER_FIT
-        or int(scope.get("transitions_total", 0)) != total_fit_count * transitions_per_fit
+        or scope_transitions_per_fit != transitions_per_fit
+        or int(scope.get("transitions_total", 0)) != total_fit_count * scope_transitions_per_fit
     ):
         raise ValueError("H05 fit counts or transition budget are internally inconsistent")
     workers_total = int(planned.get("workers_total", 0))
@@ -294,10 +316,10 @@ def _capacity_lock(
         raise ValueError("H05 H04 cell is too short to establish the full-fit runtime estimate")
     reserve_factor = float(calculation["rate_reserve_factor"])
     full_wall_fps = float(measured["full_wall_aggregate_fps"])
-    single_fit_hours = TRANSITIONS_PER_FIT / (
+    single_fit_hours = transitions_per_fit / (
         (full_wall_fps / measured["workers_total"]) * reserve_factor * 3600
     )
-    single_fit_hours_at_measured_rate = TRANSITIONS_PER_FIT / (
+    single_fit_hours_at_measured_rate = transitions_per_fit / (
         (full_wall_fps / measured["workers_total"]) * 3600
     )
     available_fit_window_hours = float(calculation["available_fit_window_after_margins_hours"])
@@ -381,6 +403,11 @@ def build_campaign_plan(
     campaign_id: str,
     source_commit: str,
     capacity_lock_path: Path | None = None,
+    *,
+    data_gate_path: Path | None = None,
+    arm_configs: dict[str, Path] | None = None,
+    transitions_per_fit: int | None = None,
+    campaign_root_relpath: Path | None = None,
 ) -> dict[str, Any]:
     """Build the registered campaign plan: every fit and finalize unit, without creating outputs.
 
@@ -389,6 +416,10 @@ def build_campaign_plan(
         campaign_id: Identifier for the campaign run; validated by ``_safe_campaign_id``.
         source_commit: Source revision the campaign must be built from.
         capacity_lock_path: Optional path to the registered capacity lock.
+        data_gate_path: Optional path to the data gate admission audit.
+        arm_configs: Optional ``{arm: config_path}`` override for non-Plan-2 studies.
+        transitions_per_fit: Optional transition budget per fit; defaults to ``TRANSITIONS_PER_FIT``.
+        campaign_root_relpath: Optional relative output root for the campaign.
 
     Returns:
         The plan mapping, including its units, fit count, and plan hash.
@@ -414,15 +445,36 @@ def build_campaign_plan(
     if int(wf["splits"]) != 5:
         raise ValueError("Plan 2 requires the registered five-fold walk-forward design")
 
-    configs = _arm_config_paths(root)
-    capacity = _capacity_lock(root, configs, capacity_lock_path)
-    expected_fold_fits = len(ARMS) * len(seeds) * int(wf["splits"])
+    fit_transitions = (
+        TRANSITIONS_PER_FIT if transitions_per_fit is None else int(transitions_per_fit)
+    )
+    configs = (
+        _arm_config_paths(root)
+        if arm_configs is None
+        else _arm_config_paths(root, arm_configs=arm_configs)
+    )
+    active_arms = tuple(configs.keys()) if arm_configs is not None else ARMS
+    capacity = (
+        _capacity_lock(root, configs, capacity_lock_path)
+        if fit_transitions == TRANSITIONS_PER_FIT
+        else _capacity_lock(
+            root,
+            configs,
+            capacity_lock_path,
+            transitions_per_fit=fit_transitions,
+        )
+    )
+    expected_fold_fits = len(active_arms) * len(seeds) * int(wf["splits"])
     if capacity["walk_forward_retraining_fits"] not in {0, expected_fold_fits}:
         raise ValueError("registered walk-forward fit count does not match the fold design")
-    data = _data_identities(root)
-    campaign_root = Path("outputs/experiments/plan2") / campaign_id
+    data = (
+        _data_identities(root)
+        if data_gate_path is None and arm_configs is None
+        else _data_identities(root, data_gate_path=data_gate_path, arms=active_arms)
+    )
+    campaign_root = campaign_root_relpath or (Path("outputs/experiments/plan2") / campaign_id)
     arm_identities: dict[str, dict[str, Any]] = {}
-    for arm in ARMS:
+    for arm in active_arms:
         config_path = configs[arm].resolve()
         if not config_path.is_file():
             raise ValueError(f"registered config is missing for {arm}: {config_path}")
@@ -430,7 +482,7 @@ def build_campaign_plan(
         resolved = OmegaConf.to_container(cfg, resolve=True)
         resolved_sha = _canonical_sha256(resolved)
         steps = int(cfg.ppo.total_timesteps)
-        if steps != TRANSITIONS_PER_FIT:
+        if steps != fit_transitions:
             raise ValueError(f"registered transition budget differs for {arm}: {steps}")
         arm_identities[arm] = {
             "config_path": str(config_path),
@@ -441,7 +493,7 @@ def build_campaign_plan(
         }
 
     units: list[dict[str, Any]] = []
-    for arm in ARMS:
+    for arm in active_arms:
         arm_root = campaign_root / "arms" / arm
         for seed in seeds:
             seed_id = f"{arm}__seed_{seed}__train"
@@ -457,6 +509,7 @@ def build_campaign_plan(
                     source_commit=source_commit,
                     identity=arm_identities[arm],
                     depends_on=[],
+                    requested_transitions=fit_transitions,
                 )
             )
             if capacity["walk_forward_retraining_fits"]:
@@ -473,6 +526,7 @@ def build_campaign_plan(
                             source_commit=source_commit,
                             identity=arm_identities[arm],
                             depends_on=[seed_id],
+                            requested_transitions=fit_transitions,
                         )
                     )
         if capacity["walk_forward_retraining_fits"]:
@@ -503,7 +557,7 @@ def build_campaign_plan(
         "source_identity": source,
         "created_root": str(root),
         "campaign_root_relpath": str(campaign_root),
-        "arms": list(ARMS),
+        "arms": list(active_arms),
         "seeds": seeds,
         "walk_forward": {
             "splits": int(wf["splits"]),
@@ -517,7 +571,7 @@ def build_campaign_plan(
             ),
         },
         "qualification_disposition": capacity["qualification_disposition"],
-        "transitions_per_fit": TRANSITIONS_PER_FIT,
+        "transitions_per_fit": fit_transitions,
         "fit_count": capacity["fit_count"],
         "finalizer_count": capacity["finalizer_count"],
         "transitions_total": capacity["transitions_total"],
@@ -559,6 +613,7 @@ def _make_fit_unit(
     source_commit: str,
     identity: dict[str, Any],
     depends_on: list[str],
+    requested_transitions: int = TRANSITIONS_PER_FIT,
 ) -> dict[str, Any]:
     """Create one fit work unit with frozen identity and output paths.
 
@@ -573,6 +628,7 @@ def _make_fit_unit(
         source_commit: Frozen source revision assigned to the campaign.
         identity: Registered identity metadata written into the receipt.
         depends_on: depends_on value used by  make fit unit.
+        requested_transitions: Environment transition budget assigned to this fit.
 
     Returns:
         The validated metadata required by the caller.
@@ -597,7 +653,7 @@ def _make_fit_unit(
         phase=phase,
         seed=seed,
         fold=fold,
-        requested_transitions=TRANSITIONS_PER_FIT,
+        requested_transitions=requested_transitions,
     )
     return {
         "unit_id": unit_id,
@@ -606,7 +662,7 @@ def _make_fit_unit(
         "arm": arm,
         "seed": seed,
         "fold": fold,
-        "requested_transitions": TRANSITIONS_PER_FIT,
+        "requested_transitions": requested_transitions,
         "campaign_dir_relpath": str(arm_root),
         "output_relpath": str(output),
         "checkpoint_dir_relpath": str(checkpoint_dir),
@@ -1143,13 +1199,18 @@ def verify_campaign(run_dir: Path) -> dict[str, Any]:
     }
 
 
-def _slurm_layout(node_rank: int, worker_limits: dict[str, Any]) -> tuple[int, int, int]:
+def _slurm_layout(
+    node_rank: int,
+    worker_limits: dict[str, Any],
+    arm_count: int = len(ARMS),
+) -> tuple[int, int, int]:
     """Return the registered worker layout when this allocation is the one-node layout the campaign expects.
 
     Args:
         node_rank: Rank assigned to this Slurm node manager; must be 0.
         worker_limits: Registered worker limits with ``workers_total``, ``workers_per_arm``,
             ``workers_per_gpu``, and ``gpus_total``.
+        arm_count: Number of arms registered for the campaign.
 
     Returns:
         ``(workers_total, workers_per_arm, workers_per_gpu)``.
@@ -1171,7 +1232,7 @@ def _slurm_layout(node_rank: int, worker_limits: dict[str, Any]) -> tuple[int, i
         node_count == 1
         and len(visible) == gpu_count
         and node_rank == 0
-        and workers_total == workers_per_arm * len(ARMS)
+        and workers_total == workers_per_arm * arm_count
         and workers_total == workers_per_gpu * gpu_count
     ):
         return workers_total, workers_per_arm, workers_per_gpu
@@ -1548,8 +1609,13 @@ def run_node_manager(
     job_id = os.environ.get("SLURM_JOB_ID")
     if not job_id:
         raise RuntimeError("H07 manager requires an active Slurm allocation")
+    campaign_arms = tuple(str(arm) for arm in (campaign.get("arms") or ARMS))
     worker_limits = campaign["worker_limits"]
-    layout_limit, per_arm_limit, per_gpu_limit = _slurm_layout(node_rank, worker_limits)
+    layout_limit, per_arm_limit, per_gpu_limit = (
+        _slurm_layout(node_rank, worker_limits)
+        if len(campaign_arms) == len(ARMS)
+        else _slurm_layout(node_rank, worker_limits, len(campaign_arms))
+    )
     if max_workers is not None and (max_workers <= 0 or max_workers > layout_limit):
         raise RuntimeError(f"max_workers must be within 1..{layout_limit}")
     worker_limit = min(layout_limit, max_workers or layout_limit)
@@ -1610,7 +1676,7 @@ def run_node_manager(
     if any(state["status"] == "claimed" for state in existing_states):
         raise RuntimeError("campaign still has an active claim after recovery")
 
-    arm_active: dict[str, int] = {arm: 0 for arm in ARMS}
+    arm_active: dict[str, int] = {arm: 0 for arm in campaign_arms}
     gpu_active = [0 for _ in gpus]
     active: dict[str, dict[str, Any]] = {}
     assigned_cpus: set[int] = set()
@@ -1699,7 +1765,7 @@ def run_node_manager(
 
             fit_reserve = float(campaign["capacity_lock"]["fit_admission_limit_hours"]) * 3600
             while not stop_admitting and len(active) < worker_limit:
-                arm_slots = {arm: max(0, per_arm_limit - arm_active[arm]) for arm in ARMS}
+                arm_slots = {arm: max(0, per_arm_limit - arm_active[arm]) for arm in campaign_arms}
                 # Finalizers are not training fits, so they may use the short drain allowance.
                 allow_finalizer_only = remaining < fit_reserve
                 minimum_remaining = 900 if allow_finalizer_only else fit_reserve
@@ -1809,6 +1875,8 @@ def main(argv: list[str] | None = None) -> int:
     plan_parser.add_argument("--campaign-id", required=True)
     plan_parser.add_argument("--source-commit", required=True)
     plan_parser.add_argument("--capacity-lock", type=Path, default=None)
+    plan_parser.add_argument("--data-gate", type=Path, default=None)
+    plan_parser.add_argument("--transitions-per-fit", type=int, default=None)
     plan_parser.add_argument("--output", type=Path, required=True)
     initialize_parser = subparsers.add_parser("initialize")
     initialize_parser.add_argument("--plan", type=Path, required=True)
@@ -1827,6 +1895,8 @@ def main(argv: list[str] | None = None) -> int:
             args.campaign_id,
             args.source_commit,
             capacity_lock_path=args.capacity_lock,
+            data_gate_path=args.data_gate,
+            transitions_per_fit=args.transitions_per_fit,
         )
         _atomic_json(args.output, plan)
         print(

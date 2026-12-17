@@ -167,6 +167,7 @@ def promote_to_baseline(
     manifest: ArtifactManifest,
     *,
     validate: Validator,
+    require_statistical_gate: bool = False,
 ) -> Path:
     """Validate and atomically publish an artifact as a baseline directory.
 
@@ -181,13 +182,16 @@ def promote_to_baseline(
             and carry ``provenance["source_revision"]``.
         validate: Callback run on the staged payload copy that returns ``BaselineValidation``
             only when every check passed.
+        require_statistical_gate: When true, require ``validation.statistical_gate`` to
+            be populated and validated before publishing.
 
     Returns:
         The resolved ``destination`` directory.
 
     Raises:
         ValueError: If the manifest is not baseline-promotable, lacks a parent or
-            source revision, the source is not a regular file or directory, or
+            source revision, the source is not a regular file or directory,
+            ``require_statistical_gate`` is set without gate evidence, or
             the validator modifies the staged payload.
         FileNotFoundError: If ``source`` does not exist.
         FileExistsError: If ``destination`` already exists.
@@ -222,6 +226,8 @@ def promote_to_baseline(
         validation = validate(payload)
         if not isinstance(validation, BaselineValidation):
             raise TypeError("baseline validator must return BaselineValidation")
+        if require_statistical_gate and validation.statistical_gate is None:
+            raise ValueError("baseline promotion requires validated statistical_gate evidence")
         if _payload_sha256(payload) != payload_sha256:
             raise ValueError("baseline validator modified the staged payload")
         promotion = {

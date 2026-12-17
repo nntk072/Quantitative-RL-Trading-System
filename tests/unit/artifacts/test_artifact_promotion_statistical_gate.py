@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
-from artifacts.promotion import BaselineValidation, StatisticalGate
+from artifacts import ArtifactManifest, BaselineValidation, RetentionClass, promote_to_baseline
+from artifacts.promotion import StatisticalGate
 
 
 def test_statistical_gate_rejects_below_dsr_above_pbo_and_insufficient_seeds() -> None:
@@ -45,3 +48,36 @@ def test_statistical_gate_serializes_when_all_thresholds_pass() -> None:
     gate = payload["statistical_gate"]
     assert isinstance(gate, dict)
     assert gate["deflated_sharpe_prob"] == 0.98
+
+
+def test_promote_to_baseline_enforces_require_statistical_gate(tmp_path: Path) -> None:
+    source = tmp_path / "candidate.json"
+    source.write_text("{}\n", encoding="utf-8")
+    manifest = ArtifactManifest(
+        kind="evaluation",
+        artifact_id="evaluation:stat-gate-test",
+        retention=RetentionClass.BASELINE_PROMOTABLE,
+        parents=("run:seed42",),
+        provenance={"source_revision": "abc123"},
+    )
+    with pytest.raises(ValueError, match="requires validated statistical_gate evidence"):
+        promote_to_baseline(
+            source,
+            tmp_path / "out_missing",
+            manifest,
+            validate=lambda _p: BaselineValidation("check", ("parity",)),
+            require_statistical_gate=True,
+        )
+
+    out_ok = promote_to_baseline(
+        source,
+        tmp_path / "out_ok",
+        manifest,
+        validate=lambda _p: BaselineValidation(
+            "check",
+            ("parity",),
+            statistical_gate=StatisticalGate(deflated_sharpe_prob=0.98, pbo=0.1, seed_count=5),
+        ),
+        require_statistical_gate=True,
+    )
+    assert (out_ok / "manifest.json").is_file()
