@@ -8,7 +8,7 @@ This page contains 15 public callable records owned by `market_data.splits.defin
 
 **Purpose:** Extract *train_end* / *test_start* from config with fallback defaults.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:370](../../../../market_data/splits/definitions.py#L370)
+**Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:394](../../../../market_data/splits/definitions.py#L394)
 
 **Inputs and outputs:**
 
@@ -38,7 +38,7 @@ def test_get_split_config_fallback():
     assert test_start == "2026-01-01"
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L148)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L149)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -71,7 +71,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a boolean mask for the inclusive configured training date range.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:407](../../../../market_data/splits/definitions.py#L407)
+**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:431](../../../../market_data/splits/definitions.py#L431)
 
 **Inputs and outputs:**
 
@@ -372,7 +372,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Extract *train_end* / *test_start* from config with fallback defaults.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:370](../../../../market_data/splits/definitions.py#L370)
+**Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:394](../../../../market_data/splits/definitions.py#L394)
 
 **Inputs and outputs:**
 
@@ -402,7 +402,7 @@ def test_get_split_config_fallback():
     assert test_start == "2026-01-01"
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L148)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L149)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -435,7 +435,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Read the optional first train date without changing legacy split config.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.get_train_start_config` · **Source:** [market_data/splits/definitions.py:391](../../../../market_data/splits/definitions.py#L391)
+**Exact API:** {py:obj}`market_data.splits.definitions.get_train_start_config` · **Source:** [market_data/splits/definitions.py:415](../../../../market_data/splits/definitions.py#L415)
 
 **Inputs and outputs:**
 
@@ -470,7 +470,7 @@ def test_optional_train_start_config_treats_missing_and_blank_as_unset() -> None
     )
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L153)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L154)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -503,7 +503,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a boolean mask for the inclusive configured training date range.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:407](../../../../market_data/splits/definitions.py#L407)
+**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:431](../../../../market_data/splits/definitions.py#L431)
 
 **Inputs and outputs:**
 
@@ -613,7 +613,7 @@ def test_split_bars_matches_split_train_test() -> None:
     assert te.index.equals(te_b.index)
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L251)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L270)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -29,13 +29,27 @@ _FEATURE_IDENTITY_PATTERN = re.compile(r"_features_(?P<version>.+)_[0-9a-f]{16}\
 
 
 def _feature_version_from_identity(identity: str) -> str | None:
-    """Return the feature version embedded in a feature-cache identity, or ``None``."""
+    """Return the feature version embedded in a feature-cache identity.
+
+    Args:
+        identity: Feature-cache file name, such as ``US100.cash_features_<version>_<digest>.parquet``.
+
+    Returns:
+        The feature version, or ``None`` when the name does not match the identity pattern.
+    """
     match = _FEATURE_IDENTITY_PATTERN.search(identity)
     return match.group("version") if match else None
 
 
 def _dataset_cause(name: str) -> str:
-    """Name what a differing dataset record usually means, from its record name."""
+    """Name what a differing dataset record usually means, from its record name.
+
+    Args:
+        name: Dataset record name, such as ``train_bars`` or ``test_features``.
+
+    Returns:
+        A short phrase naming the likely cause of the difference.
+    """
     if name.endswith("_features"):
         return "feature computation or feature config differs from training"
     if name.endswith("_bars") or name.endswith("_secondary"):
@@ -93,6 +107,15 @@ def config_differences(
     """
 
     def flatten(value: Any, prefix: str = "") -> dict[str, Any]:
+        """Map each leaf of a nested mapping to its dotted key.
+
+        Args:
+            value: Mapping or leaf value to flatten.
+            prefix: Dotted key prefix for the entries under ``value``.
+
+        Returns:
+            Mapping from dotted leaf key to its value.
+        """
         if isinstance(value, dict):
             flat: dict[str, Any] = {}
             for key, item in value.items():

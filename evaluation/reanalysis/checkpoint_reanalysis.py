@@ -75,6 +75,7 @@ from evaluation.rollout.trained_policy_rollout import (
     evaluate_provider,
 )
 from features import select_legacy_obs_columns, select_obs_columns
+from learning.rl.agent import reapply_run_device_policy
 from market_data.loading.ticks import ticks_covering
 from simulation.environment import (
     build_eval_common,
@@ -704,6 +705,7 @@ def main() -> None:
         legacy_layout_key=args.legacy_action_layout,
         algo=checkpoint_algo,
     )
+    model = reapply_run_device_policy(model, cfg)
     if getattr(args, "emulate_cuda_tf32", False):
         emulate_tf32_policy(model)
     expected_stop_schema = build_stop_candidate_schema(cfg)

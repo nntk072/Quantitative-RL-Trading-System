@@ -22,9 +22,12 @@ from typing import Any, cast
 import numpy as np
 import torch
 from gymnasium import spaces
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 
-from compute.environment.precision import get_autocast_dtype
+from compute.environment.precision import (
+    configure_accelerator_for_training,
+    get_autocast_dtype,
+)
 from decisioning.actions import ActionSchema
 from decisioning.trade_setup import TradeSetupActionSchema
 from learning.rl.agent_contracts import (
@@ -629,8 +632,6 @@ def build_agent(
 
         install_zero_reward_update_skip(ppo_model)
     if bool(cfg.ppo.get("overlap_collect", False)):
-        from omegaconf import OmegaConf
-
         from learning.rl.overlap_collect import install_overlap_collect
 
         # The snapshot is built from the same config and is used only for collection.
@@ -840,6 +841,28 @@ def _autocast_override(cfg: Any) -> str:
     """
     compute = cfg.get("compute", {}) if hasattr(cfg, "get") else {}
     return str(compute.get("autocast_dtype", "auto")) if hasattr(compute, "get") else "auto"
+
+
+def reapply_run_device_policy(model: Any, cfg: Any) -> Any:
+    """Reapply a training run's device precision policy to a loaded policy.
+
+    Training configures TF32 and cuDNN benchmarking for its device, then wraps the encoders in
+    the run's autocast dtype when the policy is on CUDA. A checkpoint load skips both, so a
+    replay that does not call this evaluates in fp32 and drifts from the recorded run.
+
+    Args:
+        model: Loaded policy; its ``device`` decides whether CUDA steps apply.
+        cfg: Run configuration snapshot with ``compute.cudnn_benchmark`` and ``compute.autocast_dtype``.
+
+    Returns:
+        The same model, with its encoders wrapped when it lives on CUDA.
+    """
+    device = getattr(model, "device", None)
+    configure_accelerator_for_training(
+        device,
+        cudnn_benchmark=bool(OmegaConf.select(cfg, "compute.cudnn_benchmark", default=True)),
+    )
+    return _finalize_cuda_policy(model, device, _autocast_override(cfg))
 
 
 def _finalize_cuda_policy(

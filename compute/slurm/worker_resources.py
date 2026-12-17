@@ -707,6 +707,14 @@ def sample_resources(path: pathlib.Path, *, started_monotonic: float | None = No
         peak = _read_int_file(cgroup_memory_file("memory.peak"))
 
     def cell(value: int | None) -> str:
+        """Render an optional sample as a table cell, leaving unknown values blank.
+
+        Args:
+            value: Sample value, or ``None`` when it was not measured.
+
+        Returns:
+            The value as text, or an empty string when it is unknown.
+        """
         return "" if value is None else str(value)
 
     load = f"{os.getloadavg()[0]:.2f}"

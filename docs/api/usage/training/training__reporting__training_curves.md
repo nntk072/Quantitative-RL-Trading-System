@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `training.reporting.traini
 
 **Purpose:** Write the dashboard PNG and HTML charts from the CSV log written during ``learn()``.
 
-**Exact API:** {py:obj}`training.reporting.training_curves.save_dashboard_plots` · **Source:** [training/reporting/training_curves.py:767](../../../../training/reporting/training_curves.py#L767)
+**Exact API:** {py:obj}`training.reporting.training_curves.save_dashboard_plots` · **Source:** [training/reporting/training_curves.py:770](../../../../training/reporting/training_curves.py#L770)
 
 **Inputs and outputs:**
 
