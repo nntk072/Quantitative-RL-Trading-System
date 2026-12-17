@@ -65,6 +65,8 @@ def test_schema_reference_resolution_handles_literals_missing_paths_and_cycles()
 
 
 def test_schema_validation_rejects_broken_references_and_container_shapes() -> None:
+    from configuration.schema import _matches_nullable_kind
+
     with pytest.raises(ConfigSchemaError, match="has no declared target"):
         reject_unknown_keys({"value": 2}, {"value": "${missing.target}"})
     with pytest.raises(ConfigSchemaError, match="expected a scalar"):
@@ -77,3 +79,25 @@ def test_schema_validation_rejects_broken_references_and_container_shapes() -> N
         reject_unknown_keys(
             {"env": {"max_episode_steps": "bad"}}, {"env": {"max_episode_steps": None}}
         )
+    reject_unknown_keys(
+        {
+            "env": {"observation_feature_allowlist": ["close", "atr"], "max_episode_steps": 100},
+            "ppo": {"target_kl": 0.02},
+            "strategy": {"variant_id": "v1"},
+        },
+        {
+            "env": {"observation_feature_allowlist": None, "max_episode_steps": None},
+            "ppo": {"target_kl": None},
+            "strategy": {"variant_id": None},
+        },
+    )
+    with pytest.raises(
+        ConfigSchemaError,
+        match="expected list\\[str\\] at config.env.observation_feature_allowlist",
+    ):
+        reject_unknown_keys(
+            {"env": {"observation_feature_allowlist": [1, 2]}},
+            {"env": {"observation_feature_allowlist": None}},
+        )
+    with pytest.raises(ConfigSchemaError, match="unsupported nullable schema kind"):
+        _matches_nullable_kind("x", "unknown")
