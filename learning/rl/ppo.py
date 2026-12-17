@@ -327,6 +327,7 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         log_std_min: float = -0.7,
         log_std_max: float = 0.0,
         mode_prior_coef: float = 1e-3,
+        bound_action_mean: bool = False,
         **kwargs: Any,
     ) -> None:
         """Set the clamp bounds and mode-prior weight, build the base policy, and add the account term.
@@ -341,6 +342,9 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
             log_std_max: Upper clamp for ``log_std``, applied on every distribution build.
             mode_prior_coef: Weight of the penalty that pulls each active mode mean toward zero.
                 0.0 disables it.
+            bound_action_mean: Pass the Gaussian mean through ``tanh`` so it stays inside the
+                ``[-1, 1]`` action box. Without it the mean can drift past the box, where the
+                environment clips the action and no reward gradient pulls it back.
             **kwargs: Keyword arguments forwarded to ``MultiInputActorCriticPolicy``.
 
         Raises:
@@ -352,6 +356,7 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
         self.log_std_min = float(log_std_min)
         self.log_std_max = float(log_std_max)
         self.mode_prior_coef = float(mode_prior_coef)
+        self.bound_action_mean = bool(bound_action_mean)
         self._active_prior: frozenset[str] = frozenset()
         self._action_layout_key = "5"
         super().__init__(*args, **kwargs)
@@ -545,11 +550,14 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
             log_std_min=self.log_std_min,
             log_std_max=self.log_std_max,
             mode_prior_coef=self.mode_prior_coef,
+            bound_action_mean=self.bound_action_mean,
         )
         return data
 
     def _get_action_dist_from_latent(self, latent_pi: torch.Tensor) -> Any:
         """Clamp ``log_std``, build the base distribution, and attach the mode-prior penalty.
+
+        With ``bound_action_mean`` the mean passes through ``tanh`` before the Gaussian is built.
 
         When the distribution mean is two-dimensional, its statistics are recorded and the penalty
         hook is attached to it.
@@ -561,7 +569,11 @@ class ClampedStdMultiInputPolicy(MultiInputActorCriticPolicy):
             The base action distribution.
         """
         clip_policy_log_std(self, self.log_std_min, self.log_std_max)
-        dist = super()._get_action_dist_from_latent(latent_pi)
+        if self.bound_action_mean:
+            mean_actions = torch.tanh(self.action_net(latent_pi))
+            dist = self.action_dist.proba_distribution(mean_actions, self.log_std)
+        else:
+            dist = super()._get_action_dist_from_latent(latent_pi)
         mean = getattr(getattr(dist, "distribution", None), "loc", None)
         if isinstance(mean, torch.Tensor) and mean.ndim == 2:
             self._note_mode_means(mean)

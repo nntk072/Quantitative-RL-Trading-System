@@ -57,6 +57,14 @@ def build_training_log(
     equity_log_growth_scale: float = 100.0,
     equity_log_growth_peak_dd_weight: float = 0.5,
     equity_log_growth_daily_dd_weight: float = 1.0,
+    equity_log_growth_daily_room_weight: float = 0.0,
+    equity_log_growth_max_loss_room_weight: float = 0.0,
+    equity_log_growth_daily_room_start: float = 0.5,
+    equity_log_growth_daily_room_end: float = 0.8,
+    equity_log_growth_max_loss_room_start: float = 0.5,
+    equity_log_growth_max_loss_room_end: float = 0.8,
+    equity_log_growth_entry_friction_weight: float = 0.0,
+    equity_log_growth_entry_friction_free: int = 2,
     equity_log_growth_breach_penalty: float = -10.0,
     train_result: dict[str, Any] | None = None,
     strategy: str = "baseline",
@@ -88,6 +96,14 @@ def build_training_log(
         equity_log_growth_scale: Scale of the log-growth equity objective.
         equity_log_growth_peak_dd_weight: Penalty per peak drawdown percentage point in the log-growth objective.
         equity_log_growth_daily_dd_weight: Penalty per daily drawdown percentage point in the log-growth objective.
+        equity_log_growth_daily_room_weight: Penalty weight for increases of the daily-loss room potential; zero disables it.
+        equity_log_growth_max_loss_room_weight: Penalty weight for increases of the maximum-loss room potential; zero disables it.
+        equity_log_growth_daily_room_start: Fraction of the daily-loss limit that may be used before the daily room penalty starts.
+        equity_log_growth_daily_room_end: Fraction of the daily-loss limit at which the daily room potential reaches one.
+        equity_log_growth_max_loss_room_start: Fraction of the maximum-loss limit that may be used before the max-loss room penalty starts.
+        equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
+        equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
+        equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
         equity_log_growth_breach_penalty: Negative penalty applied to a new hard risk event.
         train_result: Training-split result mapping, or ``None``.
         strategy: Strategy name used to select or evaluate trades.
@@ -125,6 +141,14 @@ def build_training_log(
         "equity_log_growth_scale": equity_log_growth_scale,
         "equity_log_growth_peak_dd_weight": equity_log_growth_peak_dd_weight,
         "equity_log_growth_daily_dd_weight": equity_log_growth_daily_dd_weight,
+        "equity_log_growth_daily_room_weight": equity_log_growth_daily_room_weight,
+        "equity_log_growth_max_loss_room_weight": equity_log_growth_max_loss_room_weight,
+        "equity_log_growth_daily_room_start": equity_log_growth_daily_room_start,
+        "equity_log_growth_daily_room_end": equity_log_growth_daily_room_end,
+        "equity_log_growth_max_loss_room_start": equity_log_growth_max_loss_room_start,
+        "equity_log_growth_max_loss_room_end": equity_log_growth_max_loss_room_end,
+        "equity_log_growth_entry_friction_weight": equity_log_growth_entry_friction_weight,
+        "equity_log_growth_entry_friction_free": equity_log_growth_entry_friction_free,
         "equity_log_growth_breach_penalty": equity_log_growth_breach_penalty,
         "strategy": strategy,
         "strategy_actions": strategy_actions,
@@ -533,6 +557,30 @@ def training_protocol_manifest(
             ),
             "equity_log_growth_daily_dd_weight": float(
                 cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
+            ),
+            "equity_log_growth_daily_room_weight": float(
+                cfg.env.get("equity_log_growth_daily_room_weight", 0.0)
+            ),
+            "equity_log_growth_max_loss_room_weight": float(
+                cfg.env.get("equity_log_growth_max_loss_room_weight", 0.0)
+            ),
+            "equity_log_growth_daily_room_start": float(
+                cfg.env.get("equity_log_growth_daily_room_start", 0.5)
+            ),
+            "equity_log_growth_daily_room_end": float(
+                cfg.env.get("equity_log_growth_daily_room_end", 0.8)
+            ),
+            "equity_log_growth_max_loss_room_start": float(
+                cfg.env.get("equity_log_growth_max_loss_room_start", 0.5)
+            ),
+            "equity_log_growth_max_loss_room_end": float(
+                cfg.env.get("equity_log_growth_max_loss_room_end", 0.8)
+            ),
+            "equity_log_growth_entry_friction_weight": float(
+                cfg.env.get("equity_log_growth_entry_friction_weight", 0.0)
+            ),
+            "equity_log_growth_entry_friction_free": int(
+                cfg.env.get("equity_log_growth_entry_friction_free", 2)
             ),
             "equity_log_growth_breach_penalty": float(
                 cfg.env.get("equity_log_growth_breach_penalty", -10.0)

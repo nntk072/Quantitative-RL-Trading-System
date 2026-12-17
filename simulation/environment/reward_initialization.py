@@ -36,6 +36,14 @@ class RewardInitializationMixin(RuntimeMixinBase):
         equity_log_growth_scale: float,
         equity_log_growth_peak_dd_weight: float,
         equity_log_growth_daily_dd_weight: float,
+        equity_log_growth_daily_room_weight: float,
+        equity_log_growth_max_loss_room_weight: float,
+        equity_log_growth_daily_room_start: float,
+        equity_log_growth_daily_room_end: float,
+        equity_log_growth_max_loss_room_start: float,
+        equity_log_growth_max_loss_room_end: float,
+        equity_log_growth_entry_friction_weight: float,
+        equity_log_growth_entry_friction_free: int,
         equity_log_growth_breach_penalty: float,
     ) -> bool:
         """Select and build the reward function for the configured ``reward_mode``.
@@ -63,6 +71,14 @@ class RewardInitializationMixin(RuntimeMixinBase):
             equity_log_growth_scale: Scale of the equity log-growth reward.
             equity_log_growth_peak_dd_weight: Penalty per peak drawdown percentage point.
             equity_log_growth_daily_dd_weight: Penalty per daily drawdown percentage point.
+            equity_log_growth_daily_room_weight: Penalty weight for increases of the daily-loss room potential; zero disables it.
+            equity_log_growth_max_loss_room_weight: Penalty weight for increases of the maximum-loss room potential; zero disables it.
+            equity_log_growth_daily_room_start: Fraction of the daily-loss limit that may be used before the daily room penalty starts.
+            equity_log_growth_daily_room_end: Fraction of the daily-loss limit at which the daily room potential reaches one.
+            equity_log_growth_max_loss_room_start: Fraction of the maximum-loss limit that may be used before the max-loss room penalty starts.
+            equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
+            equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
+            equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
             equity_log_growth_breach_penalty: Negative penalty for a new hard risk event.
 
         Returns:
@@ -133,6 +149,14 @@ class RewardInitializationMixin(RuntimeMixinBase):
                 scale=equity_log_growth_scale,
                 peak_drawdown_weight=equity_log_growth_peak_dd_weight,
                 daily_drawdown_weight=equity_log_growth_daily_dd_weight,
+                daily_room_weight=equity_log_growth_daily_room_weight,
+                max_loss_room_weight=equity_log_growth_max_loss_room_weight,
+                daily_room_start=equity_log_growth_daily_room_start,
+                daily_room_end=equity_log_growth_daily_room_end,
+                max_loss_room_start=equity_log_growth_max_loss_room_start,
+                max_loss_room_end=equity_log_growth_max_loss_room_end,
+                entry_friction_weight=equity_log_growth_entry_friction_weight,
+                entry_friction_free=equity_log_growth_entry_friction_free,
                 breach_penalty=equity_log_growth_breach_penalty,
             )
             self.dsr_reward = DSRReward(eta=dsr_eta, breach_penalty=breach_penalty)

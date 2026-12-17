@@ -110,6 +110,11 @@ class ActionIntentRuntimeMixin(RuntimeMixinBase):
             risk_frac = 0.0
             entry_candidate = None
 
+        # Replay warmup: bars before the scored start only build state, so no entry is taken.
+        if discrete_action != 0 and self.step_idx < self.entry_not_before_index:
+            discrete_action = 0
+            risk_frac = 0.0
+            self._reject("warmup_no_entry")
         # Apply session and order constraints before strategy validation.
         # Suppress new entries on the last bar of a session (overnight block
         # just closed a position or would have if there was one).
@@ -121,7 +126,7 @@ class ActionIntentRuntimeMixin(RuntimeMixinBase):
             if self.strategy_actions:
                 self._reject("overnight_boundary")
         # Session entry cap + post-close cooldown (trader / strategy actions).
-        if self.strategy_actions and discrete_action != 0:
+        if self.entry_rules_active and discrete_action != 0:
             if self._in_open_blackout(session_id):
                 discrete_action = 0
                 risk_frac = 0.0

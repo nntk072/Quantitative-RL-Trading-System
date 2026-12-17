@@ -44,6 +44,7 @@ def _environment(
         rr_ratio_range=(2.0, 2.0),
         allow_agent_tp_mode=allow_agent_tp_mode,
         obs_window=5,
+        open_manipulation_bars=0,  # the short synthetic session must not sit inside the open blackout
     )
 
 

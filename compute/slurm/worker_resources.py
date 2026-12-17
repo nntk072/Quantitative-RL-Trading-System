@@ -8,8 +8,10 @@ import json
 import math
 import os
 import pathlib
+import statistics
 import subprocess
 import sys
+import time
 from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -27,7 +29,10 @@ __all__ = [
     "expand_slurm_hosts",
     "plan_worker_capacity",
     "resolve_worker_nodes",
+    "RESOURCE_SAMPLE_HEADER",
     "sample_resources",
+    "summarize_resource_samples",
+    "write_resource_summary",
     "utc",
     "worker_command",
     "worker_node_cpu_ids",
@@ -582,31 +587,75 @@ def resolve_worker_nodes(raw: str | None, *, dry_run: bool) -> list[str]:
     return requested
 
 
-def sample_resources(path: pathlib.Path) -> None:
-    """Append one host, cgroup, and GPU resource sample to a CSV file.
+RESOURCE_SAMPLE_HEADER = [
+    "timestamp_utc",
+    "elapsed_s",
+    "slurm_job_id",
+    "cpus_allocated",
+    "load_1m",
+    "job_mem_limit_bytes",
+    "job_mem_current_bytes",
+    "job_mem_peak_bytes",
+    "gpu_index",
+    "gpu_name",
+    "gpu_util_pct",
+    "gpu_mem_used_mib",
+    "gpu_mem_total_mib",
+]
+
+
+def job_memory_file(name: str) -> pathlib.Path | None:
+    """Locate a memory-controller file for the whole Slurm job, across all steps.
 
     Args:
-        path: CSV file that receives the sampled resource values.
+        name: Memory-controller file name, such as ``memory.current``.
+
+    Returns:
+        The job-level cgroup file, or ``None`` outside a Slurm job or when it is not visible.
     """
+    job_id = os.environ.get("SLURM_JOB_ID", "")
+    if not job_id.isdigit():
+        return None
+    candidates = (
+        pathlib.Path("/sys/fs/cgroup/system.slice/slurmstepd.scope") / f"job_{job_id}" / name,
+        pathlib.Path("/sys/fs/cgroup/slurmstepd.scope") / f"job_{job_id}" / name,
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
 
-    def read(name: str) -> str:
-        """Read and flatten one cgroup counter for the sample row.
 
-        Args:
-            name: Cgroup counter filename to read.
+def _read_int_file(path: pathlib.Path | None) -> int | None:
+    """Read one integer cgroup counter, or ``None`` for a missing file or the ``max`` value.
 
-        Returns:
-            Counter value with embedded line breaks replaced by semicolons.
-        """
-        p = cgroup_memory_file(name)
-        return p.read_text().strip().replace("\n", ";") if p is not None else ""
+    Args:
+        path: Cgroup file to read, or ``None``.
 
-    gpu_util = gpu_memory = ""
+    Returns:
+        The integer value, or ``None`` when it is unavailable or unlimited.
+    """
+    if path is None:
+        return None
     try:
-        gpu = subprocess.run(
+        text = path.read_text().strip()
+    except OSError:
+        return None
+    return int(text) if text.isdigit() else None
+
+
+def gpu_samples() -> list[dict[str, str]]:
+    """Return one timed utilization and memory record per visible GPU.
+
+    Returns:
+        Records with ``index``, ``name``, ``util_pct``, ``mem_used_mib``, and ``mem_total_mib``;
+        empty when ``nvidia-smi`` is unavailable or fails.
+    """
+    try:
+        result = subprocess.run(
             [
                 "nvidia-smi",
-                "--query-gpu=utilization.gpu,memory.used",
+                "--query-gpu=index,name,utilization.gpu,memory.used,memory.total",
                 "--format=csv,noheader,nounits",
             ],
             capture_output=True,
@@ -614,21 +663,156 @@ def sample_resources(path: pathlib.Path) -> None:
             timeout=5,
             check=False,
         )
-        if gpu.returncode == 0:
-            gpu_util, _, gpu_memory = gpu.stdout.strip().partition(", ")
     except (OSError, subprocess.TimeoutExpired):
-        pass
-    with path.open("a", newline="", encoding="utf-8") as f:
-        csv.writer(f).writerow(
-            [
-                utc(),
-                os.getloadavg()[0],
-                read("memory.current"),
-                read("memory.max"),
-                read("memory.peak"),
-                read("memory.events"),
-                gpu_util,
-                gpu_memory,
-            ]
+        return []
+    if result.returncode != 0:
+        return []
+    records: list[dict[str, str]] = []
+    for line in result.stdout.strip().splitlines():
+        parts = [part.strip() for part in line.split(",")]
+        if len(parts) != 5:
+            continue
+        index, name, util, used, total = parts
+        records.append(
+            {
+                "index": index,
+                "name": name,
+                "util_pct": util,
+                "mem_used_mib": used,
+                "mem_total_mib": total,
+            }
         )
+    return records
+
+
+def sample_resources(path: pathlib.Path, *, started_monotonic: float | None = None) -> None:
+    """Append one timed CPU, job-memory, and GPU sample to a CSV file.
+
+    The header is written on first use. Each visible GPU is one row; without a GPU the GPU
+    columns are blank. Memory counters are read at job level when the job cgroup is visible.
+
+    Args:
+        path: CSV file that receives the samples.
+        started_monotonic: ``time.monotonic()`` at run start; ``elapsed_s`` is blank when omitted.
+    """
+    elapsed = "" if started_monotonic is None else f"{time.monotonic() - started_monotonic:.1f}"
+    cpus = os.environ.get("SLURM_CPUS_ON_NODE") or str(len(os.sched_getaffinity(0)))
+    job_id = os.environ.get("SLURM_JOB_ID", "")
+    limit = _read_int_file(job_memory_file("memory.max"))
+    current = _read_int_file(job_memory_file("memory.current"))
+    if current is None:
+        current = _read_int_file(cgroup_memory_file("memory.current"))
+    peak = _read_int_file(job_memory_file("memory.peak"))
+    if peak is None:
+        peak = _read_int_file(cgroup_memory_file("memory.peak"))
+
+    def cell(value: int | None) -> str:
+        return "" if value is None else str(value)
+
+    load = f"{os.getloadavg()[0]:.2f}"
+    gpus = gpu_samples()
+    gpu_cells: list[list[str]] = [
+        [g["index"], g["name"], g["util_pct"], g["mem_used_mib"], g["mem_total_mib"]] for g in gpus
+    ] or [["", "", "", "", ""]]
+    write_header = not path.is_file() or path.stat().st_size == 0
+    with path.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        if write_header:
+            writer.writerow(RESOURCE_SAMPLE_HEADER)
+        now = utc()
+        for gpu_cell in gpu_cells:
+            writer.writerow(
+                [
+                    now,
+                    elapsed,
+                    job_id,
+                    cpus,
+                    load,
+                    cell(limit),
+                    cell(current),
+                    cell(peak),
+                    *gpu_cell,
+                ]
+            )
         f.flush()
+
+
+def _number_column(rows: list[dict[str, str]], key: str) -> list[float]:
+    """Return the numeric values of one CSV column, skipping blanks and non-numeric markers.
+
+    ``nvidia-smi`` writes ``[N/A]`` for a field a MIG slice does not report, such as utilization.
+
+    Args:
+        rows: Parsed resource rows.
+        key: Column name.
+
+    Returns:
+        The parsed values in row order.
+    """
+    values: list[float] = []
+    for row in rows:
+        try:
+            values.append(float(row[key]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return values
+
+
+def summarize_resource_samples(path: pathlib.Path) -> dict[str, Any]:
+    """Summarize a resource CSV into run-level CPU, memory, GPU, and time figures.
+
+    Args:
+        path: Resource CSV written by :func:`sample_resources`.
+
+    Returns:
+        Summary fields; ``samples`` is zero and the rest absent when no sample exists.
+    """
+    if not path.is_file():
+        return {"samples": 0}
+    with path.open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if not rows:
+        return {"samples": 0}
+    utcs = [row["timestamp_utc"] for row in rows]
+    util = _number_column(rows, "gpu_util_pct")
+    elapsed = _number_column(rows, "elapsed_s")
+    limit = _number_column(rows, "job_mem_limit_bytes")
+    current = _number_column(rows, "job_mem_current_bytes")
+    peak = _number_column(rows, "job_mem_peak_bytes")
+    gpu_mem = _number_column(rows, "gpu_mem_used_mib")
+    gpu_total = _number_column(rows, "gpu_mem_total_mib")
+    gpu_name = next((row["gpu_name"] for row in rows if row["gpu_name"]), None)
+    cpus = rows[0]["cpus_allocated"]
+    return {
+        "samples": len(set(utcs)),
+        "first_utc": utcs[0],
+        "last_utc": utcs[-1],
+        "elapsed_s": max(elapsed) if elapsed else None,
+        "cpus_allocated": int(float(cpus)) if cpus else None,
+        "job_mem_limit_bytes": int(limit[-1]) if limit else None,
+        "job_mem_current_max_bytes": int(max(current)) if current else None,
+        "job_mem_peak_max_bytes": int(max(peak)) if peak else None,
+        "load_1m_max": max(_number_column(rows, "load_1m"), default=None),
+        "gpu_name": gpu_name,
+        "gpu_util_pct_mean": round(statistics.fmean(util), 2) if util else None,
+        "gpu_util_pct_max": max(util) if util else None,
+        "gpu_mem_used_mib_max": max(gpu_mem) if gpu_mem else None,
+        "gpu_mem_total_mib": int(gpu_total[-1]) if gpu_total else None,
+    }
+
+
+def write_resource_summary(path: pathlib.Path) -> pathlib.Path:
+    """Write the run-level summary next to a resource CSV as ``resources_summary.json``.
+
+    Args:
+        path: Resource CSV written by :func:`sample_resources`.
+
+    Returns:
+        Path of the written JSON file.
+    """
+    target = path.with_name("resources_summary.json")
+    target.write_text(
+        json.dumps(summarize_resource_samples(path), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return target

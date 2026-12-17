@@ -346,6 +346,28 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         equity_log_growth_scale=float(env.get("equity_log_growth_scale", 100.0)),
         equity_log_growth_peak_dd_weight=float(env.get("equity_log_growth_peak_dd_weight", 0.5)),
         equity_log_growth_daily_dd_weight=float(env.get("equity_log_growth_daily_dd_weight", 1.0)),
+        equity_log_growth_daily_room_weight=float(
+            env.get("equity_log_growth_daily_room_weight", 0.0)
+        ),
+        equity_log_growth_max_loss_room_weight=float(
+            env.get("equity_log_growth_max_loss_room_weight", 0.0)
+        ),
+        equity_log_growth_daily_room_start=float(
+            env.get("equity_log_growth_daily_room_start", 0.5)
+        ),
+        equity_log_growth_daily_room_end=float(env.get("equity_log_growth_daily_room_end", 0.8)),
+        equity_log_growth_max_loss_room_start=float(
+            env.get("equity_log_growth_max_loss_room_start", 0.5)
+        ),
+        equity_log_growth_max_loss_room_end=float(
+            env.get("equity_log_growth_max_loss_room_end", 0.8)
+        ),
+        equity_log_growth_entry_friction_weight=float(
+            env.get("equity_log_growth_entry_friction_weight", 0.0)
+        ),
+        equity_log_growth_entry_friction_free=int(
+            env.get("equity_log_growth_entry_friction_free", 2)
+        ),
         equity_log_growth_breach_penalty=float(env.get("equity_log_growth_breach_penalty", -10.0)),
         fixed_risk_usd=float(env.get("fixed_risk_usd", 0.0)),
         risk_band_max_usd=float(env.get("risk_band_max_usd", 0.0)),

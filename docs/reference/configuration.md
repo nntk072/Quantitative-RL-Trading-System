@@ -199,6 +199,14 @@ is read by every listed package.
 | `env.eod_risk.stale_bars` | `integer` | `60` | `simulation/environment and decisioning` |
 | `env.equity_log_growth_breach_penalty` | `number` | `-10.0` | `simulation/environment and decisioning` |
 | `env.equity_log_growth_daily_dd_weight` | `number` | `1.0` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_daily_room_end` | `number` | `0.8` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_daily_room_start` | `number` | `0.5` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_daily_room_weight` | `number` | `0.0` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_entry_friction_free` | `integer` | `2` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_entry_friction_weight` | `number` | `0.0` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_max_loss_room_end` | `number` | `0.8` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_max_loss_room_start` | `number` | `0.5` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_max_loss_room_weight` | `number` | `0.0` | `simulation/environment and decisioning` |
 | `env.equity_log_growth_peak_dd_weight` | `number` | `0.5` | `simulation/environment and decisioning` |
 | `env.equity_log_growth_scale` | `number` | `100.0` | `simulation/environment and decisioning` |
 | `env.feature_validity_channels` | `boolean` | `false` | `simulation/environment and decisioning` |
@@ -243,6 +251,7 @@ is read by every listed package.
 | `evaluation.development_start` | `null` | `null` | `evaluation` |
 | `evaluation.period_role` | `string` | `"final_report_only"` | `evaluation` |
 | `evaluation.periods_per_year` | `integer` | `98280` | `evaluation` |
+| `evaluation.test_warmup_start` | `null` | `null` | `evaluation` |
 | `evaluation.trade_idea_plots.fvg_retest.enabled` | `boolean` | `true` | `evaluation` |
 | `evaluation.trade_idea_plots.fvg_retest.show_fvg` | `boolean` | `true` | `evaluation` |
 | `evaluation.trade_idea_plots.fvg_retest.show_ifvg` | `boolean` | `false` | `evaluation` |
@@ -408,6 +417,7 @@ is read by every listed package.
 | `output.trade_chart_show_sl_tp` | `boolean` | `true` | `artifacts and evaluation/reporting` |
 | `ppo.actor_arch` | `string` | `"shared"` | `learning/rl` |
 | `ppo.batch_size` | `integer` | `512` | `learning/rl` |
+| `ppo.bound_action_mean` | `boolean` | `false` | `learning/rl` |
 | `ppo.candidate_geometry.embedding_dim` | `integer` | `32` | `learning/rl` |
 | `ppo.candidate_geometry.execution_hidden_dim` | `integer` | `128` | `learning/rl` |
 | `ppo.checkpoint_freq` | `integer` | `1000000` | `learning/rl` |
@@ -441,6 +451,8 @@ is read by every listed package.
 | `quality_execution.effective_n_envs` | `null` | `null` | `trading/risk and simulation` |
 | `quality_execution.exact_n_envs` | `boolean` | `false` | `trading/risk and simulation` |
 | `quality_execution.requested_n_envs` | `null` | `null` | `trading/risk and simulation` |
+| `resources.enabled` | `boolean` | `true` | `resources` |
+| `resources.sample_interval_seconds` | `integer` | `30` | `resources` |
 | `risk.default_risk_frac` | `number` | `0.01` | `trading/risk` |
 | `risk.lot_step` | `number` | `0.01` | `trading/risk` |
 | `risk.max_lot` | `number` | `100.0` | `trading/risk` |

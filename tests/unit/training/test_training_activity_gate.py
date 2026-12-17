@@ -8,6 +8,7 @@ from training.callbacks.activity import (
     assess_train_activity,
     classify_zero_trade_cause,
     dead_rollout_limit,
+    merge_resumed_diagnostics,
 )
 
 
@@ -125,3 +126,38 @@ def test_zero_trade_diagnosis_uses_existing_rejection_counters() -> None:
     assert classify_zero_trade_cause(0, entry_diag={"rejected_sl": 2}) == "STOP_GEOMETRY_FAILURE"
     assert classify_zero_trade_cause(0, entry_diag={"rejected_rr": 2}) == "TARGET_GEOMETRY_FAILURE"
     assert classify_zero_trade_cause(4) is None
+
+
+def test_resumed_attempt_without_new_steps_is_judged_on_the_resume_lineage() -> None:
+    earlier = _rollouts([0.1, 0.2, 0.3, 0.4])
+
+    merged = merge_resumed_diagnostics(earlier, None, resumed_at=4096)
+
+    assert merged is not None and len(merged) == 4
+    assert assess_dead_rollouts(merged, max_fraction=0.05)["ok"] is True
+    assert assess_dead_rollouts(None, max_fraction=0.05)["ok"] is False
+
+
+def test_resumed_diagnostics_drop_rows_past_the_checkpoint_and_keep_order() -> None:
+    earlier = _rollouts([0.1, 0.2, 0.3, 0.4])
+    current = pd.DataFrame({"timestep": [3072.0, 4096.0], "rollout/reward_std": [0.5, 0.6]})
+
+    merged = merge_resumed_diagnostics(earlier, current, resumed_at=2048)
+
+    assert merged is not None
+    assert merged["timestep"].tolist() == [1024.0, 2048.0, 3072.0, 4096.0]
+    assert merged["rollout/reward_std"].tolist() == [0.1, 0.2, 0.5, 0.6]
+
+
+def test_resumed_diagnostics_still_fail_a_dead_lineage() -> None:
+    earlier = _rollouts([0.0, 0.0, 0.3, 0.4])
+
+    merged = merge_resumed_diagnostics(earlier, None, resumed_at=4096)
+
+    gate = assess_dead_rollouts(merged, max_fraction=0.05)
+    assert gate["ok"] is False and gate["dead_rollout_fraction"] == 0.5
+
+
+@pytest.mark.parametrize("previous", [None, pd.DataFrame()])
+def test_resumed_diagnostics_return_none_without_any_rows(previous: pd.DataFrame | None) -> None:
+    assert merge_resumed_diagnostics(previous, None, resumed_at=1024) is None

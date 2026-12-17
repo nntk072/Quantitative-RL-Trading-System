@@ -61,6 +61,9 @@ from compute.slurm.worker_resources import (
 from compute.slurm.worker_resources import (
     worker_node_resources as worker_node_resources,
 )
+from compute.slurm.worker_resources import (
+    write_resource_summary as write_resource_summary,
+)
 from experiments.runs.artifact_validation import (
     hash_run_artifacts as hash_run_artifacts,
 )
@@ -1466,6 +1469,14 @@ def main() -> int:
         record(scheduler, {"action": "start", "key": key, "attempt": attempt})
         snapshot()
 
+    base_config = (
+        yaml.safe_load((ROOT / "config" / "base" / "default.yaml").read_text(encoding="utf-8"))
+        or {}
+    )
+    resources_cfg = dict(base_config.get("resources") or {})
+    resource_sampling = bool(resources_cfg.get("enabled", True))
+    resource_interval = float(resources_cfg.get("sample_interval_seconds", 30))
+    resource_started = time.monotonic()
     last_sample = 0.0
     stop_sent = False
     stop_deadline: float | None = None
@@ -1555,8 +1566,15 @@ def main() -> int:
             )
             del running[key]
             snapshot()
-        if not worker_nodes and time.monotonic() - last_sample >= 30:
-            sample_resources(experiment_run_artifacts.log("resources.csv"))
+        if (
+            resource_sampling
+            and not worker_nodes
+            and time.monotonic() - last_sample >= resource_interval
+        ):
+            sample_resources(
+                experiment_run_artifacts.log("resources.csv"),
+                started_monotonic=resource_started,
+            )
             last_sample = time.monotonic()
         if running:
             time.sleep(1)
@@ -1572,6 +1590,9 @@ def main() -> int:
                 os.killpg(sampler_proc.pid, signal.SIGKILL)
                 sampler_proc.wait()
         sampler_log_handle.close()
+    resources_csv = experiment_run_artifacts.log("resources.csv")
+    if resource_sampling and resources_csv.is_file():
+        write_resource_summary(resources_csv)
     if args.benchmark:
         elapsed = max(time.monotonic() - started_time, 0.001)
         with experiment_run_artifacts.report("benchmarks.csv").open(

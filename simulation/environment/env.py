@@ -125,6 +125,14 @@ class TradingEnv(
         equity_log_growth_scale: float = 100.0,
         equity_log_growth_peak_dd_weight: float = 0.5,
         equity_log_growth_daily_dd_weight: float = 1.0,
+        equity_log_growth_daily_room_weight: float = 0.0,
+        equity_log_growth_max_loss_room_weight: float = 0.0,
+        equity_log_growth_daily_room_start: float = 0.5,
+        equity_log_growth_daily_room_end: float = 0.8,
+        equity_log_growth_max_loss_room_start: float = 0.5,
+        equity_log_growth_max_loss_room_end: float = 0.8,
+        equity_log_growth_entry_friction_weight: float = 0.0,
+        equity_log_growth_entry_friction_free: int = 2,
         equity_log_growth_breach_penalty: float = -10.0,
         fixed_risk_usd: float = 0.0,
         risk_band_max_usd: float = 0.0,
@@ -175,6 +183,7 @@ class TradingEnv(
         reachable_r_validity_mask: bool = False,
         bundle_data: Any | None = None,
         strict_research_eligibility: bool = False,
+        entry_not_before_index: int = 0,
         legacy_sequence_columns: bool | None = None,
         trading_policy: dict[str, Any] | None = None,
         feature_validity_channels: bool = False,
@@ -249,6 +258,7 @@ class TradingEnv(
             strategy_reward: Optional per-strategy alignment reward.
             strategy_weight: Weight of the strategy alignment reward.
             block_overnight: Block entries and holds across the session close.
+            entry_not_before_index: Bars before this index are warmup; no entries are taken there.
             eod_risk: Intraday and end-of-day risk-management settings.
             min_sl_atr_mult: Minimum stop distance as a multiple of ATR-5.
             min_sl_points: Minimum stop distance in price points.
@@ -261,6 +271,14 @@ class TradingEnv(
             equity_log_growth_scale: Scale of the equity log-growth reward.
             equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
             equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
+            equity_log_growth_daily_room_weight: Penalty weight for increases of the daily-loss room potential; zero disables it.
+            equity_log_growth_max_loss_room_weight: Penalty weight for increases of the maximum-loss room potential; zero disables it.
+            equity_log_growth_daily_room_start: Fraction of the daily-loss limit that may be used before the daily room penalty starts.
+            equity_log_growth_daily_room_end: Fraction of the daily-loss limit at which the daily room potential reaches one.
+            equity_log_growth_max_loss_room_start: Fraction of the maximum-loss limit that may be used before the max-loss room penalty starts.
+            equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
+            equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
+            equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
             equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
             fixed_risk_usd: Dollar risk per trade in ``fixed`` risk mode.
             risk_band_max_usd: Dollar ceiling of the ``dollar_band`` risk coordinate.
@@ -335,6 +353,8 @@ class TradingEnv(
         self._session_end = str(session_end)
         self._session_timezone = str(session_timezone)
         self._source_clock_model = str(source_clock_model)
+        # Bars before this index are warmup: no new entries are taken there (replay only).
+        self.entry_not_before_index = max(0, int(entry_not_before_index))
         self._initialize_market_source(bars, features, bundle_data, strict_research_eligibility)
         self._initialize_account_policy(
             obs_window,
@@ -425,6 +445,14 @@ class TradingEnv(
             equity_log_growth_scale,
             equity_log_growth_peak_dd_weight,
             equity_log_growth_daily_dd_weight,
+            equity_log_growth_daily_room_weight,
+            equity_log_growth_max_loss_room_weight,
+            equity_log_growth_daily_room_start,
+            equity_log_growth_daily_room_end,
+            equity_log_growth_max_loss_room_start,
+            equity_log_growth_max_loss_room_end,
+            equity_log_growth_entry_friction_weight,
+            equity_log_growth_entry_friction_free,
             equity_log_growth_breach_penalty,
         )
         if trade_setup_actions and not resolved_strategy_actions:

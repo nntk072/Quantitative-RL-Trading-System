@@ -20,6 +20,7 @@ from training.runner import seed, seed_runtime
         ("survival", True, None, "survival_qualification"),
         ("equity_log_growth", True, "gate/model.zip", "portfolio_after_survival"),
         ("equity_log_growth", False, None, "direct_economic_optimization"),
+        ("equity_log_growth", False, "run/ppo_ckpt.zip", "direct_economic_optimization"),
     ],
 )
 def test_training_phase_records_the_authorized_optimization_path(

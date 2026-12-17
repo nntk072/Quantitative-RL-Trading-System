@@ -308,6 +308,7 @@ def test_r0_selected_episode_truncation_eod_no_trade_and_gamma_discounting() -> 
         reward_mode="equity_log_growth",
         equity_log_growth_scale=100.0,
         direction_only_actions=True,
+        open_manipulation_bars=0,
         block_overnight=True,
         strict_research_eligibility=True,
         episodic=False,
@@ -335,6 +336,7 @@ def test_r0_selected_episode_truncation_eod_no_trade_and_gamma_discounting() -> 
         reward_mode="equity_log_growth",
         equity_log_growth_scale=100.0,
         direction_only_actions=True,
+        open_manipulation_bars=0,
         block_overnight=True,
         strict_research_eligibility=True,
         episodic=False,
@@ -382,6 +384,7 @@ def test_r0_selected_episode_truncation_eod_no_trade_and_gamma_discounting() -> 
         reward_mode="equity_log_growth",
         equity_log_growth_scale=100.0,
         direction_only_actions=True,
+        open_manipulation_bars=0,
         block_overnight=True,
         strict_research_eligibility=True,
         episodic=True,
@@ -412,3 +415,460 @@ def test_r0_selected_episode_truncation_eod_no_trade_and_gamma_discounting() -> 
     assert sum(breach_rewards) == pytest.approx(
         100.0 * np.log(float(breach_ep["end_equity"]) / 10_000.0)
     )
+
+
+def _room_step(
+    reward: EquityLogGrowthDrawdownReward,
+    *,
+    daily_loss: float = 0.0,
+    loss_from_initial: float = 0.0,
+    daily_loss_limit: float = 1_000.0,
+    max_loss_limit: float = 2_000.0,
+    session_id: int | None = None,
+) -> float:
+    """Step a flat-equity reward so only the room penalties can be nonzero."""
+    return reward(
+        0.0,
+        previous_equity=100.0,
+        equity=100.0,
+        peak_drawdown_pct=0.0,
+        daily_drawdown_pct=0.0,
+        daily_loss=daily_loss,
+        daily_loss_limit=daily_loss_limit,
+        loss_from_initial=loss_from_initial,
+        max_loss_limit=max_loss_limit,
+        session_id=session_id,
+    )
+
+
+def _phi(use: float, start: float = 0.5, end: float = 0.8) -> float:
+    return (max(0.0, use - start) / (end - start)) ** 2
+
+
+def test_room_penalties_default_off_and_ignore_limits() -> None:
+    reward = EquityLogGrowthDrawdownReward()
+    # Weights default to zero, so even unusable limits are never read.
+    assert _room_step(reward, daily_loss=900.0, daily_loss_limit=0.0, max_loss_limit=0.0) == 0.0
+    assert reward.last_parts["daily_room"] == 0.0
+    assert reward.last_parts["max_loss_room"] == 0.0
+    explicit = EquityLogGrowthDrawdownReward(daily_room_weight=0.0, max_loss_room_weight=0.0)
+    legacy = EquityLogGrowthDrawdownReward()
+    kwargs: dict[str, Any] = {
+        "previous_equity": 101.0,
+        "equity": 100.0,
+        "peak_drawdown_pct": 1.0,
+        "daily_drawdown_pct": 1.0,
+    }
+    assert explicit(0.0, **kwargs, daily_loss=900.0, daily_loss_limit=1_000.0) == legacy(
+        0.0, **kwargs
+    )
+
+
+def test_room_penalty_is_zero_until_start_fraction() -> None:
+    reward = EquityLogGrowthDrawdownReward(daily_room_weight=1.0, max_loss_room_weight=1.0)
+    assert _room_step(reward, daily_loss=250.0, loss_from_initial=500.0) == 0.0
+    assert _room_step(reward, daily_loss=500.0, loss_from_initial=1_000.0) == 0.0
+    assert reward.last_parts["daily_room"] == 0.0
+    assert reward.last_parts["max_loss_room"] == 0.0
+    assert _room_step(reward, daily_loss=501.0) < 0.0
+
+
+def test_room_penalty_is_convex_in_used_fraction() -> None:
+    reward = EquityLogGrowthDrawdownReward(daily_room_weight=1.0)
+    first = _room_step(reward, daily_loss=600.0)
+    middle = _room_step(reward, daily_loss=800.0)
+    last = _room_step(reward, daily_loss=1_000.0)
+    assert first == pytest.approx(-_phi(0.6))
+    assert middle == pytest.approx(-(_phi(0.8) - _phi(0.6)))
+    assert last == pytest.approx(-(_phi(1.0) - _phi(0.8)))
+    # Equal 0.2 steps in used fraction cost more as the room shrinks.
+    assert abs(last) > abs(middle)
+    assert reward.last_parts["daily_room"] == pytest.approx(last)
+
+
+def test_room_potential_is_one_at_end_and_keeps_growing_to_the_limit() -> None:
+    reward = EquityLogGrowthDrawdownReward(daily_room_weight=1.0)
+    assert _room_step(reward, daily_loss=800.0) == pytest.approx(-1.0)
+    to_limit = _room_step(reward, daily_loss=1_000.0)
+    assert _phi(1.0) > _phi(0.8) == pytest.approx(1.0)
+    assert to_limit == pytest.approx(-((0.5 / 0.3) ** 2 - 1.0))
+    # Use beyond the limit is clipped to the limit, so no further increase.
+    assert _room_step(reward, daily_loss=2_500.0) == 0.0
+
+
+def test_room_penalty_is_a_high_water_mark_and_reset_clears_it() -> None:
+    reward = EquityLogGrowthDrawdownReward(daily_room_weight=2.0)
+    worse = _room_step(reward, daily_loss=600.0)
+    assert worse == pytest.approx(-2.0 * _phi(0.6))
+    assert _room_step(reward, daily_loss=300.0) == 0.0  # improvement earns nothing
+    assert _room_step(reward, daily_loss=600.0) == 0.0  # re-reaching a known level is free
+    assert _room_step(reward, daily_loss=700.0) == pytest.approx(-2.0 * (_phi(0.7) - _phi(0.6)))
+    reward.reset()
+    assert _room_step(reward, daily_loss=600.0) == pytest.approx(worse)
+
+
+def test_room_penalty_total_is_bounded_by_the_worst_level_despite_wiggles() -> None:
+    reward = EquityLogGrowthDrawdownReward(daily_room_weight=1.0)
+    total = sum(_room_step(reward, daily_loss=loss) for loss in (610.0, 590.0) * 50)
+    assert total == pytest.approx(-_phi(0.61))
+
+
+def test_daily_room_high_water_restarts_when_the_session_changes() -> None:
+    reward = EquityLogGrowthDrawdownReward(daily_room_weight=1.0)
+    first = _room_step(reward, daily_loss=900.0, session_id=1)
+    assert first == pytest.approx(-_phi(0.9))
+    assert _room_step(reward, daily_loss=0.0, session_id=1) == 0.0
+    assert _room_step(reward, daily_loss=900.0, session_id=1) == 0.0  # same session, no re-charge
+    assert _room_step(reward, daily_loss=900.0, session_id=2) == pytest.approx(first)
+
+
+def test_max_loss_room_high_water_does_not_restart_with_the_session() -> None:
+    reward = EquityLogGrowthDrawdownReward(max_loss_room_weight=1.0)
+    first = _room_step(reward, loss_from_initial=1_800.0, session_id=1)
+    assert first == pytest.approx(-_phi(0.9))
+    assert _room_step(reward, loss_from_initial=1_800.0, session_id=2) == 0.0
+
+
+def test_daily_and_max_loss_room_use_their_own_start_and_end() -> None:
+    reward = EquityLogGrowthDrawdownReward(
+        daily_room_weight=1.0,
+        max_loss_room_weight=1.0,
+        daily_room_start=0.1,
+        daily_room_end=0.3,
+        max_loss_room_start=0.6,
+        max_loss_room_end=0.9,
+    )
+    # Both limits are 30% used: the daily room is past its end, the max-loss room is below its start.
+    _room_step(reward, daily_loss=300.0, loss_from_initial=600.0)
+    assert reward.last_parts["daily_room"] == pytest.approx(-1.0)
+    assert reward.last_parts["max_loss_room"] == 0.0
+    # Max-loss room at 90% reaches its own end potential of one, independent of the daily room.
+    _room_step(reward, daily_loss=300.0, loss_from_initial=1_800.0)
+    assert reward.last_parts["daily_room"] == 0.0
+    assert reward.last_parts["max_loss_room"] == pytest.approx(-1.0)
+    assert reward.daily_room_start == 0.1
+    assert reward.max_loss_room_end == 0.9
+
+
+def test_max_loss_room_is_independent_of_daily_room() -> None:
+    reward = EquityLogGrowthDrawdownReward(daily_room_weight=1.0, max_loss_room_weight=3.0)
+    _room_step(reward, daily_loss=900.0, loss_from_initial=200.0)
+    assert reward.last_parts["daily_room"] == pytest.approx(-_phi(0.9))
+    assert reward.last_parts["max_loss_room"] == 0.0
+    total = _room_step(reward, daily_loss=900.0, loss_from_initial=1_600.0)
+    assert reward.last_parts["daily_room"] == 0.0
+    assert reward.last_parts["max_loss_room"] == pytest.approx(-3.0 * _phi(0.8))
+    assert total == pytest.approx(sum(reward.last_parts.values()))
+    only_max = EquityLogGrowthDrawdownReward(max_loss_room_weight=1.0)
+    _room_step(only_max, daily_loss=1_000.0, loss_from_initial=1_800.0)
+    assert only_max.last_parts["daily_room"] == 0.0
+    assert only_max.last_parts["max_loss_room"] == pytest.approx(-_phi(0.9))
+
+
+def test_room_penalty_additive_with_breach_penalty() -> None:
+    reward = EquityLogGrowthDrawdownReward(daily_room_weight=1.0)
+    result = reward(
+        0.0,
+        previous_equity=100.0,
+        equity=100.0,
+        peak_drawdown_pct=0.0,
+        daily_drawdown_pct=0.0,
+        hard_breach=True,
+        daily_loss=1_000.0,
+        daily_loss_limit=1_000.0,
+    )
+    assert result == pytest.approx(-_phi(1.0) - 10.0)
+    assert reward.last_parts["breach"] == -10.0
+
+
+@pytest.mark.parametrize("limit", [0.0, -5.0, float("nan"), float("inf"), None])
+def test_room_penalty_requires_finite_positive_limit(limit: float | None) -> None:
+    daily = EquityLogGrowthDrawdownReward(daily_room_weight=1.0)
+    with pytest.raises(ValueError, match="daily room"):
+        daily(
+            0.0,
+            previous_equity=100.0,
+            equity=100.0,
+            peak_drawdown_pct=0.0,
+            daily_drawdown_pct=0.0,
+            daily_loss=100.0,
+            daily_loss_limit=limit,
+        )
+    maxloss = EquityLogGrowthDrawdownReward(max_loss_room_weight=1.0)
+    with pytest.raises(ValueError, match="max_loss room"):
+        maxloss(
+            0.0,
+            previous_equity=100.0,
+            equity=100.0,
+            peak_drawdown_pct=0.0,
+            daily_drawdown_pct=0.0,
+            loss_from_initial=100.0,
+            max_loss_limit=limit,
+        )
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"daily_room_weight": -0.1},
+        {"max_loss_room_weight": -1.0},
+        {"daily_room_weight": float("nan")},
+        {"max_loss_room_weight": True},
+        {"daily_room_start": -0.1},
+        {"daily_room_start": 1.0},
+        {"daily_room_start": True},
+        {"daily_room_start": 0.5, "daily_room_end": 0.5},
+        {"daily_room_start": 0.6, "daily_room_end": 0.5},
+        {"daily_room_end": 1.2},
+        {"daily_room_end": float("inf")},
+        {"max_loss_room_start": -0.1},
+        {"max_loss_room_start": 0.9, "max_loss_room_end": 0.9},
+        {"max_loss_room_end": 1.2},
+        {"max_loss_room_end": float("nan")},
+    ],
+)
+def test_room_penalty_constructor_rejects_invalid_parameters(kwargs: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        EquityLogGrowthDrawdownReward(**kwargs)
+
+
+def test_drawdown_growth_env_reports_daily_room_after_losing_trade() -> None:
+    count = 40
+    index = pd.date_range("2025-01-06 08:00", periods=count, freq="1min")
+    close = np.linspace(100.0, 101.0, count)
+    bars = pd.DataFrame(
+        {
+            "open": close,
+            "high": close + 0.1,
+            "low": close - 0.1,
+            "close": close,
+            "volume": np.full(count, 100.0),
+            "session_id": np.zeros(count, dtype=int),
+        },
+        index=index,
+    )
+    features = pd.DataFrame({"close": close}, index=index)
+    env = TradingEnv(
+        bars,
+        features,
+        obs_window=10,
+        open_manipulation_bars=0,
+        reward_mode="equity_log_growth_drawdown",
+        equity_log_growth_scale=100.0,
+        equity_log_growth_peak_dd_weight=0.0,
+        equity_log_growth_daily_dd_weight=0.0,
+        equity_log_growth_daily_room_weight=2.0,
+        equity_log_growth_max_loss_room_weight=0.0,
+        equity_log_growth_daily_room_start=0.5,
+        equity_log_growth_daily_room_end=0.8,
+        equity_log_growth_max_loss_room_start=0.5,
+        equity_log_growth_max_loss_room_end=0.8,
+    )
+    assert isinstance(env.reward_fn, EquityLogGrowthDrawdownReward)
+    assert env.reward_fn.daily_room_weight == 2.0
+
+    loss = 0.6 * float(env.guardrails.daily_limit_for(env.account))
+    before = float(env.account.equity)
+    env.account.close_trade(-loss)
+    after = float(env.account.equity)
+    env.equity_curve.append(after)
+    result = env._calculate_reward(
+        -loss,
+        env._bar_at(0),
+        env._feature_row_at(0),
+        done=False,
+        truncated=False,
+        hard_breach=False,
+    )
+
+    expected_room = -2.0 * _phi(0.6)
+    assert env.reward_fn.last_parts["daily_room"] == pytest.approx(expected_room)
+    assert env.reward_fn.last_parts["daily_room"] < 0.0
+    assert env.reward_fn.last_parts["max_loss_room"] == 0.0
+    assert result == pytest.approx(100.0 * np.log(after / before) + expected_room)
+
+
+def _friction_step(
+    reward: EquityLogGrowthDrawdownReward,
+    count: int | None,
+    session_id: int | None = 0,
+) -> float:
+    return reward(
+        0.0,
+        previous_equity=100.0,
+        equity=100.0,
+        peak_drawdown_pct=0.0,
+        daily_drawdown_pct=0.0,
+        session_id=session_id,
+        session_entry_count=count,
+    )
+
+
+def test_entry_friction_defaults_off_and_reads_no_count() -> None:
+    reward = EquityLogGrowthDrawdownReward()
+    assert reward.entry_friction_weight == 0.0
+    assert reward.entry_friction_free == 2
+    # A weight of zero never reads the count, so even an invalid one is ignored.
+    assert _friction_step(reward, 50) == 0.0
+    assert reward.last_parts["entry_friction"] == 0.0
+    assert _friction_step(EquityLogGrowthDrawdownReward(entry_friction_weight=1.0), None) == 0.0
+    kwargs: dict[str, Any] = {
+        "previous_equity": 101.0,
+        "equity": 100.0,
+        "peak_drawdown_pct": 1.0,
+        "daily_drawdown_pct": 1.0,
+    }
+    legacy = EquityLogGrowthDrawdownReward()
+    explicit = EquityLogGrowthDrawdownReward(entry_friction_weight=0.0)
+    assert explicit(0.0, **kwargs, session_entry_count=7) == legacy(0.0, **kwargs)
+
+
+def test_entry_friction_charges_only_entries_beyond_the_free_ones() -> None:
+    reward = EquityLogGrowthDrawdownReward(entry_friction_weight=0.5, entry_friction_free=2)
+    assert _friction_step(reward, 0) == 0.0
+    assert _friction_step(reward, 1) == 0.0
+    assert _friction_step(reward, 2) == 0.0
+    third = _friction_step(reward, 3)
+    assert third == pytest.approx(-0.5)
+    assert reward.last_parts["entry_friction"] == pytest.approx(-0.5)
+    # Repeating the same count charges nothing again.
+    assert _friction_step(reward, 3) == 0.0
+    assert _friction_step(reward, 4) == pytest.approx(-1.0)
+    assert _friction_step(reward, 5) == pytest.approx(-1.5)
+
+
+def test_entry_friction_charges_each_entry_opened_in_one_step() -> None:
+    reward = EquityLogGrowthDrawdownReward(entry_friction_weight=1.0, entry_friction_free=1)
+    # Entries 2, 3 and 4 appear at once: 1 + 2 + 3.
+    assert _friction_step(reward, 4) == pytest.approx(-6.0)
+    assert reward.last_parts["entry_friction"] == pytest.approx(-6.0)
+
+
+def test_entry_friction_with_zero_free_entries_charges_the_first_entry() -> None:
+    reward = EquityLogGrowthDrawdownReward(entry_friction_weight=2.0, entry_friction_free=0)
+    assert _friction_step(reward, 1) == pytest.approx(-2.0)
+    assert _friction_step(reward, 2) == pytest.approx(-4.0)
+
+
+def test_entry_friction_ordinal_restarts_when_the_session_changes() -> None:
+    reward = EquityLogGrowthDrawdownReward(entry_friction_weight=1.0, entry_friction_free=1)
+    assert _friction_step(reward, 3, session_id=0) == pytest.approx(-3.0)
+    # The new session starts at ordinal one; two entries already counted before its
+    # first reward call are charged on that call: ordinal 2 costs 1.
+    assert _friction_step(reward, 2, session_id=1) == pytest.approx(-1.0)
+    assert _friction_step(reward, 3, session_id=1) == pytest.approx(-2.0)
+    assert _friction_step(reward, 0, session_id=2) == 0.0
+
+
+def test_entry_friction_reset_clears_state() -> None:
+    reward = EquityLogGrowthDrawdownReward(entry_friction_weight=1.0, entry_friction_free=0)
+    assert _friction_step(reward, 2) == pytest.approx(-3.0)
+    reward.reset()
+    assert reward.last_parts["entry_friction"] == 0.0
+    assert _friction_step(reward, 2) == pytest.approx(-3.0)
+
+
+def test_entry_friction_is_part_of_the_reward_split() -> None:
+    reward = EquityLogGrowthDrawdownReward(entry_friction_weight=1.0, entry_friction_free=0)
+    total = _friction_step(reward, 1)
+    assert total == pytest.approx(sum(reward.last_parts.values()))
+    assert reward.last_parts["entry_friction"] == pytest.approx(-1.0)
+
+
+@pytest.mark.parametrize("count", [-1, True])
+def test_entry_friction_rejects_invalid_counts(count: int) -> None:
+    reward = EquityLogGrowthDrawdownReward(entry_friction_weight=1.0)
+    with pytest.raises(ValueError, match="session_entry_count"):
+        _friction_step(reward, count)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"entry_friction_weight": -0.1},
+        {"entry_friction_weight": float("nan")},
+        {"entry_friction_weight": float("inf")},
+        {"entry_friction_weight": True},
+        {"entry_friction_free": -1},
+        {"entry_friction_free": True},
+        {"entry_friction_free": 1.5},
+    ],
+)
+def test_entry_friction_constructor_rejects_invalid_parameters(kwargs: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        EquityLogGrowthDrawdownReward(**kwargs)
+
+
+def _direction_friction_env(**kwargs: Any) -> TradingEnv:
+    count = 40
+    index = pd.date_range("2025-01-06 08:00", periods=count, freq="1min")
+    close = np.full(count, 100.0)
+    bars = pd.DataFrame(
+        {
+            "open": close,
+            "high": close + 0.5,
+            "low": close - 0.5,
+            "close": close,
+            "volume": np.ones(count),
+            "session_id": np.zeros(count, dtype=np.int64),
+        },
+        index=index,
+    )
+    features = pd.DataFrame(
+        {
+            "atr_5": np.full(count, 2.0),
+            "last_swing_low": np.full(count, 98.0),
+            "last_swing_high": np.full(count, 102.0),
+        },
+        index=index,
+    )
+    return TradingEnv(
+        bars,
+        features,
+        direction_only_actions=True,
+        direction_only_stop_atr_mult=1.5,
+        risk_frac_range=(0.01, 0.01),
+        rr_ratio_range=(2.0, 2.0),
+        obs_window=5,
+        open_manipulation_bars=0,
+        reward_mode="equity_log_growth_drawdown",
+        **kwargs,
+    )
+
+
+def test_drawdown_growth_env_charges_entry_friction_when_an_entry_opens() -> None:
+    env = _direction_friction_env(
+        max_entries_per_session=10,
+        equity_log_growth_entry_friction_weight=0.25,
+        equity_log_growth_entry_friction_free=0,
+    )
+    assert isinstance(env.reward_fn, EquityLogGrowthDrawdownReward)
+    assert env.reward_fn.entry_friction_weight == 0.25
+    env.reset(seed=0)
+    charged = 0.0
+    for _ in range(5):
+        env.step(1)
+        if env.position is not None:
+            charged = env.reward_fn.last_parts["entry_friction"]
+            break
+    assert env.position is not None
+    assert charged == pytest.approx(-0.25)
+    assert sum(env._session_entry_counts.values()) == 1
+    env.step(0)
+    assert env.reward_fn.last_parts["entry_friction"] == 0.0
+
+
+def test_entry_count_is_tracked_when_no_session_cap_is_configured() -> None:
+    env = _direction_friction_env(
+        max_entries_per_session=0,
+        equity_log_growth_entry_friction_weight=1.0,
+        equity_log_growth_entry_friction_free=0,
+    )
+    env.reset(seed=0)
+    for _ in range(5):
+        env.step(1)
+        if env.position is not None:
+            break
+    assert env.position is not None
+    assert env._session_entry_counts == {0: 1}
+    assert env.reward_fn.last_parts["entry_friction"] == pytest.approx(-1.0)

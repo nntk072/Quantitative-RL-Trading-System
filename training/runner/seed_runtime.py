@@ -54,8 +54,8 @@ from learning.rl.callbacks import (
 from learning.rl.checkpoint import is_sb3_box_model, load_sb3_training_checkpoint
 from learning.rl.ppo import install_post_update_std_clip
 from learning.rl.rollout_geometry import ppo_rollout_geometry_manifest
-from market_data.splits.definitions import slice_window
 from market_data.loading.ticks import ticks_covering
+from market_data.splits.definitions import slice_window
 from trading.policy import resolve_trading_policy
 from training.artifacts import (
     action_schema_manifest,
@@ -76,6 +76,7 @@ from training.callbacks.activity import (
     assess_dead_rollouts,
     assess_train_activity,
     dead_rollout_limit,
+    merge_resumed_diagnostics,
 )
 from training.callbacks.dashboard import TrainingDashboardCallback, ppo_log_interval
 from training.callbacks.debug_trace import install_flight_recorder
@@ -264,10 +265,11 @@ class SeedRunner:
         if str(cfg.env.get("reward_mode", "dsr")).strip().lower() == "survival":
             return "survival_qualification"
         args = getattr(configuration, "args", None)
-        if getattr(args, "resume_checkpoint", None):
-            return "portfolio_after_survival"
+        # Direct authorization wins: a crash-recovery resume of a gate-free run has no gate manifest.
         if cfg.training.get("require_survival_gate_for_portfolio", True) is False:
             return "direct_economic_optimization"
+        if getattr(args, "resume_checkpoint", None):
+            return "portfolio_after_survival"
         raise RuntimeError(
             "non-survival training has neither a survival gate nor direct authorization"
         )
@@ -294,8 +296,8 @@ class SeedRunner:
 
         Raises:
             FileNotFoundError: When a configured resume checkpoint does not exist.
-            ValueError: When a resume checkpoint has more steps than requested, its stop-candidate schema differs from the
-                current config, or the dead-rollout limit is set for a non-PPO learner.
+            ValueError: When a resume checkpoint is more than one rollout past the requested steps, its stop-candidate
+                schema differs from the current config, or the dead-rollout limit is set for a non-PPO learner.
         """
         ctx = self.context
         args = ctx.preparation.configuration.args
@@ -427,11 +429,14 @@ class SeedRunner:
                 model,
                 train_env.candidate_geometry_observation_schema,
             )
-            if int(model.num_timesteps) > int(timesteps):
+            overshoot = int(model.num_timesteps) - int(timesteps)
+            # PPO rounds the last rollout up, so a finished run ends up to one rollout past the target.
+            rollout_steps = int(getattr(model, "n_steps", 0)) * int(getattr(model, "n_envs", 1))
+            if overshoot > rollout_steps:
                 raise ValueError(
                     f"resume checkpoint has {model.num_timesteps} steps, exceeding requested {timesteps}"
                 )
-            learning_timesteps = int(timesteps) - int(model.num_timesteps)
+            learning_timesteps = max(0, -overshoot)
             log.info(
                 "Resuming %s from %s at %d/%d steps; %d remain",
                 str(args.algo).upper(),
@@ -882,8 +887,18 @@ class SeedRunner:
             best_cb._run_eval()
         phase_timings_seconds["ppo_learn"] = time.perf_counter() - phase_started
         diagnostics_path = seed_model_dir / "learning_diagnostics.csv"
+        lineage_diagnostics = pd.read_csv(diagnostics_path) if diagnostics_path.is_file() else None
+        if args.resume_checkpoint:
+            earlier_path = Path(str(args.resume_checkpoint)).parent / "learning_diagnostics.csv"
+            lineage_diagnostics = merge_resumed_diagnostics(
+                pd.read_csv(earlier_path) if earlier_path.is_file() else None,
+                lineage_diagnostics,
+                resumed_at=int(getattr(self, "initial_timesteps", 0)),
+            )
+            if lineage_diagnostics is not None:
+                lineage_diagnostics.to_csv(diagnostics_path, index=False)
         self.dead_rollouts = assess_dead_rollouts(
-            pd.read_csv(diagnostics_path) if diagnostics_path.is_file() else None,
+            lineage_diagnostics,
             max_fraction=cfg.training.get("max_dead_rollout_fraction"),
         )
         if not self.dead_rollouts["ok"]:

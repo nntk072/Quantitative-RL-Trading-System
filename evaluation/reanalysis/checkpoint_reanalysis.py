@@ -98,6 +98,49 @@ __all__ = [
 ]
 
 
+def _round_to_tf32(tensor: Any) -> Any:
+    """Round float32 values to TF32 precision (10 mantissa bits), keeping float32 storage.
+
+    The recorded CUDA run enables TF32 for matmul and convolution operands on compute-capability
+    8+ devices. CPU kernels cannot run TF32, so the replay rounds the operands the same way.
+
+    Args:
+        tensor: Tensor whose float32 values are rounded to nearest-even at 13 dropped bits.
+
+    Returns:
+        Float32 tensor with its low 13 mantissa bits rounded away.
+    """
+    import torch
+
+    if tensor.dtype != torch.float32:
+        return tensor
+    bits = tensor.contiguous().view(torch.int32)
+    lsb = (bits >> 13) & 1
+    rounded = (bits + 0x0FFF + lsb) & -8192
+    return rounded.view(torch.float32)
+
+
+def emulate_tf32_policy(model: Any) -> None:
+    """Make a float32 policy's linear and convolution layers use TF32 operand rounding.
+
+    Weights are rounded once, in place. Inputs are rounded before each layer runs. Accumulation
+    stays in float32, as it does on TF32 hardware. Attention projections held as bare
+    parameters, not as Linear modules, are not covered.
+
+    Args:
+        model: Loaded SB3 model whose ``policy`` holds the network.
+    """
+    import torch
+
+    policy = getattr(model, "policy", model)
+    for module in policy.modules():
+        if isinstance(module, (torch.nn.Linear, torch.nn.Conv1d, torch.nn.Conv2d)):
+            module.weight.data = _round_to_tf32(module.weight.data)
+            module.register_forward_pre_hook(
+                lambda _m, inputs: (_round_to_tf32(inputs[0]), *inputs[1:])
+            )
+
+
 def load_checkpoint(path: Path, *, legacy_layout_key: str | None, algo: str = "ppo") -> Any:
     """Compatibility entry point; SB3 checkpoint loading belongs to its adapter.
 
@@ -653,6 +696,8 @@ def main() -> None:
         legacy_layout_key=args.legacy_action_layout,
         algo=checkpoint_algo,
     )
+    if getattr(args, "emulate_cuda_tf32", False):
+        emulate_tf32_policy(model)
     expected_stop_schema = build_stop_candidate_schema(cfg)
     checkpoint_stop_schema = getattr(model, "stop_candidate_schema", None)
     manifest_stop_schema = source_manifest.get("stop_candidate_schema")

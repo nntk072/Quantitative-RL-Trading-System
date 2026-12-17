@@ -777,6 +777,7 @@ def _ppo_policy_and_ent_coef(
         kwargs["log_std_min"] = float(cfg.ppo.get("log_std_min", -0.7))
         kwargs["log_std_max"] = float(cfg.ppo.get("log_std_max", 0.0))
         kwargs["mode_prior_coef"] = float(cfg.ppo.get("mode_prior_coef", 1e-3))
+        kwargs["bound_action_mean"] = bool(cfg.ppo.get("bound_action_mean", False))
         policy_cls: Any = HybridClampedStdMultiInputPolicy
         if conditioned_distribution:
             conditioned_cfg = cfg.ppo.get("trade_setup_conditioned", {})
@@ -824,6 +825,7 @@ def _ppo_policy_and_ent_coef(
     kwargs["log_std_min"] = float(cfg.ppo.get("log_std_min", -0.7))
     kwargs["log_std_max"] = float(cfg.ppo.get("log_std_max", 0.0))
     kwargs["mode_prior_coef"] = float(cfg.ppo.get("mode_prior_coef", 1e-3))
+    kwargs["bound_action_mean"] = bool(cfg.ppo.get("bound_action_mean", False))
     return policy_cls, kwargs, float(cfg.ppo.get("ent_coef_continuous", 0.001))
 
 

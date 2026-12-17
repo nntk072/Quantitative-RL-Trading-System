@@ -112,6 +112,9 @@ def _resume_runner_with_model(
         lambda *_args, **_kwargs: None,
     )
     monkeypatch.setattr(seed_runtime, "build_stop_candidate_schema", lambda _cfg: stop_schema)
+    monkeypatch.setattr(seed_runtime, "_log_effective_ppo", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(seed_runtime, "_early_abort_callback", lambda _cfg: None)
+    monkeypatch.setattr(seed_runtime, "EpisodeEquityCallback", lambda **_kwargs: "episode")
     context = _preparation_context(
         tmp_path,
         cfg=cfg,
@@ -322,6 +325,39 @@ def test_resume_preparation_rejects_checkpoint_past_requested_steps(
         tmp_path,
         monkeypatch,
         model=SimpleNamespace(num_timesteps=31, stop_candidate_schema={"stops": [1]}),
+        stop_schema={"stops": [1]},
+    )
+
+    with pytest.raises(ValueError, match="exceeding requested 30"):
+        runner.prepare_training()
+
+
+def test_resume_preparation_treats_one_rollout_overshoot_as_finished_training(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner = _resume_runner_with_model(
+        tmp_path,
+        monkeypatch,
+        model=SimpleNamespace(
+            num_timesteps=35, n_steps=4, n_envs=2, stop_candidate_schema={"stops": [1]}
+        ),
+        stop_schema={"stops": [1]},
+    )
+
+    runner.prepare_training()
+
+    assert runner.learning_timesteps == 0
+
+
+def test_resume_preparation_rejects_overshoot_beyond_one_rollout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner = _resume_runner_with_model(
+        tmp_path,
+        monkeypatch,
+        model=SimpleNamespace(
+            num_timesteps=39, n_steps=4, n_envs=2, stop_candidate_schema={"stops": [1]}
+        ),
         stop_schema={"stops": [1]},
     )
 

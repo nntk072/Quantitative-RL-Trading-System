@@ -132,6 +132,9 @@ evaluation:
   # period_role above. When set, each stage replays the checkpoint on its own window and
   # writes evaluations/stages.json; the final-report stage feeds the test report.
   stages: null
+  # Warmup before the scored test: the replay loads bars from this date, takes no new
+  # entries before data.split.test_start, and scores only from test_start. null disables it.
+  test_warmup_start: null
   periods_per_year: 98280
   annualization_convention: "252 sessions/year x 390 NY-session M1 bars/session"
   # Setup-catalog expectancy gate on train data. A cell (family x timeframe x exit mode x
@@ -480,6 +483,22 @@ env:
   equity_log_growth_peak_dd_weight: 0.5 # R1 penalty per peak drawdown percentage point
   equity_log_growth_daily_dd_weight: 1.0 # R1 penalty per daily drawdown percentage point
   equity_log_growth_breach_penalty: -10.0 # R1 penalty on the hard-breach transition
+  # Loss-room pressure for equity_log_growth_drawdown: with a weight above 0 the reward
+  # penalizes each increase of phi(f) = (max(0, f - start) / (end - start))^2, where f is the used
+  # fraction of the daily-loss limit or of the static max-loss limit (clipped to [0, 1]), each
+  # with its own start/end. phi is 0 up to start, 1 at end and keeps growing to the limit,
+  # because reaching the limit is a hard breach.
+  equity_log_growth_daily_room_weight: 0.0     # penalty weight on daily-loss room use; 0 disables
+  equity_log_growth_max_loss_room_weight: 0.0  # penalty weight on max-loss room use; 0 disables
+  equity_log_growth_daily_room_start: 0.5      # used fraction of the daily limit below which no penalty applies
+  equity_log_growth_daily_room_end: 0.8        # used fraction of the daily limit where phi reaches 1, in (start, 1]
+  equity_log_growth_max_loss_room_start: 0.5   # used fraction of the max-loss limit below which no penalty applies
+  equity_log_growth_max_loss_room_end: 0.8     # used fraction of the max-loss limit where phi reaches 1, in (start, 1]
+  # Progressive entry friction (equity_log_growth_drawdown only): the k-th entry opened in one
+  # session pays an extra reward penalty weight * max(0, k - free). It prices additional entries
+  # instead of capping them, so the agent trades more only when its edge beats the rising price.
+  equity_log_growth_entry_friction_weight: 0.0  # reward penalty per entry above the free ones; 0 disables
+  equity_log_growth_entry_friction_free: 2      # entries per session that carry no friction
   # "rr" scores the agent on cumulative realized R instead of Sharpe or dollar PnL.
   # Only meaningful with `fixed_risk_usd`: under fractional sizing the same edge
   # yields different dollar PnL as equity drifts, so the reward would partly pay
@@ -588,6 +607,9 @@ ppo:
   # Quadratic pull on the exit mean, and the direction mean of the 6-D box.
   # Zero disables it. This is not an environment reward and does not change ent_coef.
   mode_prior_coef: 0.001
+  # Pass the Gaussian mean of the clamped Box policy through tanh so it stays inside the action
+  # box. false keeps the unbounded mean, where the clipped environment gives no pull-back.
+  bound_action_mean: false
   checkpoint_freq: 1000000
   total_timesteps: 20000000
 
@@ -685,6 +707,12 @@ agent:
     mtf_m1_tcn_htf_lite_reasoning: [256, 128]
     mtf_m1_tcn_htf_snapshot_reasoning: [256, 128]
   use_narrative: false        # true to condition on the VAE narrative embedding
+
+resources:
+  # Timed CPU, job-memory, and GPU sampling for every experiment run: resources.csv plus
+  # resources_summary.json in the run's logs directory.
+  enabled: true
+  sample_interval_seconds: 30
 
 compute:
   cudnn_benchmark: true # shape autotuning; disable when variable MTF suffix shapes make it costly
