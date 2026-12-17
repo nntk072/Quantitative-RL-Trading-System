@@ -71,3 +71,9 @@ def test_schema_validation_rejects_broken_references_and_container_shapes() -> N
         reject_unknown_keys({"value": {"nested": 1}}, {"value": 1})
     with pytest.raises(ConfigSchemaError, match="expected a mapping"):
         reject_unknown_keys({"value": 1}, {"value": {"nested": 1}})
+    with pytest.raises(ConfigSchemaError, match="received NoneType"):
+        reject_unknown_keys({"ppo": {"learning_rate": None}}, {"ppo": {"learning_rate": 3e-4}})
+    with pytest.raises(ConfigSchemaError, match="expected int at config.env.max_episode_steps"):
+        reject_unknown_keys(
+            {"env": {"max_episode_steps": "bad"}}, {"env": {"max_episode_steps": None}}
+        )

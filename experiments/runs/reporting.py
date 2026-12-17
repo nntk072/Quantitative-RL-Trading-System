@@ -15,6 +15,7 @@ from typing import Any
 
 import yaml
 
+from artifacts.identity import file_sha256
 from artifacts.layout import ExperimentRunArtifactLayout
 from experiments.runs.summary_rendering import (
     _family_metadata,
@@ -44,7 +45,7 @@ def _read_json(path: Path) -> dict[str, Any] | None:
 
 
 def _sha256(path: Path) -> str | None:
-    """Return the SHA-256 hex digest of a file, streamed in 1 MiB chunks.
+    """Return the SHA-256 hex digest of a file via ``artifacts.identity.file_sha256``.
 
     Args:
         path: File to hash.
@@ -52,14 +53,10 @@ def _sha256(path: Path) -> str | None:
     Returns:
         The digest, or ``None`` when the file cannot be read.
     """
-    digest = hashlib.sha256()
     try:
-        with path.open("rb") as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                digest.update(chunk)
+        return file_sha256(path)
     except OSError:
         return None
-    return digest.hexdigest()
 
 
 def _run_dir(attempt_dir: Path, run_key: str) -> Path | None:

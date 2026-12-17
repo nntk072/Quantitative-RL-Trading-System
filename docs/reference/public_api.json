@@ -2776,7 +2776,7 @@
       "name": "ConfigSchemaError",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 9,
+      "source_line": 52,
       "source_module": "configuration.schema",
       "source_path": "configuration/schema.py"
     },
@@ -2950,13 +2950,37 @@
     },
     {
       "classification": "private implementation",
+      "documented": false,
+      "exported_from": "configuration.schema",
+      "kind": "value",
+      "name": "_NULLABLE_SCHEMA_TYPES",
+      "numpy_style": false,
+      "package": "configuration",
+      "source_line": 8,
+      "source_module": "configuration.schema",
+      "source_path": "configuration/schema.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "configuration.schema",
+      "kind": "function",
+      "name": "_matches_nullable_kind",
+      "numpy_style": false,
+      "package": "configuration",
+      "source_line": 31,
+      "source_module": "configuration.schema",
+      "source_path": "configuration/schema.py"
+    },
+    {
+      "classification": "private implementation",
       "documented": true,
       "exported_from": "configuration.schema",
       "kind": "function",
       "name": "_resolve_schema_reference",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 15,
+      "source_line": 58,
       "source_module": "configuration.schema",
       "source_path": "configuration/schema.py"
     },
@@ -19408,7 +19432,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 129,
+      "source_line": 125,
       "source_module": "experiments.registry.checkpoint_completion",
       "source_path": "experiments/registry/checkpoint_completion.py"
     },
@@ -19432,7 +19456,7 @@
       "name": "declared_checkpoint",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 46,
+      "source_line": 42,
       "source_module": "experiments.registry.checkpoint_completion",
       "source_path": "experiments/registry/checkpoint_completion.py"
     },
@@ -19444,7 +19468,7 @@
       "name": "record_checkpoint",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 75,
+      "source_line": 71,
       "source_module": "experiments.registry.checkpoint_completion",
       "source_path": "experiments/registry/checkpoint_completion.py"
     },
@@ -21208,7 +21232,7 @@
       "name": "_account_config",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 95,
+      "source_line": 92,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21220,7 +21244,7 @@
       "name": "_account_currency",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 82,
+      "source_line": 79,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21232,7 +21256,7 @@
       "name": "_episode_coverage",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 304,
+      "source_line": 301,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21244,7 +21268,7 @@
       "name": "_finite_metrics",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 397,
+      "source_line": 394,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21256,7 +21280,7 @@
       "name": "_pnl_reconciliation",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 122,
+      "source_line": 119,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21268,7 +21292,7 @@
       "name": "_read_json",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 30,
+      "source_line": 31,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21280,7 +21304,7 @@
       "name": "_resource_profiles",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 175,
+      "source_line": 172,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21292,7 +21316,7 @@
       "name": "_run_dir",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 65,
+      "source_line": 62,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21304,7 +21328,7 @@
       "name": "_sha256",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 46,
+      "source_line": 47,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21316,7 +21340,7 @@
       "name": "_split_log",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 271,
+      "source_line": 268,
       "source_module": "experiments.runs.reporting",
       "source_path": "experiments/runs/reporting.py"
     },
@@ -21484,7 +21508,7 @@
       "name": "_record_resource_sample",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1490,
+      "source_line": 1479,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21496,7 +21520,7 @@
       "name": "_remaining_allocation_seconds",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1246,
+      "source_line": 1235,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21532,7 +21556,7 @@
       "name": "_slurm_job_is_allocation_timeout",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1007,
+      "source_line": 996,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21544,7 +21568,7 @@
       "name": "_slurm_layout",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1157,
+      "source_line": 1146,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21580,7 +21604,7 @@
       "name": "_validate_h07_gpu_inventory",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1225,
+      "source_line": 1214,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21592,7 +21616,7 @@
       "name": "_validate_h07_resource_envelope",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1192,
+      "source_line": 1181,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21604,7 +21628,7 @@
       "name": "_validate_resolved_config_snapshot",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1288,
+      "source_line": 1277,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21616,7 +21640,7 @@
       "name": "_validate_work_output",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1328,
+      "source_line": 1317,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },

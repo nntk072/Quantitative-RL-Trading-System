@@ -117,11 +117,23 @@ jobs:
         if: steps.rust-scope.outputs.has_rust == 'true'
         with:
           components: clippy,rustfmt
+      - name: Restore Rust dependency auditor cache
+        if: steps.rust-scope.outputs.has_rust == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/cargo-audit
+            ~/.cargo/bin/cargo-deny
+          key: qrl-rust-auditors-v1-${{ runner.os }}-${{ runner.arch }}-audit-0.23.0-deny-0.22.2
       - name: Install pinned Rust dependency auditors
         if: steps.rust-scope.outputs.has_rust == 'true'
         run: |
-          cargo install cargo-audit --version 0.23.0 --locked
-          cargo install cargo-deny --version 0.22.2 --locked
+          if ! command -v cargo-audit >/dev/null; then
+            cargo install cargo-audit --version 0.23.0 --locked
+          fi
+          if ! command -v cargo-deny >/dev/null; then
+            cargo install cargo-deny --version 0.22.2 --locked
+          fi
       - name: Run mandatory Rust checks
         env:
           RUST_QUALITY_REPORT_PATH: ${{ runner.temp }}/rust-quality.json

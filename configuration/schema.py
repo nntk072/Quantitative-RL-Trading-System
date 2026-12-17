@@ -5,6 +5,49 @@ from typing import Any
 
 CURRENT_CONFIG_SCHEMA_VERSION = 1
 
+_NULLABLE_SCHEMA_TYPES: dict[str, str] = {
+    "config.data.prebuilt_feature_cache": "str",
+    "config.data.prebuilt_feature_cache_sha256": "str",
+    "config.data.prebuilt_feature_normalization_sha256": "str",
+    "config.evaluation.development_start": "str",
+    "config.evaluation.development_end": "str",
+    "config.trading_policy.repeated_payout.min_agent_risk_frac": "float",
+    "config.trading_policy.repeated_payout.max_agent_risk_frac": "float",
+    "config.trading_policy.repeated_payout.execution_reserve_usd": "float",
+    "config.features.structure.candidate_price_increment": "float",
+    "config.env.observation_feature_allowlist": "list[str]",
+    "config.env.max_episode_steps": "int",
+    "config.ppo.target_kl": "float",
+    "config.quality_execution.requested_n_envs": "int",
+    "config.quality_execution.effective_n_envs": "int",
+    "config.backtest.validation.take_profit_per_trade_usd": "float",
+    "config.training.survival_gate_manifest": "str",
+    "config.training.max_dead_rollout_fraction": "float",
+    "config.training.max_days": "int",
+    "config.strategy.variant_id": "str",
+}
+
+
+def _matches_nullable_kind(value: Any, kind: str) -> bool:
+    """Check whether a non-``None`` value matches a declared nullable field kind.
+
+    Args:
+        value: Configuration value to validate.
+        kind: Expected type identifier (``"str"``, ``"int"``, ``"float"``, or ``"list[str]"``).
+
+    Returns:
+        ``True`` when ``value`` satisfies ``kind``, otherwise ``False``.
+    """
+    if kind == "int":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if kind == "float":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if kind == "str":
+        return isinstance(value, str)
+    if kind == "list[str]":
+        return isinstance(value, list) and all(isinstance(item, str) for item in value)
+    raise ConfigSchemaError(f"unsupported nullable schema kind: {kind}")
+
 
 class ConfigSchemaError(ValueError):
     """Raised when configuration data violates the repository schema."""
@@ -48,10 +91,10 @@ def reject_unknown_keys(
 ) -> None:
     """Recursively check ``values`` against the defaults ``schema`` tree.
 
-    Rejects keys absent from ``schema``, scalar/mapping shape mismatches, and
-    scalar or list-item types that differ from the schema default (``int`` is
-    accepted for ``float`` defaults; ``bool`` never counts as a number). ``None``
-    on either side skips the type check.
+    Rejects keys absent from ``schema``, scalar/mapping shape mismatches, ``None`` for
+    non-nullable defaults, and scalar or list-item types that differ from the schema
+    default (``int`` is accepted for ``float`` defaults; ``bool`` never counts as a
+    number). Declared nullable keys are type-checked when non-``None``.
 
     Args:
         values: Configuration subtree to validate.
@@ -99,8 +142,20 @@ def reject_unknown_keys(
                 _schema_root=schema_root,
             )
             continue
-        if schema_value is None or value is None:
+        field_path = f"{path}.{key}"
+        if schema_value is None:
+            if value is None:
+                continue
+            expected_label = _NULLABLE_SCHEMA_TYPES.get(field_path)
+            if expected_label is not None and not _matches_nullable_kind(value, expected_label):
+                raise ConfigSchemaError(
+                    f"expected {expected_label} at {field_path}, received {type(value).__name__}"
+                )
             continue
+        if value is None:
+            raise ConfigSchemaError(
+                f"expected {type(schema_value).__name__} at {field_path}, received NoneType"
+            )
         if isinstance(schema_value, list):
             matches = isinstance(value, list)
             if matches and schema_value:

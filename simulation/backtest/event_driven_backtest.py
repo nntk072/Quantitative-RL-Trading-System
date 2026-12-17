@@ -1242,6 +1242,12 @@ def run_backtest(
     feat_array: np.ndarray[Any, Any] = features.values.astype(np.float32)
     feat_array = np.nan_to_num(feat_array, nan=0.0).astype(np.float32)
     n_bars = len(bars)
+    bar_close_array: np.ndarray[Any, Any] = bars["close"].to_numpy(dtype=float)
+    bar_session_ids: np.ndarray[Any, Any] = (
+        bars["session_id"].to_numpy(dtype=np.int64)
+        if "session_id" in bars.columns
+        else np.zeros(n_bars, dtype=np.int64)
+    )
     execution_rng = np.random.default_rng(int(execution_seed))
     ny_indices = (
         np.flatnonzero(bars["session"].eq("ny").to_numpy())
@@ -1251,7 +1257,7 @@ def run_backtest(
     ny_position_by_index = {int(index): position for position, index in enumerate(ny_indices)}
     ny_session_open_index: dict[int, int] = {}
     for index in ny_indices:
-        session_id = int(bars.iloc[int(index)].get("session_id", 0))
+        session_id = int(bar_session_ids[int(index)])
         ny_session_open_index.setdefault(session_id, int(index))
     if (tick_execution_required or randomized_fill_latency_ms > 0) and tickbook is None:
         raise TickExecutionUnavailable("tick-only execution requires a TickBook")
@@ -1283,7 +1289,7 @@ def run_backtest(
                 atr_m15=float(settings.pattern_atr_m15[index]),  # type: ignore[index]
                 strategy=settings.strategy,
                 feat_row=row,
-                entry_price=float(bars["close"].to_numpy(dtype=float)[index]),
+                entry_price=float(bar_close_array[index]),
                 min_dist=max(
                     settings.min_sl_points,
                     settings.min_sl_atr_mult * atr if np.isfinite(atr) and atr > 0.0 else 0.0,
@@ -1298,7 +1304,7 @@ def run_backtest(
                 htf=settings.target_timeframes,
                 price_increment=float(settings.cost_model.point_size),
             )
-        session_id = int(bars.iloc[index].get("session_id", 0))
+        session_id = int(bar_session_ids[index])
         opening = settings.open_manipulation_bars > 0 and (
             index - ny_session_open_index.get(session_id, index) < settings.open_manipulation_bars
         )
@@ -1351,7 +1357,7 @@ def run_backtest(
                 else position.sl_price - position.entry_price
             )
         assert resolved_observation_schema is not None
-        current_close = float(bars.iloc[index]["close"])
+        current_close = float(bar_close_array[index])
         trailing_dd = float(state.account.trailing_drawdown_pct())
         if requires_normalized_account_observation(resolved_observation_schema.version):
             position_age_bars = 0.0
@@ -1601,7 +1607,7 @@ def run_backtest(
                 "decision_index": int(index),
                 "decision_bar_time": pd.Timestamp(bar_times[index]),
                 "decision_time": pd.Timestamp(bar_times[index]) + bar_duration,
-                "session_id": int(bars.iloc[index].get("session_id", 0)),
+                "session_id": int(bar_session_ids[index]),
                 "action": int(action),
                 "trade_setup_candidate_id": (
                     None if candidate is None else int(candidate.candidate_id)
@@ -2641,15 +2647,13 @@ def run_backtest(
                 continue
             fill_index = int(ny_indices[target_ny_pos])
             fill_session = (
-                int(bars.iloc[fill_index]["session_id"])
-                if "session_id" in bars.columns
-                else session
+                int(bar_session_ids[fill_index]) if "session_id" in bars.columns else session
             )
             has_same_session_followup = False
             if target_ny_pos + 1 < len(ny_indices):
                 next_ny_index = int(ny_indices[target_ny_pos + 1])
                 next_session = (
-                    int(bars.iloc[next_ny_index]["session_id"])
+                    int(bar_session_ids[next_ny_index])
                     if "session_id" in bars.columns
                     else fill_session
                 )
@@ -2903,7 +2907,7 @@ def run_backtest(
                 state.trade_log,
                 int(final_trace["backtest_bar_index"]),
             ),
-            session_id=(int(bars.iloc[-1]["session_id"]) if "session_id" in bars.columns else 0),
+            session_id=(int(bar_session_ids[-1]) if "session_id" in bars.columns else 0),
             breach_reason=str(final_trace.get("breach_reason", "")),
         )
         terminal_close = next(
@@ -2937,7 +2941,7 @@ def run_backtest(
                             boundary, state.trade_log, terminal_bar_index
                         ),
                         session_id=(
-                            int(bars.iloc[terminal_bar_index]["session_id"])
+                            int(bar_session_ids[terminal_bar_index])
                             if "session_id" in bars.columns
                             else 0
                         ),

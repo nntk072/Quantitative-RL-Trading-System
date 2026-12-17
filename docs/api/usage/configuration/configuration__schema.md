@@ -8,11 +8,28 @@ This page contains 1 public callable records owned by `configuration.schema`. St
 
 **Purpose:** Raised when configuration data violates the repository schema.
 
-**Exact API:** {py:obj}`configuration.schema.ConfigSchemaError` · **Source:** [configuration/schema.py:9](../../../../configuration/schema.py#L9)
+**Exact API:** {py:obj}`configuration.schema.ConfigSchemaError` · **Source:** [configuration/schema.py:52](../../../../configuration/schema.py#L52)
 
 **Observed usage:**
 
-1. [production caller: `reject_unknown_keys`](../../../../configuration/schema.py#L69)
+1. [production caller: `_matches_nullable_kind`](../../../../configuration/schema.py#L49)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def _matches_nullable_kind(value: Any, kind: str) -> bool:
+    if kind == "int":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if kind == "float":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if kind == "str":
+        return isinstance(value, str)
+    if kind == "list[str]":
+        return isinstance(value, list) and all(isinstance(item, str) for item in value)
+    raise ConfigSchemaError(f"unsupported nullable schema kind: {kind}")
+```
+
+2. [production caller: `reject_unknown_keys`](../../../../configuration/schema.py#L112)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
