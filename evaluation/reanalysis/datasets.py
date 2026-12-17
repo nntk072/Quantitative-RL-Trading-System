@@ -226,6 +226,7 @@ def reconstruct_reanalysis_datasets(
                 source_feature_cache,
                 feature_cache,
                 allow_legacy=bool(args.allow_legacy_data_provenance),
+                test_window_override=getattr(args, "test_window", None) is not None,
             )
 
     schedule_path = Path(str(cfg.data.session_schedule_file))
@@ -265,6 +266,7 @@ def reconstruct_reanalysis_datasets(
         evaluated_datasets,
         allow_legacy=bool(args.allow_legacy_data_provenance),
         train_only=bool(args.train_only_screen),
+        test_window_override=getattr(args, "test_window", None) is not None,
     )
     if train_feature_snapshot_path is not None:
         feature_cache_disposition = "train_only_feature_snapshot_verified_by_frame_sha256"

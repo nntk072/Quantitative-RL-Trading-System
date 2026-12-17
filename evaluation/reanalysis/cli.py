@@ -27,6 +27,17 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
         help="Explicitly opt in to an unversioned checkpoint using the selected legacy layout",
     )
     parser.add_argument(
+        "--test-window",
+        nargs=2,
+        metavar=("START", "END"),
+        default=None,
+        help=(
+            "Replace the scored test window with START..END (YYYY-MM-DD, inclusive). The source "
+            "config file is not rewritten; test dataset identity is reported as unverified "
+            "against the source run, while train identities stay verified."
+        ),
+    )
+    parser.add_argument(
         "--allow-legacy-observation-schema",
         action="store_true",
         help="Explicitly opt in to an unversioned account-state-v1 checkpoint",

@@ -20,7 +20,11 @@ from artifacts.plot_sources import record_plot_sources
 from configuration.paths import repository_root
 from decisioning.contracts import DecisionProvider
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
-from evaluation.period_role import evaluation_input_end, evaluation_period_role
+from evaluation.period_role import (
+    evaluation_input_end,
+    evaluation_period_role,
+    evaluation_stages,
+)
 from evaluation.reporting.run_artifact_writer import save_run
 from evaluation.reporting.run_manifest import (
     build_stop_candidate_schema,
@@ -50,6 +54,7 @@ from learning.rl.callbacks import (
 from learning.rl.checkpoint import is_sb3_box_model, load_sb3_training_checkpoint
 from learning.rl.ppo import install_post_update_std_clip
 from learning.rl.rollout_geometry import ppo_rollout_geometry_manifest
+from market_data.splits.definitions import slice_window
 from market_data.loading.ticks import ticks_covering
 from trading.policy import resolve_trading_policy
 from training.artifacts import (
@@ -972,6 +977,11 @@ class SeedRunner:
             raise RuntimeError("learner did not produce a final checkpoint path")
         log.info("Model saved: %s", model_path)
 
+        stages = evaluation_stages(cfg)
+        if stages:
+            self.evaluate_stages(stages)
+            return
+
         # Reseed stochastic evaluation so the report-only replay trajectory can be reproduced.
         deterministic_eval = self.final_eval_deterministic
         _setup_rngs(seed)
@@ -1044,6 +1054,100 @@ class SeedRunner:
         self.model_path = model_path
         self.test_result = test_result
         self.test_m = test_m
+
+    def evaluate_stages(self, stages: tuple[Any, ...]) -> None:
+        """Evaluate the fitted checkpoint on each configured stage window, in order.
+
+        Every stage replays the same checkpoint on its own slice of the loaded test data, through
+        its own evaluation bundle. The stage whose role is the final report sets ``test_result``
+        for the existing report writers; all stages are written to ``evaluations/stages.json``.
+
+        Args:
+            stages: Ordered ``evaluation.stages`` windows validated by ``evaluation_stages``.
+
+        Raises:
+            RuntimeError: When no decision provider or final checkpoint path exists.
+        """
+        from simulation.environment.worker import make_bundle_env
+        from training.runner.stage_evaluation import build_stage_eval_spec, stage_payload
+
+        ctx = self.context
+        cfg = ctx.preparation.configuration.cfg
+        args = ctx.preparation.configuration.args
+        seed = self.seed
+        provider = self.provider
+        if provider is None:
+            raise RuntimeError("decision provider was not created for evaluation")
+        if self.model_path is None:
+            raise RuntimeError("learner did not produce a final checkpoint path")
+        data = ctx.preparation.data
+        deterministic_eval = self.final_eval_deterministic
+        policy_mode = "deterministic" if deterministic_eval else "stochastic"
+        feat_cache_stem = data.feat_cache.stem
+        stage_payloads: list[dict[str, Any]] = []
+        final_result = None
+        for stage in stages:
+            bars = slice_window(data.test_bars, stage.start, stage.end)
+            features = slice_window(data.test_feat, stage.start, stage.end)
+            _setup_rngs(seed)
+            spec = build_stage_eval_spec(
+                cfg,
+                algo=str(args.algo),
+                reward=str(args.reward),
+                arch=str(args.arch),
+                cache_dir=data.cache_dir,
+                feat_cache_stem=feat_cache_stem,
+                bars=bars,
+                features=features,
+                primary_ticks=data.primary_ticks,
+            )
+            result = _evaluate_final_split(
+                provider,
+                bars=pd.DataFrame(),
+                features=pd.DataFrame(),
+                max_episode_steps=None,
+                tickbook=None,
+                env=make_bundle_env(spec),
+                deterministic=deterministic_eval,
+                **self.eval_common,
+            )
+            result["policy_action_mode"] = policy_mode
+            result["action_rng_seed"] = int(seed) if not deterministic_eval else None
+            result["initial_balance"] = cfg.account.initial_balance
+            metrics = calculate_metrics(
+                result["equity"],
+                trades=result["trades"],
+                n_sessions=result.get("n_sessions", 1),
+                n_breach_sessions=result.get("n_breach_sessions", 0),
+                periods_per_year=evaluation_periods_per_year(cfg),
+                **account_path_metric_inputs(result),
+            )
+            stage_payloads.append(
+                stage_payload(
+                    stage,
+                    total_return_pct=metrics.total_return_pct,
+                    n_trades=metrics.n_trades,
+                    sharpe=metrics.sharpe,
+                    max_drawdown=metrics.max_drawdown,
+                    policy_action_mode=policy_mode,
+                )
+            )
+            log.info(
+                "[stage/%s %s..%s] Return=%.2f%%  MaxDD=%.2f%%  Trades=%d",
+                stage.name,
+                stage.start,
+                stage.end,
+                metrics.total_return_pct,
+                metrics.max_drawdown * 100,
+                metrics.n_trades,
+            )
+            if stage.role == "final_report_only":
+                final_result = result
+        write_json_atomic(
+            self.seed_dir / "evaluations" / "stages.json",
+            {"schema_version": 1, "seed": int(seed), "stages": stage_payloads},
+        )
+        self.test_result = final_result
 
     def evaluate_train_split(self) -> EvaluatedSeedRun:
         """Evaluate training viability and apply the configured in-sample gates.

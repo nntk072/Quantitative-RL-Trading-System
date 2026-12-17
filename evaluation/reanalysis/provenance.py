@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pandas as pd
-from omegaconf import DictConfig, OmegaConf
+from omegaconf import DictConfig, OmegaConf, open_dict
 
 from artifacts.identity import file_sha256
 from configuration.paths import repository_root
@@ -54,6 +54,41 @@ def _load_run_config(run_dir: Path) -> DictConfig:
                 f"Run config snapshot is missing explicit data.split.{field}: {cfg_path}"
             )
     return cfg
+
+
+def apply_test_window_override(cfg: DictConfig, start: str, end: str) -> None:
+    """Replace the scored test window of a loaded run config, in memory only.
+
+    The source config file is never rewritten, so its manifest hash still describes the
+    original run. Dataset identity for the overridden test window is handled by
+    ``_validate_reanalysis_datasets``.
+
+    Args:
+        cfg: Loaded run configuration, modified in place; its period role becomes final_report_only.
+        start: First scored decision date, ``YYYY-MM-DD``.
+        end: Last scored decision date, ``YYYY-MM-DD``.
+
+    Raises:
+        ValueError: If the dates are malformed, out of order, or do not follow the training end.
+    """
+    from datetime import date
+
+    try:
+        start_date = date.fromisoformat(start)
+        end_date = date.fromisoformat(end)
+    except ValueError:
+        raise ValueError("--test-window dates must use YYYY-MM-DD") from None
+    train_end = date.fromisoformat(str(cfg.data.split.train_end))
+    if not train_end < start_date <= end_date:
+        raise ValueError(
+            "--test-window must start after data.split.train_end and not end before it starts"
+        )
+    with open_dict(cfg):
+        cfg.data.split.test_start = start_date.isoformat()
+        cfg.data.split.test_end = end_date.isoformat()
+        # A development_validation role takes its start/end from development_start/end, so the
+        # override must switch to the final-report role for the window to take effect.
+        cfg.evaluation.period_role = "final_report_only"
 
 
 def _validate_reanalysis_request(
@@ -155,6 +190,7 @@ def _validate_reanalysis_feature_cache(
     evaluated_cache_path: Path,
     *,
     allow_legacy: bool,
+    test_window_override: bool = False,
 ) -> tuple[str, str, str]:
     """Require feature-cache identity parity, or explicitly label legacy runs.
 
@@ -166,6 +202,8 @@ def _validate_reanalysis_feature_cache(
         source_feature_cache: Source feature-cache record.
         evaluated_cache_path: Path of the evaluated feature cache.
         allow_legacy: Whether to enable or require the allow legacy.
+        test_window_override: The scored test window was extended, so the cache identity is
+            expected to differ; the train-feature dataset identity is checked separately.
 
     Returns:
         ``(identity, content_hash, path)`` of the validated feature cache.
@@ -194,6 +232,10 @@ def _validate_reanalysis_feature_cache(
             raise ValueError("source run manifest feature_cache.identity is missing")
         if not isinstance(expected_hash, str) or not expected_hash:
             raise ValueError("source run manifest feature_cache.sha256 is missing")
+        if test_window_override:
+            # The identity covers the whole data horizon, so an extended test window builds a new
+            # cache. Train features are still compared with the training record by dataset identity.
+            return ("test_window_override_extended_horizon_cache", "", "")
         if evaluated_cache_path.name != expected_identity:
             raise ValueError(
                 "reanalysis feature-cache identity differs from training: "
@@ -268,6 +310,7 @@ def _validate_reanalysis_datasets(
     *,
     allow_legacy: bool,
     train_only: bool = False,
+    test_window_override: bool = False,
 ) -> str:
     """Require the evaluation bars/features/ticks to match the training record.
 
@@ -276,6 +319,8 @@ def _validate_reanalysis_datasets(
         evaluated_datasets: Key-value data used for the evaluated datasets.
         allow_legacy: Whether to enable or require the allow legacy.
         train_only: Whether to enable or require the train only.
+        test_window_override: The scored test window was replaced; test identities cannot match
+            the source run, so only train identities are compared.
 
     Returns:
         Disposition string recording how the source and evaluated datasets compare.
@@ -291,7 +336,7 @@ def _validate_reanalysis_datasets(
         raise ValueError("source run manifest datasets must be an object")
 
     required = {"train_bars", "train_features"}
-    if not train_only:
+    if not train_only and not test_window_override:
         required.update({"test_bars", "test_features"})
     source_keys = set(source_datasets)
     if not required.issubset(source_keys):
@@ -301,10 +346,11 @@ def _validate_reanalysis_datasets(
             "source run manifest has incomplete train/test dataset identities: "
             f"missing {sorted(required.difference(source_keys))}"
         )
-    keys_to_compare = {"train_bars", "train_features"} if train_only else source_keys
-    if train_only and "train_secondary" in source_keys:
+    train_compare_only = train_only or test_window_override
+    keys_to_compare = {"train_bars", "train_features"} if train_compare_only else source_keys
+    if train_compare_only and "train_secondary" in source_keys:
         keys_to_compare.add("train_secondary")
-    if not train_only and source_keys != set(evaluated_datasets):
+    if not train_compare_only and source_keys != set(evaluated_datasets):
         raise ValueError(
             "reanalysis dataset set differs from training: "
             f"expected {sorted(source_keys)}, got {sorted(evaluated_datasets)}"
@@ -325,6 +371,8 @@ def _validate_reanalysis_datasets(
                 f"reanalysis dataset differs from training for {name}: "
                 f"expected {source_digest}, got {evaluated_digest}"
             )
+    if test_window_override:
+        return "train_verified_test_window_override_unverified"
     return "train_only_verified_full_tick_identity_not_reloaded" if train_only else "verified"
 
 

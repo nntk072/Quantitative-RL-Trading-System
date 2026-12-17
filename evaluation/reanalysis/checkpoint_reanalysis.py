@@ -35,6 +35,7 @@ from evaluation.reanalysis.provenance import (
     _evaluation_dataset_records,
     _load_run_config,
     _validate_reanalysis_request,
+    apply_test_window_override,
 )
 from evaluation.reanalysis.sb3_checkpoint_backend import (
     is_sb3_box_model,
@@ -184,6 +185,65 @@ def validate_train_only_action_mode(
         )
 
 
+def build_split_bundle_env(
+    cfg: Any,
+    *,
+    bars: pd.DataFrame,
+    feat: pd.DataFrame,
+    primary_ticks: Any,
+    cache_dir: Path,
+    feature_config_hash: str,
+    arch: str,
+) -> Any:
+    """Build the test bundle environment the training run evaluates through.
+
+    Mirrors ``training/runner/run_assets_stage.py`` so the replay steps the same environment
+    the run did; the in-memory path produces different observations and trades.
+
+    Args:
+        cfg: Source run configuration.
+        bars: Split bars.
+        feat: Split feature frame aligned to ``bars``.
+        primary_ticks: Primary tick book covering the evaluation window.
+        cache_dir: Cache directory for the bundle.
+        feature_config_hash: Feature cache stem, as the run passed it.
+        arch: Policy architecture recorded in the source run.
+
+    Returns:
+        An evaluation environment bound to the bundle.
+    """
+    from market_data.loading.ticks import ticks_covering
+    from simulation.environment.bundles import build_env_bundle
+    from simulation.environment.spec import EnvSpec
+    from simulation.environment.worker import make_bundle_env
+    from training.setup.environments import strategy_from_cfg
+
+    bundle_path = build_env_bundle(
+        cache_dir,
+        bars,
+        feat,
+        cfg,
+        raw_columns=list(strategy_from_cfg(cfg)[0].raw_columns),
+        feature_config_hash=feature_config_hash,
+        tickbook=ticks_covering(
+            primary_ticks,
+            bars,
+            source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
+        ),
+        pre_ny_by_date=None,
+    )
+    spec = EnvSpec.from_cfg(
+        cfg,
+        algo="ppo",
+        reward=str(cfg.env.get("reward_mode")),
+        arch=arch,
+        bundle_dir=str(bundle_path),
+        episodic=False,
+        evaluation=True,
+    )
+    return make_bundle_env(spec)
+
+
 def evaluate_checkpoint_split(provider: Any, *, stochastic: bool, **kwargs: Any) -> dict[str, Any]:
     """Replay one final split using the explicitly selected policy action mode.
 
@@ -230,6 +290,7 @@ def evaluate_train_split(
     initial_balance: float,
     periods_per_year: int,
     sequence_columns_override: tuple[str, ...] | None = None,
+    env: Any | None = None,
 ) -> tuple[dict[str, Any], Any]:
     """Evaluate only the supplied training split and calculate its metrics.
 
@@ -245,18 +306,22 @@ def evaluate_train_split(
         periods_per_year: Numeric value used for the periods per year.
         sequence_columns_override: Exact recorded sequence coordinates, when replaying a saved
             schema.
+        env: Prebuilt bundle environment; when given, bars, features and tickbook are unused.
 
     Returns:
         Metrics of the training split and the replay result, as a pair.
     """
+    source = (
+        {"bars": pd.DataFrame(), "features": pd.DataFrame(), "tickbook": None, "env": env}
+        if env is not None
+        else {"bars": bars, "features": features, "tickbook": tickbook}
+    )
     result = evaluate_checkpoint_split(
         provider,
         stochastic=stochastic,
-        bars=bars,
-        features=features,
-        tickbook=tickbook,
         legacy_sequence_columns=legacy_sequence_columns,
         sequence_columns_override=sequence_columns_override,
+        **source,
         **eval_common,
     )
     result["initial_balance"] = initial_balance
@@ -515,13 +580,22 @@ def main() -> None:
     log.info("Policy action mode: %s", policy_action_mode)
 
     def seed_action_rng() -> None:
-        """Reset stochastic action sampling to the recorded evaluation seed."""
+        """Reset global RNGs to the run's seed, then the action sampler to the recorded seed.
+
+        The training run reseeds numpy, ``random`` and torch before each evaluation; environment
+        draws such as fill latency read those globals, so the replay must reseed them too.
+        """
+        from training.runner.seed import _setup_rngs
+
+        _setup_rngs(int(source_manifest["seed"]))
         if action_rng_seed is not None:
             random.seed(action_rng_seed)
             np.random.seed(action_rng_seed)
             seed_sb3(action_rng_seed)
 
     cfg = _load_run_config(run_dir)
+    if args.test_window is not None:
+        apply_test_window_override(cfg, *args.test_window)
     source_stop_menu = [
         str(value).upper() for value in cfg.risk.get("target_timeframes", ["M5", "M15", "H1"])
     ]
@@ -608,11 +682,17 @@ def main() -> None:
         allow_legacy_v1=bool(args.allow_legacy_observation_schema),
     )
     canonical_setup = bool(cfg.env.get("trade_setup_actions", False))
-    from decisioning.trade_setup import trade_setup_observation_schema
+    from decisioning.trade_setup import TRADE_SETUP_TIMEFRAMES, trade_setup_observation_schema
 
+    # Mirror the environment factory: the mask depends on the run's candidate timeframes and HTF flag.
     validate_model_trade_setup_observation_schema(
         model,
-        trade_setup_observation_schema() if canonical_setup else None,
+        trade_setup_observation_schema(
+            tuple(cfg.env.get("trade_setup_candidate_timeframes", TRADE_SETUP_TIMEFRAMES)),
+            completed_htf_history_enabled=bool(cfg.env.get("completed_htf_history_enabled", True)),
+        )
+        if canonical_setup
+        else None,
     )
     from decisioning.trade_setup import candidate_geometry_observation_schema
 
@@ -718,6 +798,14 @@ def main() -> None:
         str(column)
         for column in observation_column_selector(features, eval_strategy.raw_columns).columns
     ]
+    if canonical_setup:
+        # Mirror the environment: candidate features are not model history in setup-action runs.
+        from features.context.trade_setup_candidates import trade_setup_candidate_feature_columns
+
+        candidate_columns = {name for _, name in trade_setup_candidate_feature_columns()}
+        sequence_columns = [
+            column for column in sequence_columns if column not in candidate_columns
+        ]
     if "reachable_r" not in sequence_columns:
         sequence_columns.append("reachable_r")
     current_sequence_schema = build_sequence_feature_schema(
@@ -896,13 +984,34 @@ def main() -> None:
         return
 
     seed_action_rng()
+    # The run evaluates the test window through its bundle environment unless development_only.
+    if cfg.evaluation.get("development_only", False) is not True:
+        test_env = build_split_bundle_env(
+            cfg,
+            bars=test_bars,
+            feat=test_feat,
+            primary_ticks=primary_ticks,
+            cache_dir=Path(str(cfg.data.cache_dir)),
+            feature_config_hash=Path(str(source_manifest["feature_cache"]["identity"])).stem,
+            arch=str(source_manifest["training_architecture"]["arch"]),
+        )
+        test_source = {
+            "bars": pd.DataFrame(),
+            "features": pd.DataFrame(),
+            "tickbook": None,
+            "env": test_env,
+        }
+    else:
+        test_source = {
+            "bars": test_bars,
+            "features": test_feat,
+            "tickbook": ticks_covering(primary_ticks, test_bars),
+        }
     test_result = evaluate_checkpoint_split(
         provider,
         stochastic=stochastic,
-        bars=test_bars,
-        features=test_feat,
-        tickbook=ticks_covering(primary_ticks, test_bars),
         legacy_sequence_columns=use_legacy_sequence_columns,
+        **test_source,
         **eval_common,
     )
     test_result["initial_balance"] = cfg.account.initial_balance
@@ -924,6 +1033,17 @@ def main() -> None:
         test_result.get("fail_time"),
     )
     seed_action_rng()
+    train_env = None
+    if cfg.evaluation.get("development_only", False) is not True:
+        train_env = build_split_bundle_env(
+            cfg,
+            bars=train_bars,
+            feat=train_feat,
+            primary_ticks=primary_ticks,
+            cache_dir=Path(str(cfg.data.cache_dir)),
+            feature_config_hash=Path(str(source_manifest["feature_cache"]["identity"])).stem,
+            arch=str(source_manifest["training_architecture"]["arch"]),
+        )
     train_result, train_m = evaluate_train_split(
         provider,
         stochastic=stochastic,
@@ -935,6 +1055,7 @@ def main() -> None:
         initial_balance=float(cfg.account.initial_balance),
         periods_per_year=evaluation_periods_per_year(cfg),
         sequence_columns_override=None,
+        env=train_env,
     )
     log.info(
         "[train] Sharpe=%s  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%  fail_time=%s",
@@ -1083,8 +1204,11 @@ def main() -> None:
             "effective_peak_eod_drawdown_limit_usd": float(
                 eval_common["eod_risk"].get("peak_trailing_dd_limit_usd", 0.0)
             ),
-            "daily_loss_limit_usd": float(eval_common["guardrail_kwargs"]["daily_loss_limit"]),
-            "maximum_loss_limit_usd": float(eval_common["guardrail_kwargs"]["max_loss_limit"]),
+            # Same USD limits the training callback derives from the account balance.
+            "daily_loss_limit_usd": float(cfg.account.initial_balance)
+            * float(eval_common["guardrail_kwargs"]["daily_loss_limit_pct"]),
+            "maximum_loss_limit_usd": float(cfg.account.initial_balance)
+            * float(eval_common["guardrail_kwargs"]["max_loss_limit_initial_pct"]),
         },
         "reanalysis_timestamp": datetime.now().isoformat(),
         "validity_note": "Historical inspected holdout; not pristine OOS evidence.",

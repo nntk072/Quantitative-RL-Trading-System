@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal, cast
 
@@ -66,6 +68,9 @@ def evaluation_period_start(cfg: Any, *, testing_dataset_requested: bool = True)
     role = evaluation_period_role(cfg)
     if evaluation.get("development_only", False) is True:
         return None
+    stages = evaluation_stages(cfg)
+    if stages:
+        return stages[0].start
 
     if role == "final_report_only":
         value = cfg.data.split.get("test_start")
@@ -155,6 +160,14 @@ def evaluation_input_end(cfg: Any, *, testing_dataset_requested: bool = True) ->
 
     if evaluation.get("development_only", False) is True:
         return train_end.isoformat()
+    stages = evaluation_stages(cfg)
+    if stages:
+        loaded = (
+            stages
+            if testing_dataset_requested
+            else [stage for stage in stages if stage.role != "final_report_only"]
+        )
+        return loaded[-1].end if loaded else train_end.isoformat()
     if role == "development_validation":
         development_end = evaluation.get("development_end")
         if not development_end:
@@ -204,3 +217,106 @@ def evaluation_input_end(cfg: Any, *, testing_dataset_requested: bool = True) ->
                     )
         return value
     return None
+
+
+@dataclass(frozen=True)
+class EvaluationStage:
+    """One named evaluation window of a run, in chronological order.
+
+    Attributes:
+        name: Unique stage name used in output paths.
+        role: The period role the stage's window is evaluated under.
+        start: Inclusive first decision date, ``YYYY-MM-DD``.
+        end: Inclusive last decision date, ``YYYY-MM-DD``.
+    """
+
+    name: str
+    role: EvaluationPeriodRole
+    start: str
+    end: str
+
+
+def _iso_date(value: Any, field: str) -> str:
+    """Return ``value`` as a ``YYYY-MM-DD`` string, or raise.
+
+    Args:
+        value: Configured date value.
+        field: Config path used in error messages.
+
+    Returns:
+        The canonical ISO date string.
+
+    Raises:
+        ValueError: If the value is not a ``YYYY-MM-DD`` date.
+    """
+    try:
+        parsed = date.fromisoformat(str(value))
+    except ValueError:
+        raise ValueError(f"{field} must use YYYY-MM-DD") from None
+    if parsed.isoformat() != str(value):
+        raise ValueError(f"{field} must use YYYY-MM-DD")
+    return parsed.isoformat()
+
+
+def evaluation_stages(cfg: Any) -> tuple[EvaluationStage, ...]:
+    """Return the validated ``evaluation.stages`` windows, or an empty tuple when unset.
+
+    Stages must be chronological and non-overlapping. Development-validation stages must start
+    after ``data.split.train_end``. At most one final-report-only stage is allowed, it must be
+    last, and it must start at ``data.split.test_start``.
+
+    Args:
+        cfg: Resolved configuration with ``evaluation.stages`` and ``data.split``.
+
+    Returns:
+        The stages in configured order, or ``()`` when ``evaluation.stages`` is null.
+
+    Raises:
+        ValueError: If a stage is malformed, duplicated, out of order, overlapping, or
+            inconsistent with the data split.
+    """
+    evaluation = _evaluation_config(cfg)
+    raw = evaluation.get("stages")
+    if raw is None:
+        return ()
+    # OmegaConf yields ListConfig, which is a Sequence but not a list.
+    if isinstance(raw, str) or not isinstance(raw, Sequence) or not raw:
+        raise ValueError("evaluation.stages must be a non-empty list when set")
+    split = cfg.data.split
+    train_end = _iso_date(split.get("train_end"), "data.split.train_end")
+    test_start = _iso_date(split.get("test_start"), "data.split.test_start")
+
+    stages: list[EvaluationStage] = []
+    seen: set[str] = set()
+    for index, item in enumerate(raw):
+        field = f"evaluation.stages[{index}]"
+        if not all(key in item for key in ("name", "role", "start", "end")):
+            raise ValueError(f"{field} needs name, role, start and end")
+        name = str(item["name"])
+        if not name or name in seen:
+            raise ValueError(f"{field} name must be non-empty and unique")
+        seen.add(name)
+        role = str(item["role"])
+        if role not in _VALID_PERIOD_ROLES:
+            raise ValueError(f"{field} role must be development_validation or final_report_only")
+        start = _iso_date(item["start"], f"{field}.start")
+        end = _iso_date(item["end"], f"{field}.end")
+        if start > end:
+            raise ValueError(f"{field} start must not be after its end")
+        stages.append(
+            EvaluationStage(name=name, role=cast(EvaluationPeriodRole, role), start=start, end=end)
+        )
+
+    for position, stage in enumerate(stages):
+        if stage.role == "development_validation" and stage.start <= train_end:
+            raise ValueError(f"stage {stage.name} must start after data.split.train_end")
+        if stage.role == "final_report_only":
+            if stage.start != test_start:
+                raise ValueError(f"stage {stage.name} must start at data.split.test_start")
+            if position != len(stages) - 1:
+                raise ValueError("the final_report_only stage must be the last stage")
+        if position and stage.start <= stages[position - 1].end:
+            raise ValueError(f"stage {stage.name} overlaps or precedes the previous stage")
+    if sum(stage.role == "final_report_only" for stage in stages) > 1:
+        raise ValueError("at most one final_report_only stage is allowed")
+    return tuple(stages)

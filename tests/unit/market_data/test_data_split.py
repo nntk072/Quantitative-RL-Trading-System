@@ -353,3 +353,18 @@ def test_chronological_interval_split_rejects_invalid_timestamp_contracts() -> N
                 ChronologicalRole("overlap", "2025-01-31T00:00:00Z", "2025-02-02T00:00:00Z"),
             ],
         )
+
+
+def test_slice_window_keeps_local_calendar_dates_inclusive() -> None:
+    import pandas as pd
+
+    from market_data.splits.definitions import slice_window
+
+    index = pd.date_range("2026-03-31 22:00", "2026-04-02 02:00", freq="1h", tz="Europe/Helsinki")
+    frame = pd.DataFrame({"x": range(len(index))}, index=index)
+
+    window = slice_window(frame, "2026-04-01", "2026-04-01")
+
+    assert window.index.min() == pd.Timestamp("2026-04-01 00:00", tz="Europe/Helsinki")
+    assert window.index.max() == pd.Timestamp("2026-04-01 23:00", tz="Europe/Helsinki")
+    assert len(window) == 24

@@ -12,6 +12,7 @@ from omegaconf import OmegaConf
 
 from decisioning.actions import build_action_schema_from_config
 from decisioning.trade_setup import build_trade_setup_action_schema
+from evaluation.period_role import evaluation_period_start
 from evaluation.reanalysis import checkpoint_reanalysis as eval_run
 from evaluation.reanalysis import provenance as reanalysis_provenance
 from evaluation.reanalysis.datasets import _load_train_only_feature_snapshot
@@ -24,6 +25,7 @@ from evaluation.reanalysis.provenance import (
     _validate_reanalysis_datasets,
     _validate_reanalysis_feature_cache,
     _validate_reanalysis_request,
+    apply_test_window_override,
 )
 from evaluation.reanalysis.validation import (
     resolve_recorded_sequence_schema,
@@ -772,6 +774,86 @@ def test_reanalysis_dataset_parity_requires_exact_train_test_inputs() -> None:
     assert _validate_reanalysis_datasets(None, datasets, allow_legacy=True) == "legacy_unverified"
     with pytest.raises(ValueError, match="incomplete train/test dataset identities"):
         _validate_reanalysis_datasets({"train_bars": train}, datasets, allow_legacy=True)
+
+
+def test_test_window_override_verifies_train_and_marks_test_unverified() -> None:
+    train = {"sha256": "train-digest", "rows": 2}
+    source_test = {"sha256": "q1-test-digest", "rows": 1}
+    evaluated_test = {"sha256": "apr-oct-test-digest", "rows": 9}
+    source = {
+        "train_bars": train,
+        "train_features": train,
+        "test_bars": source_test,
+        "test_features": source_test,
+    }
+    evaluated = {**source, "test_bars": evaluated_test, "test_features": evaluated_test}
+
+    disposition = _validate_reanalysis_datasets(
+        source, evaluated, allow_legacy=False, test_window_override=True
+    )
+
+    assert disposition == "train_verified_test_window_override_unverified"
+    with pytest.raises(ValueError, match="dataset differs from training for train_features"):
+        _validate_reanalysis_datasets(
+            source,
+            {**evaluated, "train_features": {"sha256": "changed"}},
+            allow_legacy=False,
+            test_window_override=True,
+        )
+
+
+def test_apply_test_window_override_replaces_only_the_scored_split() -> None:
+    cfg = OmegaConf.create(
+        {
+            "evaluation": {
+                "period_role": "development_validation",
+                "development_start": "2026-01-01",
+                "development_end": "2026-03-31",
+            },
+            "data": {
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-04-01",
+                    "test_end": "2026-03-31",
+                }
+            },
+        }
+    )
+
+    apply_test_window_override(cfg, "2026-04-01", "2026-10-16")
+
+    assert cfg.data.split.test_start == "2026-04-01"
+    assert cfg.data.split.test_end == "2026-10-16"
+    assert cfg.data.split.train_end == "2025-12-31"
+    assert cfg.evaluation.period_role == "final_report_only"
+    assert evaluation_period_start(cfg) == "2026-04-01"
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "message"),
+    [
+        ("2025-12-31", "2026-10-16", "must start after data.split.train_end"),
+        ("2026-05-01", "2026-04-01", "must start after data.split.train_end"),
+        ("2026-4-01", "2026-10-16", "must use YYYY-MM-DD"),
+    ],
+)
+def test_apply_test_window_override_rejects_invalid_windows(
+    start: str, end: str, message: str
+) -> None:
+    cfg = OmegaConf.create(
+        {
+            "data": {
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-03-31",
+                }
+            }
+        }
+    )
+
+    with pytest.raises(ValueError, match=message):
+        apply_test_window_override(cfg, start, end)
 
 
 def test_evaluation_dataset_records_include_splits_secondary_and_ticks() -> None:
