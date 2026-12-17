@@ -27,6 +27,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use crate::entry_levels::select_index;
 use crate::event_identity::FeatureCell;
@@ -61,11 +62,38 @@ const STANDARD_DEVIATION_LEVELS: [(f64, &str); 15] = [
 /// Candidate level in a menu: `(name, price)` for a stop or target, then the distance from entry.
 type Menu = Vec<(String, f64, f64)>;
 
+/// Shared column layout for [`MenuRow`], storing column order and lookup offsets once per schema.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ColumnSchema {
+    names: Vec<String>,
+    position: HashMap<String, usize>,
+}
+
+impl ColumnSchema {
+    /// Build a shared schema from ordered column names. Repeated names are refused.
+    pub fn new(names: Vec<String>) -> Result<Self, DecisioningError> {
+        let mut position = HashMap::with_capacity(names.len());
+        for (index, name) in names.iter().enumerate() {
+            if position.insert(name.clone(), index).is_some() {
+                return Err(DecisioningError::InvalidCandidate(
+                    "duplicate feature column",
+                ));
+            }
+        }
+        Ok(Self { names, position })
+    }
+
+    /// Ordered column names of this schema.
+    pub fn names(&self) -> &[String] {
+        &self.names
+    }
+}
+
 /// One feature row with its column order and the decision time of its index label.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MenuRow {
-    columns: Vec<(String, FeatureCell)>,
-    position: HashMap<String, usize>,
+    schema: Arc<ColumnSchema>,
+    cells: Vec<FeatureCell>,
     decision_ns: Option<i64>,
 }
 
@@ -75,27 +103,47 @@ impl MenuRow {
         columns: Vec<(String, FeatureCell)>,
         decision_ns: Option<i64>,
     ) -> Result<Self, DecisioningError> {
-        let mut position = HashMap::with_capacity(columns.len());
-        for (index, (name, _)) in columns.iter().enumerate() {
-            if position.insert(name.clone(), index).is_some() {
-                return Err(DecisioningError::InvalidCandidate(
-                    "duplicate feature column",
-                ));
-            }
+        let mut names = Vec::with_capacity(columns.len());
+        let mut cells = Vec::with_capacity(columns.len());
+        for (name, cell) in columns {
+            names.push(name);
+            cells.push(cell);
+        }
+        let schema = Arc::new(ColumnSchema::new(names)?);
+        Ok(Self {
+            schema,
+            cells,
+            decision_ns,
+        })
+    }
+
+    /// Build a row reusing a shared [`ColumnSchema`] without reallocating the column index map.
+    pub fn from_schema(
+        schema: Arc<ColumnSchema>,
+        cells: Vec<FeatureCell>,
+        decision_ns: Option<i64>,
+    ) -> Result<Self, DecisioningError> {
+        if cells.len() != schema.names.len() {
+            return Err(DecisioningError::InvalidCandidate(
+                "feature cell count must match schema column count",
+            ));
         }
         Ok(Self {
-            columns,
-            position,
+            schema,
+            cells,
             decision_ns,
         })
     }
 
     pub(crate) fn cell(&self, name: &str) -> Option<FeatureCell> {
-        self.position.get(name).map(|&index| self.columns[index].1)
+        self.schema
+            .position
+            .get(name)
+            .map(|&index| self.cells[index])
     }
 
     fn has(&self, name: &str) -> bool {
-        self.position.contains_key(name)
+        self.schema.position.contains_key(name)
     }
 
     /// `finite_level`: a finite number, or `None` when the column is absent, missing or invalid.
@@ -112,7 +160,7 @@ impl MenuRow {
     }
 
     fn names(&self) -> impl Iterator<Item = &str> {
-        self.columns.iter().map(|(name, _)| name.as_str())
+        self.schema.names.iter().map(String::as_str)
     }
 }
 
@@ -1638,11 +1686,31 @@ fn clip_nonnegative(value: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{STANDARD_DEVIATION_LEVELS, TIMEFRAME_ORDER};
+    use super::{ColumnSchema, MenuRow, STANDARD_DEVIATION_LEVELS, TIMEFRAME_ORDER};
+    use crate::event_identity::FeatureCell;
     use serde_json::Value;
+    use std::sync::Arc;
 
     const FIXTURE: &str =
         include_str!("../../../tests/fixtures/parity/native/decisioning/protective_menus_v1.json");
+
+    #[test]
+    fn shared_schema_menu_row_matches_direct_construction_and_rejects_width_mismatch() {
+        let names = vec!["a".to_string(), "b".to_string()];
+        let cells = vec![FeatureCell::Number(1.5), FeatureCell::Missing];
+        let direct = MenuRow::new(
+            vec![
+                ("a".to_string(), FeatureCell::Number(1.5)),
+                ("b".to_string(), FeatureCell::Missing),
+            ],
+            Some(42),
+        )
+        .expect("direct row");
+        let schema = Arc::new(ColumnSchema::new(names).expect("schema"));
+        let shared = MenuRow::from_schema(Arc::clone(&schema), cells, Some(42)).expect("shared");
+        assert_eq!(shared, direct);
+        assert!(MenuRow::from_schema(schema, vec![FeatureCell::Missing], None).is_err());
+    }
 
     #[test]
     fn tables_match_the_reference_constants_in_the_fixture() {

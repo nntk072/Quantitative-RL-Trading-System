@@ -32632,7 +32632,7 @@
       "name": "LegacyTCNEncoderV1",
       "numpy_style": false,
       "package": "models",
-      "source_line": 90,
+      "source_line": 89,
       "source_module": "models.encoders.tcn",
       "source_path": "models/encoders/tcn.py"
     },
@@ -32644,7 +32644,7 @@
       "name": "LiteTCNEncoder",
       "numpy_style": false,
       "package": "models",
-      "source_line": 95,
+      "source_line": 125,
       "source_module": "models.encoders.lite_tcn",
       "source_path": "models/encoders/lite_tcn.py"
     },
@@ -32728,7 +32728,7 @@
       "name": "TCNEncoder",
       "numpy_style": false,
       "package": "models",
-      "source_line": 162,
+      "source_line": 161,
       "source_module": "models.encoders.tcn",
       "source_path": "models/encoders/tcn.py"
     },
@@ -32752,7 +32752,7 @@
       "name": "TransformerEncoder",
       "numpy_style": false,
       "package": "models",
-      "source_line": 54,
+      "source_line": 57,
       "source_module": "models.encoders.transformer",
       "source_path": "models/encoders/transformer.py"
     },
@@ -32836,7 +32836,7 @@
       "name": "LegacyTCNEncoderV1",
       "numpy_style": false,
       "package": "models",
-      "source_line": 90,
+      "source_line": 89,
       "source_module": "models.encoders.tcn",
       "source_path": "models/encoders/tcn.py"
     },
@@ -32848,7 +32848,7 @@
       "name": "LiteTCNEncoder",
       "numpy_style": false,
       "package": "models",
-      "source_line": 95,
+      "source_line": 125,
       "source_module": "models.encoders.lite_tcn",
       "source_path": "models/encoders/lite_tcn.py"
     },
@@ -32872,7 +32872,7 @@
       "name": "TCNEncoder",
       "numpy_style": false,
       "package": "models",
-      "source_line": 162,
+      "source_line": 161,
       "source_module": "models.encoders.tcn",
       "source_path": "models/encoders/tcn.py"
     },
@@ -32884,7 +32884,7 @@
       "name": "TransformerEncoder",
       "numpy_style": false,
       "package": "models",
-      "source_line": 54,
+      "source_line": 57,
       "source_module": "models.encoders.transformer",
       "source_path": "models/encoders/transformer.py"
     },
@@ -32920,7 +32920,7 @@
       "name": "_DepthwiseSeparableConv1d",
       "numpy_style": false,
       "package": "models",
-      "source_line": 21,
+      "source_line": 20,
       "source_module": "models.encoders.lite_tcn",
       "source_path": "models/encoders/lite_tcn.py"
     },
@@ -32932,7 +32932,7 @@
       "name": "_LiteTemporalBlock",
       "numpy_style": false,
       "package": "models",
-      "source_line": 64,
+      "source_line": 79,
       "source_module": "models.encoders.lite_tcn",
       "source_path": "models/encoders/lite_tcn.py"
     },
@@ -32956,7 +32956,7 @@
       "name": "_PositionalEncoding",
       "numpy_style": false,
       "package": "models",
-      "source_line": 21,
+      "source_line": 20,
       "source_module": "models.encoders.transformer",
       "source_path": "models/encoders/transformer.py"
     },
@@ -32968,7 +32968,7 @@
       "name": "_TemporalBlock",
       "numpy_style": false,
       "package": "models",
-      "source_line": 22,
+      "source_line": 21,
       "source_module": "models.encoders.tcn",
       "source_path": "models/encoders/tcn.py"
     },
@@ -33004,7 +33004,7 @@
       "name": "LiteTCNEncoder.forward",
       "numpy_style": false,
       "package": "models",
-      "source_line": 176,
+      "source_line": 206,
       "source_module": "models.encoders.lite_tcn",
       "source_path": "models/encoders/lite_tcn.py"
     },
@@ -33016,7 +33016,7 @@
       "name": "LiteTCNEncoder.receptive_field",
       "numpy_style": false,
       "package": "models",
-      "source_line": 154,
+      "source_line": 184,
       "source_module": "models.encoders.lite_tcn",
       "source_path": "models/encoders/lite_tcn.py"
     },
@@ -33328,6 +33328,18 @@
       "name": "_encode_valid_suffix",
       "numpy_style": false,
       "package": "models",
+      "source_line": 173,
+      "source_module": "models.encoders.sequence_encoder_components",
+      "source_path": "models/encoders/sequence_encoder_components.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "models.encoders.sequence_encoder_components",
+      "kind": "function",
+      "name": "_normalized_valid_mask",
+      "numpy_style": false,
+      "package": "models",
       "source_line": 145,
       "source_module": "models.encoders.sequence_encoder_components",
       "source_path": "models/encoders/sequence_encoder_components.py"
@@ -33364,7 +33376,7 @@
       "name": "LegacyTCNEncoderV1.forward",
       "numpy_style": false,
       "package": "models",
-      "source_line": 143,
+      "source_line": 142,
       "source_module": "models.encoders.tcn",
       "source_path": "models/encoders/tcn.py"
     },
@@ -33376,7 +33388,7 @@
       "name": "TCNEncoder.forward",
       "numpy_style": false,
       "package": "models",
-      "source_line": 233,
+      "source_line": 232,
       "source_module": "models.encoders.tcn",
       "source_path": "models/encoders/tcn.py"
     },
@@ -33388,7 +33400,7 @@
       "name": "TCNEncoder.receptive_field",
       "numpy_style": false,
       "package": "models",
-      "source_line": 225,
+      "source_line": 224,
       "source_module": "models.encoders.tcn",
       "source_path": "models/encoders/tcn.py"
     },
@@ -33412,7 +33424,7 @@
       "name": "TransformerEncoder.forward",
       "numpy_style": false,
       "package": "models",
-      "source_line": 152,
+      "source_line": 155,
       "source_module": "models.encoders.transformer",
       "source_path": "models/encoders/transformer.py"
     },
@@ -37204,7 +37216,7 @@
       "name": "_GRID_TOLERANCE",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 28,
+      "source_line": 29,
       "source_module": "simulation.environment.native_facade",
       "source_path": "simulation/environment/native_facade.py"
     },
@@ -37216,7 +37228,19 @@
       "name": "_SUPPORTED_REWARDS_NATIVE",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 127,
+      "source_line": 163,
+      "source_module": "simulation.environment.native_facade",
+      "source_path": "simulation/environment/native_facade.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "simulation.environment.native_facade",
+      "kind": "function",
+      "name": "_column_to_ticks",
+      "numpy_style": false,
+      "package": "simulation",
+      "source_line": 50,
       "source_module": "simulation.environment.native_facade",
       "source_path": "simulation/environment/native_facade.py"
     },
@@ -37228,7 +37252,7 @@
       "name": "_to_ticks",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 31,
+      "source_line": 32,
       "source_module": "simulation.environment.native_facade",
       "source_path": "simulation/environment/native_facade.py"
     },

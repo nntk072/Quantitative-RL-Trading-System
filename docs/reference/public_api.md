@@ -14,7 +14,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | experimental | 0 |
 | compatibility-only | 12 |
 | cross-package internal | 1038 |
-| private implementation | 1806 |
+| private implementation | 1808 |
 
 ## Public package exports
 
@@ -692,21 +692,21 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `VAE.forward` | method | [models.auxiliary.vae](../../models/auxiliary/vae.py#L336) | stable |
 | `VAE.reparameterize` | method | [models.auxiliary.vae](../../models/auxiliary/vae.py#L319) | stable |
 | `GRUEncoder` | class | [models.encoders.gru](../../models/encoders/gru.py#L20) | stable |
-| `LegacyTCNEncoderV1` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L90) | compatibility-only |
-| `LiteTCNEncoder` | class | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L95) | stable |
+| `LegacyTCNEncoderV1` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L89) | compatibility-only |
+| `LiteTCNEncoder` | class | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L125) | stable |
 | `M1TCNHTFLiteReasoningEncoder` | class | [models.encoders.mtf_m1_htf_lite_reasoning](../../models/encoders/mtf_m1_htf_lite_reasoning.py#L19) | stable |
 | `M1TCNHTFSnapshotReasoningEncoder` | class | [models.encoders.mtf_m1_htf_snapshot_reasoning](../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L19) | stable |
 | `MTFEmptyStreamMaskedV1Encoder` | class | [models.encoders.mtf_empty_stream_masked](../../models/encoders/mtf_empty_stream_masked.py#L10) | stable |
 | `MTFEncoder` | class | [models.encoders.mtf](../../models/encoders/mtf.py#L206) | stable |
 | `MTFReasoningEncoder` | class | [models.encoders.mtf_reasoning](../../models/encoders/mtf_reasoning.py#L13) | stable |
 | `SharedTCNMTFReasoningEncoder` | class | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L80) | stable |
-| `TCNEncoder` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L162) | stable |
+| `TCNEncoder` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L161) | stable |
 | `TCNRegimeEncoder` | class | [models.encoders.tcn_regime](../../models/encoders/tcn_regime.py#L15) | stable |
-| `TransformerEncoder` | class | [models.encoders.transformer](../../models/encoders/transformer.py#L54) | stable |
-| `LegacyTCNEncoderV1` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L90) | compatibility-only |
+| `TransformerEncoder` | class | [models.encoders.transformer](../../models/encoders/transformer.py#L57) | stable |
+| `LegacyTCNEncoderV1` | class | [models.encoders.tcn](../../models/encoders/tcn.py#L89) | compatibility-only |
 | `GRUEncoder.forward` | method | [models.encoders.gru](../../models/encoders/gru.py#L81) | stable |
-| `LiteTCNEncoder.forward` | method | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L176) | stable |
-| `LiteTCNEncoder.receptive_field` | method | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L154) | stable |
+| `LiteTCNEncoder.forward` | method | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L206) | stable |
+| `LiteTCNEncoder.receptive_field` | method | [models.encoders.lite_tcn](../../models/encoders/lite_tcn.py#L184) | stable |
 | `MTFEncoder.forward` | method | [models.encoders.mtf](../../models/encoders/mtf.py#L272) | stable |
 | `MTFEmptyStreamMaskedV1Encoder.forward` | method | [models.encoders.mtf_empty_stream_masked](../../models/encoders/mtf_empty_stream_masked.py#L27) | stable |
 | `M1TCNHTFLiteReasoningEncoder.encoder_provenance` | method | [models.encoders.mtf_m1_htf_lite_reasoning](../../models/encoders/mtf_m1_htf_lite_reasoning.py#L92) | stable |
@@ -716,11 +716,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `MTFReasoningEncoder.forward` | method | [models.encoders.mtf_reasoning](../../models/encoders/mtf_reasoning.py#L90) | stable |
 | `SharedTCNMTFReasoningEncoder.encoder_provenance` | method | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L147) | stable |
 | `SharedTCNMTFReasoningEncoder.forward` | method | [models.encoders.mtf_shared_tcn_reasoning](../../models/encoders/mtf_shared_tcn_reasoning.py#L167) | stable |
-| `LegacyTCNEncoderV1.forward` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L143) | compatibility-only |
-| `TCNEncoder.forward` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L233) | stable |
-| `TCNEncoder.receptive_field` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L225) | stable |
+| `LegacyTCNEncoderV1.forward` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L142) | compatibility-only |
+| `TCNEncoder.forward` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L232) | stable |
+| `TCNEncoder.receptive_field` | method | [models.encoders.tcn](../../models/encoders/tcn.py#L224) | stable |
 | `TCNRegimeEncoder.forward` | method | [models.encoders.tcn_regime](../../models/encoders/tcn_regime.py#L60) | stable |
-| `TransformerEncoder.forward` | method | [models.encoders.transformer](../../models/encoders/transformer.py#L152) | stable |
+| `TransformerEncoder.forward` | method | [models.encoders.transformer](../../models/encoders/transformer.py#L155) | stable |
 | `ENCODER_TYPES` | value | [models.factory.encoder_registry](../../models/factory/encoder_registry.py#L26) | stable |
 | `encoder_for` | function | [models.factory.encoder_registry](../../models/factory/encoder_registry.py#L44) | stable |
 | `enable_extractor_autocast` | function | [models.runtime.precision](../../models/runtime/precision.py#L13) | stable |

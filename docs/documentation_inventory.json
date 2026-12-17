@@ -3025,10 +3025,10 @@
     },
     {
       "links": [
-        "../../../../models/encoders/lite_tcn.py#L95",
+        "../../../../models/encoders/lite_tcn.py#L125",
         "../../../../tests/unit/models/test_mtf_efficient_encoders.py#L433",
-        "../../../../models/encoders/lite_tcn.py#L176",
-        "../../../../models/encoders/lite_tcn.py#L154"
+        "../../../../models/encoders/lite_tcn.py#L206",
+        "../../../../models/encoders/lite_tcn.py#L184"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/models/models__encoders__lite_tcn.md",
@@ -3145,12 +3145,12 @@
     },
     {
       "links": [
-        "../../../../models/encoders/tcn.py#L90",
-        "../../../../models/encoders/tcn.py#L162",
-        "../../../../models/encoders/tcn.py#L90",
-        "../../../../models/encoders/tcn.py#L143",
-        "../../../../models/encoders/tcn.py#L233",
-        "../../../../models/encoders/tcn.py#L225"
+        "../../../../models/encoders/tcn.py#L89",
+        "../../../../models/encoders/tcn.py#L161",
+        "../../../../models/encoders/tcn.py#L89",
+        "../../../../models/encoders/tcn.py#L142",
+        "../../../../models/encoders/tcn.py#L232",
+        "../../../../models/encoders/tcn.py#L224"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/models/models__encoders__tcn.md",
@@ -3179,8 +3179,8 @@
     },
     {
       "links": [
-        "../../../../models/encoders/transformer.py#L54",
-        "../../../../models/encoders/transformer.py#L152"
+        "../../../../models/encoders/transformer.py#L57",
+        "../../../../models/encoders/transformer.py#L155"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/models/models__encoders__transformer.md",
@@ -6826,21 +6826,21 @@
         "../../models/auxiliary/vae.py#L336",
         "../../models/auxiliary/vae.py#L319",
         "../../models/encoders/gru.py#L20",
-        "../../models/encoders/tcn.py#L90",
-        "../../models/encoders/lite_tcn.py#L95",
+        "../../models/encoders/tcn.py#L89",
+        "../../models/encoders/lite_tcn.py#L125",
         "../../models/encoders/mtf_m1_htf_lite_reasoning.py#L19",
         "../../models/encoders/mtf_m1_htf_snapshot_reasoning.py#L19",
         "../../models/encoders/mtf_empty_stream_masked.py#L10",
         "../../models/encoders/mtf.py#L206",
         "../../models/encoders/mtf_reasoning.py#L13",
         "../../models/encoders/mtf_shared_tcn_reasoning.py#L80",
-        "../../models/encoders/tcn.py#L162",
+        "../../models/encoders/tcn.py#L161",
         "../../models/encoders/tcn_regime.py#L15",
-        "../../models/encoders/transformer.py#L54",
-        "../../models/encoders/tcn.py#L90",
+        "../../models/encoders/transformer.py#L57",
+        "../../models/encoders/tcn.py#L89",
         "../../models/encoders/gru.py#L81",
-        "../../models/encoders/lite_tcn.py#L176",
-        "../../models/encoders/lite_tcn.py#L154",
+        "../../models/encoders/lite_tcn.py#L206",
+        "../../models/encoders/lite_tcn.py#L184",
         "../../models/encoders/mtf.py#L272",
         "../../models/encoders/mtf_empty_stream_masked.py#L27",
         "../../models/encoders/mtf_m1_htf_lite_reasoning.py#L92",
@@ -6850,11 +6850,11 @@
         "../../models/encoders/mtf_reasoning.py#L90",
         "../../models/encoders/mtf_shared_tcn_reasoning.py#L147",
         "../../models/encoders/mtf_shared_tcn_reasoning.py#L167",
-        "../../models/encoders/tcn.py#L143",
-        "../../models/encoders/tcn.py#L233",
-        "../../models/encoders/tcn.py#L225",
+        "../../models/encoders/tcn.py#L142",
+        "../../models/encoders/tcn.py#L232",
+        "../../models/encoders/tcn.py#L224",
         "../../models/encoders/tcn_regime.py#L60",
-        "../../models/encoders/transformer.py#L152",
+        "../../models/encoders/transformer.py#L155",
         "../../models/factory/encoder_registry.py#L26",
         "../../models/factory/encoder_registry.py#L44",
         "../../models/runtime/precision.py#L13",

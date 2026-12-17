@@ -1092,3 +1092,66 @@ def test_autocast_precision_remains_inactive_for_none_dtype() -> None:
 
     assert torch.equal(extractor(sample), expected)
     assert not getattr(extractor, "_amp_wrapped", False)
+
+
+def test_masked_tcn_lite_tcn_and_transformer_avoid_unique_sync_and_match_suffix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    torch.manual_seed(7)
+    timesteps, n_features = 10, 4
+    seq = torch.randn(2, timesteps, n_features)
+    poisoned = seq.clone()
+    poisoned[0, :3] = 99.0
+    poisoned[1, :6] = -77.0
+    account = torch.randn(2, 6)
+    mask = torch.zeros(2, timesteps)
+    mask[0, -7:] = 1.0
+    mask[1, -4:] = 1.0
+    all_zero_mask = torch.zeros(2, timesteps)
+    space = spaces.Dict(
+        {
+            "seq": spaces.Box(
+                low=-np.inf, high=np.inf, shape=(timesteps, n_features), dtype=np.float32
+            ),
+            "account": spaces.Box(low=-np.inf, high=np.inf, shape=(6,), dtype=np.float32),
+        }
+    )
+    encoders = [
+        _small_encoder("tcn", timesteps, n_features),
+        LiteTCNEncoder(
+            space, seq_len=timesteps, n_features=n_features, latent_dim=8, channels=8, dropout=0.0
+        ).eval(),
+        _small_encoder("transformer", timesteps, n_features),
+    ]
+
+    def _forbid_unique(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("torch.unique must not be called in sync-free encoders")
+
+    for model in encoders:
+        with torch.no_grad():
+            short_0 = model({"seq": seq[0:1, -7:], "account": account[0:1]})
+            short_1 = model({"seq": seq[1:2, -4:], "account": account[1:2]})
+            empty_short = model({"seq": seq[:, -1:], "account": account})
+        with monkeypatch.context() as ctx:
+            ctx.setattr(torch, "unique", _forbid_unique)
+            with torch.no_grad():
+                mixed = model({"seq": poisoned, "seq_mask": mask, "account": account})
+                empty_out = model({"seq": seq, "seq_mask": all_zero_mask, "account": account})
+        assert torch.allclose(mixed[0:1], short_0, atol=1e-5)
+        assert torch.allclose(mixed[1:2], short_1, atol=1e-5)
+        assert torch.allclose(empty_out, empty_short, atol=1e-5)
+        assert torch.isfinite(empty_out).all()
+
+
+def test_normalized_valid_mask_handles_1d_broadcast_and_single_timestep() -> None:
+    from models.encoders.sequence_encoder_components import _normalized_valid_mask
+
+    seq = torch.zeros(3, 4, 2)
+    m1d = _normalized_valid_mask(seq, {"seq_mask": torch.tensor([0.0, 1.0, 1.0, 0.0])})
+    assert m1d is not None and m1d.shape == (3, 4)
+    assert m1d[:, -1].all()
+    assert not m1d[:, 0].any()
+
+    single_seq = torch.zeros(2, 1, 2)
+    m_single = _normalized_valid_mask(single_seq, {"seq_mask": torch.zeros(2, 1)})
+    assert m_single is not None and m_single.shape == (2, 1) and m_single.all()

@@ -12,9 +12,8 @@ from models.encoders.sequence_encoder_components import (
     ACCOUNT_EMB_DIM,
     AccountMLP,
     BaseFeaturesExtractor,
-    _encode_valid_suffix,
+    _normalized_valid_mask,
     _resolve_account_dim,
-    _valid_lengths,
 )
 
 
@@ -38,17 +37,21 @@ class _PositionalEncoding(nn.Module):
         pe[:, 1::2] = torch.cos(pos * div)
         self.register_buffer("pe", pe.unsqueeze(0))
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, positions: torch.Tensor | None = None) -> torch.Tensor:
         """Add the registered sinusoidal position vectors to sequence tokens.
 
         Args:
             x: Token embeddings with shape ``[batch, time, d_model]``.
+            positions: Optional per-element position index tensor ``[batch, time]`` used to
+                index suffix-aligned positions without host-device synchronization.
 
         Returns:
             Position-encoded tokens with the same shape as ``x``.
         """
         pe = cast(torch.Tensor, self.pe)
-        return x + pe[:, : x.size(1)]
+        if positions is None:
+            return x + pe[:, : x.size(1)]
+        return x + pe[0, positions]
 
 
 class TransformerEncoder(BaseFeaturesExtractor):
@@ -164,22 +167,32 @@ class TransformerEncoder(BaseFeaturesExtractor):
         """
         seq = torch.nan_to_num(observations["seq"], nan=0.0, posinf=0.0, neginf=0.0)
         account = observations["account"]
-        lengths = _valid_lengths(seq, observations)
-
-        def _encode(valid: torch.Tensor) -> torch.Tensor:
-            """Encode one group of valid suffixes with the causal Transformer.
-
-            Args:
-                valid: Valid suffixes ``[rows, length, features]``, all of one length.
-
-            Returns:
-                Latent vectors ``[rows, latent_dim]`` read at the last position.
-            """
-            # No padding remains in a length group, so the causal mask is the only mask needed.
-            hidden_in = self.pos_enc(self.input_proj(valid))
+        valid_mask = _normalized_valid_mask(seq, observations)
+        if valid_mask is None:
+            hidden_in = self.pos_enc(self.input_proj(seq))
             causal = self._get_mask(hidden_in.size(1), hidden_in.device)
             hidden = self.transformer(hidden_in, mask=causal)
-            return cast(torch.Tensor, self.proj(hidden[:, -1, :]))
-
-        latent = _encode_valid_suffix(seq, lengths, _encode)
+        else:
+            batch, timesteps, _ = seq.shape
+            positions = (valid_mask.to(torch.long).cumsum(dim=-1) - 1).clamp(min=0)
+            valid_f = valid_mask.unsqueeze(-1).to(dtype=seq.dtype)
+            hidden_in = self.pos_enc(self.input_proj(seq * valid_f), positions) * valid_f
+            causal = self._get_mask(timesteps, seq.device)
+            valid_key = valid_mask.unsqueeze(1)
+            diag = torch.eye(timesteps, device=seq.device, dtype=torch.bool).unsqueeze(0)
+            invalid_query = (~valid_mask).unsqueeze(2)
+            allow = (valid_key & ~invalid_query) | (invalid_query & diag)
+            causal_allow = causal.unsqueeze(0) == 0.0
+            per_row_mask = torch.where(
+                causal_allow & allow,
+                torch.zeros((), device=seq.device, dtype=hidden_in.dtype),
+                torch.full((), float("-inf"), device=seq.device, dtype=hidden_in.dtype),
+            )
+            attn_mask = (
+                per_row_mask.unsqueeze(1)
+                .expand(batch, self.nhead, timesteps, timesteps)
+                .reshape(batch * self.nhead, timesteps, timesteps)
+            )
+            hidden = self.transformer(hidden_in, mask=attn_mask)
+        latent = cast(torch.Tensor, self.proj(hidden[:, -1, :]))
         return torch.cat([latent, self.account_mlp(account)], dim=1)

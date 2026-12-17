@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `models.encoders.transform
 
 **Purpose:** Causal Transformer encoder (standard PyTorch ``TransformerEncoderLayer``).
 
-**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder` · **Source:** [models/encoders/transformer.py:54](../../../../models/encoders/transformer.py#L54)
+**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder` · **Source:** [models/encoders/transformer.py:57](../../../../models/encoders/transformer.py#L57)
 
 **Inputs and outputs:**
 
@@ -54,7 +54,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Encode sequence and account observations with causal self-attention.
 
-**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder.forward` · **Source:** [models/encoders/transformer.py:152](../../../../models/encoders/transformer.py#L152)
+**Exact API:** {py:obj}`models.encoders.transformer.TransformerEncoder.forward` · **Source:** [models/encoders/transformer.py:155](../../../../models/encoders/transformer.py#L155)
 
 **Inputs and outputs:**
 
