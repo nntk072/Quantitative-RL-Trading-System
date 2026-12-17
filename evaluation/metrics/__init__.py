@@ -2,7 +2,7 @@ from .limit_execution_sensitivity import (
     LIMIT_EXECUTION_SENSITIVITY_SCHEMA,
     compare_limit_execution_sensitivity,
 )
-from .pbo import PBOResult, probability_of_backtest_overfitting
+from .pbo import PBOResult, build_statistical_gate, probability_of_backtest_overfitting
 from .performance import (
     DEFAULT_PERIODS_PER_YEAR,
     LEGACY_M1_PERIODS_PER_YEAR,
@@ -22,6 +22,7 @@ __all__ = [
     "PBOResult",
     "PerformanceMetrics",
     "account_path_metric_inputs",
+    "build_statistical_gate",
     "calculate_metrics",
     "compare_limit_execution_sensitivity",
     "compute_metrics",

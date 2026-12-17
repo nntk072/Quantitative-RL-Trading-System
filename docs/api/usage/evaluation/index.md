@@ -1,6 +1,6 @@
 # Evaluation function usage
 
-This guide contains 122 public callable records across 34 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 123 public callable records across 34 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1

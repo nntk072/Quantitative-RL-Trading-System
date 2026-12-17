@@ -387,11 +387,8 @@
     {
       "links": [
         "../../../../artifacts/promotion.py#L66",
-        "../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L14",
-        "../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L36",
         "../../../../artifacts/promotion.py#L164",
-        "../../../../artifacts/promotion.py#L86",
-        "../../../../tests/unit/artifacts/test_artifact_promotion_statistical_gate.py#L43"
+        "../../../../artifacts/promotion.py#L86"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/artifacts/artifacts__promotion.md",
@@ -1127,11 +1124,13 @@
     },
     {
       "links": [
-        "../../../../evaluation/metrics/pbo.py#L20",
-        "../../../../evaluation/metrics/pbo.py#L103",
-        "../../../../evaluation/metrics/pbo.py#L45",
-        "../../../../tests/unit/evaluation/test_pbo.py#L14",
-        "../../../../tests/unit/evaluation/test_pbo.py#L27"
+        "../../../../evaluation/metrics/pbo.py#L28",
+        "../../../../evaluation/metrics/pbo.py#L111",
+        "../../../../evaluation/metrics/pbo.py#L121",
+        "../../../../tests/unit/evaluation/test_pbo.py#L48",
+        "../../../../evaluation/metrics/pbo.py#L53",
+        "../../../../tests/unit/evaluation/test_pbo.py#L15",
+        "../../../../tests/unit/evaluation/test_pbo.py#L28"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/evaluation/evaluation__metrics__pbo.md",
@@ -6440,15 +6439,16 @@
         "../../evaluation/metrics/performance.py#L19",
         "../../evaluation/metrics/performance.py#L881",
         "../../evaluation/metrics/limit_execution_sensitivity.py#L11",
-        "../../evaluation/metrics/pbo.py#L20",
+        "../../evaluation/metrics/pbo.py#L28",
         "../../evaluation/metrics/performance.py#L61",
         "../../evaluation/metrics/performance.py#L913",
+        "../../evaluation/metrics/pbo.py#L121",
         "../../evaluation/metrics/performance.py#L942",
         "../../evaluation/metrics/limit_execution_sensitivity.py#L303",
         "../../evaluation/metrics/performance.py#L642",
         "../../evaluation/metrics/performance.py#L884",
         "../../evaluation/metrics/performance.py#L470",
-        "../../evaluation/metrics/pbo.py#L45",
+        "../../evaluation/metrics/pbo.py#L53",
         "../../evaluation/metrics/performance.py#L227",
         "../../evaluation/metrics/bootstrap.py#L70",
         "../../evaluation/metrics/calibration.py#L36",

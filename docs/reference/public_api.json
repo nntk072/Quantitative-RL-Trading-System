@@ -7372,7 +7372,7 @@
       "name": "PBOResult",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 20,
+      "source_line": 28,
       "source_module": "evaluation.metrics.pbo",
       "source_path": "evaluation/metrics/pbo.py"
     },
@@ -7411,6 +7411,18 @@
       "source_line": 913,
       "source_module": "evaluation.metrics.performance",
       "source_path": "evaluation/metrics/performance.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "evaluation.metrics",
+      "kind": "function",
+      "name": "build_statistical_gate",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 121,
+      "source_module": "evaluation.metrics.pbo",
+      "source_path": "evaluation/metrics/pbo.py"
     },
     {
       "classification": "stable",
@@ -7480,7 +7492,7 @@
       "name": "probability_of_backtest_overfitting",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 45,
+      "source_line": 53,
       "source_module": "evaluation.metrics.pbo",
       "source_path": "evaluation/metrics/pbo.py"
     },
@@ -8428,7 +8440,7 @@
       "name": "PBOResult",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 20,
+      "source_line": 28,
       "source_module": "evaluation.metrics.pbo",
       "source_path": "evaluation/metrics/pbo.py"
     },
@@ -8440,7 +8452,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 113,
+      "source_line": 180,
       "source_module": "evaluation.metrics.pbo",
       "source_path": "evaluation/metrics/pbo.py"
     },
@@ -8452,7 +8464,19 @@
       "name": "_column_sharpe",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 31,
+      "source_line": 39,
+      "source_module": "evaluation.metrics.pbo",
+      "source_path": "evaluation/metrics/pbo.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.metrics.pbo",
+      "kind": "function",
+      "name": "build_statistical_gate",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 121,
       "source_module": "evaluation.metrics.pbo",
       "source_path": "evaluation/metrics/pbo.py"
     },
@@ -8464,7 +8488,7 @@
       "name": "probability_of_backtest_overfitting",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 45,
+      "source_line": 53,
       "source_module": "evaluation.metrics.pbo",
       "source_path": "evaluation/metrics/pbo.py"
     },
@@ -21448,7 +21472,7 @@
       "name": "_atomic_json",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 720,
+      "source_line": 776,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21472,7 +21496,7 @@
       "name": "_capacity_lock",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 182,
+      "source_line": 201,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21484,7 +21508,7 @@
       "name": "_data_identities",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 128,
+      "source_line": 135,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21496,7 +21520,7 @@
       "name": "_make_fit_unit",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 550,
+      "source_line": 604,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21508,7 +21532,7 @@
       "name": "_record_resource_sample",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1479,
+      "source_line": 1540,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21520,7 +21544,7 @@
       "name": "_remaining_allocation_seconds",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1235,
+      "source_line": 1296,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21532,7 +21556,7 @@
       "name": "_safe_campaign_id",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 360,
+      "source_line": 382,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21556,7 +21580,7 @@
       "name": "_slurm_job_is_allocation_timeout",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 996,
+      "source_line": 1052,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21568,7 +21592,7 @@
       "name": "_slurm_layout",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1146,
+      "source_line": 1202,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21592,7 +21616,7 @@
       "name": "_state_lock",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 702,
+      "source_line": 758,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21604,7 +21628,7 @@
       "name": "_validate_h07_gpu_inventory",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1214,
+      "source_line": 1275,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21616,7 +21640,7 @@
       "name": "_validate_h07_resource_envelope",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1181,
+      "source_line": 1242,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21628,7 +21652,7 @@
       "name": "_validate_resolved_config_snapshot",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1277,
+      "source_line": 1338,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },
@@ -21640,7 +21664,7 @@
       "name": "_validate_work_output",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 1317,
+      "source_line": 1378,
       "source_module": "experiments.runs.survival_run_dispatcher",
       "source_path": "experiments/runs/survival_run_dispatcher.py"
     },

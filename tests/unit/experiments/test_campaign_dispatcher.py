@@ -1871,3 +1871,109 @@ def test_work_claim_filters_kind_and_rejects_partial_checkpoint_retry(tmp_path: 
 
     with pytest.raises(ValueError, match="partial-checkpoint retry"):
         dispatcher.claim_next_work(run_dir, "worker-a", {"control": 1})
+
+
+def test_parameterized_campaign_plan_supports_custom_arms_gate_and_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commit = "b" * 40
+    _clean_source(monkeypatch, commit)
+    root = Path(dispatcher.ROOT)
+    control_cfg = (root / "config/research/prospective_research_protocol.yaml").read_text(
+        encoding="utf-8"
+    )
+    assert control_cfg  # sanity check repo root resolved
+
+    from omegaconf import OmegaConf
+
+    arm_cfg = tmp_path / "custom_arm.yaml"
+    base_cfg = dispatcher._arm_config_paths(root)["q0_canonical"]
+    cfg_obj = OmegaConf.load(base_cfg)
+    cfg_obj.ppo.total_timesteps = 123_456
+    OmegaConf.save(cfg_obj, arm_cfg)
+
+    bundle_dir = tmp_path / "bundle_custom"
+    bundle_dir.mkdir()
+    bundle_manifest = bundle_dir / "manifest.json"
+    bundle_manifest.write_text('{"bundle": "custom"}\n', encoding="utf-8")
+    gate_path = tmp_path / "custom_gate.json"
+    gate_path.write_text(
+        json.dumps(
+            {
+                "status": "QUOTE_BUNDLE_AND_PAIRED_CONFIG_CONTRACTS_VERIFIED",
+                "representation_gate": {
+                    "bundles": {
+                        "arm_alpha": {
+                            "path": str(bundle_dir),
+                            "manifest_sha256": dispatcher._sha256(bundle_manifest),
+                        }
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    lock_path = tmp_path / "custom_lock.json"
+    lock_path.write_text(
+        json.dumps(
+            {
+                "status": "CAPACITY_PASS_CUSTOM",
+                "h04": {
+                    "workers_total": 4,
+                    "workers_per_gpu": 2,
+                    "allocated_resources": {"gh200": 2},
+                    "all_workers_completed": True,
+                    "validated_worker_count": 4,
+                    "config_hashes": {"arm_alpha": dispatcher._sha256(arm_cfg)},
+                    "steps_per_worker": 262_144,
+                    "full_wall_aggregate_fps": 8000.0,
+                },
+                "capacity_calculation": {
+                    "passes_matrix_capacity_gate": True,
+                    "rate_reserve_factor": 0.8,
+                    "available_fit_window_after_margins_hours": 5.5,
+                },
+                "scope": {
+                    "arms": ["arm_alpha"],
+                    "seeds_per_arm": 6,
+                    "fits_per_arm": 6,
+                    "fits_total": 6,
+                    "transitions_per_fit": 123_456,
+                    "transitions_total": 6 * 123_456,
+                    "walk_forward_retraining_fits": 0,
+                },
+                "planned_h07_resources": {
+                    "nodes": 1,
+                    "cpus": 40,
+                    "memory": "512G",
+                    "gh200": 2,
+                    "workers_total": 4,
+                    "workers_per_arm": 4,
+                    "workers_per_gpu": 2,
+                    "minimum_cpus": 40,
+                    "minimum_memory_bytes": 512 * 1024**3,
+                },
+                "evaluation_window_gate": {
+                    "separate_non_exposed_development_validation_window_registered": False
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    plan = dispatcher.build_campaign_plan(
+        root,
+        "custom-study-1",
+        commit,
+        capacity_lock_path=lock_path,
+        data_gate_path=gate_path,
+        arm_configs={"arm_alpha": arm_cfg},
+        transitions_per_fit=123_456,
+        campaign_root_relpath=Path("outputs/experiments/custom/study1"),
+    )
+    assert plan["arms"] == ["arm_alpha"]
+    assert plan["transitions_per_fit"] == 123_456
+    assert plan["campaign_root_relpath"] == "outputs/experiments/custom/study1"
+    assert len(plan["work_units"]) == 6
+    monkeypatch.setenv("SLURM_JOB_NUM_NODES", "1")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,1")
+    assert dispatcher._slurm_layout(0, plan["worker_limits"], arm_count=1) == (4, 4, 2)

@@ -10,10 +10,10 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 921 |
+| stable | 922 |
 | experimental | 0 |
 | compatibility-only | 12 |
-| cross-package internal | 1038 |
+| cross-package internal | 1039 |
 | private implementation | 1810 |
 
 ## Public package exports
@@ -270,15 +270,16 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `DEFAULT_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L19) | stable |
 | `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L881) | compatibility-only |
 | `LIMIT_EXECUTION_SENSITIVITY_SCHEMA` | value | [evaluation.metrics.limit_execution_sensitivity](../../evaluation/metrics/limit_execution_sensitivity.py#L11) | stable |
-| `PBOResult` | class | [evaluation.metrics.pbo](../../evaluation/metrics/pbo.py#L20) | stable |
+| `PBOResult` | class | [evaluation.metrics.pbo](../../evaluation/metrics/pbo.py#L28) | stable |
 | `PerformanceMetrics` | class | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L61) | stable |
 | `account_path_metric_inputs` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L913) | stable |
+| `build_statistical_gate` | function | [evaluation.metrics.pbo](../../evaluation/metrics/pbo.py#L121) | stable |
 | `calculate_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L942) | stable |
 | `compare_limit_execution_sensitivity` | function | [evaluation.metrics.limit_execution_sensitivity](../../evaluation/metrics/limit_execution_sensitivity.py#L303) | stable |
 | `compute_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L642) | stable |
 | `evaluation_periods_per_year` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L884) | stable |
 | `max_drawdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L470) | stable |
-| `probability_of_backtest_overfitting` | function | [evaluation.metrics.pbo](../../evaluation/metrics/pbo.py#L45) | stable |
+| `probability_of_backtest_overfitting` | function | [evaluation.metrics.pbo](../../evaluation/metrics/pbo.py#L53) | stable |
 | `sweep_delay_breakdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L227) | stable |
 | `CI.as_tuple` | method | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L70) | stable |
 | `CalibrationReport.summary` | method | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L36) | stable |

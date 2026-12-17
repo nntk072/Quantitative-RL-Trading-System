@@ -15,6 +15,14 @@ from itertools import combinations
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from artifacts.promotion import StatisticalGate
+
+from .deflated_sharpe import (
+    deflated_sharpe_probability,
+    expected_maximum_sharpe,
+    return_moments,
+)
+
 
 @dataclass(frozen=True, slots=True)
 class PBOResult:
@@ -110,4 +118,63 @@ def probability_of_backtest_overfitting(
     )
 
 
-__all__ = ["PBOResult", "probability_of_backtest_overfitting"]
+def build_statistical_gate(
+    returns: ArrayLike,
+    *,
+    n_trials: int,
+    sharpe_std: float,
+    returns_matrix: ArrayLike | None = None,
+    n_submatrices: int = 8,
+    seed_count: int = 1,
+    min_dsr: float = 0.95,
+    max_pbo: float = 0.50,
+    min_seeds: int = 1,
+    validate: bool = True,
+) -> StatisticalGate:
+    """Evaluate Deflated Sharpe Ratio and optional CSCV PBO into a promotion gate.
+
+    Args:
+        returns: One-dimensional return series for the selected candidate strategy.
+        n_trials: Number of configurations evaluated during selection.
+        sharpe_std: Cross-trial standard deviation of candidate Sharpe ratios.
+        returns_matrix: Optional ``(n_bars, n_trials)`` return matrix for CSCV PBO.
+        n_submatrices: Even number of submatrices passed to PBO when
+            ``returns_matrix`` is supplied.
+        seed_count: Number of independent training seeds supporting the candidate.
+        min_dsr: Minimum required Deflated Sharpe Ratio probability.
+        max_pbo: Maximum permitted Probability of Backtest Overfitting.
+        min_seeds: Minimum required number of independent seeds.
+        validate: When true, validate the constructed gate and raise on threshold failure.
+
+    Returns:
+        Populated ``StatisticalGate`` suitable for ``BaselineValidation``.
+    """
+    arr = np.asarray(returns, dtype=np.float64)
+    sr, skew, kurtosis, n_obs = return_moments(arr)
+    sr0 = expected_maximum_sharpe(sharpe_std=sharpe_std, n_trials=n_trials)
+    dsr_prob = deflated_sharpe_probability(
+        sr=sr, sr0=sr0, n_obs=n_obs, skew=skew, kurtosis=kurtosis
+    )
+    pbo_prob = (
+        probability_of_backtest_overfitting(
+            returns_matrix,
+            n_submatrices=n_submatrices,
+            overfit_threshold=max_pbo,
+        ).pbo
+        if returns_matrix is not None
+        else None
+    )
+    gate = StatisticalGate(
+        deflated_sharpe_prob=float(dsr_prob),
+        pbo=pbo_prob,
+        min_dsr=min_dsr,
+        max_pbo=max_pbo,
+        seed_count=seed_count,
+        min_seeds=min_seeds,
+    )
+    if validate:
+        gate.validate()
+    return gate
+
+
+__all__ = ["PBOResult", "build_statistical_gate", "probability_of_backtest_overfitting"]

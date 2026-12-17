@@ -38,6 +38,7 @@ caller_paths:
 - evaluation/ledger/fingerprint.py
 - evaluation/ledger/reader.py
 - evaluation/ledger/writer.py
+- evaluation/metrics/pbo.py
 - evaluation/reanalysis/checkpoint_reanalysis.py
 - evaluation/reanalysis/datasets.py
 - evaluation/reanalysis/ledger_reanalysis.py
@@ -110,6 +111,7 @@ caller_paths:
 - tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
 - tests/unit/artifacts/test_checkpoint_resume_receipts.py
 - tests/unit/evaluation/test_evaluation_manifest.py
+- tests/unit/evaluation/test_pbo.py
 - tests/unit/evaluation/test_ledger_engine_blobs.py
 - tests/unit/evaluation/test_ledger_engine_reader.py
 - tests/unit/evaluation/test_ledger_reanalysis_from_retained_blobs.py
