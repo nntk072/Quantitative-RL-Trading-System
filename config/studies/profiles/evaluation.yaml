@@ -30,6 +30,8 @@ api_paths:
 - evaluation/candidate_quote_coverage.py
 - evaluation/cli.py
 - evaluation/contracts.py
+- evaluation/reporting/learning_diagnostics.py
+- evaluation/reporting/stage_summary.py
 - evaluation/supervised_controls.py
 - evaluation/metrics/__init__.py
 - evaluation/metrics/bootstrap.py
@@ -111,7 +113,9 @@ api_paths:
 - evaluation/trade_ideas/settings.py
 - evaluation/trade_ideas/statistics.py
 caller_paths:
+- tests/unit/evaluation/test_learning_diagnostics.py
 - tests/unit/evaluation/test_reanalysis_tf32_emulation.py
+- tests/unit/evaluation/test_stage_summary.py
 - tests/unit/training/test_stage_evaluation.py
 - training/runner/run_assets_stage.py
 - training/runner/stage_evaluation.py

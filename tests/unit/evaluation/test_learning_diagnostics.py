@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from evaluation.reporting.learning_diagnostics import arm_diagnostics, final_window_means
 
 
 def test_final_window_averages_only_the_last_steps_and_skips_empty_cells() -> None:
-    rows = [
+    rows: list[dict[str, Any]] = [
         {"timestep": 0.0, "approx_kl": 9.0},
         {"timestep": 100.0, "approx_kl": 0.2},
         {"timestep": 200.0, "approx_kl": 0.4},
@@ -22,12 +24,12 @@ def test_final_window_averages_only_the_last_steps_and_skips_empty_cells() -> No
 
 def test_missing_column_or_no_rows_yields_none() -> None:
     assert final_window_means([], {"x": "x"}, final_steps=10) == {"x": None}
-    rows = [{"timestep": 5.0, "other": 1.0}]
+    rows: list[dict[str, Any]] = [{"timestep": 5.0, "other": 1.0}]
     assert final_window_means(rows, {"x": "x"}, final_steps=10) == {"x": None}
 
 
 def test_arm_diagnostics_averages_seeds_and_keeps_the_seed_count() -> None:
-    tables = {
+    tables: dict[str, dict[str, Any]] = {
         "setup_m1__seed42": {
             "learning": [{"timestep": 10.0, "trade_setup/no_trade_rate": 0.9}],
             "training": [{"timestep": 10.0, "train/approx_kl": 0.01}],
