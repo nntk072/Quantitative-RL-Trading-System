@@ -39,6 +39,32 @@ def _resolve_schema_reference(
     return target
 
 
+def _reference_is_declared(
+    schema: Mapping[str, Any], value: str, *, _seen: frozenset[str] = frozenset()
+) -> bool:
+    """Return whether a ``${...}`` reference names a declared schema path, even a null leaf.
+
+    Args:
+        schema: Schema tree containing the referenced configuration path.
+        value: Full OmegaConf path reference.
+        _seen: References already followed, used to stop interpolation cycles.
+
+    Returns:
+        True when every component exists and the chain ends at a declared value, which may be
+        ``None``. False for missing components and cyclic references.
+    """
+    if value in _seen:
+        return False
+    target: Any = schema
+    for component in value[2:-1].split("."):
+        if not isinstance(target, Mapping) or component not in target:
+            return False
+        target = target[component]
+    if isinstance(target, str) and target.startswith("${") and target.endswith("}"):
+        return _reference_is_declared(schema, target, _seen=_seen | {value})
+    return True
+
+
 def reject_unknown_keys(
     values: Mapping[str, Any],
     schema: Mapping[str, Any],
@@ -80,7 +106,7 @@ def reject_unknown_keys(
             if value == schema_value:
                 continue
             referenced_schema = _resolve_schema_reference(schema_root, schema_value)
-            if referenced_schema is None:
+            if referenced_schema is None and not _reference_is_declared(schema_root, schema_value):
                 raise ConfigSchemaError(
                     f"schema reference at {path}.{key} has no declared target: {schema_value}"
                 )

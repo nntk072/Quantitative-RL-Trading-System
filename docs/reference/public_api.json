@@ -1789,6 +1789,18 @@
       "documented": true,
       "exported_from": "configuration.schema",
       "kind": "function",
+      "name": "_reference_is_declared",
+      "numpy_style": false,
+      "package": "configuration",
+      "source_line": 42,
+      "source_module": "configuration.schema",
+      "source_path": "configuration/schema.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "configuration.schema",
+      "kind": "function",
       "name": "_resolve_schema_reference",
       "numpy_style": false,
       "package": "configuration",

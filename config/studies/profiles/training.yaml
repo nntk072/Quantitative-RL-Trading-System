@@ -131,6 +131,7 @@ caller_paths:
 - tests/unit/experiments/test_run_validation_coverage.py
 - tests/unit/experiments/test_campaign_dispatcher.py
 - tests/unit/artifacts/test_checkpoint_resume_receipts.py
+- tests/unit/training/test_seed_runner_evaluate_stages.py
 source_scopes:
   - {path: training/configuration, study_ids: [training.survival_admission_and_locked_data, training.full_path_survival_qualification]}
   - {path: training/runner, study_ids: [training.configuration_and_data_preparation, training.seed_fold_checkpoint_and_resume, training.run_artifacts_and_cli]}

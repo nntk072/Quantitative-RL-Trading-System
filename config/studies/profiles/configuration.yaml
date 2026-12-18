@@ -37,6 +37,7 @@ caller_paths:
 - tests/research/test_feature_configuration_inventory.py
 - tests/research/test_trade_setup_opportunity_census.py
 - tests/unit/configuration/test_candidate_limit_sensitivity_config.py
+- tests/unit/configuration/test_data_split_sections.py
 - tests/unit/configuration/test_config_typo_safety.py
 - tests/unit/configuration/test_configuration_helpers.py
 - tests/unit/configuration/test_survival_candidate_geometry_config.py
