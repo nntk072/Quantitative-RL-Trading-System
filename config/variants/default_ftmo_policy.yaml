@@ -1,4 +1,3 @@
-variant: regime_d1_norm_tcn_control
 ftmo:
   limit_value_mode: percent_equity
   max_drawdown_mode: static

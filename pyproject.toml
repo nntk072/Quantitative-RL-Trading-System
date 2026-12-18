@@ -286,16 +286,7 @@ disallow_untyped_calls = false
 disallow_subclassing_any = false
 
 [[tool.mypy.overrides]]
-module = [
-    "simulation.environment.market_access",
-    "simulation.environment.risk_runtime",
-    "simulation.environment.execution_runtime",
-    "simulation.environment.entry_runtime",
-    "simulation.environment.diagnostics_runtime",
-    "simulation.environment.episode_runtime",
-    "simulation.environment.position_runtime",
-    "simulation.environment.observation_runtime",
-]
+module = ["simulation.environment.market_access"]
 disable_error_code = ["attr-defined", "has-type"]
 
 [build-system]

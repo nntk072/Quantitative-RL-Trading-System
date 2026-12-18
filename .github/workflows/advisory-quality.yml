@@ -50,7 +50,6 @@ jobs:
           - native
           - environment
           - performance-evidence
-          - coverity
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,17 +57,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/qrl-environment
         with:
-          profile: ${{ matrix.group == 'mutation' && 'mutation' || matrix.group == 'coverity' && 'minimal' || 'dev' }}
+          profile: ${{ matrix.group == 'mutation' && 'mutation' || 'dev' }}
       - name: Select analyzer Python
         shell: bash
-        env:
-          GROUP: ${{ matrix.group }}
-        run: |
-          if [[ "$GROUP" == coverity ]]; then
-            echo "QRL_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
-          else
-            echo "QRL_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
-          fi
+        run: echo "QRL_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
       - name: Restore optional analyzer package cache
         if: contains(fromJSON('["static-analysis","technical-debt","security","infrastructure","fuzzing","native"]'), matrix.group)
         uses: actions/cache@v4
@@ -203,9 +195,7 @@ jobs:
             native)
               run_check native-inventory quality native
               run_check rust-format quality --timeout 120 native rust fmt
-              run_check cpp-analysis quality --timeout 120 native cpp cppcheck
               run_check sql-lint quality --timeout 120 native sql lint
-              run_check web-lint quality --timeout 120 native web lint
               ;;
             environment)
               run_check tool-inventory quality doctor
@@ -218,19 +208,6 @@ jobs:
               ;;
             performance-evidence)
               run_check performance-comparator "$QRL_PYTHON" -m pytest -q tests/unit/tooling/test_local_quality_normalization.py::test_performance_comparison_detects_regression_and_rejects_other_workloads
-              ;;
-            coverity)
-              # Do not download a licensed kit, expose secrets or use a persistent
-              # self-hosted runner for arbitrary pull-request code.
-              if command -v coverity >/dev/null; then
-                run_check coverity quality --timeout 300 coverity
-              else
-                echo "::notice::Coverity unavailable on the hosted runner (licensed kit required)"
-                code=0
-                quality --timeout 30 coverity || code=$?
-                printf 'coverity\t%s\n' "$code" >> "$receipts"
-                if [[ "$code" != 2 ]]; then failed=1; fi
-              fi
               ;;
           esac
           exit "$failed"

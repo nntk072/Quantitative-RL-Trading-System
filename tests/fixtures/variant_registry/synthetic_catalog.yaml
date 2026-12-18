@@ -26,7 +26,7 @@ components:
     encoder: {kind: component, identity: design, version: v1, source: {section: architectures, fact: arch}, modules: [models/architecture_ids.py]}
     algorithm: {kind: component, identity: design, version: v1, source: {section: algorithms, fact: algo}, modules: [learning/rl/agent.py]}
     reward: {kind: component, identity: design, version: v1, modules: [simulation/environment/rewards.py]}
-    execution: {kind: component, identity: design, version: v1, modules: [simulation/environment/action_intent_runtime.py]}
+    execution: {kind: component, identity: design, version: v1, modules: [simulation/environment/entries/action_intent.py]}
     risk: {kind: component, identity: design, version: v1, modules: [training/configuration/variant_risk_policy.py]}
     seed: {kind: value, value_type: int, minimum: 0}
     budget: {kind: value, value_type: int, minimum: 1}

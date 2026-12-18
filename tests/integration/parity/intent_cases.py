@@ -2,14 +2,14 @@
 
 The expected values come from the Python functions themselves:
 
-- ``ActionDecodingMixin._decode_discrete_action`` (simulation/environment/action_runtime.py), called
+- ``ActionDecodingMixin._decode_discrete_action`` (simulation/environment/actions/decoding.py), called
   on a stub that carries only the two ranges it reads;
 - ``trading.risk.sizing.compute_lots``;
 - ``trading.risk.sizing.compute_sl_tp_from_structure`` and ``resolve_tp_target`` (structural stop and
   liquidity or RR target);
 - ``trading.risk.sizing.compute_lots_with_execution_reserve`` and
   ``trading.risk.execution_reserve.modeled_execution_reserve_usd``;
-- ``RiskRuntimeMixin._compute_lots_for`` (simulation/environment/risk_runtime.py), the whole entry
+- ``RiskRuntimeMixin._compute_lots_for`` (simulation/environment/risk/runtime.py), the whole entry
   sizing chain (per-trade ceilings, guardrail limit, reserve), called on a stub that carries the
   attributes the method reads and the real ``FTMOGuardrails`` and ``AccountState``.
 
@@ -29,8 +29,8 @@ from typing import Any
 
 import pandas as pd
 
-from simulation.environment.action_runtime import ActionDecodingMixin
-from simulation.environment.risk_runtime import RiskRuntimeMixin
+from simulation.environment.actions.decoding import ActionDecodingMixin
+from simulation.environment.risk.runtime import RiskRuntimeMixin
 from trading.account.account_state import AccountState
 from trading.risk.execution_reserve import modeled_execution_reserve_usd
 from trading.risk.guardrails import FTMOGuardrails

@@ -20,7 +20,7 @@ api_paths:
 - simulation/entry_state.py
 - simulation/environment/__init__.py
 - simulation/environment/action_diagnostics.py
-- simulation/environment/action_runtime.py
+- simulation/environment/actions/decoding.py
 - simulation/environment/bundles.py
 - simulation/environment/candidate_geometry_observation.py
 - simulation/environment/diagnostics/__init__.py
@@ -29,14 +29,10 @@ api_paths:
 - simulation/environment/entries/action_intent.py
 - simulation/environment/entries/context_cache.py
 - simulation/environment/distribution_reward.py
-- simulation/environment/entries/execution.py
-- simulation/environment/entries/funnel.py
-- simulation/environment/entries/orders.py
 - simulation/environment/entry_diagnostics.py
 - simulation/environment/entry_state.py
 - simulation/environment/env.py
 - simulation/environment/episode_equity.py
-- simulation/environment/exits/ema.py
 - simulation/environment/market_access.py
 - simulation/environment/market_view.py
 - simulation/environment/native_env_adapters.py
@@ -50,7 +46,7 @@ api_paths:
 - simulation/environment/observations/schema.py
 - simulation/environment/po3_reward.py
 - simulation/environment/rewards.py
-- simulation/environment/risk_runtime.py
+- simulation/environment/risk/runtime.py
 - simulation/environment/shared_bundle.py
 - simulation/environment/spec.py
 - simulation/environment/sweep_reward.py
@@ -62,7 +58,6 @@ caller_paths:
 - evaluation/trade_ideas/outcomes.py
 - tests/unit/simulation/test_environment/test_reset_start_mode.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
-- tests/unit/simulation/test_environment/test_compat_runtime_exports.py
 - tests/unit/simulation/test_environment/test_tick_entry_cost_cap.py
 - tests/unit/simulation/test_policy_action_coverage.py
 - tests/unit/simulation/test_timebase_contract.py

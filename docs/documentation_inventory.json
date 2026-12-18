@@ -4545,7 +4545,7 @@
         "../../../../tests/unit/simulation/test_environment/test_trade_setup_factory_config.py#L211",
         "../../../../training/configuration/variant_resolution.py#L561",
         "../../../../tests/unit/training/test_variant_resolution.py#L78",
-        "../../../../tests/unit/training/test_variant_resolver.py#L246"
+        "../../../../tests/unit/training/test_variant_resolver.py#L248"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/training/training__configuration__variant_resolution.md",

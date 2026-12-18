@@ -72,8 +72,10 @@ def test_every_variant_resolves_and_declares_reward_mode() -> None:
         )
         assert resolved["steps"] > 0
         assert resolved["seeds"]
-        policy_path = PROJECT_ROOT / "config" / "variants" / f"{name}.yaml"
-        assert policy_path.is_file(), f"missing per-variant policy YAML: {policy_path}"
+        policy_dir = PROJECT_ROOT / "config" / "variants"
+        assert (policy_dir / f"{name}.yaml").is_file() or (
+            policy_dir / "default_ftmo_policy.yaml"
+        ).is_file(), f"missing FTMO policy YAML for {name}"
         policy = load_variant_ftmo_config(name)
         assert policy["limit_value_mode"] == "percent_equity"
         assert policy["max_drawdown_mode"] == "static"
@@ -560,6 +562,43 @@ def test_experiment_run_config_overrides_are_last_in_resolved_training_args() ->
         "ftmo.risk_sizing_limit_usd=900.0",
         "ftmo.trailing_dd_limit=0.0",
     ]
+
+
+def test_variant_ftmo_policy_fallback_override_and_unknown_rejection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import training.configuration.variant_risk_policy as variant_risk_policy
+
+    base_policy = yaml.safe_load(
+        (
+            variant_risk_policy.VARIANT_POLICY_DIR / variant_risk_policy.DEFAULT_VARIANT_POLICY_FILE
+        ).read_text(encoding="utf-8")
+    )
+    (tmp_path / variant_risk_policy.DEFAULT_VARIANT_POLICY_FILE).write_text(
+        yaml.safe_dump(base_policy, sort_keys=False), encoding="utf-8"
+    )
+    override_policy = yaml.safe_load(yaml.safe_dump(base_policy))
+    override_policy["variant"] = "custom_override_variant"
+    override_policy["ftmo"]["risk_sizing_limit_usd"] = 750.0
+    (tmp_path / "custom_override_variant.yaml").write_text(
+        yaml.safe_dump(override_policy, sort_keys=False), encoding="utf-8"
+    )
+
+    monkeypatch.setattr(variant_risk_policy, "VARIANT_POLICY_DIR", tmp_path)
+
+    fallback = load_variant_ftmo_config("ladder_a0_flat")
+    assert fallback["risk_sizing_limit_usd"] == base_policy["ftmo"]["risk_sizing_limit_usd"]
+
+    overridden = load_variant_ftmo_config("custom_override_variant")
+    assert overridden["risk_sizing_limit_usd"] == 750.0
+
+    monkeypatch.setattr(
+        variant_risk_policy,
+        "VARIANT_POLICY_DIR",
+        variant_risk_policy.PROJECT_ROOT / "config" / "variants",
+    )
+    with pytest.raises(ValueError, match="missing per-variant policy YAML"):
+        load_variant_ftmo_config("unregistered_nonexistent_variant")
 
 
 if __name__ == "__main__":

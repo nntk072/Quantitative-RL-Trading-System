@@ -99,7 +99,7 @@ def test_repository_study_catalog_covers_owned_modules_and_configures_only_regis
         "config_paths"
     ]
     assert "config/research/prospective_research_protocol.yaml" in experiment_configs
-    assert "config/variants/ladder_a0_flat.yaml" in experiment_configs
+    assert "config/variants/default_ftmo_policy.yaml" in experiment_configs
     assert all(
         "arms" not in study or isinstance(study["arms"], list)
         for module in plan["modules"]

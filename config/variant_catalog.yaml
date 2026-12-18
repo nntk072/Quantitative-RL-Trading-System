@@ -551,7 +551,7 @@ components:
       kind: component
       identity: design
       version: v1
-      modules: [simulation/environment/action_intent_runtime.py, learning/rl/hybrid.py]
+      modules: [simulation/environment/entries/action_intent.py, learning/rl/hybrid.py]
     encoder:
       kind: component
       identity: design
@@ -573,7 +573,7 @@ components:
       kind: component
       identity: design
       version: v1
-      modules: [simulation/environment/action_intent_runtime.py]
+      modules: [simulation/environment/entries/action_intent.py]
     risk:
       kind: component
       identity: design
