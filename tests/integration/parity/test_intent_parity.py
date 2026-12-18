@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from simulation.environment.action_runtime import ActionDecodingMixin
+from simulation.environment.actions.decoding import ActionDecodingMixin
 from tests.integration.parity.intent_cases import FIXTURE_PATH, build_document, render
 from trading.risk.sizing import (
     compute_lots,

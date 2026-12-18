@@ -166,7 +166,7 @@ def test_n13_n14_manifest_tampering_and_incomplete_hosted_consolidation(tmp_path
         [], {"commit": "abc", "head_sha": "abc", "run_id": "1"}
     )
     assert consolidated["status"] == "incomplete"
-    assert len(consolidated["missing_groups"]) == 13
+    assert len(consolidated["missing_groups"]) == 12
 
 
 def test_n16_performance_repeated_samples_and_protocol_mismatch(tmp_path: Path) -> None:

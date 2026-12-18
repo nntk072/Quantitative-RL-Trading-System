@@ -10,6 +10,8 @@ import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 VARIANT_POLICY_DIR = PROJECT_ROOT / "config" / "variants"
+DEFAULT_VARIANT_POLICY_FILE = "default_ftmo_policy.yaml"
+EXPERIMENTS_CONFIG_PATH = PROJECT_ROOT / "config" / "experiments.yaml"
 
 _NUMERIC_FIELDS = {
     "risk_per_trade_limit",
@@ -32,34 +34,68 @@ _PERCENT_FIELDS = {
 }
 
 
-def load_variant_ftmo_config(name: str, *, required: bool = True) -> dict[str, Any]:
-    """Load one variant's explicit FTMO risk settings from ``config/variants``.
-
-    A separate file makes the percentage allowances and the maximum-loss drawdown mode inspectable for each variant.
-    A missing file is allowed only when ``required`` is false, which is for callers resolving temporary experiment registries.
-
-    Args:
-        name: Variant name the file must declare.
-        required: Whether a missing file is an error.
+def _registered_variant_names() -> set[str]:
+    """Return declared variant names from ``config/experiments.yaml``.
 
     Returns:
-        The validated ``ftmo`` settings, or an empty mapping when the file is missing and not required.
+        Set of registered variant names, or an empty set if unavailable.
+    """
+    if not EXPERIMENTS_CONFIG_PATH.is_file():
+        return set()
+    try:
+        raw = yaml.safe_load(EXPERIMENTS_CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return set()
+    if not isinstance(raw, dict):
+        return set()
+    variants = raw.get("variants")
+    if not isinstance(variants, list):
+        return set()
+    return {str(item["name"]) for item in variants if isinstance(item, dict) and "name" in item}
+
+
+def load_variant_ftmo_config(name: str, *, required: bool = True) -> dict[str, Any]:
+    """Load one variant's FTMO risk settings from ``config/variants``.
+
+    Checks ``<variant>.yaml`` first for per-variant overrides; when absent and ``name``
+    is a registered variant (or ``VARIANT_POLICY_DIR`` has been redirected with its own
+    default file), falls back to ``default_ftmo_policy.yaml``.
+    A missing file is allowed only when ``required`` is false, which is for callers
+    resolving temporary experiment registries.
+
+    Args:
+        name: Variant name to resolve.
+        required: Whether a missing policy is an error.
+
+    Returns:
+        The validated ``ftmo`` settings, or an empty mapping when missing and not required.
 
     Raises:
-        ValueError: When the file is missing and required, cannot be parsed, names another variant, has missing or extra
-            ``ftmo`` fields, does not use percent-of-equity limits, has an unsupported drawdown mode, or has a non-numeric,
-            negative, or out-of-range value.
+        ValueError: When the policy is missing and required, cannot be parsed, an explicit
+            override names another variant, has missing or extra ``ftmo`` fields, does not
+            use percent-of-equity limits, has an unsupported drawdown mode, or has a
+            non-numeric, negative, or out-of-range value.
     """
     path = VARIANT_POLICY_DIR / f"{name}.yaml"
+    default_path = VARIANT_POLICY_DIR / DEFAULT_VARIANT_POLICY_FILE
+    using_default = False
     if not path.is_file():
-        if required:
+        allow_default = default_path.is_file() and (
+            VARIANT_POLICY_DIR != PROJECT_ROOT / "config" / "variants"
+            or name in _registered_variant_names()
+        )
+        if allow_default:
+            path = default_path
+            using_default = True
+        elif required:
             raise ValueError(f"missing per-variant policy YAML: {path}")
-        return {}
+        else:
+            return {}
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
         raise ValueError(f"cannot load per-variant policy YAML {path}: {exc}") from exc
-    if not isinstance(raw, dict) or raw.get("variant") != name:
+    if not isinstance(raw, dict) or (not using_default and raw.get("variant") != name):
         raise ValueError(f"{path} must declare variant: {name}")
     ftmo = raw.get("ftmo")
     if not isinstance(ftmo, dict):

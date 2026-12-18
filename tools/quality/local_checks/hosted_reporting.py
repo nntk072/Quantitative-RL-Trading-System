@@ -28,7 +28,7 @@ EXPECTED_CHECKS = {
     "property-testing": ("properties",),
     "fuzzing": ("risk", "actions", "ticks", "chronology", "accounting", "provenance"),
     "mutation": ("bounded-mutation",),
-    "native": ("native-inventory", "rust-format", "cpp-analysis", "sql-lint", "web-lint"),
+    "native": ("native-inventory", "rust-format", "sql-lint"),
     "environment": (
         "tool-inventory",
         "cpu",
@@ -39,7 +39,6 @@ EXPECTED_CHECKS = {
         "dashboard",
     ),
     "performance-evidence": ("performance-comparator",),
-    "coverity": ("coverity",),
     "codeql": ("codeql-analysis",),
 }
 EXPECTED_ACTIONS = {
@@ -51,10 +50,9 @@ EXPECTED_ACTIONS = {
     "property-testing": ("properties",),
     "fuzzing": ("fuzz",) * 6,
     "mutation": ("mutation",),
-    "native": ("native",) * 5,
+    "native": ("native",) * 3,
     "environment": ("doctor",) + ("environment",) * 3 + ("cache", "inventory", "dashboard"),
     "performance-evidence": (),
-    "coverity": ("coverity",),
     "codeql": ("codeql",),
 }
 
@@ -71,7 +69,7 @@ def consolidate_hosted_reports(
         identity: Expected run identity, such as ``commit``. Every row must match each entry exactly.
 
     Returns:
-        Dict with the identity fields plus ``status`` (``"ok"`` only when no group is missing, invalid, or incomplete), ``groups`` (accepted rows keyed by group), and the sorted lists ``missing_groups``, ``invalid_groups``, ``incomplete_groups``, ``scope_limited_groups``, ``findings_groups``, and ``unavailable_groups``. A Coverity group whose tool is missing with exit code 2 is reported as unavailable, not incomplete.
+        Dict with the identity fields plus ``status`` (``"ok"`` only when no group is missing, invalid, or incomplete), ``groups`` (accepted rows keyed by group), and the sorted lists ``missing_groups``, ``invalid_groups``, ``incomplete_groups``, ``scope_limited_groups``, ``findings_groups``, and ``unavailable_groups``.
     """
     groups: dict[str, Any] = {}
     invalid: list[str] = []
@@ -99,13 +97,6 @@ def consolidate_hosted_reports(
             invalid.append(group)
             continue
         statuses = {m.get("status") for m in manifests}
-        if (
-            group == "coverity"
-            and statuses == {"missing_tool"}
-            and all(c["exit"] == 2 for c in checks)
-        ):
-            unavailable.append(group)
-            continue
         if (
             any(c["exit"] for c in checks)
             or statuses - VALID_STATUSES

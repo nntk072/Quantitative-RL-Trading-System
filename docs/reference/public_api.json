@@ -35457,54 +35457,6 @@
       "source_path": "simulation/environment/action_episode_initialization.py"
     },
     {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.action_intent_runtime",
-      "kind": "class",
-      "name": "ActionIntentRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 17,
-      "source_module": "simulation.environment.entries.action_intent",
-      "source_path": "simulation/environment/entries/action_intent.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.action_intent_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.action_intent_runtime",
-      "source_path": "simulation/environment/action_intent_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.action_runtime",
-      "kind": "class",
-      "name": "ActionDecodingMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 29,
-      "source_module": "simulation.environment.actions.decoding",
-      "source_path": "simulation/environment/actions/decoding.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.action_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.action_runtime",
-      "source_path": "simulation/environment/action_runtime.py"
-    },
-    {
       "classification": "private implementation",
       "documented": false,
       "exported_from": "simulation.environment.actions",
@@ -35925,54 +35877,6 @@
       "source_path": "simulation/environment/diagnostics/errors.py"
     },
     {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.diagnostics_runtime",
-      "kind": "class",
-      "name": "DiagnosticsRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 24,
-      "source_module": "simulation.environment.diagnostics.runtime",
-      "source_path": "simulation/environment/diagnostics/runtime.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.diagnostics_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.diagnostics_runtime",
-      "source_path": "simulation/environment/diagnostics_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.ema_exit_runtime",
-      "kind": "class",
-      "name": "EmaExitRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 16,
-      "source_module": "simulation.environment.exits.ema",
-      "source_path": "simulation/environment/exits/ema.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.ema_exit_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.ema_exit_runtime",
-      "source_path": "simulation/environment/ema_exit_runtime.py"
-    },
-    {
       "classification": "private implementation",
       "documented": false,
       "exported_from": "simulation.environment.entries",
@@ -36127,102 +36031,6 @@
       "source_line": 90,
       "source_module": "simulation.environment.entry_diagnostics",
       "source_path": "simulation/environment/entry_diagnostics.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.entry_execution_runtime",
-      "kind": "class",
-      "name": "EntryExecutionRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 22,
-      "source_module": "simulation.environment.entries.execution",
-      "source_path": "simulation/environment/entries/execution.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.entry_execution_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.entry_execution_runtime",
-      "source_path": "simulation/environment/entry_execution_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.entry_funnel_runtime",
-      "kind": "class",
-      "name": "EntryFunnelRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 13,
-      "source_module": "simulation.environment.entries.funnel",
-      "source_path": "simulation/environment/entries/funnel.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.entry_funnel_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.entry_funnel_runtime",
-      "source_path": "simulation/environment/entry_funnel_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.entry_order_runtime",
-      "kind": "class",
-      "name": "EntryOrderRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 17,
-      "source_module": "simulation.environment.entries.orders",
-      "source_path": "simulation/environment/entries/orders.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.entry_order_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.entry_order_runtime",
-      "source_path": "simulation/environment/entry_order_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.entry_runtime",
-      "kind": "class",
-      "name": "EntryRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 17,
-      "source_module": "simulation.environment.entries.lifecycle",
-      "source_path": "simulation/environment/entries/lifecycle.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.entry_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.entry_runtime",
-      "source_path": "simulation/environment/entry_runtime.py"
     },
     {
       "classification": "cross-package internal",
@@ -36503,30 +36311,6 @@
     {
       "classification": "cross-package internal",
       "documented": true,
-      "exported_from": "simulation.environment.episode_runtime",
-      "kind": "class",
-      "name": "EpisodeRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 35,
-      "source_module": "simulation.environment.episode.lifecycle",
-      "source_path": "simulation/environment/episode/lifecycle.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.episode_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.episode_runtime",
-      "source_path": "simulation/environment/episode_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
       "exported_from": "simulation.environment.episode_spaces_initialization",
       "kind": "class",
       "name": "EpisodeSpacesInitializationMixin",
@@ -36573,30 +36357,6 @@
       "source_path": "simulation/environment/execution_controls_initialization.py"
     },
     {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.execution_runtime",
-      "kind": "class",
-      "name": "ExecutionRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 11,
-      "source_module": "simulation.environment.exits.execution",
-      "source_path": "simulation/environment/exits/execution.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.execution_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.execution_runtime",
-      "source_path": "simulation/environment/execution_runtime.py"
-    },
-    {
       "classification": "private implementation",
       "documented": false,
       "exported_from": "simulation.environment.exits",
@@ -36633,52 +36393,28 @@
       "source_path": "simulation/environment/exits/execution.py"
     },
     {
-      "classification": "cross-package internal",
+      "classification": "private implementation",
       "documented": true,
-      "exported_from": "simulation.environment.fill_quote_runtime",
-      "kind": "class",
-      "name": "FillQuoteRuntimeMixin",
+      "exported_from": "simulation.environment.exits.protective_levels",
+      "kind": "function",
+      "name": "_level_reached",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 20,
-      "source_module": "simulation.environment.quotes.fills",
-      "source_path": "simulation/environment/quotes/fills.py"
+      "source_line": 740,
+      "source_module": "simulation.environment.exits.protective_levels",
+      "source_path": "simulation/environment/exits/protective_levels.py"
     },
     {
       "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.fill_quote_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.fill_quote_runtime",
-      "source_path": "simulation/environment/fill_quote_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
       "documented": true,
-      "exported_from": "simulation.environment.initialization_runtime",
-      "kind": "class",
-      "name": "InitializationRuntimeMixin",
+      "exported_from": "simulation.environment.exits.protective_levels",
+      "kind": "function",
+      "name": "_pending_tp_sl_quotes",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 16,
-      "source_module": "simulation.environment.episode.initialization",
-      "source_path": "simulation/environment/episode/initialization.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.initialization_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.initialization_runtime",
-      "source_path": "simulation/environment/initialization_runtime.py"
+      "source_line": 700,
+      "source_module": "simulation.environment.exits.protective_levels",
+      "source_path": "simulation/environment/exits/protective_levels.py"
     },
     {
       "classification": "cross-package internal",
@@ -37581,30 +37317,6 @@
       "source_path": "simulation/environment/observation_arrays_initialization.py"
     },
     {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.observation_runtime",
-      "kind": "class",
-      "name": "ObservationRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 36,
-      "source_module": "simulation.environment.observations.runtime",
-      "source_path": "simulation/environment/observations/runtime.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.observation_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.observation_runtime",
-      "source_path": "simulation/environment/observation_runtime.py"
-    },
-    {
       "classification": "stable",
       "documented": false,
       "exported_from": "simulation.environment.observations",
@@ -37893,54 +37605,6 @@
       "source_path": "simulation/environment/position_constants.py"
     },
     {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.position_open_runtime",
-      "kind": "class",
-      "name": "PositionOpenRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 16,
-      "source_module": "simulation.environment.positions.opening",
-      "source_path": "simulation/environment/positions/opening.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.position_open_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.position_open_runtime",
-      "source_path": "simulation/environment/position_open_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.position_runtime",
-      "kind": "class",
-      "name": "PositionRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 20,
-      "source_module": "simulation.environment.positions.lifecycle",
-      "source_path": "simulation/environment/positions/lifecycle.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.position_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.position_runtime",
-      "source_path": "simulation/environment/position_runtime.py"
-    },
-    {
       "classification": "private implementation",
       "documented": false,
       "exported_from": "simulation.environment.positions",
@@ -37951,54 +37615,6 @@
       "source_line": 3,
       "source_module": "simulation.environment.positions",
       "source_path": "simulation/environment/positions/__init__.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.protective_level_runtime",
-      "kind": "class",
-      "name": "ProtectiveLevelRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 25,
-      "source_module": "simulation.environment.exits.protective_levels",
-      "source_path": "simulation/environment/exits/protective_levels.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.protective_level_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 9,
-      "source_module": "simulation.environment.protective_level_runtime",
-      "source_path": "simulation/environment/protective_level_runtime.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": true,
-      "exported_from": "simulation.environment.protective_level_runtime",
-      "kind": "function",
-      "name": "_level_reached",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 740,
-      "source_module": "simulation.environment.exits.protective_levels",
-      "source_path": "simulation/environment/exits/protective_levels.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": true,
-      "exported_from": "simulation.environment.protective_level_runtime",
-      "kind": "function",
-      "name": "_pending_tp_sl_quotes",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 700,
-      "source_module": "simulation.environment.exits.protective_levels",
-      "source_path": "simulation/environment/exits/protective_levels.py"
     },
     {
       "classification": "private implementation",
@@ -38107,30 +37723,6 @@
       "source_line": 183,
       "source_module": "simulation.environment.risk_entry_initialization",
       "source_path": "simulation/environment/risk_entry_initialization.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.risk_runtime",
-      "kind": "class",
-      "name": "RiskRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 25,
-      "source_module": "simulation.environment.risk.runtime",
-      "source_path": "simulation/environment/risk/runtime.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.risk_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.risk_runtime",
-      "source_path": "simulation/environment/risk_runtime.py"
     },
     {
       "classification": "private implementation",
@@ -38315,30 +37907,6 @@
     {
       "classification": "cross-package internal",
       "documented": true,
-      "exported_from": "simulation.environment.step_accounting_runtime",
-      "kind": "class",
-      "name": "StepAccountingRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 17,
-      "source_module": "simulation.environment.accounting.step",
-      "source_path": "simulation/environment/accounting/step.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.step_accounting_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.step_accounting_runtime",
-      "source_path": "simulation/environment/step_accounting_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
       "exported_from": "simulation.environment.step_action_execution",
       "kind": "class",
       "name": "StepActionExecutionMixin",
@@ -38363,102 +37931,6 @@
     {
       "classification": "cross-package internal",
       "documented": true,
-      "exported_from": "simulation.environment.step_constraints_runtime",
-      "kind": "class",
-      "name": "StepConstraintsRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 18,
-      "source_module": "simulation.environment.episode.constraints",
-      "source_path": "simulation/environment/episode/constraints.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.step_constraints_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.step_constraints_runtime",
-      "source_path": "simulation/environment/step_constraints_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.step_end_runtime",
-      "kind": "class",
-      "name": "StepEndRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 19,
-      "source_module": "simulation.environment.episode.end",
-      "source_path": "simulation/environment/episode/end.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.step_end_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.step_end_runtime",
-      "source_path": "simulation/environment/step_end_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.step_info_runtime",
-      "kind": "class",
-      "name": "StepInfoRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 21,
-      "source_module": "simulation.environment.episode.info",
-      "source_path": "simulation/environment/episode/info.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.step_info_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.step_info_runtime",
-      "source_path": "simulation/environment/step_info_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.step_runtime",
-      "kind": "class",
-      "name": "StepRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 14,
-      "source_module": "simulation.environment.episode.step",
-      "source_path": "simulation/environment/episode/step.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.step_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.step_runtime",
-      "source_path": "simulation/environment/step_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
       "exported_from": "simulation.environment.strategy_initialization",
       "kind": "class",
       "name": "StrategyInitializationMixin",
@@ -38479,30 +37951,6 @@
       "source_line": 108,
       "source_module": "simulation.environment.strategy_initialization",
       "source_path": "simulation/environment/strategy_initialization.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.tick_quote_runtime",
-      "kind": "class",
-      "name": "TickQuoteRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 20,
-      "source_module": "simulation.environment.quotes.ticks",
-      "source_path": "simulation/environment/quotes/ticks.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.tick_quote_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.tick_quote_runtime",
-      "source_path": "simulation/environment/tick_quote_runtime.py"
     },
     {
       "classification": "cross-package internal",
@@ -38551,54 +37999,6 @@
       "source_line": 12,
       "source_module": "simulation.environment.timebase",
       "source_path": "simulation/environment/timebase.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.trade_accounting_runtime",
-      "kind": "class",
-      "name": "TradeAccountingRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 17,
-      "source_module": "simulation.environment.accounting.trades",
-      "source_path": "simulation/environment/accounting/trades.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.trade_accounting_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.trade_accounting_runtime",
-      "source_path": "simulation/environment/trade_accounting_runtime.py"
-    },
-    {
-      "classification": "cross-package internal",
-      "documented": true,
-      "exported_from": "simulation.environment.trade_entry_record_runtime",
-      "kind": "class",
-      "name": "TradeEntryRecordRuntimeMixin",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 19,
-      "source_module": "simulation.environment.positions.entry_record",
-      "source_path": "simulation/environment/positions/entry_record.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": false,
-      "exported_from": "simulation.environment.trade_entry_record_runtime",
-      "kind": "value",
-      "name": "__all__",
-      "numpy_style": false,
-      "package": "simulation",
-      "source_line": 5,
-      "source_module": "simulation.environment.trade_entry_record_runtime",
-      "source_path": "simulation/environment/trade_entry_record_runtime.py"
     },
     {
       "classification": "private implementation",
@@ -44296,7 +43696,7 @@
       "name": "_NUMERIC_FIELDS",
       "numpy_style": false,
       "package": "training",
-      "source_line": 14,
+      "source_line": 16,
       "source_module": "training.configuration.variant_risk_policy",
       "source_path": "training/configuration/variant_risk_policy.py"
     },
@@ -44308,7 +43708,7 @@
       "name": "_PERCENT_FIELDS",
       "numpy_style": false,
       "package": "training",
-      "source_line": 26,
+      "source_line": 28,
       "source_module": "training.configuration.variant_risk_policy",
       "source_path": "training/configuration/variant_risk_policy.py"
     },
@@ -44320,7 +43720,7 @@
       "name": "_REQUIRED_FIELDS",
       "numpy_style": false,
       "package": "training",
-      "source_line": 25,
+      "source_line": 27,
       "source_module": "training.configuration.variant_risk_policy",
       "source_path": "training/configuration/variant_risk_policy.py"
     },
@@ -44332,7 +43732,19 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "training",
-      "source_line": 108,
+      "source_line": 144,
+      "source_module": "training.configuration.variant_risk_policy",
+      "source_path": "training/configuration/variant_risk_policy.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "training.configuration.variant_risk_policy",
+      "kind": "function",
+      "name": "_registered_variant_names",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 37,
       "source_module": "training.configuration.variant_risk_policy",
       "source_path": "training/configuration/variant_risk_policy.py"
     },
@@ -44344,7 +43756,7 @@
       "name": "load_variant_ftmo_config",
       "numpy_style": false,
       "package": "training",
-      "source_line": 35,
+      "source_line": 57,
       "source_module": "training.configuration.variant_risk_policy",
       "source_path": "training/configuration/variant_risk_policy.py"
     },
@@ -44356,7 +43768,7 @@
       "name": "variant_ftmo_overrides",
       "numpy_style": false,
       "package": "training",
-      "source_line": 94,
+      "source_line": 130,
       "source_module": "training.configuration.variant_risk_policy",
       "source_path": "training/configuration/variant_risk_policy.py"
     },
