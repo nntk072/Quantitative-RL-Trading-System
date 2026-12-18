@@ -36,7 +36,8 @@ def _canonical(value: Any) -> Any:
     if isinstance(value, np.generic):
         return _canonical(value.item())
     if isinstance(value, float):
-        return "nan" if value != value else repr(value)
+        # Nine significant digits: CPU instruction paths differ across hosts in the last bits.
+        return "nan" if value != value else f"{value:.9g}"
     if isinstance(value, (bool, int, str)) or value is None:
         return value
     return str(value)
@@ -92,13 +93,12 @@ def run_tick_trace() -> tuple[str, dict[str, int]]:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest(), stats
 
 
-# Recaptured 2026-12-18 for the v103 step: observations, rewards and the trade log match the
-# 2026-12-11 capture; the payload adds info keys reward_parts and entry_rejected_warmup. The
-# x86_64 digest matches the x86 compute node and the GitHub runner. The earlier host digests
-# (6a17..., 6c7a...) describe the pre-v103 info and are superseded. The aarch64 value still
-# needs a run.
+# Recaptured 2026-12-18 for the v103 step, with floats rounded to nine significant digits. The
+# previous full-precision digests differed across GitHub runners for identical code (cbef9..., 54cfc...),
+# because CPU instruction paths change the last bits; rounding keeps behaviour changes detectable.
+# The x86_64 digest is from the x86 compute node. The aarch64 value still needs a run.
 _GOLDEN_HASHES: dict[str, set[str]] = {
-    "x86_64": {"cbef9abe4fc05fdde170fc35fff5bf555b7e247a7d77ed42cc9bafe691b958a1"},
+    "x86_64": {"0e142695786bfe963ab808f702df03356eed9dd92ff106ed2eea1ac8bc7bd6cc"},
     "aarch64": {"a7ffc31f08ba0f40a24ea4461c1bda59c923f8cd70bab09a4093844379e27e36"},
 }
 

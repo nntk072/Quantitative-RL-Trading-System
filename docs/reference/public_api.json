@@ -14218,6 +14218,42 @@
     },
     {
       "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_summary",
+      "kind": "function",
+      "name": "_mean",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 119,
+      "source_module": "evaluation.reporting.stage_summary",
+      "source_path": "evaluation/reporting/stage_summary.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_summary",
+      "kind": "function",
+      "name": "_optional_float",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 131,
+      "source_module": "evaluation.reporting.stage_summary",
+      "source_path": "evaluation/reporting/stage_summary.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_summary",
+      "kind": "function",
+      "name": "_write_csv",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 185,
+      "source_module": "evaluation.reporting.stage_summary",
+      "source_path": "evaluation/reporting/stage_summary.py"
+    },
+    {
+      "classification": "private implementation",
       "documented": false,
       "exported_from": "evaluation.reporting.trade_event_export",
       "kind": "value",
