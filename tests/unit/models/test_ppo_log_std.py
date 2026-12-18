@@ -327,6 +327,23 @@ def test_build_agent_width_11_multi_tp_sl_tp_simplex() -> None:
     assert mode_index("exit", 11) == 10
 
 
+@pytest.mark.parametrize(("bound", "stays_inside"), [(True, True), (False, False)])
+def test_bound_action_mean_keeps_the_gaussian_mean_inside_the_action_box(
+    bound: bool, stays_inside: bool
+) -> None:
+    cfg = _ppo_cfg()
+    cfg.ppo.bound_action_mean = bound
+    env = make_env(continuous=True)
+    model = build_agent(env, cfg, arch="tcn", algo="ppo")
+    assert model.policy.bound_action_mean is bound
+    with torch.no_grad():
+        model.policy.action_net.bias.fill_(3.0)
+    obs, _ = env.reset()
+    mean = model.policy.get_distribution(model.policy.obs_to_tensor(obs)[0]).distribution.loc
+    assert bool((mean.abs() <= 1.0).all()) is stays_inside
+    assert model.policy._get_constructor_parameters()["bound_action_mean"] is bound
+
+
 def test_policy_account_value_weight_matches_observation_width() -> None:
     env = make_env(continuous=True)
     env = TradingEnv(

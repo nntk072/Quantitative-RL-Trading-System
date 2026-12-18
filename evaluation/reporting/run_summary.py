@@ -52,7 +52,7 @@ _TABLE_ROWS: tuple[tuple[str, str], ...] = (
     ("Daily Return Volatility", "daily_return_std_pct"),
     ("Worst Daily Return", "daily_return_min_pct"),
     ("Best Daily Return", "daily_return_max_pct"),
-    ("Ruin Time (Sessions)", "time_to_ruin_sessions"),
+    ("Ruin Time (Observed Sessions)", "time_to_ruin_sessions"),
 )
 
 
@@ -154,7 +154,7 @@ def _format_value(label: str, value: float) -> str:
         return f"{value * 100:.2f}%"
     if label == "Turnover":
         return f"{value:.6f}"
-    if label in ("Daily Return Samples", "Ruin Time (Sessions)"):
+    if label in ("Daily Return Samples", "Ruin Time (Observed Sessions)"):
         return str(int(value))
     if label == "Total PnL":
         return f"{value:.2f}"

@@ -552,11 +552,12 @@ def test_plan_worker_capacity_applies_bundle_memory_estimate_and_no_gpu_fallback
     assert bars["nodes"]["other"]["gpu_capacity"] == 1
 
 
-def test_sample_resources_continues_when_cgroup_and_gpu_sampling_fail(
+def test_sample_resources_writes_header_and_blank_gpu_columns_without_gpu(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(resources, "utc", lambda: "timestamp")
     monkeypatch.setattr(resources, "cgroup_memory_file", lambda _name: None)
+    monkeypatch.setattr(resources, "job_memory_file", lambda _name: None)
     monkeypatch.setattr(cast(Any, resources).os, "getloadavg", lambda: (0.25, 0.2, 0.1))
 
     def unavailable(*_args: Any, **_kwargs: Any) -> None:
@@ -564,44 +565,216 @@ def test_sample_resources_continues_when_cgroup_and_gpu_sampling_fail(
 
     monkeypatch.setattr(cast(Any, resources).subprocess, "run", unavailable)
     target = tmp_path / "samples.csv"
-    resources.sample_resources(target)
+    resources.sample_resources(target, started_monotonic=0.0)
 
-    with target.open(encoding="utf-8") as stream:
-        row = next(csv.reader(stream))
-    assert row == ["timestamp", "0.25", "", "", "", "", "", ""]
+    rows = list(csv.reader(target.open(encoding="utf-8")))
+    assert rows[0] == resources.RESOURCE_SAMPLE_HEADER
+    assert rows[1][0] == "timestamp"
+    assert rows[1][4] == "0.25"
+    assert rows[1][5:8] == ["", "", ""]
+    assert rows[1][8:] == ["", "", "", "", ""]
 
 
-def test_sample_resources_appends_host_cgroup_and_gpu_values(
+def test_sample_resources_records_job_memory_and_gpu_rows(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    counters = {
-        name: tmp_path / name
-        for name in ("memory.current", "memory.max", "memory.peak", "memory.events")
+    job_files = {
+        "memory.max": tmp_path / "memory.max",
+        "memory.current": tmp_path / "memory.current",
+        "memory.peak": tmp_path / "memory.peak",
     }
-    for name, path in counters.items():
-        path.write_text(f"{name}: 123\n")
+    job_files["memory.max"].write_text("343597383680\n")
+    job_files["memory.current"].write_text("52370894848\n")
+    job_files["memory.peak"].write_text("76909182976\n")
     monkeypatch.setattr(resources, "utc", lambda: "2026-01-02T00:00:00+00:00")
-    monkeypatch.setattr(resources, "cgroup_memory_file", lambda name: counters[name])
+    monkeypatch.setattr(resources, "job_memory_file", lambda name: job_files.get(name))
     monkeypatch.setattr(cast(Any, resources).os, "getloadavg", lambda: (1.5, 1.0, 0.5))
+    monkeypatch.setenv("SLURM_JOB_ID", "22285209")
+    monkeypatch.setenv("SLURM_CPUS_ON_NODE", "16")
     monkeypatch.setattr(
         cast(Any, resources).subprocess,
         "run",
         lambda *_args, **_kwargs: subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="45, 512\n", stderr=""
+            args=[],
+            returncode=0,
+            stdout="0, NVIDIA H200 MIG 3g.71gb, 45, 512, 71680\n",
+            stderr="",
         ),
     )
     target = tmp_path / "samples.csv"
 
-    resources.sample_resources(target)
+    resources.sample_resources(target, started_monotonic=0.0)
 
-    row = next(csv.reader(target.open(encoding="utf-8")))
-    assert row == [
-        "2026-01-02T00:00:00+00:00",
-        "1.5",
-        "memory.current: 123",
-        "memory.max: 123",
-        "memory.peak: 123",
-        "memory.events: 123",
+    rows = list(csv.reader(target.open(encoding="utf-8")))
+    assert rows[1][2:] == [
+        "22285209",
+        "16",
+        "1.50",
+        "343597383680",
+        "52370894848",
+        "76909182976",
+        "0",
+        "NVIDIA H200 MIG 3g.71gb",
         "45",
         "512",
+        "71680",
     ]
+
+
+def test_summarize_resource_samples_reports_peaks_and_gpu_figures(tmp_path: pathlib.Path) -> None:
+    target = tmp_path / "resources.csv"
+    with target.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(resources.RESOURCE_SAMPLE_HEADER)
+        writer.writerow(
+            [
+                "t1",
+                "0.0",
+                "22285209",
+                "16",
+                "10.00",
+                "100",
+                "40",
+                "50",
+                "0",
+                "G",
+                "20",
+                "100",
+                "200",
+            ]
+        )
+        writer.writerow(
+            [
+                "t2",
+                "30.0",
+                "22285209",
+                "16",
+                "12.00",
+                "100",
+                "60",
+                "70",
+                "0",
+                "G",
+                "60",
+                "150",
+                "200",
+            ]
+        )
+
+    summary = resources.summarize_resource_samples(target)
+
+    assert summary["samples"] == 2
+    assert summary["elapsed_s"] == 30.0
+    assert summary["cpus_allocated"] == 16
+    assert summary["job_mem_limit_bytes"] == 100
+    assert summary["job_mem_current_max_bytes"] == 60
+    assert summary["job_mem_peak_max_bytes"] == 70
+    assert summary["gpu_util_pct_mean"] == 40.0
+    assert summary["gpu_util_pct_max"] == 60.0
+    assert summary["gpu_mem_used_mib_max"] == 150.0
+    assert resources.write_resource_summary(target).name == "resources_summary.json"
+
+
+def test_summarize_resource_samples_skips_unreported_gpu_utilization(
+    tmp_path: pathlib.Path,
+) -> None:
+    target = tmp_path / "resources.csv"
+    with target.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(resources.RESOURCE_SAMPLE_HEADER)
+        writer.writerow(
+            [
+                "t1",
+                "0.0",
+                "22296608",
+                "16",
+                "10.00",
+                "100",
+                "40",
+                "50",
+                "0",
+                "G",
+                "[N/A]",
+                "100",
+                "200",
+            ]
+        )
+
+    summary = resources.summarize_resource_samples(target)
+
+    assert summary["samples"] == 1
+    assert summary["gpu_util_pct_mean"] is None
+    assert summary["gpu_util_pct_max"] is None
+    assert summary["gpu_mem_used_mib_max"] == 100.0
+
+
+def test_job_memory_file_finds_the_job_scope_file_only_inside_a_slurm_job(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    assert resources.job_memory_file("memory.current") is None
+
+    monkeypatch.setenv("SLURM_JOB_ID", "4242")
+    assert resources.job_memory_file("memory.current") is None
+
+    wanted = "/sys/fs/cgroup/slurmstepd.scope/job_4242/memory.current"
+    monkeypatch.setattr(
+        pathlib.Path,
+        "is_file",
+        lambda self: str(self) == wanted,
+    )
+    assert resources.job_memory_file("memory.current") == pathlib.Path(wanted)
+
+
+def test_read_int_file_returns_none_for_missing_unlimited_or_absent_files(tmp_path) -> None:
+    counter = tmp_path / "memory.max"
+    counter.write_text("2147483648\n", encoding="utf-8")
+    assert resources._read_int_file(counter) == 2147483648
+
+    counter.write_text("max\n", encoding="utf-8")
+    assert resources._read_int_file(counter) is None
+    assert resources._read_int_file(tmp_path / "absent") is None
+    assert resources._read_int_file(None) is None
+
+
+def test_gpu_samples_parse_nvidia_smi_rows_and_tolerate_failures(monkeypatch) -> None:
+    def completed(stdout: str, returncode: int = 0) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(
+            args=["nvidia-smi"], returncode=returncode, stdout=stdout
+        )
+
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *a, **k: completed("0, NVIDIA H100, 42, 1024, 81559\nmalformed row\n"),
+    )
+    rows = resources.gpu_samples()
+    assert [row["index"] for row in rows] == ["0"]
+    assert rows[0]["name"] == "NVIDIA H100"
+
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: completed("", returncode=9))
+    assert resources.gpu_samples() == []
+
+    def unavailable(*a: Any, **k: Any) -> None:
+        raise OSError("nvidia-smi missing")
+
+    monkeypatch.setattr(subprocess, "run", unavailable)
+    assert resources.gpu_samples() == []
+
+
+def test_summarize_resource_samples_reports_counts_for_written_and_absent_files(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr("compute.slurm.worker_resources.gpu_samples", lambda: [])
+    absent = tmp_path / "absent.csv"
+    assert resources.summarize_resource_samples(absent) == {"samples": 0}
+
+    path = tmp_path / "resources.csv"
+    resources.sample_resources(path, started_monotonic=0.0)
+    resources.sample_resources(path, started_monotonic=0.0)
+    summary = resources.summarize_resource_samples(path)
+    assert summary["samples"] >= 1
+
+    header_only = tmp_path / "header_only.csv"
+    header_only.write_text("timestamp_utc\n", encoding="utf-8")
+    assert resources.summarize_resource_samples(header_only) == {"samples": 0}

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from artifacts.atomic import write_json_atomic
+from artifacts.executed_code import EXECUTED_CODE_ENV
 from training.configuration.variant_resolution import resolve_variant, train_args
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -162,6 +163,7 @@ def main() -> int:
         environment["CUDA_VISIBLE_DEVICES"] = os.getenv("GPU_ID", "0")
         environment.setdefault("QUANT_RL_MAX_N_ENVS", "64")
         environment["PYTHONUNBUFFERED"] = "1"
+        environment[EXECUTED_CODE_ENV] = str(run_output / "executed_code.json")
         with log_path.open("a", encoding="utf-8") as log:
             process = subprocess.run(
                 command,

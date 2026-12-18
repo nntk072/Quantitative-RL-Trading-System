@@ -67,7 +67,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the run's absolute minimum structural stop distance in price points.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.configured_min_sl_points` · **Source:** [simulation/environment/trading_environment_factory.py:622](../../../../simulation/environment/trading_environment_factory.py#L622)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.configured_min_sl_points` · **Source:** [simulation/environment/trading_environment_factory.py:646](../../../../simulation/environment/trading_environment_factory.py#L646)
 
 **Inputs and outputs:**
 
@@ -135,7 +135,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Build the broker ``CostModel`` from ``costs.*``.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.cost_model` · **Source:** [simulation/environment/trading_environment_factory.py:594](../../../../simulation/environment/trading_environment_factory.py#L594)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.cost_model` · **Source:** [simulation/environment/trading_environment_factory.py:618](../../../../simulation/environment/trading_environment_factory.py#L618)
 
 **Inputs and outputs:**
 
@@ -269,7 +269,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the milliseconds between the crossing tick and the SL/TP fill.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.fill_delay_ms` · **Source:** [simulation/environment/trading_environment_factory.py:425](../../../../simulation/environment/trading_environment_factory.py#L425)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.fill_delay_ms` · **Source:** [simulation/environment/trading_environment_factory.py:449](../../../../simulation/environment/trading_environment_factory.py#L449)
 
 **Inputs and outputs:**
 
@@ -287,7 +287,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L382)
+1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L406)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -307,7 +307,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L787)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L835)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -374,7 +374,7 @@ def eval_guardrail_kwargs(cfg: Any) -> dict[str, float]:
     return kwargs
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L698)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L722)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -405,7 +405,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Construct a configured trading environment and its feature/observation adapters.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.make_env` · **Source:** [simulation/environment/trading_environment_factory.py:638](../../../../simulation/environment/trading_environment_factory.py#L638)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.make_env` · **Source:** [simulation/environment/trading_environment_factory.py:662](../../../../simulation/environment/trading_environment_factory.py#L662)
 
 **Inputs and outputs:**
 
@@ -476,7 +476,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L711)
+1. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L735)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -546,7 +546,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L706)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L730)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -577,7 +577,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the maximum permitted delay from sampled arrival to the next tick quote.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.max_tick_quote_wait_ms` · **Source:** [simulation/environment/trading_environment_factory.py:528](../../../../simulation/environment/trading_environment_factory.py#L528)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.max_tick_quote_wait_ms` · **Source:** [simulation/environment/trading_environment_factory.py:552](../../../../simulation/environment/trading_environment_factory.py#L552)
 
 **Inputs and outputs:**
 
@@ -595,7 +595,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L386)
+1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L410)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -615,7 +615,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L789)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L837)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -646,7 +646,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Decide whether multi-window observations apply and resolve the window lengths.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.mtf_settings` · **Source:** [simulation/environment/trading_environment_factory.py:546](../../../../simulation/environment/trading_environment_factory.py#L546)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.mtf_settings` · **Source:** [simulation/environment/trading_environment_factory.py:570](../../../../simulation/environment/trading_environment_factory.py#L570)
 
 **Inputs and outputs:**
 
@@ -713,7 +713,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the maximum exclusive randomized tick latency; zero means immediate tick.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.randomized_fill_latency_ms` · **Source:** [simulation/environment/trading_environment_factory.py:470](../../../../simulation/environment/trading_environment_factory.py#L470)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.randomized_fill_latency_ms` · **Source:** [simulation/environment/trading_environment_factory.py:494](../../../../simulation/environment/trading_environment_factory.py#L494)
 
 **Inputs and outputs:**
 
@@ -731,7 +731,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L383)
+1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L407)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -751,7 +751,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L687)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L711)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -782,7 +782,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve the opt-in D1 branch and require its train-only source scaling.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.regime_observation_enabled` · **Source:** [simulation/environment/trading_environment_factory.py:501](../../../../simulation/environment/trading_environment_factory.py#L501)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.regime_observation_enabled` · **Source:** [simulation/environment/trading_environment_factory.py:525](../../../../simulation/environment/trading_environment_factory.py#L525)
 
 **Inputs and outputs:**
 
@@ -806,7 +806,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L405)
+1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L429)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -826,7 +826,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L801)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L849)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -857,7 +857,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Read the configured market-data session calendar.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.scheduled_session_closes` · **Source:** [simulation/environment/trading_environment_factory.py:580](../../../../simulation/environment/trading_environment_factory.py#L580)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.scheduled_session_closes` · **Source:** [simulation/environment/trading_environment_factory.py:604](../../../../simulation/environment/trading_environment_factory.py#L604)
 
 **Inputs and outputs:**
 
@@ -875,7 +875,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L409)
+1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L433)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -895,7 +895,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L805)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L853)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1052,7 +1052,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return whether the effective config forbids candle-priced execution fills.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.tick_execution_required` · **Source:** [simulation/environment/trading_environment_factory.py:488](../../../../simulation/environment/trading_environment_factory.py#L488)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.tick_execution_required` · **Source:** [simulation/environment/trading_environment_factory.py:512](../../../../simulation/environment/trading_environment_factory.py#L512)
 
 **Inputs and outputs:**
 
@@ -1070,7 +1070,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L385)
+1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L409)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1090,7 +1090,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L686)
+2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L710)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

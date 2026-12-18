@@ -20,7 +20,12 @@ from artifacts.plot_sources import record_plot_sources
 from configuration.paths import repository_root
 from decisioning.contracts import DecisionProvider
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
-from evaluation.period_role import evaluation_input_end, evaluation_period_role
+from evaluation.period_role import (
+    evaluation_input_end,
+    evaluation_period_role,
+    evaluation_stages,
+    stage_switch_enabled,
+)
 from evaluation.reporting.run_artifact_writer import save_run
 from evaluation.reporting.run_manifest import (
     build_stop_candidate_schema,
@@ -51,6 +56,7 @@ from learning.rl.checkpoint import is_sb3_box_model, load_sb3_training_checkpoin
 from learning.rl.ppo import install_post_update_std_clip
 from learning.rl.rollout_geometry import ppo_rollout_geometry_manifest
 from market_data.loading.ticks import ticks_covering
+from market_data.splits.definitions import slice_window
 from trading.policy import resolve_trading_policy
 from training.artifacts import (
     action_schema_manifest,
@@ -71,6 +77,7 @@ from training.callbacks.activity import (
     assess_dead_rollouts,
     assess_train_activity,
     dead_rollout_limit,
+    merge_resumed_diagnostics,
 )
 from training.callbacks.dashboard import TrainingDashboardCallback, ppo_log_interval
 from training.callbacks.debug_trace import install_flight_recorder
@@ -199,6 +206,9 @@ class SeedRunContext:
 class SeedRunner:
     """Execute one seed through preparation, learning, evaluation, and export."""
 
+    # (result, metrics, bars, secondary bars) of the development-validation stage, when one ran.
+    validation_stage: tuple[Any, Any, Any, Any] | None = None
+
     def __init__(self, context: SeedRunContext, seed: int) -> None:
         """Create the runner for one seed and its state holders.
 
@@ -259,10 +269,11 @@ class SeedRunner:
         if str(cfg.env.get("reward_mode", "dsr")).strip().lower() == "survival":
             return "survival_qualification"
         args = getattr(configuration, "args", None)
-        if getattr(args, "resume_checkpoint", None):
-            return "portfolio_after_survival"
+        # Direct authorization wins: a crash-recovery resume of a gate-free run has no gate manifest.
         if cfg.training.get("require_survival_gate_for_portfolio", True) is False:
             return "direct_economic_optimization"
+        if getattr(args, "resume_checkpoint", None):
+            return "portfolio_after_survival"
         raise RuntimeError(
             "non-survival training has neither a survival gate nor direct authorization"
         )
@@ -289,12 +300,16 @@ class SeedRunner:
 
         Raises:
             FileNotFoundError: When a configured resume checkpoint does not exist.
-            ValueError: When a resume checkpoint has more steps than requested, its stop-candidate schema differs from the
-                current config, or the dead-rollout limit is set for a non-PPO learner.
+            ValueError: When a resume checkpoint is more than one rollout past the requested steps, its stop-candidate
+                schema differs from the current config, or the dead-rollout limit is set for a non-PPO learner.
         """
         ctx = self.context
         args = ctx.preparation.configuration.args
         cfg = ctx.preparation.configuration.cfg
+        if not stage_switch_enabled(cfg, "training"):
+            raise NotImplementedError(
+                "evaluation.run_stages.training=false is not supported: fitting always runs"
+            )
         seed = self.seed
         seeds = ctx.preparation.run_assets.seeds
         is_multi_seed = ctx.preparation.run_assets.is_multi_seed
@@ -422,11 +437,14 @@ class SeedRunner:
                 model,
                 train_env.candidate_geometry_observation_schema,
             )
-            if int(model.num_timesteps) > int(timesteps):
+            overshoot = int(model.num_timesteps) - int(timesteps)
+            # PPO rounds the last rollout up, so a finished run ends up to one rollout past the target.
+            rollout_steps = int(getattr(model, "n_steps", 0)) * int(getattr(model, "n_envs", 1))
+            if overshoot > rollout_steps:
                 raise ValueError(
                     f"resume checkpoint has {model.num_timesteps} steps, exceeding requested {timesteps}"
                 )
-            learning_timesteps = int(timesteps) - int(model.num_timesteps)
+            learning_timesteps = max(0, -overshoot)
             log.info(
                 "Resuming %s from %s at %d/%d steps; %d remain",
                 str(args.algo).upper(),
@@ -877,8 +895,18 @@ class SeedRunner:
             best_cb._run_eval()
         phase_timings_seconds["ppo_learn"] = time.perf_counter() - phase_started
         diagnostics_path = seed_model_dir / "learning_diagnostics.csv"
+        lineage_diagnostics = pd.read_csv(diagnostics_path) if diagnostics_path.is_file() else None
+        if args.resume_checkpoint:
+            earlier_path = Path(str(args.resume_checkpoint)).parent / "learning_diagnostics.csv"
+            lineage_diagnostics = merge_resumed_diagnostics(
+                pd.read_csv(earlier_path) if earlier_path.is_file() else None,
+                lineage_diagnostics,
+                resumed_at=int(getattr(self, "initial_timesteps", 0)),
+            )
+            if lineage_diagnostics is not None:
+                lineage_diagnostics.to_csv(diagnostics_path, index=False)
         self.dead_rollouts = assess_dead_rollouts(
-            pd.read_csv(diagnostics_path) if diagnostics_path.is_file() else None,
+            lineage_diagnostics,
             max_fraction=cfg.training.get("max_dead_rollout_fraction"),
         )
         if not self.dead_rollouts["ok"]:
@@ -972,6 +1000,14 @@ class SeedRunner:
             raise RuntimeError("learner did not produce a final checkpoint path")
         log.info("Model saved: %s", model_path)
 
+        stages = evaluation_stages(cfg)
+        if stages:
+            self.evaluate_stages(stages)
+            return
+
+        if not stage_switch_enabled(cfg, "testing"):
+            log.info("Skipping the single test replay: evaluation.run_stages.testing is false")
+            return
         # Reseed stochastic evaluation so the report-only replay trajectory can be reproduced.
         deterministic_eval = self.final_eval_deterministic
         _setup_rngs(seed)
@@ -1044,6 +1080,118 @@ class SeedRunner:
         self.model_path = model_path
         self.test_result = test_result
         self.test_m = test_m
+
+    def evaluate_stages(self, stages: tuple[Any, ...]) -> None:
+        """Evaluate the fitted checkpoint on each configured stage window, in order.
+
+        Every stage replays the same checkpoint on its own slice of the loaded test data, through
+        its own evaluation bundle. The stage whose role is the final report sets ``test_result``
+        for the existing report writers; all stages are written to ``evaluations/stages.json``.
+
+        Args:
+            stages: Ordered ``evaluation.stages`` windows validated by ``evaluation_stages``.
+
+        Raises:
+            RuntimeError: When no decision provider or final checkpoint path exists.
+        """
+        from simulation.environment.worker import make_bundle_env
+        from training.runner.stage_evaluation import build_stage_eval_spec, stage_payload
+
+        ctx = self.context
+        cfg = ctx.preparation.configuration.cfg
+        args = ctx.preparation.configuration.args
+        seed = self.seed
+        provider = self.provider
+        if provider is None:
+            raise RuntimeError("decision provider was not created for evaluation")
+        if self.model_path is None:
+            raise RuntimeError("learner did not produce a final checkpoint path")
+        data = ctx.preparation.data
+        deterministic_eval = self.final_eval_deterministic
+        policy_mode = "deterministic" if deterministic_eval else "stochastic"
+        feat_cache_stem = data.feat_cache.stem
+        stage_payloads: list[dict[str, Any]] = []
+        final_result = None
+        final_metrics = None
+        for stage in stages:
+            _setup_rngs(seed)
+            # Bundle mode: the stage bundle was built with the test frames (run_assets_stage),
+            # which are released before this loop. Frames mode: build it from the slices here.
+            spec = ctx.preparation.run_assets.stage_eval_specs.get(stage.name)
+            if spec is None:
+                spec = build_stage_eval_spec(
+                    cfg,
+                    algo=str(args.algo),
+                    reward=str(args.reward),
+                    arch=str(args.arch),
+                    cache_dir=data.cache_dir,
+                    feat_cache_stem=feat_cache_stem,
+                    bars=slice_window(data.test_bars, stage.start, stage.end),
+                    features=slice_window(data.test_feat, stage.start, stage.end),
+                    primary_ticks=data.primary_ticks,
+                )
+            result = _evaluate_final_split(
+                provider,
+                bars=pd.DataFrame(),
+                features=pd.DataFrame(),
+                max_episode_steps=None,
+                tickbook=None,
+                env=make_bundle_env(spec),
+                deterministic=deterministic_eval,
+                **self.eval_common,
+            )
+            result["policy_action_mode"] = policy_mode
+            result["action_rng_seed"] = int(seed) if not deterministic_eval else None
+            result["initial_balance"] = cfg.account.initial_balance
+            metrics = calculate_metrics(
+                result["equity"],
+                trades=result["trades"],
+                n_sessions=result.get("n_sessions", 1),
+                n_breach_sessions=result.get("n_breach_sessions", 0),
+                periods_per_year=evaluation_periods_per_year(cfg),
+                **account_path_metric_inputs(result),
+            )
+            stage_payloads.append(
+                stage_payload(
+                    stage,
+                    total_return_pct=metrics.total_return_pct,
+                    n_trades=metrics.n_trades,
+                    sharpe=metrics.sharpe,
+                    max_drawdown=metrics.max_drawdown,
+                    profit_factor=metrics.profit_factor,
+                    policy_action_mode=policy_mode,
+                )
+            )
+            log.info(
+                "[stage/%s %s..%s] Return=%.2f%%  MaxDD=%.2f%%  Trades=%d",
+                stage.name,
+                stage.start,
+                stage.end,
+                metrics.total_return_pct,
+                metrics.max_drawdown * 100,
+                metrics.n_trades,
+            )
+            if stage.role == "development_validation":
+                from simulation.environment.bundles import bars_for_export
+
+                # The stage bundle is the only bar source here: bundle mode releases the test frames.
+                stage_bars = bars_for_export(spec.bundle_dir)
+                stage_secondary = (
+                    slice_window(data.test_sec, stage.start, stage.end)
+                    if data.test_sec is not None
+                    else None
+                )
+                self.validation_stage = (result, metrics, stage_bars, stage_secondary)
+            if stage.role == "final_report_only":
+                final_result = result
+                final_metrics = metrics
+        write_json_atomic(
+            self.seed_dir / "evaluations" / "stages.json",
+            {"schema_version": 1, "seed": int(seed), "stages": stage_payloads},
+        )
+        # The final-report stage is the scored test: its result and metrics feed the test artifacts.
+        self.test_result = final_result
+        self.test_m = final_metrics
 
     def evaluate_train_split(self) -> EvaluatedSeedRun:
         """Evaluate training viability and apply the configured in-sample gates.
@@ -1288,6 +1436,7 @@ class SeedRunner:
             raise RuntimeError("seed workflow has no learner fit result")
         best_checkpoint_callback = self.best_checkpoint_callback
         phase_started = time.perf_counter()
+        validation_stage = self.validation_stage
         if bundle_path is not None:
             from simulation.environment.bundles import bars_for_export
 
@@ -1306,6 +1455,10 @@ class SeedRunner:
             test_metrics=test_m,
             test_bars=test_export_bars,
             test_secondary=test_sec,
+            validation_result=validation_stage[0] if validation_stage else None,
+            validation_metrics=validation_stage[1] if validation_stage else None,
+            validation_bars=validation_stage[2] if validation_stage else None,
+            validation_secondary=validation_stage[3] if validation_stage else None,
             cfg=cfg,
             save_plots=getattr(cfg.output, "save_plots", True),
             save_html=getattr(cfg.output, "save_html", False),
@@ -1314,6 +1467,7 @@ class SeedRunner:
             max_order_charts=int(getattr(cfg.output, "max_order_charts", 0)),
             report_profile=str(getattr(cfg.output, "report_profile", "full")),
         )
+        self.validation_stage = None
         if bundle_path is not None:
             del train_export_bars, test_export_bars
 

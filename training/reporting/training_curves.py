@@ -635,6 +635,9 @@ _REWARD_PLOT_COLS: tuple[tuple[str, str], ...] = (
     ("breach", "Breach penalty"),
     ("sweep", "Sweep reward"),
     ("peak_dd", "Peak drawdown penalty"),
+    ("daily_room", "Daily room penalty"),
+    ("max_loss_room", "Max-loss room penalty"),
+    ("entry_friction", "Entry friction penalty"),
 )
 
 _RISK_PLOT_COLS: tuple[tuple[str, str], ...] = (

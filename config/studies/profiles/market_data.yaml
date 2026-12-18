@@ -179,6 +179,7 @@ caller_paths:
 - training/runner/lstm_baseline.py
 - training/runner/run_assets_stage.py
 - training/runner/seed_runtime.py
+- training/runner/stage_evaluation.py
 - training/runner/walk_forward_validation.py
 - training/setup/learner.py
 - training/setup/tick_execution_preflight.py

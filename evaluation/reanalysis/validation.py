@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
 from artifacts.identity import file_sha256
 from evaluation.reporting.run_manifest import build_sequence_feature_schema
+
+log = logging.getLogger(__name__)
 
 
 def validate_train_only_feature_snapshot_request(
@@ -223,17 +226,18 @@ def validate_stop_candidate_schema(
 
 
 def validate_checkpoint_manifest_hash(path: Path, manifest: dict[str, Any]) -> str:
-    """Verify the checkpoint is the exact artifact recorded by its run manifest.
+    """Compare the checkpoint's SHA-256 with the source run manifest, as a recorded fact.
+
+    A mismatch is logged and labelled; the replay continues and its behaviour verdict decides
+    whether the outcomes still match the recorded run.
 
     Args:
-        path: Destination file path.
-        manifest: Key-value data used for the manifest.
+        path: Checkpoint file path.
+        manifest: Source run manifest.
 
     Returns:
-        SHA-256 hash of the checkpoint file, after it matches the manifest.
-
-    Raises:
-        ValueError: If the checkpoint SHA-256 does not match the source run manifest.
+        ``"verified"`` when the hashes match, ``"identity_mismatch_warned"`` when they differ,
+        or ``"unavailable_legacy_manifest"`` when the manifest records no checkpoint hash.
     """
     checkpoint_record = manifest.get("checkpoint")
     expected_hash = checkpoint_record.get("sha256") if isinstance(checkpoint_record, dict) else None
@@ -241,9 +245,13 @@ def validate_checkpoint_manifest_hash(path: Path, manifest: dict[str, Any]) -> s
         return "unavailable_legacy_manifest"
     actual_hash = file_sha256(path)
     if actual_hash != expected_hash:
-        raise ValueError(
-            "checkpoint SHA-256 does not match the source run manifest; refusing reanalysis"
+        log.warning(
+            "checkpoint SHA-256 %s does not match the source run manifest %s; replay continues "
+            "and the behaviour verdict decides",
+            actual_hash,
+            expected_hash,
         )
+        return "identity_mismatch_warned"
     return "verified"
 
 

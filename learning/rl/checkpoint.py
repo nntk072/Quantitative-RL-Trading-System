@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 from typing import Any, cast
 from zipfile import ZipFile
 
+import numpy as np
 import torch
 from gymnasium import spaces
 from stable_baselines3 import PPO, SAC
@@ -193,6 +195,20 @@ def seed_sb3(seed: int) -> None:
     Args:
         seed: Random seed used to make sampling reproducible.
     """
+    torch.manual_seed(seed)
+
+
+def seed_global_rngs(seed: int) -> None:
+    """Seed NumPy, Python's ``random`` module, and torch's global RNG for a run.
+
+    SB3 does not seed torch's global RNG, which network init and dropout draw from, so a run
+    needs all three seeded to be reproducible.
+
+    Args:
+        seed: Random seed used to make sampling reproducible.
+    """
+    np.random.seed(seed)
+    random.seed(seed)
     torch.manual_seed(seed)
 
 

@@ -54,7 +54,7 @@ def test_controller_marks_zero_exit_worker_failed_when_artifacts_are_rejected(
         "available_resources",
         lambda: {"cpu_affinity": 4, "memory_limit_bytes": 128 * 1024**3},
     )
-    monkeypatch.setattr(execution, "sample_resources", lambda *_args: None)
+    monkeypatch.setattr(execution, "sample_resources", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(execution, "resolve_worker_nodes", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(execution.__dict__["signal"], "signal", lambda *_args: None)
     monkeypatch.setattr(

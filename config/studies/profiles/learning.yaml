@@ -36,6 +36,7 @@ caller_paths:
 - tests/unit/learning/test_hybrid_distribution_contracts.py
 - tests/unit/learning/test_lagrangian_callback_config_boundaries.py
 - tests/unit/learning/test_environment_adapter_coverage.py
+- training/runner/seed.py
 - evaluation/reanalysis/sb3_checkpoint_backend.py
 - experiments/runs/checkpoint_lineage.py
 - tests/architecture/test_public_imports.py
@@ -53,6 +54,7 @@ caller_paths:
 - tests/unit/learning/test_learning_callbacks_coverage.py
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/learning/test_learning_callbacks_coverage.py
+- tests/unit/learning/test_reapply_run_device_policy.py
 - tests/unit/learning/test_rl_edge_contracts.py
 - tests/unit/learning/test_rollout_geometry.py
 - tests/unit/learning/test_rl_agent_additional_runtime_contracts.py

@@ -48,6 +48,7 @@ api_paths:
 caller_paths:
 - evaluation/trade_ideas/outcomes.py
 - tests/unit/simulation/test_environment/test_reset_start_mode.py
+- tests/unit/training/test_stage_evaluation.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
 - tests/unit/simulation/test_environment/test_tick_entry_cost_cap.py
 - tests/unit/simulation/test_policy_action_coverage.py
@@ -116,6 +117,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_continuous_actions.py
 - tests/unit/simulation/test_direction_only_actions.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
+- tests/unit/simulation/test_environment/test_direction_only_entry_rules.py
 - tests/unit/simulation/test_environment/test_distribution_reward.py
 - tests/unit/simulation/test_environment/test_eligibility_wiring.py
 - tests/unit/simulation/test_environment/test_entry_rejection_counters.py
@@ -176,6 +178,7 @@ caller_paths:
 - training/runner/lstm_baseline.py
 - training/runner/run_assets_stage.py
 - training/runner/seed_runtime.py
+- training/runner/stage_evaluation.py
 - training/setup/environments.py
 - training/setup/observation_memmap.py
 - tests/integration/backtest/test_news_spike_guard_backtest.py

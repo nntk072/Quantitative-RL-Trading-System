@@ -1620,6 +1620,40 @@ def test_v2_breach_fails_closed_on_invalid_snapshot_decision_time() -> None:
     assert "hard_breach_account_snapshot_time_is_invalid" in result["incomplete_reasons"]
 
 
+def test_v2_breach_matches_when_valuation_time_mixes_whole_and_fractional_seconds() -> None:
+    # The first trace valuation is whole-second; the breach row has fractional seconds.
+    # Both must parse, so the breach row is matched and no match reason is emitted.
+    earlier_row = pd.DataFrame(
+        [
+            _trace_row(
+                decision_time="2025-01-06T14:59:00Z",
+                valuation_time="2025-01-06T14:59:00Z",
+                trade_event_count=0,
+            )
+        ]
+    )
+    breach_row = _v2_breach_trace(valuation_time="2025-01-06T15:00:00.160000Z")
+    trace = pd.concat([earlier_row, breach_row], ignore_index=True)
+
+    result = reconcile_account_state_trace(trace, pd.DataFrame(), breach_events=[_v2_breach()])
+
+    assert "hard_breach_trace_match_missing_or_ambiguous" not in result["incomplete_reasons"]
+    assert "hard_breach_trace_valuation_time_is_invalid" not in result["incomplete_reasons"]
+
+
+def test_v2_breach_flags_valuation_that_precedes_detection_without_silent_drop() -> None:
+    # Detection is stamped after the only same-breach row's valuation, so the strict
+    # ordering clause fails as its sole failure. The row must not be dropped silently.
+    result = reconcile_account_state_trace(
+        _v2_breach_trace(valuation_time="2025-01-06T15:00:10Z"),
+        pd.DataFrame(),
+        breach_events=[_v2_breach(detection_time="2025-01-06T15:00:30Z")],
+    )
+
+    assert "hard_breach_trace_match_missing_or_ambiguous" in result["incomplete_reasons"]
+    assert "hard_breach_trace_valuation_precedes_detection" in result["incomplete_reasons"]
+
+
 def test_account_trace_fails_closed_on_unknown_payout_event_schema() -> None:
     events = pd.DataFrame(
         [

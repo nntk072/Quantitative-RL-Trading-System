@@ -30,6 +30,10 @@ data:
     train_end: "2025-12-31"            # inclusive: in-sample ≤ this date
     test_start: "2026-01-01"           # inclusive: out-of-sample ≥ this date
     test_end: "2026-10-16"             # inclusive: exposed report-only period end
+    # Validation section: a development-validation stage before the testing window. null keeps
+    # only the testing window. When set, evaluation_stages() builds validation then testing.
+    validation_start: null             # inclusive; must be after train_end
+    validation_end: null               # inclusive; must be before test_start
   # Logical windows share the full-period source files; each window has its
   # own cache identity. Training starts on 2024-12-30.
   datasets:
@@ -67,6 +71,41 @@ data:
       tick_files:
         US100.cash: "US100.cash_202412300105_202610162349.csv"
         US500.cash: "US500.cash_202412300105_202610162349.csv"
+    validation:
+      raw_dir: "data"
+      start_date: ${data.split.validation_start}
+      end_date: ${data.split.validation_end}
+      m1_files:
+        US100.cash: "US100.cash_M1_202412300105_202610162349.csv"
+        US500.cash: "US500.cash_M1_202412300105_202610162349.csv"
+      timeframe_files:
+        M3:
+          US100.cash: "US100.cash_M3_202412300103_202610162348.csv"
+          US500.cash: "US500.cash_M3_202412300103_202610162348.csv"
+        M5:
+          US100.cash: "US100.cash_M5_202412300105_202610162345.csv"
+          US500.cash: "US500.cash_M5_202412300105_202610162345.csv"
+        M10:
+          US100.cash: "US100.cash_M10_202412300100_202610162340.csv"
+          US500.cash: "US500.cash_M10_202412300100_202610162340.csv"
+        M15:
+          US100.cash: "US100.cash_M15_202412300100_202610162345.csv"
+          US500.cash: "US500.cash_M15_202412300100_202610162345.csv"
+        M30:
+          US100.cash: "US100.cash_M30_202412300100_202610162330.csv"
+          US500.cash: "US500.cash_M30_202412300100_202610162330.csv"
+        H1:
+          US100.cash: "US100.cash_H1_202412300100_202610162300.csv"
+          US500.cash: "US500.cash_H1_202412300100_202610162300.csv"
+        H4:
+          US100.cash: "US100.cash_H4_202412300000_202610162000.csv"
+          US500.cash: "US500.cash_H4_202412300000_202610162000.csv"
+        D1:
+          US500.cash: "US500.cash_D1_202412300000_202610160000.csv"
+      tick_files:
+        US100.cash: "US100.cash_202412300105_202610162349.csv"
+        US500.cash: "US500.cash_202412300105_202610162349.csv"
+
     testing:
       raw_dir: "data"
       start_date: ${data.split.test_start}
@@ -128,6 +167,20 @@ evaluation:
   # Required for development_validation; both dates must precede exposed report rows.
   development_start: null
   development_end: null
+  # Ordered evaluation windows for one run (name, role, start, end). null keeps the single
+  # period_role above. When set, each stage replays the checkpoint on its own window and
+  # writes evaluations/stages.json; the final-report stage feeds the test report.
+  stages: null
+  # Stage switches for this run. validation and testing drop that role's stages from
+  # evaluation.stages (and the single test replay when stages is null). training=false is not
+  # supported yet: fitting always runs, so the run raises instead of silently skipping it.
+  run_stages:
+    training: true
+    validation: true
+    testing: true
+  # Warmup before the scored test: the replay loads bars from this date, takes no new
+  # entries before data.split.test_start, and scores only from test_start. null disables it.
+  test_warmup_start: null
   periods_per_year: 98280
   annualization_convention: "252 sessions/year x 390 NY-session M1 bars/session"
   # Setup-catalog expectancy gate on train data. A cell (family x timeframe x exit mode x
@@ -476,6 +529,22 @@ env:
   equity_log_growth_peak_dd_weight: 0.5 # R1 penalty per peak drawdown percentage point
   equity_log_growth_daily_dd_weight: 1.0 # R1 penalty per daily drawdown percentage point
   equity_log_growth_breach_penalty: -10.0 # R1 penalty on the hard-breach transition
+  # Loss-room pressure for equity_log_growth_drawdown: with a weight above 0 the reward
+  # penalizes each increase of phi(f) = (max(0, f - start) / (end - start))^2, where f is the used
+  # fraction of the daily-loss limit or of the static max-loss limit (clipped to [0, 1]), each
+  # with its own start/end. phi is 0 up to start, 1 at end and keeps growing to the limit,
+  # because reaching the limit is a hard breach.
+  equity_log_growth_daily_room_weight: 0.0     # penalty weight on daily-loss room use; 0 disables
+  equity_log_growth_max_loss_room_weight: 0.0  # penalty weight on max-loss room use; 0 disables
+  equity_log_growth_daily_room_start: 0.5      # used fraction of the daily limit below which no penalty applies
+  equity_log_growth_daily_room_end: 0.8        # used fraction of the daily limit where phi reaches 1, in (start, 1]
+  equity_log_growth_max_loss_room_start: 0.5   # used fraction of the max-loss limit below which no penalty applies
+  equity_log_growth_max_loss_room_end: 0.8     # used fraction of the max-loss limit where phi reaches 1, in (start, 1]
+  # Progressive entry friction (equity_log_growth_drawdown only): the k-th entry opened in one
+  # session pays an extra reward penalty weight * max(0, k - free). It prices additional entries
+  # instead of capping them, so the agent trades more only when its edge beats the rising price.
+  equity_log_growth_entry_friction_weight: 0.0  # reward penalty per entry above the free ones; 0 disables
+  equity_log_growth_entry_friction_free: 2      # entries per session that carry no friction
   # "rr" scores the agent on cumulative realized R instead of Sharpe or dollar PnL.
   # Only meaningful with `fixed_risk_usd`: under fractional sizing the same edge
   # yields different dollar PnL as equity drifts, so the reward would partly pay
@@ -584,6 +653,9 @@ ppo:
   # Quadratic pull on the exit mean, and the direction mean of the 6-D box.
   # Zero disables it. This is not an environment reward and does not change ent_coef.
   mode_prior_coef: 0.001
+  # Pass the Gaussian mean of the clamped Box policy through tanh so it stays inside the action
+  # box. false keeps the unbounded mean, where the clipped environment gives no pull-back.
+  bound_action_mean: false
   checkpoint_freq: 1000000
   total_timesteps: 20000000
 
@@ -682,6 +754,12 @@ agent:
     mtf_m1_tcn_htf_snapshot_reasoning: [256, 128]
   use_narrative: false        # true to condition on the VAE narrative embedding
 
+resources:
+  # Timed CPU, job-memory, and GPU sampling for every experiment run: resources.csv plus
+  # resources_summary.json in the run's logs directory.
+  enabled: true
+  sample_interval_seconds: 30
+
 compute:
   cudnn_benchmark: true # shape autotuning; disable when variable MTF suffix shapes make it costly
   # GPU-specific encoder autocast: auto keeps the device default (bf16 on Ampere+ and newer).
@@ -736,6 +814,7 @@ risk:
   rr_ratio_default: 2.0
 
 training:
+  accept_checkpoint_identity_mismatch: false # true resumes a campaign whose config, data, commit or fit identity differs; the differing fields are logged
   survival_gate_manifest: null        # required before any non-survival portfolio reward training
   require_survival_gate_for_portfolio: true # explicit false permits direct economic optimization for a registered study
   mode: "full"           # "full" = all data / "mvp" = M1-only minimal slice

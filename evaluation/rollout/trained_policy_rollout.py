@@ -98,6 +98,7 @@ def evaluate_model(
     dsr_weight: float = 0.3,
     sweep_weight: float = 0.7,
     block_overnight: bool = True,
+    entry_not_before_index: int = 0,
     eod_risk: dict[str, Any] | None = None,
     use_vae: bool = False,
     vae: Any | None = None,
@@ -142,6 +143,14 @@ def evaluate_model(
     equity_log_growth_scale: float = 100.0,
     equity_log_growth_peak_dd_weight: float = 0.5,
     equity_log_growth_daily_dd_weight: float = 1.0,
+    equity_log_growth_daily_room_weight: float = 0.0,
+    equity_log_growth_max_loss_room_weight: float = 0.0,
+    equity_log_growth_daily_room_start: float = 0.5,
+    equity_log_growth_daily_room_end: float = 0.8,
+    equity_log_growth_max_loss_room_start: float = 0.5,
+    equity_log_growth_max_loss_room_end: float = 0.8,
+    equity_log_growth_entry_friction_weight: float = 0.0,
+    equity_log_growth_entry_friction_free: int = 2,
     equity_log_growth_breach_penalty: float = -10.0,
     fixed_risk_usd: float = 0.0,
     risk_band_max_usd: float = 0.0,
@@ -234,6 +243,8 @@ def evaluate_model(
         dsr_weight: Numeric value used for the dsr weight.
         sweep_weight: Numeric value used for the sweep weight.
         block_overnight: Whether to enable or require the block overnight.
+        entry_not_before_index: Bars before this index are warmup: no entries are taken there,
+            and the returned equity and drawdown start at this index.
         eod_risk: Key-value data used for the eod risk.
         use_vae: Whether to enable or require the use vae.
         vae: Frozen VAE encoder.
@@ -269,6 +280,14 @@ def evaluate_model(
         equity_log_growth_scale: Numeric value used for the equity log growth scale.
         equity_log_growth_peak_dd_weight: Penalty weight for peak drawdown under R1 reward.
         equity_log_growth_daily_dd_weight: Penalty weight for daily drawdown under R1 reward.
+        equity_log_growth_daily_room_weight: Penalty weight for increases of the daily-loss room potential; zero disables it.
+        equity_log_growth_max_loss_room_weight: Penalty weight for increases of the maximum-loss room potential; zero disables it.
+        equity_log_growth_daily_room_start: Fraction of the daily-loss limit that may be used before the daily room penalty starts.
+        equity_log_growth_daily_room_end: Fraction of the daily-loss limit at which the daily room potential reaches one.
+        equity_log_growth_max_loss_room_start: Fraction of the maximum-loss limit that may be used before the max-loss room penalty starts.
+        equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
+        equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
+        equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
         equity_log_growth_breach_penalty: Penalty for breaching risk limits under R1 reward.
         fixed_risk_usd: Numeric value used for the fixed risk usd.
         risk_band_max_usd: Numeric value used for the risk band max usd.
@@ -377,6 +396,7 @@ def evaluate_model(
             contract_size=contract_size,
             max_loss_per_trade_usd=max_loss_per_trade_usd,
             dsr_eta=dsr_eta,
+            entry_not_before_index=entry_not_before_index,
             episodic=False,
             max_episode_steps=max_episode_steps,
             continuous_actions=continuous_actions,
@@ -425,6 +445,14 @@ def evaluate_model(
             equity_log_growth_scale=equity_log_growth_scale,
             equity_log_growth_peak_dd_weight=equity_log_growth_peak_dd_weight,
             equity_log_growth_daily_dd_weight=equity_log_growth_daily_dd_weight,
+            equity_log_growth_daily_room_weight=equity_log_growth_daily_room_weight,
+            equity_log_growth_max_loss_room_weight=equity_log_growth_max_loss_room_weight,
+            equity_log_growth_daily_room_start=equity_log_growth_daily_room_start,
+            equity_log_growth_daily_room_end=equity_log_growth_daily_room_end,
+            equity_log_growth_max_loss_room_start=equity_log_growth_max_loss_room_start,
+            equity_log_growth_max_loss_room_end=equity_log_growth_max_loss_room_end,
+            equity_log_growth_entry_friction_weight=equity_log_growth_entry_friction_weight,
+            equity_log_growth_entry_friction_free=equity_log_growth_entry_friction_free,
             equity_log_growth_breach_penalty=equity_log_growth_breach_penalty,
             fixed_risk_usd=fixed_risk_usd,
             risk_band_max_usd=risk_band_max_usd,
@@ -802,6 +830,9 @@ def evaluate_model(
         env.equity_curve,
         index=pd.DatetimeIndex(env.equity_times),
     )
+    # Warmup bars (before the scored start) take no entries, so the scored equity starts there.
+    scored_from = max(0, int(entry_not_before_index))
+    scored_equity = equity_series.iloc[scored_from:]
     trades_df = pd.DataFrame(env.trade_log)
     trade_setup_decisions = pd.DataFrame.from_records(trade_setup_decision_rows)
     trade_setup_metrics: dict[str, Any] | None = None
@@ -830,7 +861,7 @@ def evaluate_model(
     fail_reason = (
         str(hard_breach_events[0].get("reason") or "unspecified") if hard_breach_events else None
     )
-    episode_equity = final_info.get("episode_equity", {})
+    episode_equity = cast(dict[str, Any], final_info.get("episode_equity", {}))
     completed_data_split = episode_equity.get("completed_data_split") is True
     episode_end_reason = episode_equity.get("episode_end_reason")
     survived_full_year = not hard_breach_events and completed_data_split
@@ -872,7 +903,7 @@ def evaluate_model(
         }
 
     return {
-        "equity": equity_series,
+        "equity": scored_equity,
         "trades": trades_df,
         "policy_decisions": pd.DataFrame.from_records(policy_decision_rows),
         "policy_decisions_complete": len(policy_decision_rows) == n_steps,
@@ -902,7 +933,8 @@ def evaluate_model(
         "exposure_measure": BAR_CLOSE_EXPOSURE_MEASURE,
         "fail_time": fail_time,
         "fail_reason": fail_reason,
-        "max_trailing_dd": float(max_drawdown(env.equity_curve)),
+        "max_trailing_dd": float(max_drawdown(scored_equity.to_numpy(dtype=float))),
+        "entry_not_before_index": scored_from,
         "peak_eod_trailing_dd_limit_usd": float(
             episode_equity.get("peak_eod_trailing_dd_limit_usd", 0.0)
         ),

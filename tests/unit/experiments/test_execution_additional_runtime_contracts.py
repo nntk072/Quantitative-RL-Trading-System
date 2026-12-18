@@ -73,7 +73,7 @@ def test_interrupted_worker_resumes_as_a_new_attempt_without_duplicate_identity(
         "available_resources",
         lambda: {"cpu_affinity": 4, "memory_limit_bytes": 128 * 1024**3},
     )
-    monkeypatch.setattr(execution, "sample_resources", lambda *_args: None)
+    monkeypatch.setattr(execution, "sample_resources", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(execution, "resolve_worker_nodes", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(execution.__dict__["signal"], "signal", lambda *_args: None)
     monkeypatch.setattr(

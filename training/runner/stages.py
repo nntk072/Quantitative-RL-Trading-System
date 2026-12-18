@@ -65,6 +65,8 @@ class TrainingRunAssetsStage:
     train_env_spec: Any
     train_eval_spec: Any
     test_eval_spec: Any
+    # One bundle spec per evaluation stage, keyed by stage name; empty when stages are unset.
+    stage_eval_specs: dict[str, Any]
     train_bar_count: int
     test_bar_count: int
     best_bars: Any

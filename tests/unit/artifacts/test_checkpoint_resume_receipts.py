@@ -425,3 +425,45 @@ def test_receipt_validation_detects_corrupt_zip_member_crc(tmp_path: Path) -> No
             maximum_timesteps=8,
             require_training_runtime=False,
         )
+
+
+def test_receipt_identity_mismatch_names_each_differing_field(tmp_path: Path) -> None:
+    checkpoint = tmp_path / "model.zip"
+    with ZipFile(checkpoint, "w") as archive:
+        archive.writestr("weights", "ok")
+    recorded = {"campaign_id": "bound", "config_sha256": "aaa", "seed": 42}
+    checkpoint_resume.write_checkpoint_receipt(checkpoint, identity=recorded, num_timesteps=4)
+    expected = {"campaign_id": "bound", "config_sha256": "bbb", "seed": 43}
+
+    with pytest.raises(ValueError) as caught:
+        checkpoint_resume.validate_checkpoint_receipt(
+            checkpoint,
+            expected_identity=expected,
+            maximum_timesteps=8,
+            require_training_runtime=False,
+        )
+    message = str(caught.value)
+    assert "config_sha256: recorded='aaa' expected='bbb'" in message
+    assert "campaign config file changed" in message
+    assert "seed: recorded=42 expected=43" in message
+    assert "campaign_id" not in message
+
+    accepted = checkpoint_resume.validate_checkpoint_receipt(
+        checkpoint,
+        expected_identity=expected,
+        maximum_timesteps=8,
+        require_training_runtime=False,
+        accept_identity_mismatch=True,
+    )
+    assert accepted["num_timesteps"] == 4
+
+
+def test_checkpoint_identity_differences_reports_absent_and_unreadable_identity() -> None:
+    assert checkpoint_resume.checkpoint_identity_differences(
+        {"seed": 1}, {"seed": 1, "fold": 0}
+    ) == [
+        "fold: recorded='<absent>' expected=0 (checkpoint belongs to a different walk-forward fold)"
+    ]
+    assert checkpoint_resume.checkpoint_identity_differences(None, {"seed": 1}) == [
+        "receipt identity is missing or not an object"
+    ]

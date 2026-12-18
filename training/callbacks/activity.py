@@ -114,6 +114,33 @@ def assess_dead_rollouts(
     return gate
 
 
+def merge_resumed_diagnostics(
+    previous: pd.DataFrame | None, current: pd.DataFrame | None, *, resumed_at: int
+) -> pd.DataFrame | None:
+    """Join the diagnostics of a resumed attempt to those of the checkpoint it resumed from.
+
+    A resumed attempt writes diagnostics only for the steps it trained, so the dead-rollout limit would
+    judge a partial history, or fail closed when no step remained. Rows of the earlier attempt past the
+    checkpoint were trained again and are dropped.
+
+    Args:
+        previous: Diagnostics of the attempt that wrote the resume checkpoint, or ``None``.
+        current: Diagnostics written by this attempt, or ``None`` when it trained no step.
+        resumed_at: ``num_timesteps`` of the resume checkpoint.
+
+    Returns:
+        The combined timeline ordered earlier attempt first, or ``None`` when neither side has rows.
+    """
+    parts = []
+    if previous is not None and not previous.empty and "timestep" in previous.columns:
+        parts.append(previous[previous["timestep"] <= resumed_at])
+    if current is not None and not current.empty:
+        parts.append(current)
+    if not parts:
+        return None
+    return pd.concat(parts, ignore_index=True)
+
+
 def classify_zero_trade_cause(
     n_trades: int,
     entry_state: dict[str, Any] | None = None,
@@ -171,4 +198,4 @@ def classify_zero_trade_cause(
     return "FAIL_POLICY_COLLAPSE"
 
 
-__all__ = ["assess_train_activity", "classify_zero_trade_cause"]
+__all__ = ["assess_train_activity", "classify_zero_trade_cause", "merge_resumed_diagnostics"]

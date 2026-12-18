@@ -80,8 +80,10 @@ class TestReportTables:
             "Breached Session Rate",
             "Max Consec Loss",
             "Turnover",
+            "Ruin Time (Observed Sessions)",
         ):
             assert label in table
+        assert "Ruin Time (Sessions)" not in table
         assert "Completed Positions" in table
 
     def test_total_return_is_not_scaled_twice(self) -> None:

@@ -66,6 +66,14 @@ LADDER_FLAGS: tuple[str, ...] = (
     "equity_log_growth_scale",
     "equity_log_growth_peak_dd_weight",
     "equity_log_growth_daily_dd_weight",
+    "equity_log_growth_daily_room_weight",
+    "equity_log_growth_max_loss_room_weight",
+    "equity_log_growth_daily_room_start",
+    "equity_log_growth_daily_room_end",
+    "equity_log_growth_max_loss_room_start",
+    "equity_log_growth_max_loss_room_end",
+    "equity_log_growth_entry_friction_weight",
+    "equity_log_growth_entry_friction_free",
     "equity_log_growth_breach_penalty",
 )
 
