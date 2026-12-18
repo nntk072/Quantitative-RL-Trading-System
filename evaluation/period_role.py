@@ -277,12 +277,12 @@ def evaluation_stages(cfg: Any) -> tuple[EvaluationStage, ...]:
     """
     evaluation = _evaluation_config(cfg)
     raw = evaluation.get("stages")
-    split = cfg.data.split
     if raw is None:
         # shortcut: validation and testing windows come from the three data.split sections
         # (training, validation, testing) when evaluation.stages is unset; upgrade to a
         # list-of-stages config once overrides accept nested values.
-        if split.get("validation_start") is None:
+        split = getattr(getattr(cfg, "data", None), "split", None)
+        if split is None or split.get("validation_start") is None:
             return ()
         raw = [
             {
@@ -298,6 +298,7 @@ def evaluation_stages(cfg: Any) -> tuple[EvaluationStage, ...]:
                 "end": split.get("test_end"),
             },
         ]
+    split = cfg.data.split
     # OmegaConf yields ListConfig, which is a Sequence but not a list.
     if isinstance(raw, str) or not isinstance(raw, Sequence) or not raw:
         raise ValueError("evaluation.stages must be a non-empty list when set")

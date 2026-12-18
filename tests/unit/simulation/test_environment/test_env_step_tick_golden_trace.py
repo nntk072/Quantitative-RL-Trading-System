@@ -92,15 +92,13 @@ def run_tick_trace() -> tuple[str, dict[str, int]]:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest(), stats
 
 
-# Recaptured 2026-12-11 after heavy-tailed observed columns became log-compressed; rewards,
-# info and the trade log are unchanged. Floating-point results differ across CPUs even for
-# identical code, so each x86_64 value is a recorded host digest: 6a17... on the CPU-pane
-# host and 6c7a... on the login host and GitHub runners. The aarch64 value still needs a run.
+# Recaptured 2026-12-18 for the v103 step: observations, rewards and the trade log match the
+# 2026-12-11 capture; the payload adds info keys reward_parts and entry_rejected_warmup. The
+# x86_64 digest matches the x86 compute node and the GitHub runner. The earlier host digests
+# (6a17..., 6c7a...) describe the pre-v103 info and are superseded. The aarch64 value still
+# needs a run.
 _GOLDEN_HASHES: dict[str, set[str]] = {
-    "x86_64": {
-        "6a17561aac08491c35973476de8f8dffd3866fd17530c44b5d64f708d9175b0c",
-        "6c7a513942b31b6f5ae9c747c30f74e3cb27b3f6e33ece2fa4c2f5b8d260f6cb",
-    },
+    "x86_64": {"cbef9abe4fc05fdde170fc35fff5bf555b7e247a7d77ed42cc9bafe691b958a1"},
     "aarch64": {"a7ffc31f08ba0f40a24ea4461c1bda59c923f8cd70bab09a4093844379e27e36"},
 }
 

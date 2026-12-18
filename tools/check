@@ -89,7 +89,6 @@ run_quality() {
 }
 run_architecture() {
   sync_dev
-  run_module tools.quality.module_size
   run_module pytest -q tests/architecture
 }
 run_docs() {

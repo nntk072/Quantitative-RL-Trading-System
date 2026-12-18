@@ -42,6 +42,8 @@ from evaluation.reanalysis.sb3_checkpoint_backend import (
     is_sb3_box_model,
     is_sb3_discrete_model,
     load_sb3_checkpoint,
+    reapply_run_device_policy,
+    seed_global_rngs,
     seed_sb3,
     validate_model_candidate_geometry_observation_schema,
     validate_model_trade_setup_observation_schema,
@@ -75,10 +77,10 @@ from evaluation.rollout.trained_policy_rollout import (
     evaluate_provider,
 )
 from features import select_legacy_obs_columns, select_obs_columns
-from learning.rl.agent import reapply_run_device_policy
 from market_data.loading.ticks import ticks_covering
 from simulation.environment import (
     build_eval_common,
+    strategy_from_cfg,
 )
 from trading.policy import resolve_trading_policy
 
@@ -261,7 +263,6 @@ def build_split_bundle_env(
     from simulation.environment.bundles import build_env_bundle
     from simulation.environment.spec import EnvSpec
     from simulation.environment.worker import make_bundle_env
-    from training.setup.environments import strategy_from_cfg
 
     bundle_path = build_env_bundle(
         cache_dir,
@@ -630,9 +631,7 @@ def main() -> None:
         The training run reseeds numpy, ``random`` and torch before each evaluation; environment
         draws such as fill latency read those globals, so the replay must reseed them too.
         """
-        from training.runner.seed import _setup_rngs
-
-        _setup_rngs(int(source_manifest["seed"]))
+        seed_global_rngs(int(source_manifest["seed"]))
         if action_rng_seed is not None:
             random.seed(action_rng_seed)
             np.random.seed(action_rng_seed)

@@ -75,6 +75,7 @@ def stage_payload(
     n_trades: int,
     sharpe: float | None,
     max_drawdown: float,
+    profit_factor: float | None,
     policy_action_mode: str,
 ) -> dict[str, Any]:
     """Return the JSON-ready summary written for one evaluated stage.
@@ -85,6 +86,7 @@ def stage_payload(
         n_trades: Number of closed trades in the stage.
         sharpe: Stage Sharpe ratio, or ``None`` when undefined.
         max_drawdown: Maximum drawdown as a fraction.
+        profit_factor: Gross profit over gross loss, or ``None`` when undefined.
         policy_action_mode: ``"deterministic"`` or ``"stochastic"``.
 
     Returns:
@@ -100,4 +102,5 @@ def stage_payload(
         "n_trades": int(n_trades),
         "sharpe": None if sharpe is None else float(sharpe),
         "max_drawdown": float(max_drawdown),
+        "profit_factor": None if profit_factor is None else float(profit_factor),
     }

@@ -12460,7 +12460,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 88,
+      "source_line": 90,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12472,7 +12472,7 @@
       "name": "_reconciliation_is_clean",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 405,
+      "source_line": 406,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12484,7 +12484,7 @@
       "name": "_replay_ledger_frame",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 385,
+      "source_line": 386,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12496,7 +12496,7 @@
       "name": "_round_to_tf32",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 103,
+      "source_line": 105,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12508,7 +12508,7 @@
       "name": "_source_final_evaluation_metadata",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 160,
+      "source_line": 162,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12520,7 +12520,7 @@
       "name": "_write_train_only_replay_ledger",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 425,
+      "source_line": 426,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12544,7 +12544,7 @@
       "name": "evaluate_checkpoint_split",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 292,
+      "source_line": 293,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12556,7 +12556,7 @@
       "name": "evaluate_train_split",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 326,
+      "source_line": 327,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12568,7 +12568,7 @@
       "name": "load_checkpoint",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 146,
+      "source_line": 148,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12580,7 +12580,7 @@
       "name": "main",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 577,
+      "source_line": 578,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12652,7 +12652,7 @@
       "name": "write_train_only_screen_report",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 552,
+      "source_line": 553,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12844,7 +12844,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 17,
+      "source_line": 19,
       "source_module": "evaluation.reanalysis.sb3_checkpoint_backend",
       "source_path": "evaluation/reanalysis/sb3_checkpoint_backend.py"
     },
@@ -12856,7 +12856,7 @@
       "name": "is_sb3_box_model",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 294,
+      "source_line": 310,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -12868,7 +12868,7 @@
       "name": "is_sb3_discrete_model",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 306,
+      "source_line": 322,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -12880,7 +12880,31 @@
       "name": "load_sb3_checkpoint",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 57,
+      "source_line": 59,
+      "source_module": "learning.rl.checkpoint",
+      "source_path": "learning/rl/checkpoint.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.reanalysis.sb3_checkpoint_backend",
+      "kind": "function",
+      "name": "reapply_run_device_policy",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 846,
+      "source_module": "learning.rl.agent",
+      "source_path": "learning/rl/agent.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.reanalysis.sb3_checkpoint_backend",
+      "kind": "function",
+      "name": "seed_global_rngs",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 201,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -12892,7 +12916,7 @@
       "name": "seed_sb3",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 187,
+      "source_line": 189,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -12928,7 +12952,7 @@
       "name": "validate_sb3_discrete_action_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 259,
+      "source_line": 275,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -12940,7 +12964,7 @@
       "name": "validate_sb3_observation_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 199,
+      "source_line": 215,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -12952,7 +12976,7 @@
       "name": "validate_sb3_overlay_action_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 221,
+      "source_line": 237,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20788,7 +20812,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 318,
+      "source_line": 334,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20800,7 +20824,7 @@
       "name": "_install_pre_reorganization_checkpoint_modules",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 23,
+      "source_line": 25,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20812,7 +20836,7 @@
       "name": "is_sb3_box_model",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 294,
+      "source_line": 310,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20824,7 +20848,7 @@
       "name": "is_sb3_discrete_model",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 306,
+      "source_line": 322,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20836,7 +20860,7 @@
       "name": "load_sb3_checkpoint",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 57,
+      "source_line": 59,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20848,7 +20872,7 @@
       "name": "load_sb3_training_checkpoint",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 125,
+      "source_line": 127,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20860,7 +20884,7 @@
       "name": "seed_sb3",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 187,
+      "source_line": 189,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20872,7 +20896,7 @@
       "name": "validate_sb3_discrete_action_schema",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 259,
+      "source_line": 275,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20884,7 +20908,7 @@
       "name": "validate_sb3_observation_schema",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 199,
+      "source_line": 215,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20896,7 +20920,7 @@
       "name": "validate_sb3_overlay_action_schema",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 221,
+      "source_line": 237,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -34408,7 +34432,7 @@
       "name": "_prepare_run_assets",
       "numpy_style": false,
       "package": "training",
-      "source_line": 34,
+      "source_line": 35,
       "source_module": "training.runner.run_assets_stage",
       "source_path": "training/runner/run_assets_stage.py"
     },
@@ -34420,7 +34444,7 @@
       "name": "_direction_summary",
       "numpy_style": false,
       "package": "training",
-      "source_line": 26,
+      "source_line": 19,
       "source_module": "training.runner.seed",
       "source_path": "training/runner/seed.py"
     },
@@ -34432,7 +34456,7 @@
       "name": "_setup_rngs",
       "numpy_style": false,
       "package": "training",
-      "source_line": 11,
+      "source_line": 10,
       "source_module": "training.runner.seed",
       "source_path": "training/runner/seed.py"
     },
@@ -34528,7 +34552,7 @@
       "name": "TrainingPreparation",
       "numpy_style": false,
       "package": "training",
-      "source_line": 77,
+      "source_line": 79,
       "source_module": "training.runner.stages",
       "source_path": "training/runner/stages.py"
     },
@@ -34588,7 +34612,7 @@
       "name": "TrainingPreparation",
       "numpy_style": false,
       "package": "training",
-      "source_line": 77,
+      "source_line": 79,
       "source_module": "training.runner.stages",
       "source_path": "training/runner/stages.py"
     },
@@ -34612,7 +34636,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "training",
-      "source_line": 85,
+      "source_line": 87,
       "source_module": "training.runner.stages",
       "source_path": "training/runner/stages.py"
     },

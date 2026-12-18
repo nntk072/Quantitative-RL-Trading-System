@@ -15,6 +15,7 @@ def test_stage_payload_records_the_stage_identity_and_metrics() -> None:
         n_trades=114,
         sharpe=1.78,
         max_drawdown=0.0296,
+        profit_factor=1.21,
         policy_action_mode="deterministic",
     )
 
@@ -28,6 +29,7 @@ def test_stage_payload_records_the_stage_identity_and_metrics() -> None:
         "n_trades": 114,
         "sharpe": 1.78,
         "max_drawdown": 0.0296,
+        "profit_factor": 1.21,
     }
 
 
@@ -42,8 +44,10 @@ def test_stage_payload_keeps_undefined_sharpe_as_null() -> None:
         n_trades=0,
         sharpe=None,
         max_drawdown=0.0,
+        profit_factor=None,
         policy_action_mode="stochastic",
     )
 
     assert payload["sharpe"] is None
+    assert payload["profit_factor"] is None
     assert payload["n_trades"] == 0

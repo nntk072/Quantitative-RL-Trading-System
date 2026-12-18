@@ -116,6 +116,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_continuous_actions.py
 - tests/unit/simulation/test_direction_only_actions.py
 - tests/unit/simulation/test_environment/test_decision_correlation.py
+- tests/unit/simulation/test_environment/test_direction_only_entry_rules.py
 - tests/unit/simulation/test_environment/test_distribution_reward.py
 - tests/unit/simulation/test_environment/test_eligibility_wiring.py
 - tests/unit/simulation/test_environment/test_entry_rejection_counters.py
@@ -176,6 +177,7 @@ caller_paths:
 - training/runner/lstm_baseline.py
 - training/runner/run_assets_stage.py
 - training/runner/seed_runtime.py
+- training/runner/stage_evaluation.py
 - training/setup/environments.py
 - training/setup/observation_memmap.py
 - tests/integration/backtest/test_news_spike_guard_backtest.py

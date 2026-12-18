@@ -462,7 +462,7 @@ def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str
         raise ValueError("experiment run split must use exactly the base configuration fields")
 
     parsed: dict[str, dt.date] = {}
-    normalized: dict[str, str] = {}
+    normalized: dict[str, str | None] = {}
     for key in base_split:
         raw_date = value[key]
         if raw_date is None and key in _OPTIONAL_SPLIT_KEYS:
@@ -929,6 +929,10 @@ def main() -> int:
     estimated_per_worker = {4: 12, 8: 19, 16: 35, 32: 67, 64: 132}.get(args.n_envs)
     if args.data_source == "bundle" and args.n_envs == 64:
         estimated_per_worker = 30
+    # shortcut: measured 3-worker job RAM peak was 38 GiB (about 8 GiB per added worker), so 8 GiB
+    # per worker allows five workers in a 128 GiB job; re-measure from resources.csv before raising.
+    if args.data_source == "bundle" and args.n_envs == 16:
+        estimated_per_worker = 8
     if estimated_per_worker is None and not args.test_worker:
         raise ValueError("n-envs not benchmarked for memory: choose 4,8,16,32,64")
     if not worker_nodes and memory_limit_bytes and estimated_per_worker and not args.test_worker:

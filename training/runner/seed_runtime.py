@@ -1101,21 +1101,24 @@ class SeedRunner:
         feat_cache_stem = data.feat_cache.stem
         stage_payloads: list[dict[str, Any]] = []
         final_result = None
+        final_metrics = None
         for stage in stages:
-            bars = slice_window(data.test_bars, stage.start, stage.end)
-            features = slice_window(data.test_feat, stage.start, stage.end)
             _setup_rngs(seed)
-            spec = build_stage_eval_spec(
-                cfg,
-                algo=str(args.algo),
-                reward=str(args.reward),
-                arch=str(args.arch),
-                cache_dir=data.cache_dir,
-                feat_cache_stem=feat_cache_stem,
-                bars=bars,
-                features=features,
-                primary_ticks=data.primary_ticks,
-            )
+            # Bundle mode: the stage bundle was built with the test frames (run_assets_stage),
+            # which are released before this loop. Frames mode: build it from the slices here.
+            spec = ctx.preparation.run_assets.stage_eval_specs.get(stage.name)
+            if spec is None:
+                spec = build_stage_eval_spec(
+                    cfg,
+                    algo=str(args.algo),
+                    reward=str(args.reward),
+                    arch=str(args.arch),
+                    cache_dir=data.cache_dir,
+                    feat_cache_stem=feat_cache_stem,
+                    bars=slice_window(data.test_bars, stage.start, stage.end),
+                    features=slice_window(data.test_feat, stage.start, stage.end),
+                    primary_ticks=data.primary_ticks,
+                )
             result = _evaluate_final_split(
                 provider,
                 bars=pd.DataFrame(),
@@ -1144,6 +1147,7 @@ class SeedRunner:
                     n_trades=metrics.n_trades,
                     sharpe=metrics.sharpe,
                     max_drawdown=metrics.max_drawdown,
+                    profit_factor=metrics.profit_factor,
                     policy_action_mode=policy_mode,
                 )
             )
@@ -1158,11 +1162,14 @@ class SeedRunner:
             )
             if stage.role == "final_report_only":
                 final_result = result
+                final_metrics = metrics
         write_json_atomic(
             self.seed_dir / "evaluations" / "stages.json",
             {"schema_version": 1, "seed": int(seed), "stages": stage_payloads},
         )
+        # The final-report stage is the scored test: its result and metrics feed the test artifacts.
         self.test_result = final_result
+        self.test_m = final_metrics
 
     def evaluate_train_split(self) -> EvaluatedSeedRun:
         """Evaluate training viability and apply the configured in-sample gates.

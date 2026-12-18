@@ -76,7 +76,6 @@ flowchart LR
     evaluation -->|imports| market_data
     evaluation -->|imports| simulation
     evaluation -->|imports| trading
-    evaluation -->|imports| training
     experiments -->|imports| artifacts
     experiments -->|imports| compute
     experiments -->|imports| configuration
@@ -107,7 +106,7 @@ flowchart LR
 | `models` | `decisioning` |
 | `learning` | `artifacts`, `compute`, `decisioning`, `market_data`, `models` |
 | `training` | `artifacts`, `compute`, `configuration`, `decisioning`, `evaluation`, `features`, `learning`, `market_data`, `models`, `simulation`, `trading` |
-| `evaluation` | `artifacts`, `configuration`, `decisioning`, `features`, `learning`, `market_data`, `simulation`, `trading`, `training` |
+| `evaluation` | `artifacts`, `configuration`, `decisioning`, `features`, `learning`, `market_data`, `simulation`, `trading` |
 | `experiments` | `artifacts`, `compute`, `configuration`, `evaluation`, `features`, `learning`, `market_data`, `models`, `training` |
 | `live` | `configuration`, `decisioning`, `features`, `trading` |
 | `integrations` | `features`, `live` |
