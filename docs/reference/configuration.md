@@ -151,6 +151,8 @@ is read by every listed package.
 | `data.split.test_start` | `string` | `"2026-01-01"` | `market_data/configuration` |
 | `data.split.train_end` | `string` | `"2025-12-31"` | `market_data/configuration` |
 | `data.split.train_start` | `string` | `"2024-12-30"` | `market_data/configuration` |
+| `data.split.validation_end` | `null` | `null` | `market_data/configuration` |
+| `data.split.validation_start` | `null` | `null` | `market_data/configuration` |
 | `data.symbols` | `array` | `["US100.cash","US500.cash"]` | `market_data/configuration` |
 | `data.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `market_data/configuration` |
 | `data.timestamp_clock` | `string` | `"europe_helsinki"` | `market_data/configuration` |

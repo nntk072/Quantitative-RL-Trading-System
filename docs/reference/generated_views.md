@@ -53,30 +53,31 @@ The top-level sections of `config/base/default.yaml`, the single source of runti
 ```mermaid
 mindmap
   root((default.yaml))
-    data, 76 keys
+    data, 78 keys
     session, 4 keys
     account, 5 keys
-    evaluation, 147 keys
+    evaluation, 149 keys
     costs, 7 keys
     execution, 18 keys
     trading_policy, 21 keys
     ftmo, 13 keys
     live_risk_overrides, 4 keys
     features, 156 keys
-    env, 81 keys
-    ppo, 31 keys
+    env, 89 keys
+    ppo, 32 keys
     constrained_rl, 6 keys
     quality_execution, 3 keys
     sac, 9 keys
     encoder, 8 keys
     agent, 71 keys
+    resources, 2 keys
     compute, 2 keys
     device, 1 key
     quality_diagnostics, 1 key
     output, 11 keys
     backtest, 4 keys
     risk, 20 keys
-    training, 45 keys
+    training, 46 keys
     auxiliary, 4 keys
     strategy, 41 keys
 ```

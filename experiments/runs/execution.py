@@ -281,6 +281,8 @@ def normalize_experiment_run_config_overrides(value: Any) -> dict[str, Experimen
             "data.split.train_end",
             "data.split.test_start",
             "data.split.test_end",
+            "data.split.validation_start",
+            "data.split.validation_end",
             "evaluation.development_start",
             "evaluation.development_end",
         }:
@@ -436,7 +438,11 @@ def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOve
     return normalize_experiment_run_config_overrides(flattened)
 
 
-def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str]:
+# Validation-section window: null keeps the run to its testing window only.
+_OPTIONAL_SPLIT_KEYS = frozenset({"validation_start", "validation_end"})
+
+
+def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str | None]:
     """Validate the run-specific train and test dates against the base split schema.
 
     Args:
@@ -459,6 +465,9 @@ def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str
     normalized: dict[str, str] = {}
     for key in base_split:
         raw_date = value[key]
+        if raw_date is None and key in _OPTIONAL_SPLIT_KEYS:
+            normalized[key] = None
+            continue
         if not isinstance(raw_date, str):
             raise ValueError("invalid chronological experiment run split: dates must be ISO text")
         try:

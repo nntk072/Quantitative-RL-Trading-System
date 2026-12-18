@@ -30,6 +30,10 @@ data:
     train_end: "2025-12-31"            # inclusive: in-sample ≤ this date
     test_start: "2026-01-01"           # inclusive: out-of-sample ≥ this date
     test_end: "2026-10-16"             # inclusive: exposed report-only period end
+    # Validation section: a development-validation stage before the testing window. null keeps
+    # only the testing window. When set, evaluation_stages() builds validation then testing.
+    validation_start: null             # inclusive; must be after train_end
+    validation_end: null               # inclusive; must be before test_start
   # Logical windows share the full-period source files; each window has its
   # own cache identity. Training starts on 2024-12-30.
   datasets:

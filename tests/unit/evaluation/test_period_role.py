@@ -425,3 +425,48 @@ def test_train_only_screen_loads_only_the_development_stages() -> None:
     cfg = _staged_cfg()
 
     assert evaluation_input_end(cfg, testing_dataset_requested=False) == "2026-03-31"
+
+
+def test_evaluation_stages_derive_from_split_validation_section() -> None:
+    from evaluation.period_role import evaluation_stages
+
+    cfg = OmegaConf.create(
+        {
+            "evaluation": {"stages": None},
+            "data": {
+                "split": {
+                    "train_end": "2025-12-19",
+                    "validation_start": "2026-01-02",
+                    "validation_end": "2026-03-31",
+                    "test_start": "2026-04-01",
+                    "test_end": "2026-10-16",
+                }
+            },
+        }
+    )
+
+    stages = evaluation_stages(cfg)
+
+    assert [(s.name, s.role, s.start, s.end) for s in stages] == [
+        ("validation", "development_validation", "2026-01-02", "2026-03-31"),
+        ("testing", "final_report_only", "2026-04-01", "2026-10-16"),
+    ]
+
+
+def test_evaluation_stages_without_validation_section_stay_unset() -> None:
+    from evaluation.period_role import evaluation_stages
+
+    cfg = OmegaConf.create(
+        {
+            "evaluation": {"stages": None},
+            "data": {
+                "split": {
+                    "train_end": "2025-12-31",
+                    "validation_start": None,
+                    "test_start": "2026-01-01",
+                }
+            },
+        }
+    )
+
+    assert evaluation_stages(cfg) == ()
