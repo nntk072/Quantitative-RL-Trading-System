@@ -237,9 +237,14 @@ def _feature_build_scope(
             )
         actual_hash = hash_path.read_text(encoding="utf-8").strip()
         if actual_hash != expected_hash:
-            raise ValueError(
+            # Identity is judged by replay behaviour, not by this hash: replay continues and the
+            # behaviour verdict records whether the outcomes match the recorded window.
+            log.warning(
                 "configured prebuilt feature cache does not match the saved config/data hash: "
-                f"{cache_path} (expected {expected_hash}, found {actual_hash})"
+                "%s (expected %s, found %s); replay continues",
+                cache_path,
+                expected_hash,
+                actual_hash,
             )
         reference_mode = str(
             OmegaConf.select(cfg, "features.po3_reference_mode", default="m1_legacy")
@@ -370,8 +375,6 @@ def _validate_reanalysis_feature_cache(
 def _load_exact_source_feature_cache(
     source_feature_cache: Any,
     cache_path: Path,
-    *,
-    accept_identity_mismatch: bool = False,
 ) -> tuple[pd.DataFrame, Path, str, str]:
     """Load a preserved training cache only when manifest identity and bytes match.
 
@@ -382,11 +385,10 @@ def _load_exact_source_feature_cache(
     Args:
         source_feature_cache: Source feature-cache record.
         cache_path: Path of the cache file.
-        accept_identity_mismatch: Replay the cache even when its bytes or digest cannot be
-            verified against the training record; the mismatch is logged, not hidden.
 
     Returns:
         Feature frame, its path, identity and content hash, from the exact source cache.
+        An unverified cache is replayed with a logged warning; the behaviour verdict decides.
     """
     if not isinstance(source_feature_cache, dict):
         raise ValueError("exact source-cache replay requires a feature_cache manifest object")
@@ -401,13 +403,10 @@ def _load_exact_source_feature_cache(
         allow_legacy=False,
     )
     if disposition != "verified":
-        if not accept_identity_mismatch:
-            raise ValueError(
-                "exact source-cache replay could not verify the training cache; "
-                "pass --accept-identity-mismatch to replay the cache anyway"
-            )
         log.warning(
-            "exact source-cache replay accepted an unverified cache (--accept-identity-mismatch)"
+            "exact source-cache replay could not verify the training cache (%s); replay continues "
+            "and the behaviour verdict decides",
+            disposition,
         )
     features = pd.read_parquet(resolved_path)
     if not isinstance(features, pd.DataFrame):

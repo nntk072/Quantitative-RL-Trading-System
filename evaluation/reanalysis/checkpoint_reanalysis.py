@@ -23,11 +23,19 @@ from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from decisioning.actions import (
     build_action_schema_from_config,
+    build_direction_action_schema,
     build_discrete_trading_action_schema,
 )
 from decisioning.adapters.sb3 import SB3DecisionProvider
 from decisioning.observations import OBSERVATION_SCHEMA_REPEATED_PAYOUT, build_observation_schema
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
+from evaluation.reanalysis.behaviour_identity import (
+    compare_behaviour,
+    recorded_outcomes,
+    recorded_windows_from_config,
+    select_reference,
+    verdict_record,
+)
 from evaluation.reanalysis.checkpoint import resolve_checkpoint
 from evaluation.reanalysis.cli import build_reanalysis_parser
 from evaluation.reanalysis.datasets import reconstruct_reanalysis_datasets
@@ -638,10 +646,14 @@ def main() -> None:
             seed_sb3(action_rng_seed)
 
     cfg = _load_run_config(run_dir)
+    source_windows = recorded_windows_from_config(cfg)
+    source_role = str(cfg.evaluation.get("period_role", "final_report_only"))
     diffs = config_differences(cfg, load_config())
     if diffs:
-        log.warning(
-            "Replay config differs from the current default config (%d key(s) shown):\n  %s",
+        # Informational only: the replay runs the run's own snapshot, so these keys do not change it.
+        log.info(
+            "Snapshot differs from the current default config (%d key(s) shown; the replay uses "
+            "the snapshot):\n  %s",
             len(diffs),
             "\n  ".join(diffs),
         )
@@ -778,7 +790,11 @@ def main() -> None:
     elif is_sb3_box_model(model):
         raise ValueError("Box checkpoint with non-overlay run config: action semantics unclear")
     elif is_sb3_discrete_model(model):
-        discrete_schema = build_discrete_trading_action_schema(int(model.action_space.n))
+        discrete_schema = (
+            build_direction_action_schema()
+            if bool(cfg.env.get("direction_only_actions", False))
+            else build_discrete_trading_action_schema(int(model.action_space.n))
+        )
         source_action_schema = source_manifest.get("action_schema")
         if source_action_schema is not None and not isinstance(source_action_schema, dict):
             raise ValueError("source run manifest action_schema must be an object or null")
@@ -1086,6 +1102,30 @@ def main() -> None:
         test_m.total_return_pct,
         test_result.get("fail_time"),
     )
+    replay_window = (
+        tuple(args.test_window) if args.test_window is not None else source_windows.get(source_role)
+    )
+    behaviour_reference = (
+        select_reference(recorded_outcomes(run_dir, source_windows), *replay_window)
+        if replay_window is not None
+        else None
+    )
+    behaviour_check = compare_behaviour(
+        behaviour_reference.metrics if behaviour_reference is not None else None,
+        asdict(test_m),
+    )
+    behaviour_identity = verdict_record(behaviour_check, behaviour_reference, replay_window)
+    reference_label = (
+        behaviour_reference.source if behaviour_reference is not None else "none for window"
+    )
+    if behaviour_check.status == "changed":
+        log.warning(
+            "Behaviour identity changed against %s: %s",
+            reference_label,
+            behaviour_check.differences,
+        )
+    else:
+        log.info("Behaviour identity %s (reference: %s)", behaviour_check.status, reference_label)
     seed_action_rng()
     train_env = None
     if cfg.evaluation.get("development_only", False) is not True:
@@ -1192,6 +1232,7 @@ def main() -> None:
         "checkpoint": str(ckpt_path.resolve()),
         "checkpoint_sha256": file_sha256(ckpt_path),
         "checkpoint_manifest_hash_disposition": checkpoint_hash_disposition,
+        "behaviour_identity": behaviour_identity,
         "action_schema_version": getattr(model, "_action_schema_version", None),
         "action_layout_key": getattr(model, "_action_layout_key", None),
         "action_schema": getattr(model, "_action_schema", None),

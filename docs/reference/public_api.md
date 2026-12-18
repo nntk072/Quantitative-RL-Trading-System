@@ -14,7 +14,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | experimental | 0 |
 | compatibility-only | 10 |
 | cross-package internal | 742 |
-| private implementation | 1315 |
+| private implementation | 1336 |
 
 ## Public package exports
 
@@ -206,9 +206,9 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `conditional_pnl_distributions` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L157) | stable |
 | `conditional_pnl_groups` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L136) | stable |
 | `evaluate_provider` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L987) | stable |
-| `evaluation_input_end` | function | [evaluation.period_role](../../evaluation/period_role.py#L109) | stable |
-| `evaluation_period_role` | function | [evaluation.period_role](../../evaluation/period_role.py#L28) | stable |
-| `evaluation_period_start` | function | [evaluation.period_role](../../evaluation/period_role.py#L49) | stable |
+| `evaluation_input_end` | function | [evaluation.period_role](../../evaluation/period_role.py#L110) | stable |
+| `evaluation_period_role` | function | [evaluation.period_role](../../evaluation/period_role.py#L29) | stable |
+| `evaluation_period_start` | function | [evaluation.period_role](../../evaluation/period_role.py#L50) | stable |
 | `evaluation_periods_per_year` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L883) | stable |
 | `holding_time_distribution` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L63) | stable |
 | `max_drawdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L470) | stable |

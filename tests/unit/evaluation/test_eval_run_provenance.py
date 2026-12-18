@@ -986,8 +986,11 @@ def test_exact_source_feature_cache_replay_requires_manifest_file_identity(
     assert cache_hash == "content-hash"
     assert file_hash == source["file_sha256"]
 
-    with pytest.raises(ValueError, match="could not verify the training cache"):
-        _load_exact_source_feature_cache({**source, "file_sha256": "0" * 64}, cache)
+    loaded_unverified, _resolved, _hash, unverified_file_hash = _load_exact_source_feature_cache(
+        {**source, "file_sha256": "0" * 64}, cache
+    )
+    pd.testing.assert_frame_equal(loaded_unverified, expected, check_freq=False)
+    assert unverified_file_hash == file_sha256(cache)
 
     with pytest.raises(ValueError, match="requires feature_cache.file_sha256"):
         _load_exact_source_feature_cache({"identity": cache.name, "sha256": "content-hash"}, cache)
@@ -1106,8 +1109,10 @@ def test_checkpoint_reanalysis_checks_manifest_artifact_hash(tmp_path: Path) -> 
         eval_run.validate_checkpoint_manifest_hash(checkpoint, {"checkpoint": {"sha256": expected}})
         == "verified"
     )
-    with pytest.raises(ValueError, match="does not match"):
+    assert (
         eval_run.validate_checkpoint_manifest_hash(checkpoint, {"checkpoint": {"sha256": "0" * 64}})
+        == "identity_mismatch_warned"
+    )
     assert eval_run.validate_checkpoint_manifest_hash(checkpoint, {}) == (
         "unavailable_legacy_manifest"
     )
@@ -1277,8 +1282,9 @@ def test_eval_feature_scope_honors_and_hash_validates_prebuilt_cache(
     assert resolved == cache
 
     (tmp_path / "prebuilt.parquet.hash").write_text("stale\n")
-    with pytest.raises(ValueError, match="does not match the saved config/data hash"):
-        _feature_build_scope(bars, cfg, tmp_path, "US100", "2025-01-03")
+    stale_mask, stale_resolved = _feature_build_scope(bars, cfg, tmp_path, "US100", "2025-01-03")
+    assert stale_mask.tolist() == mask.tolist()
+    assert stale_resolved == cache
 
 
 def test_replay_eod_risk_copies_settings_and_disables_only_peak_limit() -> None:
@@ -1571,18 +1577,15 @@ def test_config_differences_lists_changed_and_absent_keys_only() -> None:
     ]
 
 
-def test_exact_source_replay_refuses_mismatch_unless_accepted(tmp_path: Path) -> None:
+def test_exact_source_replay_continues_on_mismatch_and_the_behaviour_verdict_decides(
+    tmp_path: Path,
+) -> None:
     cache = tmp_path / "features.parquet"
     pd.DataFrame({"a": [1.0]}).to_parquet(cache)
     (tmp_path / "features.parquet.hash").write_text("content-hash\n")
     source = {"identity": cache.name, "sha256": "content-hash", "file_sha256": "0" * 64}
 
-    with pytest.raises(ValueError, match="could not verify the training cache"):
-        _load_exact_source_feature_cache(source, cache)
-
-    frame, resolved, _cache_hash, file_hash = _load_exact_source_feature_cache(
-        source, cache, accept_identity_mismatch=True
-    )
+    frame, resolved, _cache_hash, file_hash = _load_exact_source_feature_cache(source, cache)
     assert len(frame) == 1
     assert resolved == cache.resolve()
     assert file_hash == file_sha256(cache)

@@ -12,7 +12,7 @@ This page contains 1 public callable records owned by `evaluation.reanalysis`. S
 
 **Observed usage:**
 
-1. [test fixture: `test_lazy_reanalysis_package_entrypoint_delegates_to_cli`](../../../../tests/unit/evaluation/test_eval_run_provenance.py#L1558)
+1. [test fixture: `test_lazy_reanalysis_package_entrypoint_delegates_to_cli`](../../../../tests/unit/evaluation/test_eval_run_provenance.py#L1564)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

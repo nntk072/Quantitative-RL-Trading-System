@@ -29,6 +29,7 @@ from artifacts.checkpoint_resume import (
     select_latest_verified_checkpoint,
     validate_checkpoint_receipt,
 )
+from artifacts.executed_code import write_executed_code_record_from_environment
 from configuration import load_config
 from evaluation.reporting.run_manifest import file_sha256
 from training.configuration.survival_gate import build_survival_gate
@@ -215,6 +216,7 @@ def main() -> None:
         SystemExit: When the survival campaign phase, seed, checkpoint, or walk-forward request is inconsistent with the
             campaign contract.
     """
+    write_executed_code_record_from_environment(Path(__file__).resolve().parents[2])
     args = None
     if any(arg.startswith("--survival-campaign-") for arg in sys.argv[1:]):
         from training.configuration.cli import parse_train_args

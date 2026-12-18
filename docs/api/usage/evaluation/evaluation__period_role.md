@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `evaluation.period_role`. 
 
 **Purpose:** Return the last date a run may load for its declared evaluation role.
 
-**Exact API:** {py:obj}`evaluation.period_role.evaluation_input_end` · **Source:** [evaluation/period_role.py:109](../../../../evaluation/period_role.py#L109)
+**Exact API:** {py:obj}`evaluation.period_role.evaluation_input_end` · **Source:** [evaluation/period_role.py:110](../../../../evaluation/period_role.py#L110)
 
 **Inputs and outputs:**
 
@@ -74,7 +74,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the validated role assigned to the configured evaluation period.
 
-**Exact API:** {py:obj}`evaluation.period_role.evaluation_period_role` · **Source:** [evaluation/period_role.py:28](../../../../evaluation/period_role.py#L28)
+**Exact API:** {py:obj}`evaluation.period_role.evaluation_period_role` · **Source:** [evaluation/period_role.py:29](../../../../evaluation/period_role.py#L29)
 
 **Inputs and outputs:**
 
@@ -143,7 +143,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the first decision date for the configured evaluation role.
 
-**Exact API:** {py:obj}`evaluation.period_role.evaluation_period_start` · **Source:** [evaluation/period_role.py:49](../../../../evaluation/period_role.py#L49)
+**Exact API:** {py:obj}`evaluation.period_role.evaluation_period_start` · **Source:** [evaluation/period_role.py:50](../../../../evaluation/period_role.py#L50)
 
 **Inputs and outputs:**
 

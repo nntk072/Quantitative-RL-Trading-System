@@ -9,6 +9,7 @@ from typing import Any, Literal, cast
 
 EvaluationPeriodRole = Literal["development_validation", "final_report_only"]
 _VALID_PERIOD_ROLES = {"development_validation", "final_report_only"}
+_STAGE_SWITCHES = ("training", "validation", "testing")
 
 
 def _evaluation_config(cfg: Any) -> Any:
@@ -258,6 +259,25 @@ def _iso_date(value: Any, field: str) -> str:
     return parsed.isoformat()
 
 
+def stage_switch_enabled(cfg: Any, switch: str) -> bool:
+    """Return whether one ``evaluation.run_stages`` switch is on; unset switches are on.
+
+    Args:
+        cfg: Resolved configuration containing the evaluation settings.
+        switch: ``"training"``, ``"validation"`` or ``"testing"``.
+
+    Returns:
+        ``True`` when the switch is enabled or not set.
+
+    Raises:
+        ValueError: If the switch name is unknown.
+    """
+    if switch not in _STAGE_SWITCHES:
+        raise ValueError(f"unknown evaluation.run_stages switch: {switch}")
+    run_stages = _evaluation_config(cfg).get("run_stages") or {}
+    return bool(run_stages.get(switch, True))
+
+
 def evaluation_stages(cfg: Any) -> tuple[EvaluationStage, ...]:
     """Return the validated ``evaluation.stages`` windows, or an empty tuple when unset.
 
@@ -338,4 +358,9 @@ def evaluation_stages(cfg: Any) -> tuple[EvaluationStage, ...]:
             raise ValueError(f"stage {stage.name} overlaps or precedes the previous stage")
     if sum(stage.role == "final_report_only" for stage in stages) > 1:
         raise ValueError("at most one final_report_only stage is allowed")
-    return tuple(stages)
+    # The one development_validation stage writes the validation/ folder; checked here so a
+    # bad config fails before any training starts.
+    if sum(stage.role == "development_validation" for stage in stages) > 1:
+        raise ValueError("at most one development_validation stage is allowed")
+    switch_by_role = {"development_validation": "validation", "final_report_only": "testing"}
+    return tuple(stage for stage in stages if stage_switch_enabled(cfg, switch_by_role[stage.role]))

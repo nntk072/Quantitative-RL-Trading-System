@@ -38,7 +38,7 @@ def test_get_split_config_fallback():
     assert test_start == "2026-01-01"
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L149)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L152)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -402,7 +402,7 @@ def test_get_split_config_fallback():
     assert test_start == "2026-01-01"
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L149)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L152)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -470,7 +470,7 @@ def test_optional_train_start_config_treats_missing_and_blank_as_unset() -> None
     )
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L154)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L157)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -613,7 +613,7 @@ def test_split_bars_matches_split_train_test() -> None:
     assert te.index.equals(te_b.index)
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L270)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L274)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

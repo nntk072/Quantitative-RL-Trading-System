@@ -171,6 +171,13 @@ evaluation:
   # period_role above. When set, each stage replays the checkpoint on its own window and
   # writes evaluations/stages.json; the final-report stage feeds the test report.
   stages: null
+  # Stage switches for this run. validation and testing drop that role's stages from
+  # evaluation.stages (and the single test replay when stages is null). training=false is not
+  # supported yet: fitting always runs, so the run raises instead of silently skipping it.
+  run_stages:
+    training: true
+    validation: true
+    testing: true
   # Warmup before the scored test: the replay loads bars from this date, takes no new
   # entries before data.split.test_start, and scores only from test_start. null disables it.
   test_warmup_start: null

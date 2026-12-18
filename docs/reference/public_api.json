@@ -3712,7 +3712,7 @@
       "name": "evaluation_input_end",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 109,
+      "source_line": 110,
       "source_module": "evaluation.period_role",
       "source_path": "evaluation/period_role.py"
     },
@@ -3724,7 +3724,7 @@
       "name": "evaluation_period_role",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 28,
+      "source_line": 29,
       "source_module": "evaluation.period_role",
       "source_path": "evaluation/period_role.py"
     },
@@ -3736,7 +3736,7 @@
       "name": "evaluation_period_start",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 49,
+      "source_line": 50,
       "source_module": "evaluation.period_role",
       "source_path": "evaluation/period_role.py"
     },
@@ -5893,6 +5893,18 @@
       "documented": false,
       "exported_from": "evaluation.period_role",
       "kind": "value",
+      "name": "_STAGE_SWITCHES",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 12,
+      "source_module": "evaluation.period_role",
+      "source_path": "evaluation/period_role.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "evaluation.period_role",
+      "kind": "value",
       "name": "_VALID_PERIOD_ROLES",
       "numpy_style": false,
       "package": "evaluation",
@@ -5908,7 +5920,7 @@
       "name": "_evaluation_config",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 14,
+      "source_line": 15,
       "source_module": "evaluation.period_role",
       "source_path": "evaluation/period_role.py"
     },
@@ -5920,7 +5932,7 @@
       "name": "_iso_date",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 239,
+      "source_line": 240,
       "source_module": "evaluation.period_role",
       "source_path": "evaluation/period_role.py"
     },
@@ -12455,6 +12467,42 @@
     {
       "classification": "private implementation",
       "documented": false,
+      "exported_from": "evaluation.reanalysis.behaviour_identity",
+      "kind": "value",
+      "name": "_SIGNIFICANT_DIGITS",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 28,
+      "source_module": "evaluation.reanalysis.behaviour_identity",
+      "source_path": "evaluation/reanalysis/behaviour_identity.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reanalysis.behaviour_identity",
+      "kind": "function",
+      "name": "_behaviour_matches",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 84,
+      "source_module": "evaluation.reanalysis.behaviour_identity",
+      "source_path": "evaluation/reanalysis/behaviour_identity.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reanalysis.behaviour_identity",
+      "kind": "function",
+      "name": "_canonical",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 31,
+      "source_module": "evaluation.reanalysis.behaviour_identity",
+      "source_path": "evaluation/reanalysis/behaviour_identity.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
       "exported_from": "evaluation.reanalysis.checkpoint",
       "kind": "value",
       "name": "_CKPT_STEPS_RE",
@@ -12472,7 +12520,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 90,
+      "source_line": 98,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12484,7 +12532,7 @@
       "name": "_reconciliation_is_clean",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 406,
+      "source_line": 414,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12496,7 +12544,7 @@
       "name": "_replay_ledger_frame",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 386,
+      "source_line": 394,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12508,7 +12556,7 @@
       "name": "_round_to_tf32",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 105,
+      "source_line": 113,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12520,7 +12568,7 @@
       "name": "_source_final_evaluation_metadata",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 162,
+      "source_line": 170,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12532,7 +12580,7 @@
       "name": "_write_train_only_replay_ledger",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 426,
+      "source_line": 434,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12556,7 +12604,7 @@
       "name": "evaluate_checkpoint_split",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 293,
+      "source_line": 301,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12568,7 +12616,7 @@
       "name": "evaluate_train_split",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 327,
+      "source_line": 335,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12580,7 +12628,7 @@
       "name": "load_checkpoint",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 148,
+      "source_line": 156,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12592,7 +12640,7 @@
       "name": "main",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 578,
+      "source_line": 586,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12616,7 +12664,7 @@
       "name": "resolve_execution_seed",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 39,
+      "source_line": 42,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -12628,7 +12676,7 @@
       "name": "validate_checkpoint_manifest_hash",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 225,
+      "source_line": 228,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -12640,7 +12688,7 @@
       "name": "validate_sequence_input_width",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 71,
+      "source_line": 74,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -12652,7 +12700,7 @@
       "name": "validate_stop_candidate_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 169,
+      "source_line": 172,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -12664,7 +12712,7 @@
       "name": "write_train_only_screen_report",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 553,
+      "source_line": 561,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12688,7 +12736,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 328,
+      "source_line": 332,
       "source_module": "evaluation.reanalysis.datasets",
       "source_path": "evaluation/reanalysis/datasets.py"
     },
@@ -12748,7 +12796,7 @@
       "name": "_evaluation_dataset_records",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 498,
+      "source_line": 497,
       "source_module": "evaluation.reanalysis.provenance",
       "source_path": "evaluation/reanalysis/provenance.py"
     },
@@ -12784,7 +12832,7 @@
       "name": "_load_exact_source_feature_cache",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 370,
+      "source_line": 375,
       "source_module": "evaluation.reanalysis.provenance",
       "source_path": "evaluation/reanalysis/provenance.py"
     },
@@ -12808,7 +12856,7 @@
       "name": "_reanalysis_backend_disposition",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 557,
+      "source_line": 556,
       "source_module": "evaluation.reanalysis.provenance",
       "source_path": "evaluation/reanalysis/provenance.py"
     },
@@ -12820,7 +12868,7 @@
       "name": "_validate_reanalysis_datasets",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 418,
+      "source_line": 417,
       "source_module": "evaluation.reanalysis.provenance",
       "source_path": "evaluation/reanalysis/provenance.py"
     },
@@ -12832,7 +12880,7 @@
       "name": "_validate_reanalysis_feature_cache",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 266,
+      "source_line": 271,
       "source_module": "evaluation.reanalysis.provenance",
       "source_path": "evaluation/reanalysis/provenance.py"
     },
@@ -13000,7 +13048,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 250,
+      "source_line": 258,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -13012,7 +13060,7 @@
       "name": "resolve_execution_seed",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 39,
+      "source_line": 42,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -13024,7 +13072,7 @@
       "name": "resolve_recorded_sequence_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 97,
+      "source_line": 100,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -13036,7 +13084,7 @@
       "name": "validate_checkpoint_manifest_hash",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 225,
+      "source_line": 228,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -13048,7 +13096,7 @@
       "name": "validate_sequence_input_width",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 71,
+      "source_line": 74,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -13060,7 +13108,7 @@
       "name": "validate_stop_candidate_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 169,
+      "source_line": 172,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -13072,7 +13120,7 @@
       "name": "validate_train_only_feature_snapshot_request",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 12,
+      "source_line": 15,
       "source_module": "evaluation.reanalysis.validation",
       "source_path": "evaluation/reanalysis/validation.py"
     },
@@ -14275,6 +14323,210 @@
       "source_line": 232,
       "source_module": "evaluation.reporting.run_summary",
       "source_path": "evaluation/reporting/run_summary.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "value",
+      "name": "_ROLE_TO_STAGE",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 36,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "value",
+      "name": "_STAGE_COLOURS",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 37,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "value",
+      "name": "_STAGE_LINESTYLES",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 38,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "value",
+      "name": "_SUMMARY_FIELDS",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 39,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_arm_colours",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 544,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_band",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 487,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_check_options",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 349,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_draw_group",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 506,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_grid",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 557,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_initial_balance",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 428,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_load_equity",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 441,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_return_matrix",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 472,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_select",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 458,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_stage_folders",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 369,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_summary_row",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 581,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_testing_folder_stage",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 402,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_equity_figure",
+      "kind": "function",
+      "name": "_write_summary",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 622,
+      "source_module": "evaluation.reporting.stage_equity_figure",
+      "source_path": "evaluation/reporting/stage_equity_figure.py"
     },
     {
       "classification": "private implementation",
@@ -17008,7 +17260,7 @@
       "name": "_config_overrides",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 29,
+      "source_line": 30,
       "source_module": "experiments.runs.variant_worker",
       "source_path": "experiments/runs/variant_worker.py"
     },
@@ -17020,7 +17272,7 @@
       "name": "_values",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 17,
+      "source_line": 18,
       "source_module": "experiments.runs.variant_worker",
       "source_path": "experiments/runs/variant_worker.py"
     },
@@ -17032,7 +17284,7 @@
       "name": "_worker_command",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 41,
+      "source_line": 42,
       "source_module": "experiments.runs.variant_worker",
       "source_path": "experiments/runs/variant_worker.py"
     },
@@ -34564,7 +34816,7 @@
       "name": "_learning_diagnostics_enabled",
       "numpy_style": false,
       "package": "training",
-      "source_line": 182,
+      "source_line": 183,
       "source_module": "training.runner.seed_runtime",
       "source_path": "training/runner/seed_runtime.py"
     },
@@ -34576,7 +34828,7 @@
       "name": "_log_train_survival_status",
       "numpy_style": false,
       "package": "training",
-      "source_line": 118,
+      "source_line": 119,
       "source_module": "training.runner.seed_runtime",
       "source_path": "training/runner/seed_runtime.py"
     },
@@ -34744,7 +34996,7 @@
       "name": "_identity_problem",
       "numpy_style": false,
       "package": "training",
-      "source_line": 46,
+      "source_line": 47,
       "source_module": "training.runner.training",
       "source_path": "training/runner/training.py"
     },
@@ -34756,7 +35008,7 @@
       "name": "_preflight_campaign_checkpoint",
       "numpy_style": false,
       "package": "training",
-      "source_line": 90,
+      "source_line": 91,
       "source_module": "training.runner.training",
       "source_path": "training/runner/training.py"
     },
@@ -34768,7 +35020,7 @@
       "name": "_report_receipt_identity",
       "numpy_style": false,
       "package": "training",
-      "source_line": 65,
+      "source_line": 66,
       "source_module": "training.runner.training",
       "source_path": "training/runner/training.py"
     },
@@ -34780,7 +35032,7 @@
       "name": "_verify_completed_campaign_seed",
       "numpy_style": false,
       "package": "training",
-      "source_line": 189,
+      "source_line": 190,
       "source_module": "training.runner.training",
       "source_path": "training/runner/training.py"
     },

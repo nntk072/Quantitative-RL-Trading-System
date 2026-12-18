@@ -24,6 +24,7 @@ from evaluation.period_role import (
     evaluation_input_end,
     evaluation_period_role,
     evaluation_stages,
+    stage_switch_enabled,
 )
 from evaluation.reporting.run_artifact_writer import save_run
 from evaluation.reporting.run_manifest import (
@@ -205,6 +206,9 @@ class SeedRunContext:
 class SeedRunner:
     """Execute one seed through preparation, learning, evaluation, and export."""
 
+    # (result, metrics, bars, secondary bars) of the development-validation stage, when one ran.
+    validation_stage: tuple[Any, Any, Any, Any] | None = None
+
     def __init__(self, context: SeedRunContext, seed: int) -> None:
         """Create the runner for one seed and its state holders.
 
@@ -302,6 +306,10 @@ class SeedRunner:
         ctx = self.context
         args = ctx.preparation.configuration.args
         cfg = ctx.preparation.configuration.cfg
+        if not stage_switch_enabled(cfg, "training"):
+            raise NotImplementedError(
+                "evaluation.run_stages.training=false is not supported: fitting always runs"
+            )
         seed = self.seed
         seeds = ctx.preparation.run_assets.seeds
         is_multi_seed = ctx.preparation.run_assets.is_multi_seed
@@ -997,6 +1005,9 @@ class SeedRunner:
             self.evaluate_stages(stages)
             return
 
+        if not stage_switch_enabled(cfg, "testing"):
+            log.info("Skipping the single test replay: evaluation.run_stages.testing is false")
+            return
         # Reseed stochastic evaluation so the report-only replay trajectory can be reproduced.
         deterministic_eval = self.final_eval_deterministic
         _setup_rngs(seed)
@@ -1160,6 +1171,17 @@ class SeedRunner:
                 metrics.max_drawdown * 100,
                 metrics.n_trades,
             )
+            if stage.role == "development_validation":
+                from simulation.environment.bundles import bars_for_export
+
+                # The stage bundle is the only bar source here: bundle mode releases the test frames.
+                stage_bars = bars_for_export(spec.bundle_dir)
+                stage_secondary = (
+                    slice_window(data.test_sec, stage.start, stage.end)
+                    if data.test_sec is not None
+                    else None
+                )
+                self.validation_stage = (result, metrics, stage_bars, stage_secondary)
             if stage.role == "final_report_only":
                 final_result = result
                 final_metrics = metrics
@@ -1414,6 +1436,7 @@ class SeedRunner:
             raise RuntimeError("seed workflow has no learner fit result")
         best_checkpoint_callback = self.best_checkpoint_callback
         phase_started = time.perf_counter()
+        validation_stage = self.validation_stage
         if bundle_path is not None:
             from simulation.environment.bundles import bars_for_export
 
@@ -1432,6 +1455,10 @@ class SeedRunner:
             test_metrics=test_m,
             test_bars=test_export_bars,
             test_secondary=test_sec,
+            validation_result=validation_stage[0] if validation_stage else None,
+            validation_metrics=validation_stage[1] if validation_stage else None,
+            validation_bars=validation_stage[2] if validation_stage else None,
+            validation_secondary=validation_stage[3] if validation_stage else None,
             cfg=cfg,
             save_plots=getattr(cfg.output, "save_plots", True),
             save_html=getattr(cfg.output, "save_html", False),
@@ -1440,6 +1467,7 @@ class SeedRunner:
             max_order_charts=int(getattr(cfg.output, "max_order_charts", 0)),
             report_profile=str(getattr(cfg.output, "report_profile", "full")),
         )
+        self.validation_stage = None
         if bundle_path is not None:
             del train_export_bars, test_export_bars
 

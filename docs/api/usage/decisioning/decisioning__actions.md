@@ -276,23 +276,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_initialize_action_and_episode_contracts`](../../../../simulation/environment/action_episode_initialization.py#L192)
+2. [production caller: `main`](../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L794)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        self.limit_order_require_trade_through = bool(limit_order_require_trade_through)
-        if self.agent_entry_execution and not self.trade_setup_actions:
-            raise ValueError("env.agent_entry_execution requires env.trade_setup_actions=true")
-
-        if self.direction_only_actions:
-            self.action_schema = build_direction_action_schema()
-            self.action_space = spaces.Discrete(self.action_schema.width)
-        elif self.trade_setup_actions:
-            self.action_schema = build_trade_setup_action_schema(
-                has_sl_mode=self.allow_agent_sl_mode,
-                has_tp_mode=self.allow_agent_tp_mode,
+        )
+    elif is_sb3_box_model(model):
+        raise ValueError("Box checkpoint with non-overlay run config: action semantics unclear")
+    elif is_sb3_discrete_model(model):
+        discrete_schema = (
+            build_direction_action_schema()
+            if bool(cfg.env.get("direction_only_actions", False))
+            else build_discrete_trading_action_schema(int(model.action_space.n))
+        )
+        source_action_schema = source_manifest.get("action_schema")
+        if source_action_schema is not None and not isinstance(source_action_schema, dict):
 # … caller assertions omitted …
 ```
 

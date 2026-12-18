@@ -127,6 +127,9 @@ def reconstruct_reanalysis_datasets(
     )
     selected_datasets = ["training"] if args.train_only_screen else None
     input_end = evaluation_input_end(cfg, testing_dataset_requested=not args.train_only_screen)
+    if input_end is None and getattr(args, "test_window", None) is not None:
+        # Final-report role loads to the end of the data; a test-window override must cut there.
+        input_end = str(cfg.data.split.test_end)
     data = run_pipeline(
         cfg,
         force=args.force,
@@ -185,21 +188,22 @@ def reconstruct_reanalysis_datasets(
         if not source_cache_replay_path.is_absolute():
             source_cache_replay_path = repository_root(__file__) / source_cache_replay_path
         train_mask = make_train_mask(pd.DatetimeIndex(primary_m1.index), train_end, train_start)
-        accept_identity_mismatch = bool(getattr(args, "accept_identity_mismatch", False))
         (
             features,
             feature_cache,
             evaluated_feature_cache_hash,
             evaluated_feature_cache_file_sha256,
-        ) = _load_exact_source_feature_cache(
-            source_feature_cache,
-            source_cache_replay_path,
-            accept_identity_mismatch=accept_identity_mismatch,
+        ) = _load_exact_source_feature_cache(source_feature_cache, source_cache_replay_path)
+        recorded_cache: dict[str, Any] = (
+            source_feature_cache if isinstance(source_feature_cache, dict) else {}
         )
+        cache_recorded_identical = evaluated_feature_cache_hash == recorded_cache.get(
+            "sha256"
+        ) and evaluated_feature_cache_file_sha256 == recorded_cache.get("file_sha256")
         feature_cache_disposition = (
-            "source_cache_replay_accept_flag_set"
-            if accept_identity_mismatch
-            else "source_cache_replay_verified"
+            "source_cache_replay_verified"
+            if cache_recorded_identical
+            else "source_cache_replay_unverified"
         )
     else:
         train_mask, feature_cache = _feature_build_scope(

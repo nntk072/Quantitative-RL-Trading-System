@@ -371,6 +371,23 @@ def test_evaluation_stages_accepts_validation_then_test() -> None:
             [{"name": "v", "role": "development_validation", "start": "2026-01-01"}],
             "needs name, role, start and end",
         ),
+        (
+            [
+                {
+                    "name": "v1",
+                    "role": "development_validation",
+                    "start": "2026-01-02",
+                    "end": "2026-01-30",
+                },
+                {
+                    "name": "v2",
+                    "role": "development_validation",
+                    "start": "2026-02-02",
+                    "end": "2026-03-31",
+                },
+            ],
+            "at most one development_validation stage",
+        ),
     ],
 )
 def test_evaluation_stages_rejects_invalid_windows(
@@ -470,3 +487,62 @@ def test_evaluation_stages_without_validation_section_stay_unset() -> None:
     )
 
     assert evaluation_stages(cfg) == ()
+
+
+def _stage_switch_cfg(run_stages: dict | None = None) -> OmegaConf:
+    evaluation: dict = {
+        "period_role": "final_report_only",
+        "stages": [
+            {
+                "name": "validation",
+                "role": "development_validation",
+                "start": "2026-01-02",
+                "end": "2026-03-31",
+            },
+            {
+                "name": "testing",
+                "role": "final_report_only",
+                "start": "2026-04-01",
+                "end": "2026-10-16",
+            },
+        ],
+    }
+    if run_stages is not None:
+        evaluation["run_stages"] = run_stages
+    return OmegaConf.create(
+        {
+            "evaluation": evaluation,
+            "data": {
+                "split": {
+                    "train_end": "2025-12-19",
+                    "validation_start": "2026-01-02",
+                    "validation_end": "2026-03-31",
+                    "test_start": "2026-04-01",
+                    "test_end": "2026-10-16",
+                }
+            },
+        }
+    )
+
+
+def test_run_stage_switches_drop_only_the_stages_of_their_role() -> None:
+    from evaluation.period_role import evaluation_stages, stage_switch_enabled
+
+    names = [stage.name for stage in evaluation_stages(_stage_switch_cfg())]
+    assert names == ["validation", "testing"]
+    assert [s.name for s in evaluation_stages(_stage_switch_cfg({"validation": False}))] == [
+        "testing"
+    ]
+    assert [s.name for s in evaluation_stages(_stage_switch_cfg({"testing": False}))] == [
+        "validation"
+    ]
+    assert evaluation_stages(_stage_switch_cfg({"validation": False, "testing": False})) == ()
+    assert stage_switch_enabled(_stage_switch_cfg(), "training") is True
+    assert stage_switch_enabled(_stage_switch_cfg({"training": False}), "training") is False
+
+
+def test_unknown_run_stage_switch_is_rejected() -> None:
+    from evaluation.period_role import stage_switch_enabled
+
+    with pytest.raises(ValueError, match="unknown evaluation.run_stages switch"):
+        stage_switch_enabled(_stage_switch_cfg(), "fitting")

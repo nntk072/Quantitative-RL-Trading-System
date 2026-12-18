@@ -56,7 +56,6 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
     )
     output = tmp_path / "screen"
     args = SimpleNamespace(
-        accept_identity_mismatch=False,
         allow_historical=True,
         allow_legacy_action_schema=False,
         allow_legacy_data_provenance=False,

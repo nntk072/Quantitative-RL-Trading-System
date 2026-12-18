@@ -20,6 +20,7 @@ api_paths:
 - evaluation/plotting/shared/labels.py
 - evaluation/plotting/shared/review_pdf.py
 - evaluation/plotting/shared/schematic.py
+- evaluation/reanalysis/behaviour_identity.py
 - evaluation/reanalysis/checkpoint.py
 - evaluation/__init__.py
 - evaluation/candidate_eligibility.py
@@ -114,12 +115,14 @@ api_paths:
 - evaluation/trade_ideas/statistics.py
 caller_paths:
 - tests/unit/evaluation/test_learning_diagnostics.py
+- tests/unit/evaluation/test_reanalysis_behaviour_identity.py
 - tests/unit/evaluation/test_reanalysis_tf32_emulation.py
 - tests/unit/evaluation/test_stage_summary.py
 - tests/unit/training/test_stage_evaluation.py
 - training/runner/run_assets_stage.py
 - training/runner/stage_evaluation.py
 - tests/integration/evaluation/test_figure_set_manifest.py
+- tests/integration/evaluation/test_reanalysis_recorded_outcomes.py
 - tests/integration/evaluation/test_stage_summary_run_artifacts.py
 - tests/unit/evaluation/test_arm_diagnostics.py
 - tests/unit/evaluation/test_dataset_profile.py

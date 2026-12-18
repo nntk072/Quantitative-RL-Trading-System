@@ -25,6 +25,7 @@ def _runner(tmp_path: Any, *, stage_specs: dict[str, Any]) -> Any:
         test_bars="bars",
         test_feat="feat_frame",
         primary_ticks=None,
+        test_sec=None,
     )
     preparation = SimpleNamespace(
         configuration=SimpleNamespace(
@@ -43,6 +44,31 @@ def _runner(tmp_path: Any, *, stage_specs: dict[str, Any]) -> Any:
     runner.eval_common = {}
     runner.seed_dir = tmp_path / "seed42"
     return runner
+
+
+def _spec(name: str, root: Any) -> SimpleNamespace:
+    """Stand in for a stage ``EnvSpec``: its name and the bundle folder it reads.
+
+    Args:
+        name: Stage name used in the fake bundle environment.
+        root: Folder that holds the stage bundles.
+
+    Returns:
+        Object exposing ``name`` and ``bundle_dir``.
+    """
+    return SimpleNamespace(name=name, bundle_dir=root / name)
+
+
+def _patch_bars_for_export(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Return a marker for the validation stage bars instead of reading a real bundle.
+
+    Args:
+        monkeypatch: Pytest monkeypatch fixture.
+    """
+    monkeypatch.setattr(
+        "simulation.environment.bundles.bars_for_export",
+        lambda bundle_dir: f"bars:{bundle_dir.name}",
+    )
 
 
 def _patch_evaluation(monkeypatch: pytest.MonkeyPatch, calls: list[Any]) -> None:
@@ -80,8 +106,14 @@ def test_bundle_mode_evaluates_each_stage_bundle_and_keeps_the_final_report(
 ) -> None:
     calls: list[Any] = []
     _patch_evaluation(monkeypatch, calls)
-    monkeypatch.setattr("simulation.environment.worker.make_bundle_env", lambda spec: f"env:{spec}")
-    runner = _runner(tmp_path, stage_specs={"validation": "V", "testing": "T"})
+    monkeypatch.setattr(
+        "simulation.environment.worker.make_bundle_env", lambda spec: f"env:{spec.name}"
+    )
+    _patch_bars_for_export(monkeypatch)
+    runner = _runner(
+        tmp_path,
+        stage_specs={"validation": _spec("V", tmp_path), "testing": _spec("T", tmp_path)},
+    )
 
     runner.evaluate_stages((VALIDATION, TESTING))
 
@@ -103,12 +135,13 @@ def test_frames_mode_builds_each_stage_from_its_own_test_slice(monkeypatch, tmp_
         lambda frame, start, end: f"{frame}[{start}:{end}]",
     )
 
-    def build_spec(cfg: Any, **kwargs: Any) -> str:
+    def build_spec(cfg: Any, **kwargs: Any) -> SimpleNamespace:
         built.append((kwargs["bars"], kwargs["features"]))
-        return "spec"
+        return _spec("built", tmp_path)
 
     monkeypatch.setattr("training.runner.stage_evaluation.build_stage_eval_spec", build_spec)
     monkeypatch.setattr("simulation.environment.worker.make_bundle_env", lambda spec: spec)
+    _patch_bars_for_export(monkeypatch)
     runner = _runner(tmp_path, stage_specs={})
 
     runner.evaluate_stages((VALIDATION, TESTING))
