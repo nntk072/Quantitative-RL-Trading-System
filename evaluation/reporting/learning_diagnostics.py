@@ -255,6 +255,7 @@ def _read_rows(path: Path) -> list[dict[str, float | None]]:
             {
                 column: (None if value in ("", None) else float(value))
                 for column, value in row.items()
+                if column is not None  # extra cells beyond the header are not data
             }
             for row in csv.DictReader(handle)
         ]

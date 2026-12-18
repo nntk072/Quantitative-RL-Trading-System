@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from evaluation.reporting.stage_summary import (
+    _write_csv,
     arm_and_seed,
+    main,
     stage_outcome_rows,
     summarise_stage,
+    write_stage_summary,
 )
 
 
@@ -64,3 +68,33 @@ def test_single_seed_has_no_standard_deviation_and_missing_stage_yields_no_rows(
     single = summarise_stage(rows, "validation")
     assert single[0]["sd_return_pct"] is None
     assert summarise_stage(rows, "testing") == []
+
+
+def test_write_csv_writes_header_rows_and_an_empty_file_for_no_rows(tmp_path: Path) -> None:
+    populated = tmp_path / "rows.csv"
+    empty = tmp_path / "empty.csv"
+
+    _write_csv(populated, [{"arm": "setup_m1", "trades": 3}])
+    _write_csv(empty, [])
+
+    assert populated.read_text(encoding="utf-8").splitlines() == ["arm,trades", "setup_m1,3"]
+    assert empty.read_text(encoding="utf-8") == ""
+
+
+def test_summary_of_a_run_without_stage_artifacts_writes_only_the_empty_outcome_table(
+    tmp_path: Path,
+) -> None:
+    written = write_stage_summary(tmp_path / "run", tmp_path / "out")
+
+    assert [path.name for path in written] == ["stage_outcomes.csv"]
+    assert written[0].read_text(encoding="utf-8") == ""
+
+
+def test_command_line_writes_outputs_for_a_run_root_and_returns_zero(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    status = main([str(tmp_path / "run"), str(tmp_path / "out")])
+
+    printed = capsys.readouterr().out.splitlines()
+    assert status == 0
+    assert printed == [str(tmp_path / "out" / "stage_outcomes.csv")]
