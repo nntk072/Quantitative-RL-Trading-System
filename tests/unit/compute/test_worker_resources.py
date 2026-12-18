@@ -706,3 +706,32 @@ def test_summarize_resource_samples_skips_unreported_gpu_utilization(
     assert summary["gpu_util_pct_mean"] is None
     assert summary["gpu_util_pct_max"] is None
     assert summary["gpu_mem_used_mib_max"] == 100.0
+
+
+def test_job_memory_file_finds_the_job_scope_file_only_inside_a_slurm_job(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    assert resources.job_memory_file("memory.current") is None
+
+    monkeypatch.setenv("SLURM_JOB_ID", "4242")
+    assert resources.job_memory_file("memory.current") is None
+
+    wanted = "/sys/fs/cgroup/slurmstepd.scope/job_4242/memory.current"
+    monkeypatch.setattr(
+        pathlib.Path,
+        "is_file",
+        lambda self: str(self) == wanted,
+    )
+    assert resources.job_memory_file("memory.current") == pathlib.Path(wanted)
+
+
+def test_read_int_file_returns_none_for_missing_unlimited_or_absent_files(tmp_path) -> None:
+    counter = tmp_path / "memory.max"
+    counter.write_text("2147483648\n", encoding="utf-8")
+    assert resources._read_int_file(counter) == 2147483648
+
+    counter.write_text("max\n", encoding="utf-8")
+    assert resources._read_int_file(counter) is None
+    assert resources._read_int_file(tmp_path / "absent") is None
+    assert resources._read_int_file(None) is None
