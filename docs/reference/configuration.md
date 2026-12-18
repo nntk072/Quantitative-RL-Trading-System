@@ -251,6 +251,7 @@ is read by every listed package.
 | `evaluation.development_start` | `null` | `null` | `evaluation` |
 | `evaluation.period_role` | `string` | `"final_report_only"` | `evaluation` |
 | `evaluation.periods_per_year` | `integer` | `98280` | `evaluation` |
+| `evaluation.stages` | `null` | `null` | `evaluation` |
 | `evaluation.test_warmup_start` | `null` | `null` | `evaluation` |
 | `evaluation.trade_idea_plots.fvg_retest.enabled` | `boolean` | `true` | `evaluation` |
 | `evaluation.trade_idea_plots.fvg_retest.show_fvg` | `boolean` | `true` | `evaluation` |
@@ -536,6 +537,7 @@ is read by every listed package.
 | `trading_policy.repeated_payout.reserve_cost_buffer_usd` | `number` | `0.0` | `trading/policy` |
 | `trading_policy.repeated_payout.risk_floor` | `number` | `0.0` | `trading/policy` |
 | `trading_policy.repeated_payout.trailing_dd_limit` | `number` | `0.0` | `trading/policy` |
+| `training.accept_checkpoint_identity_mismatch` | `boolean` | `false` | `training` |
 | `training.dashboard.diversity.action_std` | `number` | `0.05` | `training` |
 | `training.dashboard.diversity.direction_min_share` | `number` | `0.9` | `training` |
 | `training.dashboard.diversity.ema_hi` | `number` | `0.98` | `training` |
