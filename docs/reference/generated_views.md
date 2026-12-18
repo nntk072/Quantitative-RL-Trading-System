@@ -53,7 +53,7 @@ The top-level sections of `config/base/default.yaml`, the single source of runti
 ```mermaid
 mindmap
   root((default.yaml))
-    data, 78 keys
+    data, 100 keys
     session, 4 keys
     account, 5 keys
     evaluation, 149 keys

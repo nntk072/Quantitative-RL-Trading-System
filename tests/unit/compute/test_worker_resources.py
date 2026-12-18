@@ -735,3 +735,46 @@ def test_read_int_file_returns_none_for_missing_unlimited_or_absent_files(tmp_pa
     assert resources._read_int_file(counter) is None
     assert resources._read_int_file(tmp_path / "absent") is None
     assert resources._read_int_file(None) is None
+
+
+def test_gpu_samples_parse_nvidia_smi_rows_and_tolerate_failures(monkeypatch) -> None:
+    def completed(stdout: str, returncode: int = 0) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(
+            args=["nvidia-smi"], returncode=returncode, stdout=stdout
+        )
+
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *a, **k: completed("0, NVIDIA H100, 42, 1024, 81559\nmalformed row\n"),
+    )
+    rows = resources.gpu_samples()
+    assert [row["index"] for row in rows] == ["0"]
+    assert rows[0]["name"] == "NVIDIA H100"
+
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: completed("", returncode=9))
+    assert resources.gpu_samples() == []
+
+    def unavailable(*a: Any, **k: Any) -> None:
+        raise OSError("nvidia-smi missing")
+
+    monkeypatch.setattr(subprocess, "run", unavailable)
+    assert resources.gpu_samples() == []
+
+
+def test_summarize_resource_samples_reports_counts_for_written_and_absent_files(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr("compute.slurm.worker_resources.gpu_samples", lambda: [])
+    absent = tmp_path / "absent.csv"
+    assert resources.summarize_resource_samples(absent) == {"samples": 0}
+
+    path = tmp_path / "resources.csv"
+    resources.sample_resources(path, started_monotonic=0.0)
+    resources.sample_resources(path, started_monotonic=0.0)
+    summary = resources.summarize_resource_samples(path)
+    assert summary["samples"] >= 1
+
+    header_only = tmp_path / "header_only.csv"
+    header_only.write_text("timestamp_utc\n", encoding="utf-8")
+    assert resources.summarize_resource_samples(header_only) == {"samples": 0}

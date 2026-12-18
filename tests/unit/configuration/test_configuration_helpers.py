@@ -83,3 +83,15 @@ def test_schema_reference_to_a_declared_null_default_is_accepted() -> None:
     reject_unknown_keys({"dataset": {"start": "2026-01-02"}}, schema)
     with pytest.raises(ConfigSchemaError, match="has no declared target"):
         reject_unknown_keys({"dataset": {"start": None}}, {"dataset": {"start": "${split.absent}"}})
+
+
+def test_reference_declaration_check_separates_null_defaults_from_missing_and_cyclic_paths() -> (
+    None
+):
+    from configuration.schema import _reference_is_declared
+
+    schema = {"a": None, "b": "${a}", "loop1": "${loop2}", "loop2": "${loop1}"}
+    assert _reference_is_declared(schema, "${a}") is True
+    assert _reference_is_declared(schema, "${b}") is True
+    assert _reference_is_declared(schema, "${missing}") is False
+    assert _reference_is_declared(schema, "${loop1}") is False
