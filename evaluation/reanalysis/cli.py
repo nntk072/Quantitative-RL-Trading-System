@@ -136,6 +136,17 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
         default=None,
         help="Render interactive HTML (default: config output.save_html).",
     )
+    parser.add_argument(
+        "--episode-eval",
+        type=int,
+        default=0,
+        metavar="N",
+        help=(
+            "Also score the test window as N sampled-start training-style episodes "
+            "(seeded by evaluation.episode_eval.base_seed); writes episodes_test.csv. "
+            "Each episode is about a third of a validation replay; 0 turns it off."
+        ),
+    )
     action_mode = parser.add_mutually_exclusive_group()
     action_mode.add_argument(
         "--stochastic",

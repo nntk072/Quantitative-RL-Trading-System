@@ -8,6 +8,7 @@ from typing import Any
 
 from artifacts.identity import file_sha256
 from evaluation.reporting.run_manifest import build_sequence_feature_schema
+from simulation.environment.observations.schema import split_obs_columns
 
 log = logging.getLogger(__name__)
 
@@ -95,6 +96,30 @@ def validate_sequence_input_width(model: Any, expected_width: int) -> int:
             f"checkpoint={shape}, expected={expected_width}"
         )
     return int(shape[-1])
+
+
+def policy_sequence_width(
+    columns: list[str] | tuple[str, ...], *, mtf: bool, validity_channels: bool
+) -> int:
+    """Return the input width of the ``seq`` stream the environment builds for these columns.
+
+    MTF runs feed only the M1 base stream through ``seq``; higher timeframes have their own
+    observation keys. The M1 count uses the same column split as the environment.
+
+    Args:
+        columns: Ordered sequence feature columns of the evaluated feature set.
+        mtf: Whether the policy uses separate timeframe observation branches.
+        validity_channels: Whether each feature gets a finite-value mask channel.
+
+    Returns:
+        Number of input coordinates in the ``seq`` stream.
+    """
+    count = len(columns)
+    if mtf:
+        base_indices, _ = split_obs_columns([str(column) for column in columns])
+        count = int(base_indices.size)
+    count = max(count, 1)
+    return count * 2 if validity_channels else count
 
 
 def resolve_recorded_sequence_schema(
@@ -260,6 +285,7 @@ __all__ = [
     "validate_train_only_feature_snapshot_request",
     "validate_checkpoint_manifest_hash",
     "validate_sequence_input_width",
+    "policy_sequence_width",
     "resolve_recorded_sequence_schema",
     "validate_stop_candidate_schema",
 ]

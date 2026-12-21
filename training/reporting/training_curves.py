@@ -638,6 +638,7 @@ _REWARD_PLOT_COLS: tuple[tuple[str, str], ...] = (
     ("daily_room", "Daily room penalty"),
     ("max_loss_room", "Max-loss room penalty"),
     ("entry_friction", "Entry friction penalty"),
+    ("realized_r", "Realized R reward"),
 )
 
 _RISK_PLOT_COLS: tuple[tuple[str, str], ...] = (

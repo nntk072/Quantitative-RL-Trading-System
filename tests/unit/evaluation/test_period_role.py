@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
-from omegaconf import OmegaConf
+from omegaconf import DictConfig, OmegaConf
 
 from evaluation.period_role import (
     evaluation_input_end,
@@ -489,8 +491,8 @@ def test_evaluation_stages_without_validation_section_stay_unset() -> None:
     assert evaluation_stages(cfg) == ()
 
 
-def _stage_switch_cfg(run_stages: dict | None = None) -> OmegaConf:
-    evaluation: dict = {
+def _stage_switch_cfg(run_stages: dict[str, Any] | None = None) -> DictConfig:
+    evaluation: dict[str, Any] = {
         "period_role": "final_report_only",
         "stages": [
             {

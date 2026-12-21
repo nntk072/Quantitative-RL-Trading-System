@@ -7,6 +7,7 @@ import json
 import math
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -224,6 +225,53 @@ def test_every_layout_and_band_writes_a_figure(tmp_path: Path, panels: str, band
 
     assert png.stat().st_size > 0
     assert summary.is_file()
+
+
+def test_colour_seeds_draws_one_coloured_line_per_seed_and_a_black_mean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import matplotlib.pyplot as plt
+
+    for seed in (42, 43):
+        _make_run(
+            tmp_path,
+            f"setup_m1__seed{seed}",
+            {"training": [100.0 + seed, 101.0 + seed]},
+        )
+    series = read_stage_equity(tmp_path)
+    closed: list[Any] = []
+
+    def keep_figure(fig: Any = None) -> None:
+        """Record the figure instead of closing it so its axes can be inspected."""
+        closed.append(fig)
+
+    monkeypatch.setattr(plt, "close", keep_figure)
+    plot_stage_equity(
+        series,
+        tmp_path / "seeds.png",
+        stages=("training",),
+        panels="arm",
+        band="none",
+        show_seeds=True,
+        colour_seeds=True,
+    )
+    ax = closed[0].axes[0]
+    colours = [line.get_color() for line in ax.lines]
+    labels = [line.get_label() for line in ax.lines]
+
+    assert labels == ["Seed 42", "Seed 43", "Mean over seeds (n=2)"]
+    assert colours[0] != colours[1]
+    assert colours[2] == "black"
+    assert ax.get_legend() is None
+
+
+def test_colour_seeds_requires_show_seeds(tmp_path: Path) -> None:
+    _make_run(tmp_path, "setup_m1__seed42", {"training": [110.0]})
+
+    with pytest.raises(ValueError, match="colour_seeds needs show_seeds"):
+        plot_stage_equity(
+            read_stage_equity(tmp_path), tmp_path / "p.png", colour_seeds=True, show_seeds=False
+        )
 
 
 def test_cli_toggles_and_arm_filter_write_figure_and_summary(tmp_path: Path) -> None:

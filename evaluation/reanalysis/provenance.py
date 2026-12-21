@@ -142,7 +142,8 @@ def apply_test_window_override(cfg: DictConfig, start: str, end: str) -> None:
     ``_validate_reanalysis_datasets``.
 
     Args:
-        cfg: Loaded run configuration, modified in place; its period role becomes final_report_only.
+        cfg: Loaded run configuration, modified in place; its period role becomes final_report_only
+            and its configured evaluation stages are dropped.
         start: First scored decision date, ``YYYY-MM-DD``.
         end: Last scored decision date, ``YYYY-MM-DD``.
 
@@ -167,6 +168,12 @@ def apply_test_window_override(cfg: DictConfig, start: str, end: str) -> None:
         # A development_validation role takes its start/end from development_start/end, so the
         # override must switch to the final-report role for the window to take effect.
         cfg.evaluation.period_role = "final_report_only"
+        # The override is a single-window replay: the run's own stage list (and the validation
+        # section it derives from) would overlap the new window.
+        cfg.evaluation.stages = None
+        if cfg.data.split.get("validation_start") is not None:
+            cfg.data.split.validation_start = None
+            cfg.data.split.validation_end = None
 
 
 def _validate_reanalysis_request(

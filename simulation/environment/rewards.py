@@ -28,6 +28,7 @@ REWARD_PART_KEYS: tuple[str, ...] = (
     "daily_room",
     "max_loss_room",
     "entry_friction",
+    "realized_r",
     "equity_growth",
     "survival",
 )
@@ -719,6 +720,10 @@ class EquityLogGrowthDrawdownReward:
     ``entry_friction_weight * max(0, k - entry_friction_free)``. It replaces a
     hard entry cap with a rising price, so the agent trades more only when its
     expected edge exceeds the price of one more entry.
+
+    The optional realized-R term adds ``realized_r_weight * realized_r`` on the
+    step where a trade closes, where ``realized_r`` is the net R multiple
+    realized by the closes of that step. Steps without a close add nothing.
     """
 
     def __init__(
@@ -736,8 +741,9 @@ class EquityLogGrowthDrawdownReward:
         max_loss_room_end: float = 0.8,
         entry_friction_weight: float = 0.0,
         entry_friction_free: int = 2,
+        realized_r_weight: float = 0.0,
     ) -> None:
-        """Initialize the log-growth reward with drawdown, room and entry-friction penalties.
+        """Initialize the log-growth reward with drawdown, room, entry-friction and realized-R terms.
 
         Args:
             scale: Positive multiplier applied to log equity growth.
@@ -752,6 +758,7 @@ class EquityLogGrowthDrawdownReward:
             max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one; it keeps growing quadratically up to the limit.
             entry_friction_weight: Nonnegative reward penalty per entry ordinal above ``entry_friction_free`` in one session; zero disables it.
             entry_friction_free: Number of entries per session that carry no friction.
+            realized_r_weight: Nonnegative weight on the net R multiple realized by the trades closed on a step; zero disables it.
 
         Raises:
             ValueError: If any parameter is boolean or not finite, scale is not positive, a weight is negative, breach_penalty is not negative, a room start/end pair does not satisfy ``0 <= start < end <= 1``, or ``entry_friction_free`` is not a nonnegative integer.
@@ -768,6 +775,7 @@ class EquityLogGrowthDrawdownReward:
             max_loss_room_start,
             max_loss_room_end,
             entry_friction_weight,
+            realized_r_weight,
         )
         if any(isinstance(value, bool) for value in values) or not all(
             np.isfinite(value) for value in values
@@ -780,6 +788,7 @@ class EquityLogGrowthDrawdownReward:
             or daily_room_weight < 0.0
             or max_loss_room_weight < 0.0
             or entry_friction_weight < 0.0
+            or realized_r_weight < 0.0
         ):
             raise ValueError(
                 "equity_log_growth_drawdown scale must be positive and weights nonnegative"
@@ -814,6 +823,7 @@ class EquityLogGrowthDrawdownReward:
         self.max_loss_room_end = float(max_loss_room_end)
         self.entry_friction_weight = float(entry_friction_weight)
         self.entry_friction_free = int(entry_friction_free)
+        self.realized_r_weight = float(realized_r_weight)
         self.last_parts: dict[str, float] = empty_reward_parts()
         self.reset()
 
@@ -921,6 +931,7 @@ class EquityLogGrowthDrawdownReward:
         max_loss_limit: float | None = None,
         session_id: int | None = None,
         session_entry_count: int | None = None,
+        realized_r: float | None = None,
         **_: object,
     ) -> float:
         """Compute scaled log growth minus penalties for drawdown increases and new loss-room high-water marks.
@@ -938,10 +949,11 @@ class EquityLogGrowthDrawdownReward:
             max_loss_limit: Static maximum-loss limit in account currency; required positive when ``max_loss_room_weight`` is positive.
             session_id: Current session id; the daily room high-water mark restarts when it changes, and without it the mark spans the episode.
             session_entry_count: Entries opened so far in the current session, including any opened this step; read only when ``entry_friction_weight`` is positive.
+            realized_r: Net R multiple realized by the trades closed on this step, or ``None`` when no trade closed; read only when ``realized_r_weight`` is positive, and a non-finite value adds nothing.
             **_: Additional shared-interface fields not used by this reward.
 
         Returns:
-            Scaled log equity growth less incremental drawdown penalties and loss-room high-water penalties.
+            Scaled log equity growth less incremental drawdown penalties and loss-room high-water penalties, plus the weighted realized R on a close step.
 
         Raises:
             ValueError: If an input is missing, not finite or negative, previous_equity is not positive, equity is not positive without a hard breach, a room weight is positive without a finite positive limit, or the reward is not finite.
@@ -986,6 +998,9 @@ class EquityLogGrowthDrawdownReward:
             "max_loss",
         )
         entry_friction = self._entry_friction_penalty(session_id, session_entry_count)
+        realized_r_term = 0.0
+        if self.realized_r_weight > 0.0 and realized_r is not None and np.isfinite(realized_r):
+            realized_r_term = self.realized_r_weight * float(realized_r)
         breach = self.breach_penalty if hard_breach else 0.0
         self._peak_drawdown_pct = peak_dd
         self._daily_drawdown_pct = daily_dd
@@ -998,6 +1013,7 @@ class EquityLogGrowthDrawdownReward:
             + daily_room
             + max_loss_room
             + entry_friction
+            + realized_r_term
             + breach
         )
         if not np.isfinite(raw):
@@ -1010,6 +1026,7 @@ class EquityLogGrowthDrawdownReward:
                 "daily_room": daily_room,
                 "max_loss_room": max_loss_room,
                 "entry_friction": entry_friction,
+                "realized_r": realized_r_term,
                 "breach": breach,
             },
             raw,

@@ -7,6 +7,7 @@ import importlib.util
 import json
 import sys
 import types
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -34,13 +35,13 @@ def _load_module_from(path: Path, name: str) -> types.ModuleType:
 
 
 @pytest.fixture
-def fake_root(tmp_path: Path) -> Path:
+def fake_root(tmp_path: Path) -> Iterator[Path]:
     """Provide an isolated repository root with a project module and a hidden folder.
 
     Args:
         tmp_path: Pytest temporary directory.
 
-    Returns:
+    Yields:
         The fake repository root.
     """
     root = tmp_path / "repo"
@@ -114,6 +115,7 @@ def test_write_executed_code_record_returns_digest_over_the_hashes(fake_root: Pa
         json.dumps(record["source_hashes"], sort_keys=True).encode()
     ).hexdigest()
     assert record["source_digest"] == expected
+    assert isinstance(record["pid"], int)
     assert record["pid"] > 0
 
 

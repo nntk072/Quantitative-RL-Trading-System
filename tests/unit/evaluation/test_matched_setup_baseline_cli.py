@@ -265,6 +265,43 @@ def test_period_selection_labels_exposed_report_split_explicitly() -> None:
     assert selected_features.index.equals(selected_bars.index)
 
 
+def test_period_selection_replays_each_configured_stage_window_separately() -> None:
+    cfg = load_config(
+        [
+            "data.split.train_start=2025-01-02",
+            "data.split.train_end=2025-12-19",
+            "data.split.validation_start=2026-01-02",
+            "data.split.validation_end=2026-03-31",
+            "data.split.test_start=2026-04-01",
+            "data.split.test_end=2026-10-16",
+        ]
+    )
+    index = pd.DatetimeIndex(
+        [
+            "2025-12-31 23:59",
+            "2026-01-02 10:00",
+            "2026-03-31 23:59",
+            "2026-04-01 00:00",
+            "2026-10-16 23:59",
+            "2026-10-17 00:00",
+        ],
+        tz="Etc/GMT-3",
+    )
+    bars = pd.DataFrame({"close": range(len(index))}, index=index)
+    features = pd.DataFrame({"feature": range(len(index))}, index=index)
+
+    validation, validation_features = select_period(
+        bars, features, cfg, "exposed_report_only", "validation"
+    )
+    testing, _ = select_period(bars, features, cfg, "exposed_report_only", "testing")
+
+    assert validation.index.equals(bars.index[1:3])
+    assert validation_features.index.equals(validation.index)
+    assert testing.index.equals(bars.index[3:5])
+    with pytest.raises(ValueError, match="not configured"):
+        select_period(bars, features, cfg, "exposed_report_only", "holdout")
+
+
 def test_period_selection_rejects_unknown_role_and_empty_split() -> None:
     cfg = load_config(
         [

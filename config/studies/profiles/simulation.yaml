@@ -46,6 +46,10 @@ api_paths:
 - simulation/environment/worker.py
 - simulation/backtest/protective_management.py
 caller_paths:
+- evaluation/rollout/sampled_episodes.py
+- tests/unit/evaluation/test_sampled_episodes.py
+- evaluation/reanalysis/validation.py
+- tests/unit/training/test_seed_runtime_validation_folder.py
 - evaluation/trade_ideas/outcomes.py
 - tests/unit/simulation/test_environment/test_reset_start_mode.py
 - tests/unit/training/test_stage_evaluation.py
@@ -112,6 +116,7 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_bundle_env_equivalence.py
 - tests/unit/simulation/test_environment/test_bundle_eval.py
 - tests/unit/simulation/test_environment/test_bundle_worker.py
+- tests/unit/simulation/test_environment/test_train_eval_env_parity.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
 - tests/unit/simulation/test_environment/test_continuous_actions.py

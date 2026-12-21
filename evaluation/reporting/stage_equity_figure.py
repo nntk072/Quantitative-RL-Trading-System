@@ -23,16 +23,23 @@ import matplotlib
 
 matplotlib.use("Agg")
 
+import matplotlib.dates as mdates  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402  (the backend must be selected first)
 import pandas as pd  # noqa: E402
 import yaml  # noqa: E402
 
-from evaluation.reporting.stage_summary import arm_and_seed  # noqa: E402
+from evaluation.reporting.stage_summary import arm_and_seed, arm_display_name  # noqa: E402
 
 STAGES: tuple[str, ...] = ("training", "validation", "testing")
 PANEL_LAYOUTS: tuple[str, ...] = ("stage", "arm", "single")
 BAND_MODES: tuple[str, ...] = ("range", "std", "none")
 
+_ARM_ORDER = (
+    "price_only_m1",
+    "setup_m1",
+    "setup_mtf_masked_history",
+    "setup_mtf_completed_history",
+)
 _ROLE_TO_STAGE = {"development_validation": "validation", "final_report_only": "testing"}
 _STAGE_COLOURS = {"training": "#4c72b0", "validation": "#dd8452", "testing": "#55a868"}
 _STAGE_LINESTYLES = {"training": "--", "validation": "-.", "testing": "-"}
@@ -116,6 +123,7 @@ def plot_stage_equity(
     panels: str = "stage",
     band: str = "range",
     show_seeds: bool = False,
+    colour_seeds: bool = False,
     title: str | None = None,
 ) -> Path:
     """Draw the mean return curve of each arm and stage, with a band across seeds.
@@ -129,17 +137,25 @@ def plot_stage_equity(
         band: ``"range"`` for the min-max across seeds, ``"std"`` for the mean plus or minus
             one standard deviation, or ``"none"``.
         show_seeds: Also draw each seed's curve as a thin line.
-        title: Figure title; a default describes the mean over seeds.
+        colour_seeds: Colour each seed's line by seed, the same in every panel, draw the mean in
+            black, and show one shared legend. Needs ``show_seeds``.
+        title: Figure title; ``None`` draws a default, an empty string draws none.
 
     Returns:
         The PNG path that was written.
 
     Raises:
-        ValueError: If an option is unknown or no series remain for the enabled stages.
+        ValueError: If an option is unknown, ``colour_seeds`` lacks ``show_seeds``, or no series
+            remain for the enabled stages.
     """
     _check_options(stages, panels, band)
+    if colour_seeds and not show_seeds:
+        raise ValueError("colour_seeds needs show_seeds")
     selected = [record for record in series if record.stage in stages]
-    arms = sorted({record.arm for record in selected})
+    seed_colours = (
+        _seed_colours(sorted({record.seed for record in selected})) if colour_seeds else None
+    )
+    arms = sorted({record.arm for record in selected}, key=_arm_sort_key)
     if not arms:
         raise ValueError(f"no equity series for the enabled stages {list(stages)}")
     colours = _arm_colours(arms)
@@ -154,11 +170,12 @@ def plot_stage_equity(
                         ax,
                         records,
                         colour=colours[arm],
-                        label=arm,
+                        label=arm_display_name(arm),
                         band=band,
                         show_seeds=show_seeds,
+                        seed_colours=seed_colours,
                     )
-            ax.set_title(stage)
+            ax.set_title(stage.capitalize())
     elif panels == "arm":
         fig, axes = _grid(len(arms))
         for ax, arm in zip(axes, arms, strict=True):
@@ -169,11 +186,12 @@ def plot_stage_equity(
                         ax,
                         records,
                         colour=_STAGE_COLOURS[stage],
-                        label=stage,
+                        label="Mean over seeds" if len(stages) == 1 else stage.capitalize(),
                         band=band,
                         show_seeds=show_seeds,
+                        seed_colours=seed_colours,
                     )
-            ax.set_title(arm)
+            ax.set_title(arm_display_name(arm))
     else:
         fig, axes = _grid(1)
         ax = axes[0]
@@ -185,25 +203,47 @@ def plot_stage_equity(
                         ax,
                         records,
                         colour=colours[arm],
-                        label=f"{arm} {stage}",
+                        label=f"{arm_display_name(arm)}, {stage}",
                         band=band,
                         show_seeds=show_seeds,
+                        seed_colours=seed_colours,
                         linestyle=_STAGE_LINESTYLES[stage],
                     )
-        ax.set_title("all arms and stages")
+        ax.set_title("All models and stages")
 
+    shared_legend = seed_colours is not None
     for ax in axes:
         if ax.lines:
-            ax.legend(fontsize=8, loc="best")
+            if not shared_legend:
+                ax.legend(fontsize=8, loc="best")
         else:
             ax.text(0.5, 0.5, "no equity for this panel", ha="center", transform=ax.transAxes)
         ax.set_ylabel("Return (%)")
         ax.grid(alpha=0.3)
-    fig.suptitle(title or "Equity return by stage: mean over seeds")
-    fig.autofmt_xdate()
-    fig.tight_layout()
+    if title != "":
+        fig.suptitle(title or "Equity return by stage: mean over seeds")
+    for ax in axes:
+        low, high = ax.get_xlim()
+        ax.xaxis.set_major_locator(mdates.MonthLocator(interval=1 if high - low < 250 else 2))  # type: ignore[no-untyped-call]
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))  # type: ignore[no-untyped-call]
+        ax.tick_params(axis="x", labelsize=8)
+    if shared_legend:
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(
+            handles,
+            labels,
+            loc="lower center",
+            ncol=len(labels),
+            fontsize=9,
+            frameon=False,
+            borderaxespad=0.1,
+        )
+        # Reserve only the legend's own strip so no gap is left between it and the panels.
+        fig.tight_layout(rect=(0, 0.25 / fig.get_figheight(), 1, 1))
+    else:
+        fig.tight_layout()
     output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output, dpi=150)
+    fig.savefig(output, dpi=150, bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
     return output
 
@@ -256,6 +296,7 @@ def write_stage_equity_report(
     panels: str = "stage",
     band: str = "range",
     show_seeds: bool = False,
+    colour_seeds: bool = False,
     title: str | None = None,
 ) -> tuple[Path, Path]:
     """Read one run root, write the stage figure, and write its summary CSV beside it.
@@ -268,6 +309,8 @@ def write_stage_equity_report(
         panels: Subplot layout, as in ``plot_stage_equity``.
         band: Seed band, as in ``plot_stage_equity``.
         show_seeds: Also draw each seed as a thin line.
+        colour_seeds: Colour each seed line by seed with one shared legend, as in
+            ``plot_stage_equity``.
         title: Optional figure title.
 
     Returns:
@@ -299,6 +342,7 @@ def write_stage_equity_report(
         panels=panels,
         band=band,
         show_seeds=show_seeds,
+        colour_seeds=colour_seeds,
         title=title,
     )
     summary = output.with_name(f"{output.stem}_summary.csv")
@@ -325,6 +369,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--panels", choices=PANEL_LAYOUTS, default="stage")
     parser.add_argument("--band", choices=BAND_MODES, default="range")
     parser.add_argument("--show-seeds", action="store_true")
+    parser.add_argument(
+        "--colour-seeds",
+        action="store_true",
+        help="colour each seed line by seed with one shared legend (needs --show-seeds)",
+    )
     parser.add_argument("--title", default=None)
     args = parser.parse_args(argv)
     stages = tuple(stage for stage in STAGES if getattr(args, stage))
@@ -339,6 +388,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         panels=args.panels,
         band=args.band,
         show_seeds=args.show_seeds,
+        colour_seeds=args.colour_seeds,
         title=args.title,
     )
     print(png)
@@ -511,6 +561,7 @@ def _draw_group(
     label: str,
     band: str,
     show_seeds: bool,
+    seed_colours: Mapping[int, Any] | None = None,
     linestyle: str = "-",
 ) -> None:
     """Draw the seed mean, its band and optionally each seed for one arm and stage.
@@ -522,23 +573,58 @@ def _draw_group(
         label: Legend label; the seed count is appended.
         band: Band mode, as in ``_band``.
         show_seeds: Also draw each seed as a thin line.
+        seed_colours: Colour per seed. When given, seed lines use them and the mean is black.
         linestyle: Matplotlib line style of the mean line.
     """
     matrix = _return_matrix(records)
     mean, low, high = _band(matrix, band)
     if show_seeds:
+        # Without a band the seed lines carry the spread, so they are drawn stronger.
+        seed_alpha, seed_width = (0.5, 0.9) if band == "none" else (0.25, 0.7)
         for seed in matrix.columns:
-            ax.plot(matrix.index, matrix[seed], color=colour, alpha=0.25, linewidth=0.7)
+            ax.plot(
+                matrix.index,
+                matrix[seed],
+                color=seed_colours[int(seed)] if seed_colours is not None else colour,
+                alpha=0.8 if seed_colours is not None else seed_alpha,
+                linewidth=seed_width,
+                label=f"Seed {seed}" if seed_colours is not None else None,
+            )
     if low is not None and high is not None:
         ax.fill_between(matrix.index, low, high, color=colour, alpha=0.18, linewidth=0)
     ax.plot(
         matrix.index,
         mean,
-        color=colour,
+        color="black" if seed_colours is not None else colour,
         linestyle=linestyle,
-        linewidth=1.8,
+        linewidth=2.2 if seed_colours is not None else 1.8,
         label=f"{label} (n={len(records)})",
     )
+
+
+def _seed_colours(seeds: Sequence[int]) -> dict[int, Any]:
+    """Assign each seed a fixed colour from the tab10 cycle, in sorted seed order.
+
+    Args:
+        seeds: Seed values in the order to colour them.
+
+    Returns:
+        Seed to an RGBA colour, the same in every panel.
+    """
+    cmap = matplotlib.colormaps["tab10"]
+    return {seed: cmap(index % 10) for index, seed in enumerate(seeds)}
+
+
+def _arm_sort_key(arm: str) -> tuple[int, str]:
+    """Order known arms as the study lists them, then any other arm by name.
+
+    Args:
+        arm: Arm name.
+
+    Returns:
+        Sort key placing the study arms first.
+    """
+    return (_ARM_ORDER.index(arm) if arm in _ARM_ORDER else len(_ARM_ORDER), arm)
 
 
 def _arm_colours(arms: Sequence[str]) -> dict[str, Any]:
@@ -555,7 +641,7 @@ def _arm_colours(arms: Sequence[str]) -> dict[str, Any]:
 
 
 def _grid(count: int) -> tuple[Any, Any]:
-    """Return a figure and a flat array of ``count`` visible axes in a grid of at most three columns.
+    """Return a figure and a flat array of ``count`` visible axes in a grid of at most three columns (two for four).
 
     Args:
         count: Number of axes to create.
@@ -563,7 +649,7 @@ def _grid(count: int) -> tuple[Any, Any]:
     Returns:
         The figure and its first ``count`` axes, in reading order.
     """
-    ncols = min(count, 3)
+    ncols = 2 if count == 4 else min(count, 3)
     nrows = -(-count // ncols)
     fig, axes = plt.subplots(
         nrows,

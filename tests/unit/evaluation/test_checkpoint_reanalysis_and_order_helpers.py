@@ -48,6 +48,7 @@ def test_reanalysis_rejects_non_object_training_protocol_before_checkpoint_load(
         lambda _run: OmegaConf.create(
             {
                 "risk": {"target_timeframes": ["M5"]},
+                "evaluation": {},
                 "output": {"save_html": False, "max_order_charts": 0},
             }
         ),

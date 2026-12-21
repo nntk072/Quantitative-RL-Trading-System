@@ -7,7 +7,7 @@ import json
 import math
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -743,6 +743,97 @@ def summarize_common_replay_by_stratum(
     return rows
 
 
+def policy_selection_records(
+    pool: Sequence[Mapping[str, Any]],
+    chosen: Sequence[Mapping[str, Any]],
+    *,
+    symbol: str,
+    max_lag_minutes: float = 5.0,
+    timeframes: Collection[str] | None = None,
+) -> tuple[list[CandidateEpisodeSelectionRecord], int]:
+    """Mark which pooled candidates a policy chose, so it is scored on the common outcomes.
+
+    A policy decides at a bar after a setup appears and while it stays eligible, so a chosen entry
+    is matched to the latest pooled candidate of the same family, timeframe and direction whose
+    decision minute is at or before the entry's decision minute and no more than
+    ``max_lag_minutes`` earlier. Times are compared at minute resolution, because decisions are
+    taken on completed one-minute bars while a pooled candidate's time carries the quote offset
+    of its first fill. Pooled candidates that no entry matches are ``skipped_voluntary``. Each pooled
+    candidate is selected at most once.
+
+    Args:
+        pool: Candidate rows with ``setup_family``, ``source_timeframe``, ``direction``,
+            ``source_event_id``, ``decision_at``, ``outcome_status``, ``net_r`` and
+            ``outcome_end_at``.
+        chosen: Entries the policy took, with ``setup_family``, ``source_timeframe``,
+            ``direction`` and ``decision_at``.
+        symbol: Instrument name recorded on each record.
+        max_lag_minutes: Longest time from a candidate's decision time to the policy's entry.
+        timeframes: When given, only pooled candidates of these timeframes are eligible, for a
+            policy whose menu does not contain the others.
+
+    Returns:
+        The selection records, and the number of chosen entries with no matching pooled candidate.
+    """
+    allowed = {tf.upper() for tf in timeframes} if timeframes is not None else None
+    candidates: list[tuple[tuple[str, str, int], pd.Timestamp, int]] = []
+    for index, row in enumerate(pool):
+        timeframe = str(row["source_timeframe"]).upper()
+        if allowed is not None and timeframe not in allowed:
+            continue
+        key = (str(row["setup_family"]), timeframe, int(row["direction"]))
+        candidates.append(
+            (key, _timestamp_ns(str(row["decision_at"]), "decision_at").floor("min"), index)
+        )
+    by_key: dict[tuple[str, str, int], list[tuple[pd.Timestamp, int]]] = defaultdict(list)
+    for key, when, index in sorted(candidates, key=lambda item: item[1]):
+        by_key[key].append((when, index))
+    selected: set[int] = set()
+    unmatched = 0
+    lag = pd.Timedelta(minutes=max_lag_minutes)
+    for row in chosen:
+        key = (
+            str(row["setup_family"]),
+            str(row["source_timeframe"]).upper(),
+            int(row["direction"]),
+        )
+        decided = _timestamp_ns(str(row["decision_at"]), "decision_at").floor("min")
+        match = next(
+            (
+                index
+                for when, index in reversed(by_key.get(key, []))
+                if when <= decided and decided - when <= lag and index not in selected
+            ),
+            None,
+        )
+        if match is None:
+            unmatched += 1
+        else:
+            selected.add(match)
+    records: list[CandidateEpisodeSelectionRecord] = []
+    for _, _, index in candidates:
+        row = pool[index]
+        status: Any = str(row["outcome_status"])
+        net_r = row.get("net_r")
+        records.append(
+            CandidateEpisodeSelectionRecord(
+                symbol=symbol,
+                setup_family=str(row["setup_family"]),
+                direction=int(row["direction"]),
+                source_timeframe=str(row["source_timeframe"]).upper(),
+                source_event_id=str(row["source_event_id"]),
+                decision_timestamp=str(row["decision_at"]),
+                disposition="selected" if index in selected else "skipped_voluntary",
+                outcome_status=status,
+                net_r=float(net_r) if status == "filled_resolved" and net_r is not None else None,
+                outcome_end_at=str(row["outcome_end_at"])
+                if pd.notna(row.get("outcome_end_at"))
+                else None,
+            )
+        )
+    return records, unmatched
+
+
 __all__ = [
     "CONDITIONAL_OUTCOME_SCHEMA_VERSION",
     "CandidateConditionalOutcome",
@@ -753,6 +844,7 @@ __all__ = [
     "candidate_interval_uniqueness_weights",
     "candidate_supervised_label",
     "deduplicate_first_eligible_episodes",
+    "policy_selection_records",
     "partition_candidate_labels",
     "summarize_common_replay_by_stratum",
     "summarize_common_replay_selection",

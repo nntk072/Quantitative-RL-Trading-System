@@ -19,11 +19,12 @@ from evaluation.reporting import evaluation_manifest
 
 
 @pytest.mark.parametrize(
-    ("train_only_screen", "stochastic", "seed", "use_current_stop_menu"),
+    ("train_only_screen", "stochastic", "seed", "use_current_stop_menu", "episode_eval"),
     [
-        (True, False, None, False),
-        (False, False, None, False),
-        (True, True, 42, True),
+        (True, False, None, False, False),
+        (False, False, None, False, False),
+        (True, True, 42, True, False),
+        (False, False, None, False, True),
     ],
 )
 def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
@@ -33,6 +34,7 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
     stochastic: bool,
     seed: int | None,
     use_current_stop_menu: bool,
+    episode_eval: bool,
 ) -> None:
     source = tmp_path / "source"
     source.mkdir()
@@ -66,6 +68,7 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         disable_peak_eod_dd_policy=False,
         emulate_cuda_tf32=False,
         test_window=None,
+        episode_eval=5 if episode_eval else 0,
         export_replay_ledger=False,
         legacy_action_layout=None,
         max_charts=None,
@@ -101,7 +104,7 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
             },
             "account": {"initial_balance": 100_000.0},
             "data": {"cache_dir": str(tmp_path / "cache")},
-            "evaluation": {"development_only": True},
+            "evaluation": {"development_only": not episode_eval},
         }
     )
     monkeypatch.setattr(checkpoint_reanalysis, "_load_run_config", lambda _run: cfg)
@@ -305,6 +308,22 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         lambda _root: {"source_revision": "fixture-revision"},
     )
 
+    episode_calls: list[dict[str, Any]] = []
+
+    def fake_episodes(_provider: Any, spec: Any, **kwargs: Any) -> pd.DataFrame:
+        episode_calls.append({"spec": spec, **kwargs})
+        return pd.DataFrame(
+            {
+                "total_return_pct": [1.0, -1.0],
+                "n_trades": [2, 0],
+                "n_steps": [5, 5],
+                "ended_by": ["data_end", "breach"],
+            }
+        )
+
+    monkeypatch.setattr(checkpoint_reanalysis, "build_split_bundle_spec", lambda *_a, **_k: "spec")
+    monkeypatch.setattr(checkpoint_reanalysis, "evaluate_sampled_episodes", fake_episodes)
+
     save_calls: list[dict[str, Any]] = []
 
     def save_run(**kwargs: Any) -> None:
@@ -362,9 +381,13 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         assert not (output / "reanalysis_manifest.json").exists()
     else:
         assert len(split_evaluations) == 1
-        assert split_evaluations[0]["bars"] is test_bars
-        assert split_evaluations[0]["features"] is test_features
-        assert split_evaluations[0]["tickbook"] == "ticks:1"
+        if episode_eval:
+            assert split_evaluations[0]["bars"].empty
+            assert split_evaluations[0]["tickbook"] is None
+        else:
+            assert split_evaluations[0]["bars"] is test_bars
+            assert split_evaluations[0]["features"] is test_features
+            assert split_evaluations[0]["tickbook"] == "ticks:1"
         assert len(save_calls) == 1
         assert save_calls[0]["train_bars"] is train_bars
         assert save_calls[0]["test_bars"] is test_bars
@@ -385,6 +408,16 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         assert training_log["test_ratio_denominators"]["sharpe"] == 0.0
         assert training_log["test_ratio_sample_counts"]["sharpe"] == 10
         assert training_log["eval_checkpoint"] == checkpoint.name
+        if episode_eval:
+            assert [call["spec"] for call in episode_calls] == ["spec"]
+            assert episode_calls[0]["n_episodes"] == 5
+            assert episode_calls[0]["deterministic"] is True
+            assert training_log["test_episodes"]["share_breached"] == 0.5
+            assert (output / "episodes_test.csv").is_file()
+        else:
+            assert episode_calls == []
+            assert training_log["test_episodes"] is None
+            assert not (output / "episodes_test.csv").exists()
         manifest = json.loads((output / "reanalysis_manifest.json").read_text(encoding="utf-8"))
         assert manifest["artifact_role"] == "historical_reanalysis"
         assert manifest["historical_holdout_inspected"] is True

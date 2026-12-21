@@ -16,6 +16,7 @@ from features.context.entry_ideas import (
     build_entry_idea_features,
     entry_idea_context,
     setup_zone_bounds,
+    zone_contexts,
 )
 from features.context.swing_retracement import (
     SWING_LEVELS,
@@ -645,3 +646,35 @@ def test_setup_zone_bounds_reads_only_the_decision_row() -> None:
     inactive = row.copy()
     inactive["M5_fvg_bull_active"] = 0.0
     assert setup_zone_bounds(inactive, "fvg_retest", "M5", 1) is None
+
+
+def test_zone_contexts_reads_only_the_decision_row() -> None:
+    row = pd.Series(
+        {
+            "M5_fvg_bull_active": 1.0,
+            "M5_fvg_bull_low": 19_990.0,
+            "M5_fvg_bull_high": 20_005.0,
+            "M5_fvg_bear_active": 1.0,
+            "M5_fvg_bear_low": 20_010.0,
+            "M5_fvg_bear_high": 20_000.0,
+        }
+    )
+
+    long_zones = zone_contexts(row, ["fvg_retest"], {"fvg_retest": ["M5"]}, "long")
+    assert long_zones == [
+        {
+            "idea": "fvg_retest",
+            "family": "fvg",
+            "timeframe": "M5",
+            "side": "bull",
+            "low": 19_990.0,
+            "high": 20_005.0,
+        }
+    ]
+    # An inverted zone is dropped, and a row holding only the other side yields nothing.
+    assert zone_contexts(row, ["fvg_retest"], {"fvg_retest": ["M5"]}, "short") == []
+    inactive = row.copy()
+    inactive["M5_fvg_bull_active"] = 0.0
+    assert zone_contexts(inactive, ["fvg_retest"], {"fvg_retest": ["M5"]}, "long") == []
+    # The output is a function of the single row passed in: an equal row gives an equal result.
+    assert zone_contexts(row.copy(), ["fvg_retest"], {"fvg_retest": ["M5"]}, "long") == long_zones

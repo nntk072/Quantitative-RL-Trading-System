@@ -390,7 +390,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1173)
+1. [production caller: `policy_sequence_width`](../../../../evaluation/reanalysis/validation.py#L119)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def policy_sequence_width(
+    columns: list[str] | tuple[str, ...], *, mtf: bool, validity_channels: bool
+) -> int:
+    count = len(columns)
+    if mtf:
+        base_indices, _ = split_obs_columns([str(column) for column in columns])
+        count = int(base_indices.size)
+    count = max(count, 1)
+    return count * 2 if validity_channels else count
+```
+
+2. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1173)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -407,26 +423,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         raise ValueError(f"regime observation is missing required D1 features: {missing_regime}")
     regime_columns = np.asarray(
         [
-# … caller assertions omitted …
-```
-
-2. [production caller: `_initialize_observation_arrays`](../../../../simulation/environment/observation_arrays_initialization.py#L349)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-            self._news_labels = (
-                bars["session"].to_numpy().astype(str)
-                if "session" in bars.columns
-                else np.full(len(bars), "all")
-            )
-        self._m1_idx, self._htf_idx = split_obs_columns(self._obs_columns)
-        self.regime_observation = bool(regime_observation)
-        self.regime_observation_schema = regime_observation_schema() if regime_observation else None
-        self.trade_setup_actions = bool(trade_setup_actions)
-        allowed_timeframes = set(trade_setup_candidate_timeframes)
-        unknown_timeframes = allowed_timeframes - set(
 # … caller assertions omitted …
 ```
 

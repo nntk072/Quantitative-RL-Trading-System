@@ -44,6 +44,7 @@ class RewardInitializationMixin(RuntimeMixinBase):
         equity_log_growth_max_loss_room_end: float,
         equity_log_growth_entry_friction_weight: float,
         equity_log_growth_entry_friction_free: int,
+        equity_log_growth_realized_r_weight: float,
         equity_log_growth_breach_penalty: float,
     ) -> bool:
         """Select and build the reward function for the configured ``reward_mode``.
@@ -79,6 +80,7 @@ class RewardInitializationMixin(RuntimeMixinBase):
             equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
             equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
             equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
+            equity_log_growth_realized_r_weight: Nonnegative weight on the net R multiple realized on the step a trade closes; zero disables the term.
             equity_log_growth_breach_penalty: Negative penalty for a new hard risk event.
 
         Returns:
@@ -157,6 +159,7 @@ class RewardInitializationMixin(RuntimeMixinBase):
                 max_loss_room_end=equity_log_growth_max_loss_room_end,
                 entry_friction_weight=equity_log_growth_entry_friction_weight,
                 entry_friction_free=equity_log_growth_entry_friction_free,
+                realized_r_weight=equity_log_growth_realized_r_weight,
                 breach_penalty=equity_log_growth_breach_penalty,
             )
             self.dsr_reward = DSRReward(eta=dsr_eta, breach_penalty=breach_penalty)

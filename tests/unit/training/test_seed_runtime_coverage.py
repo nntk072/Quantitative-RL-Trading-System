@@ -154,6 +154,7 @@ def test_write_artifacts_exports_state_or_fails_when_train_fit_state_is_absent(
                 },
                 "datasets": {
                     "training": {"start_date": "2025-01-01"},
+                    "validation": {"start_date": "2025-07-01"},
                     "testing": {"start_date": "2025-07-01"},
                 },
             },

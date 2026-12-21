@@ -8,6 +8,7 @@ import pytest
 
 from simulation.environment.env import TradingEnv
 from simulation.environment.rewards import (
+    REWARD_PART_KEYS,
     DSRReward,
     EquityLogGrowthDrawdownReward,
     EquityLogGrowthReward,
@@ -872,3 +873,83 @@ def test_entry_count_is_tracked_when_no_session_cap_is_configured() -> None:
     assert env.position is not None
     assert env._session_entry_counts == {0: 1}
     assert env.reward_fn.last_parts["entry_friction"] == pytest.approx(-1.0)
+
+
+def _realized_r_step(
+    reward: EquityLogGrowthDrawdownReward, realized_r: float | None, **kwargs: Any
+) -> float:
+    return reward(
+        0.0,
+        previous_equity=100.0,
+        equity=100.0,
+        peak_drawdown_pct=0.0,
+        daily_drawdown_pct=0.0,
+        realized_r=realized_r,
+        **kwargs,
+    )
+
+
+def test_realized_r_defaults_off_and_adds_nothing() -> None:
+    reward = EquityLogGrowthDrawdownReward()
+    assert reward.realized_r_weight == 0.0
+    assert _realized_r_step(reward, 2.5) == 0.0
+    assert reward.last_parts["realized_r"] == 0.0
+    explicit = EquityLogGrowthDrawdownReward(realized_r_weight=0.0)
+    assert _realized_r_step(explicit, -3.0) == 0.0
+
+
+def test_realized_r_adds_weighted_r_on_a_close_step_only() -> None:
+    reward = EquityLogGrowthDrawdownReward(realized_r_weight=0.5)
+    assert _realized_r_step(reward, None) == 0.0
+    assert reward.last_parts["realized_r"] == 0.0
+    assert _realized_r_step(reward, 2.0) == pytest.approx(1.0)
+    assert reward.last_parts["realized_r"] == pytest.approx(1.0)
+    assert _realized_r_step(reward, -1.0) == pytest.approx(-0.5)
+    assert reward.last_parts["realized_r"] == pytest.approx(-0.5)
+    assert _realized_r_step(reward, float("nan")) == 0.0
+    assert _realized_r_step(reward, None) == 0.0
+
+
+def test_realized_r_is_part_of_the_reward_split() -> None:
+    reward = EquityLogGrowthDrawdownReward(realized_r_weight=2.0)
+    total = _realized_r_step(reward, 1.5)
+    assert total == pytest.approx(sum(reward.last_parts.values()))
+    assert reward.last_parts["realized_r"] == pytest.approx(3.0)
+    assert "realized_r" in REWARD_PART_KEYS
+
+
+@pytest.mark.parametrize(
+    "weight", [-0.1, float("nan"), float("inf"), True], ids=["negative", "nan", "inf", "bool"]
+)
+def test_realized_r_constructor_rejects_invalid_weight(weight: float) -> None:
+    with pytest.raises(ValueError):
+        EquityLogGrowthDrawdownReward(realized_r_weight=weight)
+
+
+def test_drawdown_growth_env_passes_weighted_realized_r_on_the_close_step() -> None:
+    env = _direction_friction_env(
+        max_entries_per_session=10,
+        equity_log_growth_realized_r_weight=0.5,
+    )
+    assert isinstance(env.reward_fn, EquityLogGrowthDrawdownReward)
+    assert env.reward_fn.realized_r_weight == 0.5
+    env.reset(seed=0)
+    opened = False
+    for _ in range(5):
+        env.step(1)
+        if env.position is not None:
+            opened = True
+            break
+    assert opened
+    assert env.reward_fn.last_parts["realized_r"] == 0.0
+    closed_parts: dict[str, float] | None = None
+    for _ in range(30):
+        env.step(0)
+        if env.position is None:
+            closed_parts = dict(env.reward_fn.last_parts)
+            break
+    assert closed_parts is not None
+    closes = [row for row in env.trade_log if str(row.get("type")).endswith("close")]
+    assert closes
+    assert closed_parts["realized_r"] == pytest.approx(0.5 * float(closes[-1]["realized_r"]))
+    assert closed_parts["realized_r"] != 0.0

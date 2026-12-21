@@ -11,7 +11,14 @@ import pytest
 from evaluation.reporting.stage_summary import (
     _write_csv,
     arm_and_seed,
+    arm_display_name,
+    arm_rank,
+    best_seed_rows,
+    final_checkpoint_rows,
     main,
+    paired_seed_contrasts,
+    plot_seed_outcomes,
+    read_stage_records,
     stage_outcome_rows,
     summarise_stage,
     write_stage_summary,
@@ -86,8 +93,13 @@ def test_summary_of_a_run_without_stage_artifacts_writes_only_the_empty_outcome_
 ) -> None:
     written = write_stage_summary(tmp_path / "run", tmp_path / "out")
 
-    assert [path.name for path in written] == ["stage_outcomes.csv"]
-    assert written[0].read_text(encoding="utf-8") == ""
+    assert [path.name for path in written] == [
+        "stage_outcomes.csv",
+        "best_seed_by_arm_stage.csv",
+        "paired_contrasts.csv",
+        "final_checkpoints.csv",
+    ]
+    assert all(path.read_text(encoding="utf-8") == "" for path in written)
 
 
 def test_command_line_writes_outputs_for_a_run_root_and_returns_zero(
@@ -97,4 +109,133 @@ def test_command_line_writes_outputs_for_a_run_root_and_returns_zero(
 
     printed = capsys.readouterr().out.splitlines()
     assert status == 0
-    assert printed == [str(tmp_path / "out" / "stage_outcomes.csv")]
+    assert printed == [
+        str(tmp_path / "out" / name)
+        for name in (
+            "stage_outcomes.csv",
+            "best_seed_by_arm_stage.csv",
+            "paired_contrasts.csv",
+            "final_checkpoints.csv",
+        )
+    ]
+
+
+def test_best_seed_is_the_highest_return_per_arm_and_stage_with_ties_to_the_lowest_seed() -> None:
+    stages = {
+        "setup_m1__seed43": [_record("validation", 2.0, 10, 0.01, 1.5)],
+        "setup_m1__seed42": [_record("validation", 2.0, 12, 0.02, 1.4)],
+        "setup_m1__seed44": [_record("validation", -3.0, 20, 0.03, 0.5)],
+    }
+    (row,) = best_seed_rows(stage_outcome_rows(stages))
+
+    assert (row["arm"], row["stage"], row["best_seed"]) == ("setup_m1", "validation", 42)
+    assert row["n_trades"] == 12
+
+
+def test_final_checkpoint_rows_hash_each_final_checkpoint_and_skip_missing_ones(
+    tmp_path: Path,
+) -> None:
+    model = tmp_path / "runs/attempts/setup_m1__seed42/attempt1/a/b/model"
+    model.mkdir(parents=True)
+    (model / "ppo_final.zip").write_bytes(b"abc")
+    (tmp_path / "runs/attempts/setup_m1__seed43/attempt1/a/b/model").mkdir(parents=True)
+
+    (row,) = final_checkpoint_rows(tmp_path)
+
+    assert (row["key"], row["arm"], row["seed"], row["bytes"]) == (
+        "setup_m1__seed42",
+        "setup_m1",
+        42,
+        3,
+    )
+    assert row["sha256"] == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert row["checkpoint"].endswith("model/ppo_final.zip")
+
+
+def test_seed_outcome_figure_is_written_and_a_missing_stage_is_rejected(tmp_path: Path) -> None:
+    rows = stage_outcome_rows(
+        {
+            "setup_m1__seed42": [_record("validation", 2.0, 10, 0.01, 1.5)],
+            "setup_m1__seed43": [_record("validation", -1.0, 20, 0.03, 0.5)],
+            "price_only_m1__seed42": [_record("validation", 1.0, 30, 0.02, 1.1)],
+        }
+    )
+    path = plot_seed_outcomes(rows, "validation", tmp_path / "sub" / "seeds.png")
+
+    assert path.is_file() and path.stat().st_size > 0
+    with pytest.raises(ValueError, match="no rows for stage"):
+        plot_seed_outcomes(rows, "testing", tmp_path / "none.png")
+
+
+def _write_stages(run_root: Path, key: str) -> None:
+    folder = run_root / "runs/attempts" / key / "attempt1/a/b/evaluations"
+    folder.mkdir(parents=True)
+    (folder / "stages.json").write_text('{"stages": [{"stage": "validation"}]}', encoding="utf-8")
+
+
+def test_stage_records_merge_follow_up_runs_and_reject_a_key_in_two_runs(tmp_path: Path) -> None:
+    first, second = tmp_path / "first", tmp_path / "second"
+    _write_stages(first, "setup_m1__seed42")
+    _write_stages(second, "setup_m1__seed43")
+
+    assert sorted(read_stage_records(first, second)) == ["setup_m1__seed42", "setup_m1__seed43"]
+
+    _write_stages(second, "setup_m1__seed42")
+    with pytest.raises(ValueError, match="more than one run root"):
+        read_stage_records(first, second)
+
+
+def test_final_checkpoints_name_the_run_folder_that_holds_each_key(tmp_path: Path) -> None:
+    for run, seed in (("first", 42), ("second", 43)):
+        model = tmp_path / run / f"runs/attempts/setup_m1__seed{seed}/attempt1/a/b/model"
+        model.mkdir(parents=True)
+        (model / "ppo_final.zip").write_bytes(b"abc")
+
+    rows = final_checkpoint_rows(tmp_path / "first", tmp_path / "second")
+
+    assert [(row["seed"], row["run"]) for row in rows] == [(42, "first"), (43, "second")]
+
+
+def test_arm_display_names_replace_identifiers_and_order_the_study_arms() -> None:
+    assert arm_display_name("price_only_m1") == "P · Price only"
+    assert arm_display_name("setup_mtf_completed_history") == "C · Cross-timeframe, complete"
+    assert arm_display_name("some_new_arm") == "Some new arm"
+    arms = ["setup_mtf_completed_history", "other", "price_only_m1", "setup_m1"]
+    assert sorted(arms, key=arm_rank) == [
+        "price_only_m1",
+        "setup_m1",
+        "setup_mtf_completed_history",
+        "other",
+    ]
+
+
+def test_paired_contrasts_report_the_seed_matched_difference_and_the_exact_sign_flip_p_value() -> (
+    None
+):
+    returns = {"setup_m1": [1.0, 2.0, 3.0], "price_only_m1": [0.0, 0.0, 0.0]}
+    rows = [
+        {"arm": arm, "seed": 42 + i, "stage": "validation", "total_return_pct": value}
+        for arm, values in returns.items()
+        for i, value in enumerate(values)
+    ]
+
+    result = paired_seed_contrasts(rows, [("setup_m1", "price_only_m1")], bootstrap_samples=200)
+
+    assert len(result) == 1
+    row = result[0]
+    assert row["seeds"] == 3
+    assert row["mean_difference_pct"] == pytest.approx(2.0)
+    assert row["standard_error_pct"] == pytest.approx(1.0 / math.sqrt(3))
+    assert row["first_above_second"] == 3
+    # Only the all-positive and all-negative assignments reach the observed mean of 2.
+    assert row["sign_flip_p"] == pytest.approx(2 / 8)
+    assert row["bootstrap_low_pct"] <= 2.0 <= row["bootstrap_high_pct"]
+
+
+def test_paired_contrasts_skip_pairs_without_two_shared_seeds() -> None:
+    rows = [
+        {"arm": "setup_m1", "seed": 42, "stage": "testing", "total_return_pct": 1.0},
+        {"arm": "price_only_m1", "seed": 43, "stage": "testing", "total_return_pct": 2.0},
+    ]
+
+    assert paired_seed_contrasts(rows, [("setup_m1", "price_only_m1")]) == []

@@ -163,6 +163,18 @@ def test_experiment_run_can_keep_causal_context_outside_fit_dates() -> None:
     assert fit_mask.tolist() == [False, False, True]
 
 
+def test_experiment_run_can_give_validation_its_own_source_start() -> None:
+    values = normalize_experiment_run_config_overrides(
+        {
+            "data.datasets.validation.start_date": "2025-12-20",
+            "data.datasets.testing.start_date": "2026-04-01",
+        }
+    )
+
+    assert values["data.datasets.validation.start_date"] == "2025-12-20"
+    assert values["data.datasets.testing.start_date"] == "2026-04-01"
+
+
 def test_experiment_run_can_start_validation_source_before_decisions() -> None:
     values = normalize_experiment_run_config_overrides(
         {

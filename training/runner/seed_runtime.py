@@ -1081,6 +1081,55 @@ class SeedRunner:
         self.test_result = test_result
         self.test_m = test_m
 
+    def _evaluate_stage_episodes(
+        self, cfg: Any, provider: Any, spec: Any, stage_name: str
+    ) -> dict[str, Any] | None:
+        """Score one stage under the training episode protocol when ``evaluation.episode_eval`` is on.
+
+        Args:
+            cfg: Resolved run configuration.
+            provider: Decision provider of the fitted checkpoint.
+            spec: Evaluation spec of the stage window.
+            stage_name: Stage name used in the episode file name.
+
+        Returns:
+            The episode summary, or ``None`` when the evaluation is off.
+        """
+        evaluation_cfg = getattr(cfg, "evaluation", None)
+        episode_cfg = (
+            evaluation_cfg.get("episode_eval") if evaluation_cfg is not None else None
+        ) or {}
+        if not bool(episode_cfg.get("enabled", False)):
+            return None
+        from evaluation.rollout.sampled_episodes import (
+            evaluate_sampled_episodes,
+            summarize_episodes,
+        )
+
+        episodes = evaluate_sampled_episodes(
+            provider,
+            spec,
+            n_episodes=int(episode_cfg.get("n_episodes", 30)),
+            base_seed=int(episode_cfg.get("base_seed", 20260101)),
+            deterministic=self.final_eval_deterministic,
+            periods_per_year=evaluation_periods_per_year(cfg),
+            eval_kwargs=self.eval_common,
+        )
+        target = self.seed_dir / "evaluations"
+        target.mkdir(parents=True, exist_ok=True)
+        episodes.to_csv(target / f"episodes_{stage_name}.csv", index=False)
+        summary = summarize_episodes(episodes)
+        log.info(
+            "[stage/%s episodes] n=%d mean=%.2f%% median=%.2f%% positive=%.0f%% breached=%.0f%%",
+            stage_name,
+            summary["n_episodes"],
+            summary.get("mean_return_pct", float("nan")),
+            summary.get("median_return_pct", float("nan")),
+            100.0 * summary.get("share_positive", float("nan")),
+            100.0 * summary.get("share_breached", float("nan")),
+        )
+        return summary
+
     def evaluate_stages(self, stages: tuple[Any, ...]) -> None:
         """Evaluate the fitted checkpoint on each configured stage window, in order.
 
@@ -1151,6 +1200,7 @@ class SeedRunner:
                 periods_per_year=evaluation_periods_per_year(cfg),
                 **account_path_metric_inputs(result),
             )
+            episode_summary = self._evaluate_stage_episodes(cfg, provider, spec, stage.name)
             stage_payloads.append(
                 stage_payload(
                     stage,
@@ -1160,6 +1210,7 @@ class SeedRunner:
                     max_drawdown=metrics.max_drawdown,
                     profit_factor=metrics.profit_factor,
                     policy_action_mode=policy_mode,
+                    episodes=episode_summary,
                 )
             )
             log.info(
@@ -1636,7 +1687,7 @@ class SeedRunner:
                 "evaluation_period_role": period_role,
                 "source_context": {
                     "training_source_start": str(cfg.data.datasets.training.start_date),
-                    "validation_source_start": str(cfg.data.datasets.testing.start_date),
+                    "validation_source_start": str(cfg.data.datasets.validation.start_date),
                     "loaded_data_end_inclusive": evaluation_input_end(cfg),
                     "validation_decision_start": str(ctx.preparation.data.evaluation_start),
                     "development_validation_end": (

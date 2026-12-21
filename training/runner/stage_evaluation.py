@@ -77,6 +77,7 @@ def stage_payload(
     max_drawdown: float,
     profit_factor: float | None,
     policy_action_mode: str,
+    episodes: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return the JSON-ready summary written for one evaluated stage.
 
@@ -88,11 +89,12 @@ def stage_payload(
         max_drawdown: Maximum drawdown as a fraction.
         profit_factor: Gross profit over gross loss, or ``None`` when undefined.
         policy_action_mode: ``"deterministic"`` or ``"stochastic"``.
+        episodes: Optional summary of the sampled-start episode evaluation of this stage.
 
     Returns:
-        Mapping with the stage identity and its metrics.
+        Mapping with the stage identity and its metrics, plus ``episodes`` when given.
     """
-    return {
+    payload = {
         "name": stage.name,
         "role": stage.role,
         "start": stage.start,
@@ -104,3 +106,6 @@ def stage_payload(
         "max_drawdown": float(max_drawdown),
         "profit_factor": None if profit_factor is None else float(profit_factor),
     }
+    if episodes is not None:
+        payload["episodes"] = episodes
+    return payload

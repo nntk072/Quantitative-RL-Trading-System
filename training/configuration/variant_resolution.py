@@ -74,6 +74,7 @@ LADDER_FLAGS: tuple[str, ...] = (
     "equity_log_growth_max_loss_room_end",
     "equity_log_growth_entry_friction_weight",
     "equity_log_growth_entry_friction_free",
+    "equity_log_growth_realized_r_weight",
     "equity_log_growth_breach_penalty",
 )
 

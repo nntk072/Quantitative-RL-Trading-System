@@ -96,9 +96,10 @@ def run_tick_trace() -> tuple[str, dict[str, int]]:
 # Recaptured 2026-12-18 for the v103 step, with floats rounded to nine significant digits. The
 # previous full-precision digests differed across GitHub runners for identical code (cbef9..., 54cfc...),
 # because CPU instruction paths change the last bits; rounding keeps behaviour changes detectable.
-# The x86_64 digest is from the x86 compute node. The aarch64 value still needs a run.
+# The x86_64 digest is from the x86 compute node and was recaptured when the realized_r reward part
+# key joined the reward split in the step info. The aarch64 value still needs a run.
 _GOLDEN_HASHES: dict[str, set[str]] = {
-    "x86_64": {"0e142695786bfe963ab808f702df03356eed9dd92ff106ed2eea1ac8bc7bd6cc"},
+    "x86_64": {"98b4858c51a36336e77bda4d352b77796a3320ef2988a9d90e69e35637d88ed7"},
     "aarch64": {"a7ffc31f08ba0f40a24ea4461c1bda59c923f8cd70bab09a4093844379e27e36"},
 }
 

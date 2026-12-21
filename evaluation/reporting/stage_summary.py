@@ -9,12 +9,37 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import itertools
 import json
 import math
+import random
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from statistics import median, stdev
 from typing import Any
+
+ARM_DISPLAY_NAMES: dict[str, str] = {
+    "price_only_m1": "P · Price only",
+    "setup_m1": "A · Single stream",
+    "setup_mtf_masked_history": "B · Cross-timeframe, masked",
+    "setup_mtf_completed_history": "C · Cross-timeframe, complete",
+}
+
+
+def arm_display_name(arm: str) -> str:
+    """Return the name a figure shows for an arm, never the configuration identifier.
+
+    Args:
+        arm: Arm (variant) name such as ``setup_m1``.
+
+    Returns:
+        The thesis model name for a study arm; any other arm is sentence-cased with spaces.
+    """
+    if arm in ARM_DISPLAY_NAMES:
+        return ARM_DISPLAY_NAMES[arm]
+    text = arm.replace("_", " ")
+    return text[:1].upper() + text[1:]
 
 
 def arm_and_seed(key: str) -> tuple[str, int]:
@@ -116,6 +141,75 @@ def summarise_stage(rows: Sequence[Mapping[str, Any]], stage: str) -> list[dict[
     return summaries
 
 
+PAIRED_CONTRASTS: tuple[tuple[str, str], ...] = (
+    ("setup_mtf_completed_history", "setup_mtf_masked_history"),
+    ("setup_mtf_masked_history", "setup_m1"),
+    ("setup_mtf_completed_history", "setup_m1"),
+    ("setup_m1", "price_only_m1"),
+)
+
+
+def paired_seed_contrasts(
+    rows: Sequence[Mapping[str, Any]],
+    pairs: Sequence[tuple[str, str]] = PAIRED_CONTRASTS,
+    *,
+    bootstrap_samples: int = 20000,
+    seed: int = 42,
+) -> list[dict[str, Any]]:
+    """Return the seed-paired return difference of each arm pair on each stage.
+
+    The units of replication are the training seeds that both arms share. Each row reports the
+    mean difference of the first arm minus the second, its standard error, a percentile
+    bootstrap 95% interval over the seed differences and the exact two-sided sign-flip p-value,
+    which enumerates all ``2**n`` sign assignments.
+
+    Args:
+        rows: Per-key stage rows from :func:`stage_outcome_rows`.
+        pairs: ``(first_arm, second_arm)`` pairs whose difference is ``first - second``.
+        bootstrap_samples: Number of seed resamples for the interval.
+        seed: Seed of the resampling generator.
+
+    Returns:
+        One row per stage and pair with at least two shared seeds, in stage and pair order.
+    """
+    out: list[dict[str, Any]] = []
+    for stage in sorted({str(row["stage"]) for row in rows}):
+        by_arm: dict[str, dict[int, float]] = {}
+        for row in rows:
+            if row["stage"] == stage:
+                by_arm.setdefault(str(row["arm"]), {})[int(row["seed"])] = float(
+                    row["total_return_pct"]
+                )
+        for first, second in pairs:
+            shared = sorted(set(by_arm.get(first, {})) & set(by_arm.get(second, {})))
+            if len(shared) < 2:
+                continue
+            diffs = [by_arm[first][s] - by_arm[second][s] for s in shared]
+            n = len(diffs)
+            mean = _mean(diffs)
+            rng = random.Random(seed)
+            means = sorted(_mean(rng.choices(diffs, k=n)) for _ in range(bootstrap_samples))
+            flips = [
+                abs(_mean([d * sign for d, sign in zip(diffs, signs, strict=True)]))
+                for signs in itertools.product((1, -1), repeat=n)
+            ]
+            out.append(
+                {
+                    "stage": stage,
+                    "first_arm": first,
+                    "second_arm": second,
+                    "seeds": n,
+                    "mean_difference_pct": mean,
+                    "standard_error_pct": stdev(diffs) / math.sqrt(n),
+                    "bootstrap_low_pct": means[int(0.025 * bootstrap_samples)],
+                    "bootstrap_high_pct": means[int(0.975 * bootstrap_samples) - 1],
+                    "first_above_second": sum(d > 0 for d in diffs),
+                    "sign_flip_p": sum(f >= abs(mean) - 1e-12 for f in flips) / len(flips),
+                }
+            )
+    return out
+
+
 def _mean(values: Sequence[float]) -> float:
     """Return the arithmetic mean of a non-empty sequence.
 
@@ -142,36 +236,178 @@ def _optional_float(value: Any) -> float | None:
     return float(value)
 
 
-def read_stage_records(run_root: Path) -> dict[str, list[dict[str, Any]]]:
-    """Read every key's ``evaluations/stages.json`` under one experiment run root.
+def read_stage_records(*run_roots: Path) -> dict[str, list[dict[str, Any]]]:
+    """Read every key's ``evaluations/stages.json`` under one or more experiment run roots.
 
     Args:
-        run_root: Experiment run output directory containing ``runs/attempts``.
+        *run_roots: Experiment run output directories containing ``runs/attempts``. Several roots
+            merge the keys of a study that was completed by follow-up runs.
 
     Returns:
         Stage records keyed by experiment key. Keys without a stages artifact are absent.
+
+    Raises:
+        ValueError: If one key has a stages artifact in more than one root.
     """
     records: dict[str, list[dict[str, Any]]] = {}
-    for path in sorted(
-        (run_root / "runs" / "attempts").glob("*/attempt1/*/*/evaluations/stages.json")
-    ):
-        key = path.parts[-6]
-        payload = json.loads(path.read_text(encoding="utf-8"))
-        records[key] = list(payload["stages"])
+    for run_root in run_roots:
+        for path in sorted(
+            (run_root / "runs" / "attempts").glob("*/attempt1/*/*/evaluations/stages.json")
+        ):
+            key = path.parts[-6]
+            if key in records:
+                raise ValueError(f"key {key!r} has stage records in more than one run root")
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            records[key] = list(payload["stages"])
     return records
 
 
-def write_stage_summary(run_root: Path, out_dir: Path) -> list[Path]:
-    """Write the per-key stage rows and one per-arm summary CSV for each stage.
+def best_seed_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Name the highest-return seed of every arm and stage.
+
+    The best seed is a descriptive label of the reported outcome. It never selects a model, and
+    ties go to the lowest seed.
 
     Args:
-        run_root: Experiment run output directory.
+        rows: Rows from :func:`stage_outcome_rows`.
+
+    Returns:
+        One row per arm and stage with the best seed, its return, trades and drawdown.
+    """
+    best: dict[tuple[str, str], Mapping[str, Any]] = {}
+    for row in sorted(rows, key=lambda item: int(item["seed"])):
+        group = (str(row["arm"]), str(row["stage"]))
+        if group not in best or float(row["total_return_pct"]) > float(
+            best[group]["total_return_pct"]
+        ):
+            best[group] = row
+    return [
+        {
+            "arm": arm,
+            "stage": stage,
+            "best_seed": int(row["seed"]),
+            "total_return_pct": float(row["total_return_pct"]),
+            "n_trades": int(row["n_trades"]),
+            "max_drawdown_pct": float(row["max_drawdown_pct"]),
+        }
+        for (arm, stage), row in sorted(best.items())
+    ]
+
+
+def final_checkpoint_rows(*run_roots: Path) -> list[dict[str, Any]]:
+    """Record the identity of every key's final checkpoint under one or more run roots.
+
+    Args:
+        *run_roots: Experiment run output directories containing ``runs/attempts``.
+
+    Returns:
+        One row per key with its run folder name, the checkpoint path relative to that run root,
+        its size and its SHA-256 digest. Keys without ``model/ppo_final.zip`` are absent, so an
+        incomplete run shows as missing rows rather than as a guessed identity.
+    """
+    rows: list[dict[str, Any]] = []
+    pattern = "runs/attempts/*/attempt1/*/*/model/ppo_final.zip"
+    for run_root in run_roots:
+        for path in sorted(run_root.glob(pattern)):
+            arm, seed = arm_and_seed(path.parts[-6])
+            digest = hashlib.sha256()
+            with path.open("rb") as handle:
+                for block in iter(lambda: handle.read(1 << 20), b""):
+                    digest.update(block)
+            rows.append(
+                {
+                    "key": path.parts[-6],
+                    "arm": arm,
+                    "seed": seed,
+                    "run": run_root.name,
+                    "checkpoint": str(path.relative_to(run_root)),
+                    "bytes": path.stat().st_size,
+                    "sha256": digest.hexdigest(),
+                }
+            )
+    return rows
+
+
+def arm_rank(arm: str) -> tuple[int, str]:
+    """Order the study arms P, A, B, C first, then any other arm by name.
+
+    Args:
+        arm: Arm name.
+
+    Returns:
+        Sort key.
+    """
+    names = list(ARM_DISPLAY_NAMES)
+    return (names.index(arm) if arm in names else len(names), arm)
+
+
+def plot_seed_outcomes(rows: Sequence[Mapping[str, Any]], stage: str, path: Path) -> Path:
+    """Draw each seed's return and trade count of one stage, with each arm's mean as a bar.
+
+    Args:
+        rows: Rows from :func:`stage_outcome_rows`.
+        stage: Stage name to draw, such as ``validation`` or ``testing``.
+        path: PNG file to write.
+
+    Returns:
+        The written path.
+
+    Raises:
+        ValueError: If no row belongs to ``stage``.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    stage_rows = [row for row in rows if row["stage"] == stage]
+    if not stage_rows:
+        raise ValueError(f"no rows for stage {stage!r}")
+    arms = sorted({str(row["arm"]) for row in stage_rows}, key=arm_rank)
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+    for axis, field, label in (
+        (axes[0], "total_return_pct", "Return (%)"),
+        (axes[1], "n_trades", "Completed trades (count)"),
+    ):
+        means = []
+        for position, arm in enumerate(arms):
+            values = [float(row[field]) for row in stage_rows if row["arm"] == arm]
+            mean = _mean(values)
+            means.append(mean)
+            axis.bar(position, mean, color="#cccccc", width=0.6, zorder=1)
+            axis.scatter(
+                [position + 0.12 * ((index % 3) - 1) for index in range(len(values))],
+                values,
+                color="#0072B2",
+                s=22,
+                zorder=2,
+            )
+        axis.set_xticks(
+            range(len(arms)), [arm_display_name(arm) for arm in arms], rotation=20, ha="right"
+        )
+        axis.set_ylabel(label)
+        axis.axhline(0.0, color="black", linewidth=0.6)
+        axis.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
+def write_stage_summary(run_root: Path | Sequence[Path], out_dir: Path) -> list[Path]:
+    """Write the per-key stage rows, per-stage summaries, best seeds and checkpoint identities.
+
+    Args:
+        run_root: Experiment run output directory, or several that together hold one study.
         out_dir: Directory that receives the CSV files.
 
     Returns:
-        The paths written, in order: the per-key rows, then each stage summary.
+        The paths written, in order: the per-key rows, each stage summary, the best seeds, then
+        the final-checkpoint manifest.
     """
-    rows = stage_outcome_rows(read_stage_records(run_root))
+    run_roots = [run_root] if isinstance(run_root, Path) else list(run_root)
+    rows = stage_outcome_rows(read_stage_records(*run_roots))
     out_dir.mkdir(parents=True, exist_ok=True)
     written = [out_dir / "stage_outcomes.csv"]
     _write_csv(written[0], rows)
@@ -179,6 +415,16 @@ def write_stage_summary(run_root: Path, out_dir: Path) -> list[Path]:
         path = out_dir / f"stage_summary_{stage}.csv"
         _write_csv(path, summarise_stage(rows, stage))
         written.append(path)
+    for stage in sorted({str(row["stage"]) for row in rows}):
+        written.append(plot_seed_outcomes(rows, stage, out_dir / f"seed_outcomes_{stage}.png"))
+    extras = (
+        ("best_seed_by_arm_stage.csv", best_seed_rows(rows)),
+        ("paired_contrasts.csv", paired_seed_contrasts(rows)),
+        ("final_checkpoints.csv", final_checkpoint_rows(*run_roots)),
+    )
+    for name, extra_rows in extras:
+        written.append(out_dir / name)
+        _write_csv(written[-1], extra_rows)
     return written
 
 
@@ -207,10 +453,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         Process exit status, ``0`` on success.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("run_root", type=Path, help="experiment run output directory")
+    parser.add_argument(
+        "run_roots", type=Path, nargs="+", help="experiment run output directory or directories"
+    )
     parser.add_argument("out_dir", type=Path, help="directory that receives the CSV files")
     arguments = parser.parse_args(argv)
-    for path in write_stage_summary(arguments.run_root, arguments.out_dir):
+    for path in write_stage_summary(arguments.run_roots, arguments.out_dir):
         print(path)
     return 0
 

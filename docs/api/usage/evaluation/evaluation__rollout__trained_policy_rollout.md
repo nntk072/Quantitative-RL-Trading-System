@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:987](../../../../evaluation/rollout/trained_policy_rollout.py#L987)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:990](../../../../evaluation/rollout/trained_policy_rollout.py#L990)
 
 **Inputs and outputs:**
 
@@ -163,6 +163,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
   equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
   equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
+  equity_log_growth_realized_r_weight: Nonnegative weight on the net R multiple realized on the step a trade closes; zero disables the term.
   equity_log_growth_breach_penalty: Penalty for breaching risk limits under R1 reward.
   fixed_risk_usd: Numeric value used for the fixed risk usd.
   risk_band_max_usd: Numeric value used for the risk band max usd.
@@ -306,7 +307,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:987](../../../../evaluation/rollout/trained_policy_rollout.py#L987)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:990](../../../../evaluation/rollout/trained_policy_rollout.py#L990)
 
 **Inputs and outputs:**
 

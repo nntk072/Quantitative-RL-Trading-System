@@ -50,14 +50,14 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L179)
+2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L181)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        },
-    )
+
+    monkeypatch.setattr(module, "_evaluate_final_split", fake_evaluate)
     monkeypatch.setattr(
         module,
         "calculate_metrics",
@@ -107,19 +107,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   Validated trace, breach events, and completion flag for metric calculation.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [production caller: `evaluate_sampled_episodes`](../../../../evaluation/rollout/sampled_episodes.py#L109)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = account_path_metric_inputs(result=...)
+# … caller setup omitted …
+            result["equity"],
+            trades=result["trades"],
+            n_sessions=result.get("n_sessions", 1),
+            n_breach_sessions=result.get("n_breach_sessions", 0),
+            periods_per_year=periods_per_year,
+            **account_path_metric_inputs(result),
+        )
+        n_steps = int(len(result["equity"]))
+        n_breaches = len(result.get("breach_events") or [])
+        if n_breaches:
+            ended_by = "breach"
+# … caller assertions omitted …
 ```
-
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
 **Workflow context:**
 
@@ -188,6 +196,33 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         save_html=False,
         save_csv=True,
         report_profile="experiment_run_fast",
+# … caller assertions omitted …
+```
+
+2. [production caller: `evaluate_sampled_episodes`](../../../../evaluation/rollout/sampled_episodes.py#L103)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            tickbook=None,
+            env=env,
+            deterministic=deterministic,
+            **kwargs,
+        )
+        metrics = calculate_metrics(
+            result["equity"],
+            trades=result["trades"],
+            n_sessions=result.get("n_sessions", 1),
+            n_breach_sessions=result.get("n_breach_sessions", 0),
+            periods_per_year=periods_per_year,
+            **account_path_metric_inputs(result),
+        )
+        n_steps = int(len(result["equity"]))
+        n_breaches = len(result.get("breach_events") or [])
+        if n_breaches:
+            ended_by = "breach"
+        elif max_steps is not None and n_steps >= int(max_steps):
 # … caller assertions omitted …
 ```
 
@@ -541,14 +576,14 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L179)
+2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L181)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        },
-    )
+
+    monkeypatch.setattr(module, "_evaluate_final_split", fake_evaluate)
     monkeypatch.setattr(
         module,
         "calculate_metrics",
@@ -598,19 +633,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   Validated trace, breach events, and completion flag for metric calculation.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [production caller: `evaluate_sampled_episodes`](../../../../evaluation/rollout/sampled_episodes.py#L109)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = account_path_metric_inputs(result=...)
+# … caller setup omitted …
+            result["equity"],
+            trades=result["trades"],
+            n_sessions=result.get("n_sessions", 1),
+            n_breach_sessions=result.get("n_breach_sessions", 0),
+            periods_per_year=periods_per_year,
+            **account_path_metric_inputs(result),
+        )
+        n_steps = int(len(result["equity"]))
+        n_breaches = len(result.get("breach_events") or [])
+        if n_breaches:
+            ended_by = "breach"
+# … caller assertions omitted …
 ```
-
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
 **Workflow context:**
 
@@ -679,6 +722,33 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         save_html=False,
         save_csv=True,
         report_profile="experiment_run_fast",
+# … caller assertions omitted …
+```
+
+2. [production caller: `evaluate_sampled_episodes`](../../../../evaluation/rollout/sampled_episodes.py#L103)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            tickbook=None,
+            env=env,
+            deterministic=deterministic,
+            **kwargs,
+        )
+        metrics = calculate_metrics(
+            result["equity"],
+            trades=result["trades"],
+            n_sessions=result.get("n_sessions", 1),
+            n_breach_sessions=result.get("n_breach_sessions", 0),
+            periods_per_year=periods_per_year,
+            **account_path_metric_inputs(result),
+        )
+        n_steps = int(len(result["equity"]))
+        n_breaches = len(result.get("breach_events") or [])
+        if n_breaches:
+            ended_by = "breach"
+        elif max_steps is not None and n_steps >= int(max_steps):
 # … caller assertions omitted …
 ```
 

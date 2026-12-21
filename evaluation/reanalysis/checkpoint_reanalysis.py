@@ -60,6 +60,7 @@ from evaluation.reanalysis.sb3_checkpoint_backend import (
     validate_sb3_overlay_action_schema,
 )
 from evaluation.reanalysis.validation import (
+    policy_sequence_width,
     resolve_execution_seed,
     resolve_recorded_sequence_schema,
     validate_checkpoint_manifest_hash,
@@ -79,6 +80,11 @@ from evaluation.reporting.run_manifest import (
     validate_sequence_feature_schema,
 )
 from evaluation.reporting.run_summary import performance_metrics_payload, ratio_metric_display
+from evaluation.rollout.sampled_episodes import (
+    episode_eval_settings,
+    evaluate_sampled_episodes,
+    summarize_episodes,
+)
 from evaluation.rollout.trained_policy_rollout import (
     BAR_CLOSE_EXPOSURE_MEASURE,
     evaluate_model,
@@ -101,6 +107,7 @@ __all__ = [
     "evaluate_train_split",
     "load_checkpoint",
     "main",
+    "policy_sequence_width",
     "resolve_checkpoint",
     "resolve_execution_seed",
     "validate_checkpoint_manifest_hash",
@@ -240,7 +247,7 @@ def validate_train_only_action_mode(
         )
 
 
-def build_split_bundle_env(
+def build_split_bundle_spec(
     cfg: Any,
     *,
     bars: pd.DataFrame,
@@ -250,7 +257,7 @@ def build_split_bundle_env(
     feature_config_hash: str,
     arch: str,
 ) -> Any:
-    """Build the test bundle environment the training run evaluates through.
+    """Build the spec of the test bundle environment the training run evaluates through.
 
     Mirrors ``training/runner/run_assets_stage.py`` so the replay steps the same environment
     the run did; the in-memory path produces different observations and trades.
@@ -265,12 +272,11 @@ def build_split_bundle_env(
         arch: Policy architecture recorded in the source run.
 
     Returns:
-        An evaluation environment bound to the bundle.
+        The evaluation spec bound to the split bundle.
     """
     from market_data.loading.ticks import ticks_covering
     from simulation.environment.bundles import build_env_bundle
     from simulation.environment.spec import EnvSpec
-    from simulation.environment.worker import make_bundle_env
 
     bundle_path = build_env_bundle(
         cache_dir,
@@ -286,7 +292,7 @@ def build_split_bundle_env(
         ),
         pre_ny_by_date=None,
     )
-    spec = EnvSpec.from_cfg(
+    return EnvSpec.from_cfg(
         cfg,
         algo="ppo",
         reward=str(cfg.env.get("reward_mode")),
@@ -295,7 +301,21 @@ def build_split_bundle_env(
         episodic=False,
         evaluation=True,
     )
-    return make_bundle_env(spec)
+
+
+def build_split_bundle_env(cfg: Any, **kwargs: Any) -> Any:
+    """Build the test bundle environment the training run evaluates through.
+
+    Args:
+        cfg: Source run configuration.
+        **kwargs: Arguments of :func:`build_split_bundle_spec`.
+
+    Returns:
+        An evaluation environment bound to the bundle.
+    """
+    from simulation.environment.worker import make_bundle_env
+
+    return make_bundle_env(build_split_bundle_spec(cfg, **kwargs))
 
 
 def evaluate_checkpoint_split(provider: Any, *, stochastic: bool, **kwargs: Any) -> dict[str, Any]:
@@ -844,6 +864,7 @@ def main() -> None:
         env_vae=None,
         pre_ny_by_date=None,
         tick_fill_slippage_points=args.tick_fill_slippage_points,
+        arch=str(source_manifest["training_architecture"]["arch"]),
     )
     eval_common["eod_risk"] = resolve_replay_eod_risk(
         dict(eval_common["eod_risk"]),
@@ -906,7 +927,14 @@ def main() -> None:
             expected_sequence_schema,
             allow_legacy=bool(args.allow_legacy_sequence_schema),
         )
-    validate_sequence_input_width(model, expected_sequence_schema["width"])
+    validate_sequence_input_width(
+        model,
+        policy_sequence_width(
+            expected_sequence_schema["columns"],
+            mtf=bool(eval_common.get("mtf", False)),
+            validity_channels=bool(cfg.env.get("feature_validity_channels", False)),
+        ),
+    )
     provider = SB3DecisionProvider(
         model,
         input_schema_version=expected_observation_schema.version,
@@ -1102,6 +1130,26 @@ def main() -> None:
         test_m.total_return_pct,
         test_result.get("fail_time"),
     )
+    test_episodes = None
+    if args.episode_eval and cfg.evaluation.get("development_only", False) is not True:
+        _, episode_seed = episode_eval_settings(cfg)
+        test_episodes = evaluate_sampled_episodes(
+            provider,
+            build_split_bundle_spec(
+                cfg,
+                bars=test_bars,
+                feat=test_feat,
+                primary_ticks=primary_ticks,
+                cache_dir=Path(str(cfg.data.cache_dir)),
+                feature_config_hash=Path(str(source_manifest["feature_cache"]["identity"])).stem,
+                arch=str(source_manifest["training_architecture"]["arch"]),
+            ),
+            n_episodes=int(args.episode_eval),
+            base_seed=episode_seed,
+            deterministic=not stochastic,
+            periods_per_year=evaluation_periods_per_year(cfg),
+            eval_kwargs={**eval_common, "legacy_sequence_columns": use_legacy_sequence_columns},
+        )
     replay_window = (
         tuple(args.test_window) if args.test_window is not None else source_windows.get(source_role)
     )
@@ -1168,6 +1216,8 @@ def main() -> None:
         # Create the new destination exclusively. Even a race or interrupted
         # reanalysis cannot erase source artifacts or reuse an existing output.
     output_dir.mkdir(parents=True, exist_ok=False)
+    if test_episodes is not None:
+        test_episodes.to_csv(output_dir / "episodes_test.csv", index=False)
     save_run(
         run_dir=output_dir,
         train_result=train_result,
@@ -1206,6 +1256,9 @@ def main() -> None:
             "test_episode_end_reason": test_result.get("episode_end_reason"),
             "test_fail_time": (
                 str(test_result["fail_time"]) if test_result.get("fail_time") is not None else None
+            ),
+            "test_episodes": (
+                summarize_episodes(test_episodes) if test_episodes is not None else None
             ),
             "eval_checkpoint": ckpt_path.name,
             "eval_timestamp": datetime.now().isoformat(),

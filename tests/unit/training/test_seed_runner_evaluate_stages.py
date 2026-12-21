@@ -162,3 +162,51 @@ def test_stage_loop_refuses_to_run_without_a_provider_or_checkpoint(tmp_path) ->
     runner.model_path = None
     with pytest.raises(RuntimeError, match="final checkpoint"):
         runner.evaluate_stages((TESTING,))
+
+
+def test_stage_episode_evaluation_is_off_by_default_and_recorded_when_enabled(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    """The episode summary joins the stage payload and its frame is written only when enabled."""
+    from evaluation.rollout import sampled_episodes
+
+    _patch_bars_for_export(monkeypatch)
+    _patch_evaluation(monkeypatch, [])
+    specs = {
+        "validation": _spec("validation", tmp_path),
+        "testing": _spec("testing", tmp_path),
+    }
+    runner = _runner(tmp_path, stage_specs=specs)
+    monkeypatch.setattr("simulation.environment.worker.make_bundle_env", lambda spec: spec.name)
+    runner.evaluate_stages((VALIDATION, TESTING))
+    off = json.loads((tmp_path / "seed42" / "evaluations" / "stages.json").read_text())
+    assert all("episodes" not in stage for stage in off["stages"])
+
+    cfg = runner.context.preparation.configuration.cfg
+    cfg.evaluation = {"episode_eval": {"enabled": True, "n_episodes": 2, "base_seed": 5}}
+    frame = __import__("pandas").DataFrame(
+        {
+            "episode": [0, 1],
+            "reset_seed": [5, 6],
+            "n_steps": [3, 3],
+            "total_return_pct": [1.0, -1.0],
+            "max_drawdown": [0.01, 0.02],
+            "n_trades": [1, 1],
+            "n_breach_events": [0, 0],
+            "ended_by": ["data_end", "data_end"],
+        }
+    )
+    calls: list[Any] = []
+
+    def fake_episodes(provider: Any, spec: Any, **kwargs: Any) -> Any:
+        calls.append((spec.name, kwargs["n_episodes"], kwargs["base_seed"]))
+        return frame
+
+    monkeypatch.setattr(sampled_episodes, "evaluate_sampled_episodes", fake_episodes)
+    runner.evaluate_stages((VALIDATION, TESTING))
+    on = json.loads((tmp_path / "seed42" / "evaluations" / "stages.json").read_text())
+
+    assert calls == [("validation", 2, 5), ("testing", 2, 5)]
+    assert [stage["episodes"]["n_episodes"] for stage in on["stages"]] == [2, 2]
+    assert (tmp_path / "seed42" / "evaluations" / "episodes_validation.csv").exists()
+    assert (tmp_path / "seed42" / "evaluations" / "episodes_testing.csv").exists()

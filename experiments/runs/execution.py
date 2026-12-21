@@ -276,6 +276,7 @@ def normalize_experiment_run_config_overrides(value: Any) -> dict[str, Experimen
             normalized[key] = raw_value
         elif isinstance(raw_value, str) and key in {
             "data.datasets.training.start_date",
+            "data.datasets.validation.start_date",
             "data.datasets.testing.start_date",
             "data.split.train_start",
             "data.split.train_end",

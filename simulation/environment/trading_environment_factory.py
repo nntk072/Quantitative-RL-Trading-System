@@ -388,6 +388,9 @@ def build_eval_common(
         "equity_log_growth_entry_friction_free": int(
             cfg.env.get("equity_log_growth_entry_friction_free", 2)
         ),
+        "equity_log_growth_realized_r_weight": float(
+            cfg.env.get("equity_log_growth_realized_r_weight", 0.0)
+        ),
         "equity_log_growth_breach_penalty": float(
             cfg.env.get("equity_log_growth_breach_penalty", -10.0)
         ),
@@ -806,6 +809,9 @@ def make_env(
         ),
         equity_log_growth_entry_friction_free=int(
             cfg.env.get("equity_log_growth_entry_friction_free", 2)
+        ),
+        equity_log_growth_realized_r_weight=float(
+            cfg.env.get("equity_log_growth_realized_r_weight", 0.0)
         ),
         equity_log_growth_breach_penalty=float(
             cfg.env.get("equity_log_growth_breach_penalty", -10.0)

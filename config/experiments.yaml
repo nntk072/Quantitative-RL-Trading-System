@@ -136,6 +136,242 @@ variants:
       - risk.target_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
       - ppo.policy_distribution=trade_setup_conditioned_v1
 
+  # Same arms with the orderability mask on: the policy chooses only among candidates that
+  # have an allowed stop and a structural target at the decision bar (allowed_trade_patterns
+  # lists every setup, so no setup is excluded).
+  - name: setup_m1_orderable_mask
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: tcn
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: true
+    trade_setup_actions: true
+    direction_only_actions: false
+    config_overrides:
+      - env.direction_only_actions=false
+      - env.trade_setup_actions=true
+      - env.vector_backend=serial
+      - env.trade_setup_candidate_timeframes=[M1]
+      - features.htf_timeframes=[]
+      - features.structure.enabled=true
+      - features.structure.timeframes=[M1]
+      - features.liquidity.enabled=true
+      - features.liquidity.timeframes=[M1]
+      - features.entry_ideas.enabled=true
+      - features.entry_ideas.timeframes=[M1]
+      - features.po3_reference_timeframes=[M1]
+      - features.po3_state_mtf.enabled=true
+      - features.po3_state_mtf.timeframes=[M1]
+      - features.ifvg_mtf.enabled=true
+      - features.ifvg_mtf.timeframes=[M1]
+      - risk.target_timeframes=[M1]
+      - ppo.policy_distribution=trade_setup_conditioned_v1
+      # offer only candidates that have a valid stop and target at the decision bar
+      - env.trade_pattern_filter=true
+
+  - name: setup_mtf_masked_history_orderable_mask
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: mtf_reasoning
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: true
+    trade_setup_actions: true
+    direction_only_actions: false
+    config_overrides:
+      - env.direction_only_actions=false
+      - env.trade_setup_actions=true
+      - env.vector_backend=serial
+      - env.trade_setup_candidate_timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - env.completed_htf_history_enabled=false
+      - features.htf_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.structure.enabled=true
+      - features.structure.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.liquidity.enabled=true
+      - features.liquidity.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.entry_ideas.enabled=true
+      - features.entry_ideas.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_reference_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_state_mtf.enabled=true
+      - features.po3_state_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.ifvg_mtf.enabled=true
+      - features.ifvg_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - risk.target_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - ppo.policy_distribution=trade_setup_conditioned_v1
+      # offer only candidates that have a valid stop and target at the decision bar
+      - env.trade_pattern_filter=true
+
+  - name: setup_mtf_completed_history_orderable_mask
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: mtf_reasoning
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: true
+    trade_setup_actions: true
+    direction_only_actions: false
+    config_overrides:
+      - env.direction_only_actions=false
+      - env.trade_setup_actions=true
+      - env.vector_backend=serial
+      - env.trade_setup_candidate_timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - env.completed_htf_history_enabled=true
+      - features.htf_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.structure.enabled=true
+      - features.structure.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.liquidity.enabled=true
+      - features.liquidity.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.entry_ideas.enabled=true
+      - features.entry_ideas.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_reference_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_state_mtf.enabled=true
+      - features.po3_state_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.ifvg_mtf.enabled=true
+      - features.ifvg_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - risk.target_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - ppo.policy_distribution=trade_setup_conditioned_v1
+      # offer only candidates that have a valid stop and target at the decision bar
+      - env.trade_pattern_filter=true
+
+  # Per-arm training settings. Each _tuned variant carries every arm-specific setting itself (reward, entry cost,
+  # entropy, KL limit, target window, candidate mask); the study spec holds only the shared rules.
+# Direction-only arm: it took the full session cap every day, so entries carry a rising cost and each close adds its R.
+  - name: price_only_m1_tuned
+    reward_mode: equity_log_growth_drawdown
+    algo: ppo
+    arch: tcn
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: false
+    trade_setup_actions: false
+    direction_only_actions: true
+    config_overrides:
+      - env.strategy_actions=false
+      - env.trade_setup_actions=false
+      - env.direction_only_actions=true
+      - env.vector_backend=serial
+      - features.htf_timeframes=[]
+      - features.include_strategy_state=false
+      - features.include_session_ohlc=false
+      - features.structure.enabled=false
+      - features.liquidity.enabled=false
+      - features.entry_ideas.enabled=false
+      - features.po3_state_mtf.enabled=false
+      - features.ifvg_mtf.enabled=false
+      - env.reward_mode=equity_log_growth_drawdown
+      - env.equity_log_growth_entry_friction_weight=0.05
+      - env.equity_log_growth_entry_friction_free=1
+      - env.equity_log_growth_realized_r_weight=0.25
+      - ppo.ent_coef=0.02
+      - ppo.target_kl=0.01
+      - strategy.risk.rr_range=[1.0,3.0]
+
+# M1 setup arm: the entry cost and the realised-R term made it stop trading, so it keeps the plain growth reward and the original KL limit.
+  - name: setup_m1_tuned
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: tcn
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: true
+    trade_setup_actions: true
+    direction_only_actions: false
+    config_overrides:
+      - env.direction_only_actions=false
+      - env.trade_setup_actions=true
+      - env.vector_backend=serial
+      - env.trade_setup_candidate_timeframes=[M1]
+      - features.htf_timeframes=[]
+      - features.structure.enabled=true
+      - features.structure.timeframes=[M1]
+      - features.liquidity.enabled=true
+      - features.liquidity.timeframes=[M1]
+      - features.entry_ideas.enabled=true
+      - features.entry_ideas.timeframes=[M1]
+      - features.po3_reference_timeframes=[M1]
+      - features.po3_state_mtf.enabled=true
+      - features.po3_state_mtf.timeframes=[M1]
+      - features.ifvg_mtf.enabled=true
+      - features.ifvg_mtf.timeframes=[M1]
+      - risk.target_timeframes=[M1]
+      - ppo.policy_distribution=trade_setup_conditioned_v1
+      - env.reward_mode=equity_log_growth
+      - env.trade_pattern_filter=true
+      - ppo.ent_coef_continuous=0.01
+      - ppo.target_kl=0.02
+      - strategy.risk.rr_range=[1.0,3.0]
+
+# Multi-timeframe setup arm (masked history): plain growth reward (the entry cost and realised-R term pushed the setup arms to stop trading), orderable-candidate mask, more entropy.
+  - name: setup_mtf_masked_history_tuned
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: mtf_reasoning
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: true
+    trade_setup_actions: true
+    direction_only_actions: false
+    config_overrides:
+      - env.direction_only_actions=false
+      - env.trade_setup_actions=true
+      - env.vector_backend=serial
+      - env.trade_setup_candidate_timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - env.completed_htf_history_enabled=false
+      - features.htf_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.structure.enabled=true
+      - features.structure.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.liquidity.enabled=true
+      - features.liquidity.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.entry_ideas.enabled=true
+      - features.entry_ideas.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_reference_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_state_mtf.enabled=true
+      - features.po3_state_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.ifvg_mtf.enabled=true
+      - features.ifvg_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - risk.target_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - ppo.policy_distribution=trade_setup_conditioned_v1
+      - env.trade_pattern_filter=true
+      - ppo.ent_coef_continuous=0.01
+      - ppo.target_kl=0.02
+      - strategy.risk.rr_range=[1.0,3.0]
+
+# Multi-timeframe setup arm (completed history): plain growth reward (the entry cost and realised-R term pushed the setup arms to stop trading), orderable-candidate mask, more entropy.
+  - name: setup_mtf_completed_history_tuned
+    reward_mode: equity_log_growth
+    algo: ppo
+    arch: mtf_reasoning
+    steps: 2000000
+    seeds: [42, 43, 44, 45, 46, 47]
+    strategy_actions: true
+    trade_setup_actions: true
+    direction_only_actions: false
+    config_overrides:
+      - env.direction_only_actions=false
+      - env.trade_setup_actions=true
+      - env.vector_backend=serial
+      - env.trade_setup_candidate_timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - env.completed_htf_history_enabled=true
+      - features.htf_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.structure.enabled=true
+      - features.structure.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.liquidity.enabled=true
+      - features.liquidity.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.entry_ideas.enabled=true
+      - features.entry_ideas.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_reference_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.po3_state_mtf.enabled=true
+      - features.po3_state_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - features.ifvg_mtf.enabled=true
+      - features.ifvg_mtf.timeframes=[M1,M3,M5,M10,M15,M30,H1,H4,D1]
+      - risk.target_timeframes=[M3,M5,M10,M15,M30,H1,H4,D1]
+      - ppo.policy_distribution=trade_setup_conditioned_v1
+      - env.trade_pattern_filter=true
+      - ppo.ent_coef_continuous=0.01
+      - ppo.target_kl=0.02
+      - strategy.risk.rr_range=[1.0,3.0]
+
   # Matched action-contract pair for the policy-selected market/limit entry
   # path. These are registered as reusable profiles only; upstream data,
   # lifecycle, and research gates must pass before either profile is run.

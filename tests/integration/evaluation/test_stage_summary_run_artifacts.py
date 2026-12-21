@@ -27,6 +27,10 @@ def test_stage_summary_writes_per_key_rows_and_one_summary_per_stage(tmp_path: P
         "stage_outcomes.csv",
         "stage_summary_testing.csv",
         "stage_summary_validation.csv",
+        "seed_outcomes_testing.png",
+        "seed_outcomes_validation.png",
+        "best_seed_by_arm_stage.csv",
+        "final_checkpoints.csv",
     ]
     with written[0].open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))

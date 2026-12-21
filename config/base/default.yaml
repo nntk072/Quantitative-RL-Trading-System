@@ -181,6 +181,13 @@ evaluation:
   # Warmup before the scored test: the replay loads bars from this date, takes no new
   # entries before data.split.test_start, and scores only from test_start. null disables it.
   test_warmup_start: null
+  # Extra descriptive score of each stage under the training episode protocol: n_episodes
+  # episodes from random NY sessions, each on a fresh account, ended by a breach or after
+  # env.max_episode_steps. The continuous stage replay stays the scored result.
+  episode_eval:
+    enabled: false
+    n_episodes: 30
+    base_seed: 20260101              # episode i resets with base_seed + i
   periods_per_year: 98280
   annualization_convention: "252 sessions/year x 390 NY-session M1 bars/session"
   # Setup-catalog expectancy gate on train data. A cell (family x timeframe x exit mode x
@@ -545,6 +552,7 @@ env:
   # instead of capping them, so the agent trades more only when its edge beats the rising price.
   equity_log_growth_entry_friction_weight: 0.0  # reward penalty per entry above the free ones; 0 disables
   equity_log_growth_entry_friction_free: 2      # entries per session that carry no friction
+  equity_log_growth_realized_r_weight: 0.0      # equity_log_growth_drawdown: adds weight * net realized R on the step a trade closes; 0 disables
   # "rr" scores the agent on cumulative realized R instead of Sharpe or dollar PnL.
   # Only meaningful with `fixed_risk_usd`: under fractional sizing the same edge
   # yields different dollar PnL as equity drifts, so the reward would partly pay

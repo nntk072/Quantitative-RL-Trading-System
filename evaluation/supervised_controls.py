@@ -8,7 +8,7 @@ meta-labeling under chronological outcome-purged splits.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -746,38 +746,31 @@ def select_development_threshold(
     }
 
 
-def fit_chronological_meta_model(
+def _search_hyperparameters(
     *,
     model_family: str,
     x_train: NDArray[Any],
     y_train: NDArray[Any],
     w_train: NDArray[Any],
-    x_dev: NDArray[Any],
-    y_dev: NDArray[Any],
-    r_dev: NDArray[Any],
-    w_dev: NDArray[Any],
-    seed: int = 42,
-    inner_val_fraction: float = 0.2,
-) -> dict[str, Any]:
-    """Run bounded chronological inner search, Platt calibration, and dev threshold freeze.
-
-    Never touches any exposed/report slice. All hyperparameters, model weights,
-    Platt calibration parameters, and decision threshold are frozen before return.
+    seed: int,
+    inner_val_fraction: float,
+) -> tuple[
+    dict[str, Any],
+    list[dict[str, Any]],
+    Callable[[dict[str, Any]], WeightedLogisticRegression | WeightedGBDTClassifier],
+]:
+    """Pick hyperparameters on a chronological tail of the training rows.
 
     Args:
         model_family: Classifier family (``"logistic"`` or ``"gbdt"``).
-        x_train: Training feature matrix.
+        x_train: Training feature matrix in chronological order.
         y_train: Binary training targets.
         w_train: Training sample weights.
-        x_dev: Development feature matrix.
-        y_dev: Binary development targets.
-        r_dev: Realized development net-R values.
-        w_dev: Development sample weights.
         seed: Random seed for model fitting.
         inner_val_fraction: Tail fraction of training rows used for inner tuning.
 
     Returns:
-        Dictionary with fitted model, calibrator, chosen threshold, and metrics.
+        The chosen hyperparameters, the inner trial log, and a builder for unfitted classifiers.
 
     Raises:
         ValueError: If ``model_family`` is not supported.
@@ -881,7 +874,53 @@ def fit_chronological_meta_model(
         inner_trials.append(
             {"params": best_params, "inner_val_log_loss": None, "note": "single_fit_fallback"}
         )
+    return best_params, inner_trials, _build
 
+
+def fit_chronological_meta_model(
+    *,
+    model_family: str,
+    x_train: NDArray[Any],
+    y_train: NDArray[Any],
+    w_train: NDArray[Any],
+    x_dev: NDArray[Any],
+    y_dev: NDArray[Any],
+    r_dev: NDArray[Any],
+    w_dev: NDArray[Any],
+    seed: int = 42,
+    inner_val_fraction: float = 0.2,
+) -> dict[str, Any]:
+    """Run bounded chronological inner search, Platt calibration, and dev threshold freeze.
+
+    Never touches any exposed/report slice. All hyperparameters, model weights,
+    Platt calibration parameters, and decision threshold are frozen before return.
+
+    Args:
+        model_family: Classifier family (``"logistic"`` or ``"gbdt"``).
+        x_train: Training feature matrix.
+        y_train: Binary training targets.
+        w_train: Training sample weights.
+        x_dev: Development feature matrix.
+        y_dev: Binary development targets.
+        r_dev: Realized development net-R values.
+        w_dev: Development sample weights.
+        seed: Random seed for model fitting.
+        inner_val_fraction: Tail fraction of training rows used for inner tuning.
+
+    Returns:
+        Dictionary with fitted model, calibrator, chosen threshold, and metrics.
+
+    Raises:
+        ValueError: If ``model_family`` is not supported.
+    """
+    best_params, inner_trials, _build = _search_hyperparameters(
+        model_family=model_family,
+        x_train=x_train,
+        y_train=y_train,
+        w_train=w_train,
+        seed=seed,
+        inner_val_fraction=inner_val_fraction,
+    )
     final_model = _build(best_params).fit(x_train, y_train, sample_weight=w_train)
     dev_raw_probs = final_model.predict_proba(x_dev)
 
@@ -920,6 +959,163 @@ def fit_chronological_meta_model(
     }
 
 
+def purged_cv_out_of_fold(
+    *,
+    model_family: str,
+    best_params: dict[str, Any],
+    x_train: NDArray[Any],
+    y_train: NDArray[Any],
+    w_train: NDArray[Any],
+    decision_at_ns: NDArray[Any],
+    outcome_end_ns: NDArray[Any],
+    n_folds: int,
+    embargo_ns: int,
+    seed: int,
+    build: Callable[[dict[str, Any]], WeightedLogisticRegression | WeightedGBDTClassifier],
+) -> tuple[NDArray[Any], NDArray[Any]]:
+    """Predict every row from a model fitted only on rows that ended before its fold began.
+
+    Rows are cut into ``n_folds`` contiguous blocks by decision time. Block ``k`` is predicted by a
+    model fitted on earlier rows whose outcome ended before the block start minus the embargo, so
+    no label horizon crosses the boundary. The first block has no earlier data and is never
+    predicted. A fold with fewer than 40 training rows or a single class is skipped.
+
+    Args:
+        model_family: Classifier family, used only to name the build context.
+        best_params: Hyperparameters chosen before the folds are cut.
+        x_train: Feature matrix sorted by decision time.
+        y_train: Binary targets.
+        w_train: Sample weights.
+        decision_at_ns: Decision time of each row in nanoseconds, non-decreasing.
+        outcome_end_ns: Time each row's outcome ended, in nanoseconds.
+        n_folds: Number of contiguous decision-time blocks, at least 3.
+        embargo_ns: Extra gap before each block start, in nanoseconds.
+        seed: Unused by the fit itself; builders receive it through ``build``.
+        build: Builder of an unfitted classifier from hyperparameters.
+
+    Returns:
+        The out-of-fold probabilities and a boolean mask of the rows that were predicted.
+
+    Raises:
+        ValueError: If ``n_folds`` is below 3 or the inputs differ in length.
+    """
+    del model_family, seed
+    n_rows = len(y_train)
+    if n_folds < 3:
+        raise ValueError("n_folds must be at least 3")
+    if not (len(decision_at_ns) == len(outcome_end_ns) == len(w_train) == len(x_train) == n_rows):
+        raise ValueError("training inputs must have the same length")
+    edges = np.linspace(0, n_rows, n_folds + 1).astype(int)
+    oof = np.full(n_rows, np.nan, dtype=np.float64)
+    for fold in range(1, n_folds):
+        lo, hi = int(edges[fold]), int(edges[fold + 1])
+        if hi <= lo:
+            continue
+        block_start = int(decision_at_ns[lo]) - int(embargo_ns)
+        train_mask = (np.arange(n_rows) < lo) & (outcome_end_ns < block_start)
+        if int(train_mask.sum()) < 40 or len(np.unique(y_train[train_mask])) < 2:
+            continue
+        clf = build(best_params).fit(
+            x_train[train_mask], y_train[train_mask], sample_weight=w_train[train_mask]
+        )
+        oof[lo:hi] = clf.predict_proba(x_train[lo:hi])
+    return oof, np.isfinite(oof)
+
+
+def fit_purged_cv_meta_model(
+    *,
+    model_family: str,
+    x_train: NDArray[Any],
+    y_train: NDArray[Any],
+    r_train: NDArray[Any],
+    w_train: NDArray[Any],
+    decision_at_ns: NDArray[Any],
+    outcome_end_ns: NDArray[Any],
+    n_folds: int = 5,
+    embargo_ns: int = 0,
+    seed: int = 42,
+    inner_val_fraction: float = 0.2,
+) -> dict[str, Any]:
+    """Fit on every training row and freeze calibration and threshold from purged CV.
+
+    The final model uses all training rows. The Platt calibrator and the decision threshold come
+    from out-of-fold predictions made inside the training interval, so no later interval is read.
+    Calibration uses the earlier half of the out-of-fold rows and the threshold the later half.
+
+    Args:
+        model_family: Classifier family (``"logistic"`` or ``"gbdt"``).
+        x_train: Training feature matrix sorted by decision time.
+        y_train: Binary training targets.
+        r_train: Realized net-R of each training row.
+        w_train: Training sample weights.
+        decision_at_ns: Decision time of each row in nanoseconds.
+        outcome_end_ns: Outcome end time of each row in nanoseconds.
+        n_folds: Number of contiguous decision-time blocks for the cross-validation.
+        embargo_ns: Extra gap before each block start, in nanoseconds.
+        seed: Random seed for model fitting.
+        inner_val_fraction: Tail fraction of training rows used for hyperparameter tuning.
+
+    Returns:
+        The same keys as :func:`fit_chronological_meta_model`, with the ``dev_metrics_*`` entries
+        computed on the out-of-fold rows and ``oof_rows`` giving their count.
+
+    Raises:
+        ValueError: If fewer than 40 rows receive an out-of-fold prediction.
+    """
+    best_params, inner_trials, build = _search_hyperparameters(
+        model_family=model_family,
+        x_train=x_train,
+        y_train=y_train,
+        w_train=w_train,
+        seed=seed,
+        inner_val_fraction=inner_val_fraction,
+    )
+    oof, mask = purged_cv_out_of_fold(
+        model_family=model_family,
+        best_params=best_params,
+        x_train=x_train,
+        y_train=y_train,
+        w_train=w_train,
+        decision_at_ns=decision_at_ns,
+        outcome_end_ns=outcome_end_ns,
+        n_folds=n_folds,
+        embargo_ns=embargo_ns,
+        seed=seed,
+        build=build,
+    )
+    if int(mask.sum()) < 40:
+        raise ValueError("purged cross-validation produced fewer than 40 out-of-fold rows")
+    p_oof, y_oof, r_oof, w_oof = oof[mask], y_train[mask], r_train[mask], w_train[mask]
+    mid = max(1, min(len(y_oof) - 1, len(y_oof) // 2))
+    if len(np.unique(y_oof[:mid])) >= 2:
+        calibrator = PlattCalibrator.fit(p_oof[:mid], y_oof[:mid], sample_weight=w_oof[:mid])
+        cal = calibrator.transform(p_oof)
+        thresh_info = select_development_threshold(
+            cal[mid:], r_oof[mid:], sample_weight=w_oof[mid:]
+        )
+    else:
+        calibrator = PlattCalibrator.fit(p_oof, y_oof, sample_weight=w_oof)
+        cal = calibrator.transform(p_oof)
+        thresh_info = select_development_threshold(cal, r_oof, sample_weight=w_oof)
+    final_model = build(best_params).fit(x_train, y_train, sample_weight=w_train)
+    return {
+        "model_family": model_family,
+        "best_params": best_params,
+        "inner_trials": inner_trials,
+        "model": final_model,
+        "calibrator": calibrator,
+        "threshold": float(thresh_info["threshold"]),
+        "threshold_info": {**thresh_info, "selection_rows": "purged_cv_out_of_fold"},
+        "oof_rows": int(mask.sum()),
+        "dev_metrics_uncalibrated": compute_binary_classification_metrics(
+            y_oof, p_oof, sample_weight=w_oof
+        ),
+        "dev_metrics_calibrated": compute_binary_classification_metrics(
+            y_oof, cal, sample_weight=w_oof
+        ),
+    }
+
+
 __all__ = [
     "PlattCalibrator",
     "TrainOnlyStandardizer",
@@ -927,5 +1123,7 @@ __all__ = [
     "WeightedLogisticRegression",
     "compute_binary_classification_metrics",
     "fit_chronological_meta_model",
+    "fit_purged_cv_meta_model",
+    "purged_cv_out_of_fold",
     "select_development_threshold",
 ]

@@ -65,6 +65,7 @@ def build_training_log(
     equity_log_growth_max_loss_room_end: float = 0.8,
     equity_log_growth_entry_friction_weight: float = 0.0,
     equity_log_growth_entry_friction_free: int = 2,
+    equity_log_growth_realized_r_weight: float = 0.0,
     equity_log_growth_breach_penalty: float = -10.0,
     train_result: dict[str, Any] | None = None,
     strategy: str = "baseline",
@@ -104,6 +105,7 @@ def build_training_log(
         equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
         equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
         equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
+        equity_log_growth_realized_r_weight: Nonnegative weight on the net R multiple realized on the step a trade closes; zero disables the term.
         equity_log_growth_breach_penalty: Negative penalty applied to a new hard risk event.
         train_result: Training-split result mapping, or ``None``.
         strategy: Strategy name used to select or evaluate trades.
@@ -149,6 +151,7 @@ def build_training_log(
         "equity_log_growth_max_loss_room_end": equity_log_growth_max_loss_room_end,
         "equity_log_growth_entry_friction_weight": equity_log_growth_entry_friction_weight,
         "equity_log_growth_entry_friction_free": equity_log_growth_entry_friction_free,
+        "equity_log_growth_realized_r_weight": equity_log_growth_realized_r_weight,
         "equity_log_growth_breach_penalty": equity_log_growth_breach_penalty,
         "strategy": strategy,
         "strategy_actions": strategy_actions,
@@ -581,6 +584,9 @@ def training_protocol_manifest(
             ),
             "equity_log_growth_entry_friction_free": int(
                 cfg.env.get("equity_log_growth_entry_friction_free", 2)
+            ),
+            "equity_log_growth_realized_r_weight": float(
+                cfg.env.get("equity_log_growth_realized_r_weight", 0.0)
             ),
             "equity_log_growth_breach_penalty": float(
                 cfg.env.get("equity_log_growth_breach_penalty", -10.0)

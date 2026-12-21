@@ -30,7 +30,7 @@ This page contains 1 public callable records owned by `evaluation.rollout.traine
 
 **Observed usage:**
 
-1. [production caller: `evaluate_model`](../../../../evaluation/rollout/trained_policy_rollout.py#L513)
+1. [production caller: `evaluate_model`](../../../../evaluation/rollout/trained_policy_rollout.py#L516)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

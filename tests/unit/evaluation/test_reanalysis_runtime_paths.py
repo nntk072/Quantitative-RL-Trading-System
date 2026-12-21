@@ -218,6 +218,7 @@ def test_reanalysis_rejects_unsupported_manifest_algorithm_before_loading_checkp
         lambda _run: OmegaConf.create(
             {
                 "risk": {"target_timeframes": ["M5"]},
+                "evaluation": {},
                 "output": {"save_html": False, "max_order_charts": 0},
             }
         ),
@@ -279,6 +280,7 @@ def test_reanalysis_rejects_invalid_source_manifest_before_loading_checkpoint(
         lambda _run: OmegaConf.create(
             {
                 "risk": {"target_timeframes": ["M5"]},
+                "evaluation": {},
                 "output": {"save_html": False, "max_order_charts": 0},
             }
         ),

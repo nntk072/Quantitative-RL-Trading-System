@@ -291,7 +291,9 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         # The step cap bounds training episodes only; evaluation covers the whole split.
         max_episode_steps=max_episode_steps(cfg) if spec.episodic else None,
         episodic=spec.episodic,
-        reset_start_mode=reset_start_mode(cfg, episodic=spec.episodic and not spec.evaluation),
+        reset_start_mode=reset_start_mode(
+            cfg, episodic=spec.episodic and (not spec.evaluation or spec.sampled_starts)
+        ),
         continuous_actions=spec.algo == "sac",
         use_sweep_reward=spec.reward == "sweep",
         strategy=strategy,
@@ -367,6 +369,9 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         ),
         equity_log_growth_entry_friction_free=int(
             env.get("equity_log_growth_entry_friction_free", 2)
+        ),
+        equity_log_growth_realized_r_weight=float(
+            env.get("equity_log_growth_realized_r_weight", 0.0)
         ),
         equity_log_growth_breach_penalty=float(env.get("equity_log_growth_breach_penalty", -10.0)),
         fixed_risk_usd=float(env.get("fixed_risk_usd", 0.0)),

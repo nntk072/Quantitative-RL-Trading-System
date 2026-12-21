@@ -1,6 +1,7 @@
 module_id: evaluation
 source_roots: [evaluation, research_tools/evaluation]
 api_paths:
+- evaluation/reporting/stage_equity_figure.py
 - evaluation/period_role.py
 - evaluation/metrics/calibration.py
 - evaluation/metrics/candle_quality.py
@@ -99,6 +100,7 @@ api_paths:
 - evaluation/reporting/trade_setup_plots.py
 - evaluation/rollout/baseline_signal_actions.py
 - evaluation/rollout/episode_rollout.py
+- evaluation/rollout/sampled_episodes.py
 - evaluation/rollout/matched_setup_baselines.py
 - evaluation/rollout/provider.py
 - evaluation/rollout/random_eligible_setup.py
@@ -114,6 +116,8 @@ api_paths:
 - evaluation/trade_ideas/settings.py
 - evaluation/trade_ideas/statistics.py
 caller_paths:
+- tests/unit/evaluation/test_stage_equity_figure.py
+- tests/unit/training/test_seed_runtime_validation_folder.py
 - tests/unit/evaluation/test_learning_diagnostics.py
 - tests/unit/evaluation/test_reanalysis_behaviour_identity.py
 - tests/unit/evaluation/test_reanalysis_tf32_emulation.py
@@ -181,6 +185,7 @@ caller_paths:
 - tests/unit/evaluation/test_overlay_events_remaining_contracts.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation_remaining_contracts.py
 - tests/unit/evaluation/test_episode_rollout_contracts.py
+- tests/unit/evaluation/test_sampled_episodes.py
 - experiments/variants/variant_ablation_runner.py
 - tests/integration/backtest/test_account_transition_parity.py
 - tests/integration/backtest/test_agent_selected_entry_execution.py
@@ -312,8 +317,8 @@ studies:
   - id: evaluation.cohorts_and_baseline_matching
     type: code_check
     question: Do baselines and treatments use the same timestamps, candidate cohort, execution model, and account limits?
-    source_paths: [evaluation/rollout/episode_rollout.py, evaluation/rollout/trained_policy_rollout.py]
-    checks: [tests/unit/evaluation/test_rollout.py, tests/unit/evaluation/test_baseline_eval_strategy_catalog.py]
+    source_paths: [evaluation/rollout/episode_rollout.py, evaluation/rollout/sampled_episodes.py, evaluation/rollout/trained_policy_rollout.py]
+    checks: [tests/unit/evaluation/test_rollout.py, tests/unit/evaluation/test_sampled_episodes.py, tests/unit/evaluation/test_baseline_eval_strategy_catalog.py]
     outputs: [cohort_and_baseline_check]
   - id: evaluation.provenance_and_checkpoint_reanalysis
     type: code_check

@@ -45,6 +45,7 @@ api_paths:
 - trading/orders/levels.py
 - trading/orders/patterns.py
 caller_paths:
+- tests/unit/simulation/test_environment/test_train_eval_env_parity.py
 - evaluation/trade_ideas/outcomes.py
 - tests/unit/trading/test_tick_adverse_reference.py
 - tests/unit/trading/test_trade_patterns.py

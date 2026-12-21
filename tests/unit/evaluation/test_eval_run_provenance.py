@@ -12,7 +12,7 @@ from omegaconf import OmegaConf
 
 from decisioning.actions import build_action_schema_from_config
 from decisioning.trade_setup import build_trade_setup_action_schema
-from evaluation.period_role import evaluation_period_start
+from evaluation.period_role import evaluation_period_start, evaluation_stages
 from evaluation.reanalysis import checkpoint_reanalysis as eval_run
 from evaluation.reanalysis import provenance as reanalysis_provenance
 from evaluation.reanalysis.datasets import _load_train_only_feature_snapshot
@@ -732,6 +732,19 @@ def test_checkpoint_sequence_width_must_match_ordered_feature_schema() -> None:
         eval_run.validate_sequence_input_width(model, 8)
 
 
+def test_mtf_policy_sequence_width_counts_only_the_m1_stream() -> None:
+    columns = ["ret_1", "atr_14", "M5_ret_1", "H1_atr_14"]
+    model = SimpleNamespace(
+        observation_space=SimpleNamespace(spaces={"seq": SimpleNamespace(shape=(60, 2))})
+    )
+
+    assert eval_run.policy_sequence_width(columns, mtf=False, validity_channels=False) == 4
+    assert eval_run.policy_sequence_width(columns, mtf=True, validity_channels=False) == 2
+    assert eval_run.policy_sequence_width(columns, mtf=True, validity_channels=True) == 4
+    width = eval_run.policy_sequence_width(columns, mtf=True, validity_channels=False)
+    assert eval_run.validate_sequence_input_width(model, width) == 2
+
+
 def test_reanalysis_feature_cache_requires_identity_or_legacy_opt_in(tmp_path: Path) -> None:
     cache = tmp_path / "features_v1.parquet"
     cache.write_bytes(b"features")
@@ -831,6 +844,40 @@ def test_apply_test_window_override_replaces_only_the_scored_split() -> None:
     assert cfg.data.split.train_end == "2025-12-31"
     assert cfg.evaluation.period_role == "final_report_only"
     assert evaluation_period_start(cfg) == "2026-04-01"
+
+
+def test_apply_test_window_override_drops_the_run_stage_list() -> None:
+    """A stage run replayed over one window must not keep stages that overlap that window."""
+    stage = {"role": "development_validation", "start": "2026-01-02", "end": "2026-03-31"}
+    cfg = OmegaConf.create(
+        {
+            "evaluation": {
+                "stages": [
+                    {"name": "validation", **stage},
+                    {
+                        "name": "testing",
+                        "role": "final_report_only",
+                        "start": "2026-04-01",
+                        "end": "2026-10-16",
+                    },
+                ]
+            },
+            "data": {
+                "split": {
+                    "train_end": "2025-12-31",
+                    "validation_start": "2026-01-02",
+                    "validation_end": "2026-03-31",
+                    "test_start": "2026-04-01",
+                    "test_end": "2026-10-16",
+                }
+            },
+        }
+    )
+
+    apply_test_window_override(cfg, "2026-01-01", "2026-03-31")
+
+    assert evaluation_stages(cfg) == ()
+    assert evaluation_period_start(cfg) == "2026-01-01"
 
 
 @pytest.mark.parametrize(

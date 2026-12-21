@@ -80,6 +80,30 @@ def test_worker_command_supports_fast_report_profile_and_frames_data(
     assert "--allow-locked-oos-for-selection" not in command
 
 
+def test_worker_command_adds_walk_forward_flags_only_when_requested(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("QUANT_RL_DATA_SOURCE", raising=False)
+    monkeypatch.setenv("QUANT_RL_ALLOW_OOS_SELECTION", "0")
+    resolved: dict[str, Any] = {"seed": 3}
+    monkeypatch.setattr(variant_worker, "train_args", lambda config, seed: ["--seed", str(seed)])
+
+    monkeypatch.delenv("QUANT_RL_WALK_FORWARD_SPLITS", raising=False)
+    assert "--walk-forward" not in variant_worker._worker_command(3, Path("out"), resolved)
+
+    monkeypatch.setenv("QUANT_RL_WALK_FORWARD_SPLITS", "3")
+    monkeypatch.setenv("QUANT_RL_WALK_FORWARD_STEPS", "500000")
+    command = variant_worker._worker_command(3, Path("out"), resolved)
+
+    assert command[command.index("--walk-forward") :][:5] == [
+        "--walk-forward",
+        "--wf-splits",
+        "3",
+        "--wf-steps",
+        "500000",
+    ]
+
+
 @pytest.mark.parametrize(
     ("name", "value", "message"),
     [

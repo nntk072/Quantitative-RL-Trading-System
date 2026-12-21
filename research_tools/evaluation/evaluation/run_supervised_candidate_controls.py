@@ -55,7 +55,7 @@ from evaluation.supervised_controls import (
     WeightedGBDTClassifier,
     WeightedLogisticRegression,
     compute_binary_classification_metrics,
-    fit_chronological_meta_model,
+    fit_purged_cv_meta_model,
 )
 from features import feature_cache_path
 from features.context.policy_market import attach_policy_market_context
@@ -270,7 +270,7 @@ def _build_candidate_samples(
     b_rows: list[NDArray[np.float64]] = []
     c_rows: list[NDArray[np.float64]] = []
     seen_events: set[tuple[str, int, str]] = set()
-    split_counts = {"train": 0, "dev": 0, "report": 0}
+    split_counts = {"train": 0, "validation": 0, "testing": 0}
 
     bar_idx_dt = pd.DatetimeIndex(bars.index)
     bars_utc = (
@@ -283,9 +283,9 @@ def _build_candidate_samples(
         if train_start <= ts < train_end:
             split_tag = "train"
         elif dev_start <= ts < dev_end:
-            split_tag = "dev"
+            split_tag = "validation"
         elif rep_start <= ts < rep_end:
-            split_tag = "report"
+            split_tag = "testing"
         else:
             continue
         if split_counts[split_tag] >= max_samples_per_split:
@@ -551,7 +551,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     res_rows = []
-    for tag in ("train", "dev", "report"):
+    for tag in ("train", "validation", "testing"):
         sub = [rec for rec in records if rec["split_tag"] == tag]
         res_rows.append(
             {
@@ -567,13 +567,26 @@ def main(argv: list[str] | None = None) -> int:
             }
         )
     pd.DataFrame(res_rows).to_csv(out_dir / "label_resolution.csv", index=False)
+    # The pool lets other policies be scored on the same candidate outcomes (common replay).
+    pd.DataFrame(
+        [{k: r[k] for k in r if k not in ("label", "target", "proposal_id")} for r in records]
+    ).to_csv(out_dir / "candidate_pool.csv", index=False)
 
-    train_pids = [lbl.proposal_id for lbl in label_split.training]
+    train_labels = sorted(
+        label_split.training, key=lambda lbl: (pd.Timestamp(lbl.decision_at), lbl.proposal_id)
+    )
+    train_pids = [lbl.proposal_id for lbl in train_labels]
+    train_decision_ns = np.asarray(
+        [pd.Timestamp(lbl.decision_at).value for lbl in train_labels], dtype=np.int64
+    )
+    train_outcome_end_ns = np.asarray(
+        [pd.Timestamp(lbl.outcome_end_at).value for lbl in train_labels], dtype=np.int64
+    )
     dev_pids = [lbl.proposal_id for lbl in label_split.validation]
     report_pids = [
         rec["proposal_id"]
         for rec in records
-        if rec["split_tag"] == "report" and rec["label"] is not None
+        if rec["split_tag"] == "testing" and rec["label"] is not None
     ]
 
     train_strata = [
@@ -581,13 +594,14 @@ def main(argv: list[str] | None = None) -> int:
         for pid in train_pids
     ]
     w_train = np.asarray(
-        candidate_interval_uniqueness_weights(label_split.training, strata=train_strata),
+        candidate_interval_uniqueness_weights(train_labels, strata=train_strata),
         dtype=np.float64,
     )
     w_dev = np.ones(len(dev_pids), dtype=np.float64)
     w_rep = np.ones(len(report_pids), dtype=np.float64)
 
-    y_train = np.asarray([lbl.target for lbl in label_split.training], dtype=np.float64)
+    y_train = np.asarray([lbl.target for lbl in train_labels], dtype=np.float64)
+    r_train = np.asarray([lbl.net_r for lbl in train_labels], dtype=np.float64)
     y_dev = np.asarray([lbl.target for lbl in label_split.validation], dtype=np.float64)
     r_dev = np.asarray([lbl.net_r for lbl in label_split.validation], dtype=np.float64)
     y_rep = np.asarray(
@@ -640,15 +654,16 @@ def main(argv: list[str] | None = None) -> int:
     rep_ny_indices = _ny_indices(full_bars.loc[rep_mask])
 
     for arm_id, info_set, family, mat, cols in arms_spec:
-        bundle = fit_chronological_meta_model(
+        # Fit on every training row; calibration and threshold come from purged
+        # cross-validation inside the training interval, so no later interval is read.
+        bundle = fit_purged_cv_meta_model(
             model_family=family,
             x_train=mat[tr_indices],
             y_train=y_train,
+            r_train=r_train,
             w_train=w_train,
-            x_dev=mat[dv_indices],
-            y_dev=y_dev,
-            r_dev=r_dev,
-            w_dev=w_dev,
+            decision_at_ns=train_decision_ns,
+            outcome_end_ns=train_outcome_end_ns,
             seed=args.seed,
         )
         model = bundle["model"]
@@ -671,8 +686,8 @@ def main(argv: list[str] | None = None) -> int:
         model_sha = file_sha256(model_path)
 
         for split_name, indices, y_vec, r_vec, w_vec, pids in (
-            ("development_validation", dv_indices, y_dev, r_dev, w_dev, dev_pids),
-            ("exposed_report_only", rp_indices, y_rep, r_rep, w_rep, report_pids),
+            ("validation", dv_indices, y_dev, r_dev, w_dev, dev_pids),
+            ("testing", rp_indices, y_rep, r_rep, w_rep, report_pids),
         ):
             raw_p = model.predict_proba(mat[indices])
             cal_p = calibrator.transform(raw_p)
@@ -760,18 +775,15 @@ def main(argv: list[str] | None = None) -> int:
     write_json_atomic(out_dir / "calibration_manifest.json", calibration_manifest)
 
     for split_role, mask, add_pols in (
-        ("development_validation", dev_mask, dev_additional_policies),
-        ("exposed_report_only", rep_mask, rep_additional_policies),
+        ("validation", dev_mask, dev_additional_policies),
+        ("testing", rep_mask, rep_additional_policies),
     ):
         split_bars = full_bars.loc[mask]
         split_feats = features.loc[mask]
         split_cfg = cfg.copy()
         split_cfg.evaluation = cfg.evaluation.copy()
-        split_cfg.evaluation.period_role = (
-            "development_validation"
-            if split_role == "development_validation"
-            else "final_report_only"
-        )
+        # Both stages read the exposed 2026 interval and select nothing, so both are report-only.
+        split_cfg.evaluation.period_role = "final_report_only"
         outcomes = evaluate_tier0_setup_baselines(
             split_cfg,
             split_bars,
@@ -779,7 +791,7 @@ def main(argv: list[str] | None = None) -> int:
             tickbook,
             execution_seed=args.seed,
             random_policy_seed=args.seed,
-            period_role=split_role,
+            period_role="exposed_report_only",
             absolute_risk_budget_usd=float(cfg.ftmo.risk_sizing_limit_usd),
             baseline_names=tuple(add_pols.keys()),
             additional_policies=add_pols,

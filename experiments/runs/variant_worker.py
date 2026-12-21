@@ -79,6 +79,14 @@ def _worker_command(seed: int, output: Path, resolved: dict[str, Any]) -> list[s
             raise ValueError(f"invalid QUANT_RL_DATA_SOURCE: {data_source}")
         command.append(f"env.data_source={data_source}")
 
+    wf_splits = os.getenv("QUANT_RL_WALK_FORWARD_SPLITS")
+    if wf_splits:
+        # Purged folds sit inside the training split, so they never read the 2026 stages.
+        command.extend(["--walk-forward", "--wf-splits", str(int(wf_splits))])
+        wf_steps = os.getenv("QUANT_RL_WALK_FORWARD_STEPS")
+        if wf_steps:
+            command.extend(["--wf-steps", str(int(wf_steps))])
+
     selection = os.getenv("QUANT_RL_ALLOW_OOS_SELECTION", "0")
     if selection == "1":
         command.append("--allow-locked-oos-for-selection")

@@ -8,6 +8,7 @@ from .random_eligible_setup import (
     RandomEligibleSetupPolicy,
     RandomEligibleSetupRolloutModel,
 )
+from .sampled_episodes import evaluate_sampled_episodes, summarize_episodes
 from .structure_priority_setup import (
     StructurePrioritySetupPolicy,
     StructurePrioritySetupRolloutModel,
@@ -25,6 +26,8 @@ __all__ = [
     "TechnicalRuleSetupPolicy",
     "TechnicalRuleSetupRolloutModel",
     "evaluate_model",
+    "evaluate_sampled_episodes",
+    "summarize_episodes",
     "evaluate_provider",
     "make_action_fn",
     "run_episode",

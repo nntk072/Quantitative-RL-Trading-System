@@ -151,6 +151,7 @@ def evaluate_model(
     equity_log_growth_max_loss_room_end: float = 0.8,
     equity_log_growth_entry_friction_weight: float = 0.0,
     equity_log_growth_entry_friction_free: int = 2,
+    equity_log_growth_realized_r_weight: float = 0.0,
     equity_log_growth_breach_penalty: float = -10.0,
     fixed_risk_usd: float = 0.0,
     risk_band_max_usd: float = 0.0,
@@ -288,6 +289,7 @@ def evaluate_model(
         equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
         equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
         equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
+        equity_log_growth_realized_r_weight: Nonnegative weight on the net R multiple realized on the step a trade closes; zero disables the term.
         equity_log_growth_breach_penalty: Penalty for breaching risk limits under R1 reward.
         fixed_risk_usd: Numeric value used for the fixed risk usd.
         risk_band_max_usd: Numeric value used for the risk band max usd.
@@ -453,6 +455,7 @@ def evaluate_model(
             equity_log_growth_max_loss_room_end=equity_log_growth_max_loss_room_end,
             equity_log_growth_entry_friction_weight=equity_log_growth_entry_friction_weight,
             equity_log_growth_entry_friction_free=equity_log_growth_entry_friction_free,
+            equity_log_growth_realized_r_weight=equity_log_growth_realized_r_weight,
             equity_log_growth_breach_penalty=equity_log_growth_breach_penalty,
             fixed_risk_usd=fixed_risk_usd,
             risk_band_max_usd=risk_band_max_usd,

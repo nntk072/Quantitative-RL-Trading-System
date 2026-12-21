@@ -14,7 +14,7 @@ This page contains 23 public callable records owned by `decisioning.trade_setup`
 
 **Observed usage:**
 
-1. [test fixture: `test_technical_rule_uses_only_an_eligible_candidate_in_signal_direction`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L475)
+1. [test fixture: `test_technical_rule_uses_only_an_eligible_candidate_in_signal_direction`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L512)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -37,7 +37,7 @@ def test_technical_rule_uses_only_an_eligible_candidate_in_signal_direction() ->
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_tier0_rollout_returns_synthetic_trade_equity_and_seeded_policy_metadata`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L554)
+2. [test fixture: `test_tier0_rollout_returns_synthetic_trade_equity_and_seeded_policy_metadata`](../../../../tests/unit/evaluation/test_matched_setup_baseline_cli.py#L591)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
