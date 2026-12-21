@@ -1,0 +1,4 @@
+split,n_proposals,n_filled_resolved,n_unfilled_expired,n_censored_order,n_censored_exit,n_unresolved_data
+train,6000,4932,0,0,1068,0
+validation,6000,4307,0,0,1693,0
+testing,6000,4815,0,0,1185,0

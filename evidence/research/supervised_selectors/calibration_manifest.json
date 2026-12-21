@@ -1,0 +1,305 @@
+{
+  "arms": {
+    "b_gbdt": {
+      "arm_id": "b_gbdt",
+      "best_params": {
+        "l2_reg": 2.0,
+        "learning_rate": 0.1,
+        "max_depth": 2,
+        "min_samples_leaf": 15,
+        "n_estimators": 40
+      },
+      "calibrator": {
+        "fallback_identity": true,
+        "intercept": 0.0,
+        "slope": 1.0
+      },
+      "info_set": "B",
+      "inner_trials": [
+        {
+          "inner_val_log_loss": 0.4841268086784357,
+          "params": {
+            "l2_reg": 5.0,
+            "learning_rate": 0.08,
+            "max_depth": 2,
+            "min_samples_leaf": 20,
+            "n_estimators": 40
+          }
+        },
+        {
+          "inner_val_log_loss": 0.49241656569002834,
+          "params": {
+            "l2_reg": 5.0,
+            "learning_rate": 0.06,
+            "max_depth": 3,
+            "min_samples_leaf": 20,
+            "n_estimators": 60
+          }
+        },
+        {
+          "inner_val_log_loss": 0.4955476979354759,
+          "params": {
+            "l2_reg": 10.0,
+            "learning_rate": 0.05,
+            "max_depth": 3,
+            "min_samples_leaf": 30,
+            "n_estimators": 80
+          }
+        },
+        {
+          "inner_val_log_loss": 0.4936842887752714,
+          "params": {
+            "l2_reg": 10.0,
+            "learning_rate": 0.05,
+            "max_depth": 4,
+            "min_samples_leaf": 30,
+            "n_estimators": 60
+          }
+        },
+        {
+          "inner_val_log_loss": 0.49516621770230884,
+          "params": {
+            "l2_reg": 15.0,
+            "learning_rate": 0.04,
+            "max_depth": 3,
+            "min_samples_leaf": 40,
+            "n_estimators": 100
+          }
+        },
+        {
+          "inner_val_log_loss": 0.48355931465789054,
+          "params": {
+            "l2_reg": 2.0,
+            "learning_rate": 0.1,
+            "max_depth": 2,
+            "min_samples_leaf": 15,
+            "n_estimators": 40
+          }
+        }
+      ],
+      "model_family": "gbdt",
+      "n_features": 262,
+      "threshold": 0.5,
+      "threshold_info": {
+        "feasible_candidate_found": false,
+        "min_required_count": 99,
+        "selection_rows": "purged_cv_out_of_fold",
+        "selection_rule": "dev_weighted_mean_r_sqrt_coverage",
+        "threshold": 0.5
+      }
+    },
+    "b_logistic": {
+      "arm_id": "b_logistic",
+      "best_params": {
+        "reg_lambda": 50.0
+      },
+      "calibrator": {
+        "fallback_identity": true,
+        "intercept": 0.0,
+        "slope": 1.0
+      },
+      "info_set": "B",
+      "inner_trials": [
+        {
+          "inner_val_log_loss": 0.6136702306795363,
+          "params": {
+            "reg_lambda": 0.1
+          }
+        },
+        {
+          "inner_val_log_loss": 0.5918152668460412,
+          "params": {
+            "reg_lambda": 0.5
+          }
+        },
+        {
+          "inner_val_log_loss": 0.5891805000491032,
+          "params": {
+            "reg_lambda": 1.0
+          }
+        },
+        {
+          "inner_val_log_loss": 0.5805384121028744,
+          "params": {
+            "reg_lambda": 5.0
+          }
+        },
+        {
+          "inner_val_log_loss": 0.5642022726821321,
+          "params": {
+            "reg_lambda": 20.0
+          }
+        },
+        {
+          "inner_val_log_loss": 0.5462548155010495,
+          "params": {
+            "reg_lambda": 50.0
+          }
+        }
+      ],
+      "model_family": "logistic",
+      "n_features": 262,
+      "threshold": 0.51,
+      "threshold_info": {
+        "feasible_candidate_found": true,
+        "min_required_count": 99,
+        "selection_rows": "purged_cv_out_of_fold",
+        "selection_rule": "dev_weighted_mean_r_sqrt_coverage",
+        "threshold": 0.51
+      }
+    },
+    "c_gbdt": {
+      "arm_id": "c_gbdt",
+      "best_params": {
+        "l2_reg": 2.0,
+        "learning_rate": 0.1,
+        "max_depth": 2,
+        "min_samples_leaf": 15,
+        "n_estimators": 40
+      },
+      "calibrator": {
+        "fallback_identity": true,
+        "intercept": 0.0,
+        "slope": 1.0
+      },
+      "info_set": "C",
+      "inner_trials": [
+        {
+          "inner_val_log_loss": 0.4859718179617539,
+          "params": {
+            "l2_reg": 5.0,
+            "learning_rate": 0.08,
+            "max_depth": 2,
+            "min_samples_leaf": 20,
+            "n_estimators": 40
+          }
+        },
+        {
+          "inner_val_log_loss": 0.4848947618131928,
+          "params": {
+            "l2_reg": 5.0,
+            "learning_rate": 0.06,
+            "max_depth": 3,
+            "min_samples_leaf": 20,
+            "n_estimators": 60
+          }
+        },
+        {
+          "inner_val_log_loss": 0.48583001979575047,
+          "params": {
+            "l2_reg": 10.0,
+            "learning_rate": 0.05,
+            "max_depth": 3,
+            "min_samples_leaf": 30,
+            "n_estimators": 80
+          }
+        },
+        {
+          "inner_val_log_loss": 0.48854924109122,
+          "params": {
+            "l2_reg": 10.0,
+            "learning_rate": 0.05,
+            "max_depth": 4,
+            "min_samples_leaf": 30,
+            "n_estimators": 60
+          }
+        },
+        {
+          "inner_val_log_loss": 0.4864011653650831,
+          "params": {
+            "l2_reg": 15.0,
+            "learning_rate": 0.04,
+            "max_depth": 3,
+            "min_samples_leaf": 40,
+            "n_estimators": 100
+          }
+        },
+        {
+          "inner_val_log_loss": 0.47797140276080263,
+          "params": {
+            "l2_reg": 2.0,
+            "learning_rate": 0.1,
+            "max_depth": 2,
+            "min_samples_leaf": 15,
+            "n_estimators": 40
+          }
+        }
+      ],
+      "model_family": "gbdt",
+      "n_features": 790,
+      "threshold": 0.5,
+      "threshold_info": {
+        "feasible_candidate_found": false,
+        "min_required_count": 99,
+        "selection_rows": "purged_cv_out_of_fold",
+        "selection_rule": "dev_weighted_mean_r_sqrt_coverage",
+        "threshold": 0.5
+      }
+    },
+    "c_logistic": {
+      "arm_id": "c_logistic",
+      "best_params": {
+        "reg_lambda": 50.0
+      },
+      "calibrator": {
+        "fallback_identity": false,
+        "intercept": -1.1712225502349085,
+        "slope": 0.0777527060462212
+      },
+      "info_set": "C",
+      "inner_trials": [
+        {
+          "inner_val_log_loss": 5.57544200851779,
+          "params": {
+            "reg_lambda": 0.1
+          }
+        },
+        {
+          "inner_val_log_loss": 3.6662429683435525,
+          "params": {
+            "reg_lambda": 0.5
+          }
+        },
+        {
+          "inner_val_log_loss": 3.13103491959723,
+          "params": {
+            "reg_lambda": 1.0
+          }
+        },
+        {
+          "inner_val_log_loss": 1.8801029119843784,
+          "params": {
+            "reg_lambda": 5.0
+          }
+        },
+        {
+          "inner_val_log_loss": 1.0890439688008537,
+          "params": {
+            "reg_lambda": 20.0
+          }
+        },
+        {
+          "inner_val_log_loss": 0.8178159660978573,
+          "params": {
+            "reg_lambda": 50.0
+          }
+        }
+      ],
+      "model_family": "logistic",
+      "n_features": 790,
+      "threshold": 0.5,
+      "threshold_info": {
+        "feasible_candidate_found": false,
+        "min_required_count": 99,
+        "selection_rows": "purged_cv_out_of_fold",
+        "selection_rule": "dev_weighted_mean_r_sqrt_coverage",
+        "threshold": 0.5
+      }
+    }
+  },
+  "feature_cache_path": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/.worktrees/v103-day-risk/cache/train_test_2025_2026/US100.cash_features_v56-fvg-dist-raw_6af98d4cf2aa4b49.parquet",
+  "feature_cache_sha256": "00dea469f8cdcf452e8001fb6a8cab67ea664758aaf7feb163ab4868898fc1d6",
+  "generated_at_utc": "2026-12-19T09:53:42.146968+00:00",
+  "purged_training_count": 0,
+  "purged_validation_count": 0
+}

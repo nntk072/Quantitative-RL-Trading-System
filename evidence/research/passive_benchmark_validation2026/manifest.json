@@ -1,0 +1,33 @@
+{
+  "schema": "passive benchmark, window v2",
+  "window": {
+    "start": "2026-01-02 00:00:00",
+    "end_exclusive": "2026-04-01 00:00:00"
+  },
+  "use": "descriptive_only_exposed_interval",
+  "created_at_utc": "2026-12-21T10:11:29.474656+00:00",
+  "producer": "scripts/research/analysis/market_data/export_passive_benchmark.py",
+  "producer_sha256": "a3ea0875d6ea63c5840de4dd0f0a95fe33d9a626a6550f6ca048d03c6c413d46",
+  "input": {
+    "path": "data/US100.cash_M1_202412300105_202610162349.csv",
+    "sha256": "4c46c6c9820cba15cea38487228d9c334467087b8bb109e3ffad7ca234d83f8c"
+  },
+  "summary": {
+    "first_close_time": "2026-01-02 01:05:00",
+    "first_close": 25254.26,
+    "last_close_time": "2026-03-31 23:49:00",
+    "last_close": 23729.76,
+    "price_return": -0.060366053093616645,
+    "max_drawdown": -0.1305798270761449,
+    "peak_time": "2026-01-28 08:32:00",
+    "peak_close": 26213.85,
+    "trough_time": "2026-03-31 03:23:00",
+    "trough_close": 22790.85,
+    "bars": 85535
+  },
+  "outputs": {
+    "figures/passive_benchmark_path.png": "7f3eb70e9cd99dee17ea3d024cd09c08f3459623c02e97d5a8451c0462c710c8",
+    "tables/passive_benchmark_path.csv": "c1cdda619d86d9b4c7734d72a2f333f91e3f0a85b4a21551514ac7971e01e354",
+    "tables/passive_benchmark_summary.csv": "398df7d26283cb35b36970b019d98e6fb97f4f716d72fe9653402ff1fdf2d11c"
+  }
+}

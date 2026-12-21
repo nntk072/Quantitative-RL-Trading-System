@@ -1,0 +1,60 @@
+{
+  "arm_id": "b_logistic",
+  "best_params": {
+    "reg_lambda": 50.0
+  },
+  "calibrator": {
+    "fallback_identity": true,
+    "intercept": 0.0,
+    "slope": 1.0
+  },
+  "info_set": "B",
+  "inner_trials": [
+    {
+      "inner_val_log_loss": 0.5472109604174147,
+      "params": {
+        "reg_lambda": 0.1
+      }
+    },
+    {
+      "inner_val_log_loss": 0.5390750988873677,
+      "params": {
+        "reg_lambda": 0.5
+      }
+    },
+    {
+      "inner_val_log_loss": 0.5341383960448811,
+      "params": {
+        "reg_lambda": 1.0
+      }
+    },
+    {
+      "inner_val_log_loss": 0.5241683146605723,
+      "params": {
+        "reg_lambda": 5.0
+      }
+    },
+    {
+      "inner_val_log_loss": 0.5203116908583518,
+      "params": {
+        "reg_lambda": 20.0
+      }
+    },
+    {
+      "inner_val_log_loss": 0.5192428546355887,
+      "params": {
+        "reg_lambda": 50.0
+      }
+    }
+  ],
+  "model_family": "logistic",
+  "n_features": 262,
+  "threshold": 0.35,
+  "threshold_info": {
+    "feasible_candidate_found": true,
+    "min_required_count": 494,
+    "selection_rows": "purged_cv_out_of_fold",
+    "selection_rule": "dev_weighted_mean_r_sqrt_coverage",
+    "threshold": 0.35
+  }
+}
