@@ -339,15 +339,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors/account_paths/testing/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors/account_paths/testing/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors/account_paths/testing/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -355,15 +347,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors/account_paths/testing/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors/account_paths/testing/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors/account_paths/testing/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -375,15 +359,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors/account_paths/validation/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors/account_paths/validation/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors/account_paths/validation/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -391,15 +367,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors/account_paths/validation/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors/account_paths/validation/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors/account_paths/validation/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -423,15 +391,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/testing/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/testing/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/testing/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -439,15 +399,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/testing/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/testing/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/testing/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -459,15 +411,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/validation/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/validation/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/validation/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -475,15 +419,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/validation/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/validation/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed42/account_paths/validation/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -527,15 +463,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/testing/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/testing/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/testing/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -543,15 +471,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/testing/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/testing/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/testing/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -563,15 +483,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/validation/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/validation/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/validation/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -579,15 +491,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/validation/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/validation/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed43/account_paths/validation/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -631,15 +535,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/testing/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/testing/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/testing/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -647,15 +543,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/testing/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/testing/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/testing/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -667,15 +555,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/validation/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/validation/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/validation/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -683,15 +563,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/validation/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/validation/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed44/account_paths/validation/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -735,15 +607,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/testing/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/testing/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/testing/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -751,15 +615,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/testing/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/testing/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/testing/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -771,15 +627,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/validation/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/validation/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/validation/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -787,15 +635,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/validation/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/validation/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed45/account_paths/validation/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -839,15 +679,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/testing/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/testing/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/testing/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -855,15 +687,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/testing/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/testing/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/testing/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -875,15 +699,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/validation/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/validation/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/validation/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -891,15 +707,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/validation/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/validation/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed46/account_paths/validation/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -943,15 +751,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/testing/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/testing/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/testing/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -959,15 +759,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/testing/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/testing/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/testing/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -979,15 +771,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/validation/b_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/validation/b_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/validation/b_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -995,15 +779,7 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/validation/c_gbdt/equity.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/validation/c_gbdt/trades.csv
-    kind: supervised_selector_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed47/account_paths/validation/c_logistic/equity.csv
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -1087,10 +863,6 @@ items:
     kind: passive_market_benchmark
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/passive_benchmark_validation2026/tables/passive_benchmark_path.csv
-    kind: passive_market_benchmark
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/passive_benchmark_validation2026/tables/passive_benchmark_summary.csv
     kind: passive_market_benchmark
     status: descriptive_result_exposed_interval_no_selection
@@ -1103,20 +875,12 @@ items:
     kind: passive_market_benchmark
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/passive_benchmark_testing2026/tables/passive_benchmark_path.csv
-    kind: passive_market_benchmark
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/passive_benchmark_testing2026/tables/passive_benchmark_summary.csv
     kind: passive_market_benchmark
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/rl_common_replay_selection/policy_common_replay_selection.csv
     kind: rl_common_replay_selection
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/supervised_selectors_all_candidates_seed42/candidate_pool.csv
-    kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/data_artifacts_train2025/figures/bars_per_day_and_gaps.png
@@ -1164,10 +928,6 @@ items:
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/passive_benchmark_train2025/manifest.json
-    kind: passive_market_benchmark
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/passive_benchmark_train2025/tables/passive_benchmark_path.csv
     kind: passive_market_benchmark
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -1371,10 +1131,6 @@ items:
     kind: quote_coverage_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/tick_quote_coverage/minute_quote_coverage.csv
-    kind: quote_coverage_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/trade_ideas_equity_periods/figures/manifest.json
     kind: trade_idea_results
     status: descriptive_result_exposed_interval_no_selection
@@ -1407,15 +1163,7 @@ items:
     kind: trade_idea_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/trade_ideas_test2026/rule_test2026.parquet
-    kind: trade_idea_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/trade_ideas_test2026/tables/equity_summary_test2026.csv
-    kind: trade_idea_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/trade_ideas_test2026/tables/tick_costs_test2026.csv
     kind: trade_idea_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -1483,15 +1231,7 @@ items:
     kind: trade_idea_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/trade_ideas_train2025/rule_train2025.parquet
-    kind: trade_idea_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/trade_ideas_train2025/tables/equity_summary_train2025.csv
-    kind: trade_idea_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/trade_ideas_train2025/tables/tick_costs_train2025.csv
     kind: trade_idea_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
@@ -1503,11 +1243,11 @@ items:
     kind: trade_idea_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
-  - path: evidence/research/trade_ideas_train2025/trade_idea_report_train2025.pdf
-    kind: trade_idea_results
-    status: descriptive_result_exposed_interval_no_selection
-    study_ids: [evaluation.reporting_and_exports]
   - path: evidence/research/trade_ideas_train2025/trade_idea_statistics_train2025.csv
     kind: trade_idea_results
     status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/local_only_tables.sha256
+    kind: local_table_checksums
+    status: integrity_record
     study_ids: [evaluation.reporting_and_exports]

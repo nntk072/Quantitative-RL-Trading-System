@@ -12,3 +12,8 @@ prove quote freshness at order arrival, qualify features, or report experiment
 results. It includes the exposed 2026 report-only interval for description
 only; it was not used for selection. Regenerate research artifacts from
 current source under the active campaign plan before making empirical claims.
+
+Bulk per-row tables (account equity paths, per-minute benchmark and quote coverage,
+candidate pools, tick costs, trade-idea rule tables and the full report PDF) are not
+tracked. `local_only_tables.sha256` records each one's repository path and SHA-256. The
+files are kept under `outputs/evidence_raw_tables/` in the canonical checkout.
