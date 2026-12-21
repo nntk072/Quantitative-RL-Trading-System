@@ -474,6 +474,102 @@ class WeightedGBDTClassifier:
         return _sigmoid(logits)
 
 
+@dataclass(slots=True)
+class WeightedMLPClassifier:
+    """Weighted feed-forward binary classifier on train-only standardized features."""
+
+    hidden: tuple[int, ...] = (64, 64)
+    weight_decay: float = 1e-3
+    learning_rate: float = 1e-3
+    epochs: int = 10
+    batch_size: int = 512
+    seed: int = 42
+    standardizer_: TrainOnlyStandardizer | None = field(default=None, init=False)
+    network_: Any = field(default=None, init=False)
+    constant_prob_: float | None = field(default=None, init=False)
+
+    def fit(
+        self,
+        x: NDArray[Any],
+        y: NDArray[Any],
+        sample_weight: NDArray[Any] | None = None,
+    ) -> WeightedMLPClassifier:
+        """Fit the network strictly on training rows.
+
+        Args:
+            x: Training feature matrix.
+            y: Binary targets.
+            sample_weight: Optional nonnegative sample weights.
+
+        Returns:
+            The fitted classifier. A single-class target gives a constant probability.
+        """
+        import torch
+
+        y_arr = np.asarray(y, dtype=np.float64).reshape(-1)
+        w_arr = (
+            np.ones_like(y_arr)
+            if sample_weight is None
+            else np.asarray(sample_weight, dtype=np.float64).reshape(-1)
+        )
+        self.standardizer_ = TrainOnlyStandardizer.fit(x, sample_weight=w_arr)
+        if len(np.unique(y_arr)) < 2:
+            self.constant_prob_ = float(y_arr[0])
+            return self
+        self.constant_prob_ = None
+        inputs = torch.as_tensor(self.standardizer_.transform(x), dtype=torch.float32)
+        targets = torch.as_tensor(y_arr, dtype=torch.float32)
+        weights = torch.as_tensor(w_arr / w_arr.mean(), dtype=torch.float32)
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(self.seed)
+            layers: list[Any] = []
+            width = int(inputs.shape[1])
+            for units in self.hidden:
+                layers += [torch.nn.Linear(width, units), torch.nn.ReLU()]
+                width = units
+            network = torch.nn.Sequential(*layers, torch.nn.Linear(width, 1))
+            optimizer = torch.optim.AdamW(
+                network.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay
+            )
+            loss_fn = torch.nn.BCEWithLogitsLoss(reduction="none")
+            for _ in range(self.epochs):
+                order = torch.randperm(len(targets))
+                for start in range(0, len(targets), self.batch_size):
+                    batch = order[start : start + self.batch_size]
+                    optimizer.zero_grad()
+                    loss = loss_fn(network(inputs[batch]).squeeze(1), targets[batch])
+                    (loss * weights[batch]).mean().backward()
+                    optimizer.step()
+        self.network_ = network.eval()
+        return self
+
+    def predict_proba(self, x: NDArray[Any]) -> FloatArray:
+        """Return the probability of the positive class for each row.
+
+        Args:
+            x: Feature matrix.
+
+        Returns:
+            One probability per row.
+
+        Raises:
+            ValueError: If the classifier has not been fitted.
+        """
+        if self.standardizer_ is None:
+            raise ValueError("classifier is not fitted")
+        if self.constant_prob_ is not None:
+            return np.full(len(x), self.constant_prob_, dtype=np.float64)
+        import torch
+
+        inputs = torch.as_tensor(self.standardizer_.transform(x), dtype=torch.float32)
+        with torch.no_grad():
+            logits = self.network_(inputs).squeeze(1)
+        return np.asarray(torch.sigmoid(logits).numpy(), dtype=np.float64)
+
+
+SupervisedClassifier = WeightedLogisticRegression | WeightedGBDTClassifier | WeightedMLPClassifier
+
+
 @dataclass(frozen=True, slots=True)
 class PlattCalibrator:
     """Two-parameter sigmoid probability calibration fitted on development data only."""
@@ -757,12 +853,12 @@ def _search_hyperparameters(
 ) -> tuple[
     dict[str, Any],
     list[dict[str, Any]],
-    Callable[[dict[str, Any]], WeightedLogisticRegression | WeightedGBDTClassifier],
+    Callable[[dict[str, Any]], SupervisedClassifier],
 ]:
     """Pick hyperparameters on a chronological tail of the training rows.
 
     Args:
-        model_family: Classifier family (``"logistic"`` or ``"gbdt"``).
+        model_family: Classifier family (``"logistic"``, ``"gbdt"`` or ``"mlp"``).
         x_train: Training feature matrix in chronological order.
         y_train: Binary training targets.
         w_train: Training sample weights.
@@ -832,10 +928,17 @@ def _search_hyperparameters(
                 "min_samples_leaf": 15,
             },
         ]
+    elif model_family == "mlp":
+        param_grid = [
+            {"hidden": [32], "weight_decay": 1e-2},
+            {"hidden": [64, 64], "weight_decay": 1e-3},
+            {"hidden": [64, 64], "weight_decay": 1e-2},
+            {"hidden": [128, 64], "weight_decay": 1e-2},
+        ]
     else:
         raise ValueError(f"unsupported model_family: {model_family}")
 
-    def _build(params: dict[str, Any]) -> WeightedLogisticRegression | WeightedGBDTClassifier:
+    def _build(params: dict[str, Any]) -> SupervisedClassifier:
         """Instantiate a supervised classifier from hyperparameter dictionary.
 
         Args:
@@ -846,6 +949,12 @@ def _search_hyperparameters(
         """
         if model_family == "logistic":
             return WeightedLogisticRegression(reg_lambda=float(params["reg_lambda"]))
+        if model_family == "mlp":
+            return WeightedMLPClassifier(
+                hidden=tuple(int(units) for units in params["hidden"]),
+                weight_decay=float(params["weight_decay"]),
+                seed=seed,
+            )
         return WeightedGBDTClassifier(
             n_estimators=int(params["n_estimators"]),
             max_depth=int(params["max_depth"]),
@@ -896,7 +1005,7 @@ def fit_chronological_meta_model(
     Platt calibration parameters, and decision threshold are frozen before return.
 
     Args:
-        model_family: Classifier family (``"logistic"`` or ``"gbdt"``).
+        model_family: Classifier family (``"logistic"``, ``"gbdt"`` or ``"mlp"``).
         x_train: Training feature matrix.
         y_train: Binary training targets.
         w_train: Training sample weights.
@@ -971,7 +1080,7 @@ def purged_cv_out_of_fold(
     n_folds: int,
     embargo_ns: int,
     seed: int,
-    build: Callable[[dict[str, Any]], WeightedLogisticRegression | WeightedGBDTClassifier],
+    build: Callable[[dict[str, Any]], SupervisedClassifier],
 ) -> tuple[NDArray[Any], NDArray[Any]]:
     """Predict every row from a model fitted only on rows that ended before its fold began.
 
@@ -1043,7 +1152,7 @@ def fit_purged_cv_meta_model(
     Calibration uses the earlier half of the out-of-fold rows and the threshold the later half.
 
     Args:
-        model_family: Classifier family (``"logistic"`` or ``"gbdt"``).
+        model_family: Classifier family (``"logistic"``, ``"gbdt"`` or ``"mlp"``).
         x_train: Training feature matrix sorted by decision time.
         y_train: Binary training targets.
         r_train: Realized net-R of each training row.
@@ -1121,6 +1230,7 @@ __all__ = [
     "TrainOnlyStandardizer",
     "WeightedGBDTClassifier",
     "WeightedLogisticRegression",
+    "WeightedMLPClassifier",
     "compute_binary_classification_metrics",
     "fit_chronological_meta_model",
     "fit_purged_cv_meta_model",

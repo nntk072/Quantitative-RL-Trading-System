@@ -632,8 +632,10 @@ def main(argv: list[str] | None = None) -> int:
     arms_spec = [
         ("b_logistic", "B", "logistic", b_mat, b_columns),
         ("b_gbdt", "B", "gbdt", b_mat, b_columns),
+        ("b_mlp", "B", "mlp", b_mat, b_columns),
         ("c_logistic", "C", "logistic", c_mat, c_columns),
         ("c_gbdt", "C", "gbdt", c_mat, c_columns),
+        ("c_mlp", "C", "mlp", c_mat, c_columns),
     ]
 
     cls_metric_rows: list[dict[str, Any]] = []

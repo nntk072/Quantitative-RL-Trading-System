@@ -11,6 +11,7 @@ from evaluation.supervised_controls import (
     TrainOnlyStandardizer,
     WeightedGBDTClassifier,
     WeightedLogisticRegression,
+    WeightedMLPClassifier,
     compute_binary_classification_metrics,
     fit_chronological_meta_model,
     fit_purged_cv_meta_model,
@@ -203,3 +204,20 @@ def test_fit_purged_cv_meta_model_rejects_too_few_out_of_fold_rows() -> None:
             decision_at_ns=decision,
             outcome_end_ns=outcome_end,
         )
+
+
+def test_mlp_learns_an_interaction_reproducibly_and_handles_one_class() -> None:
+    rng = np.random.default_rng(3)
+    x = rng.uniform(-1.0, 1.0, size=(600, 2))
+    y = (x[:, 0] * x[:, 1] > 0).astype(np.float64)
+
+    def _fit() -> NDArray[np.float64]:
+        model = WeightedMLPClassifier(hidden=(32, 32), epochs=60, batch_size=64, seed=1)
+        return model.fit(x, y).predict_proba(x)
+
+    probs = _fit()
+
+    assert np.mean((probs >= 0.5) == y) > 0.9
+    np.testing.assert_allclose(probs, _fit())
+    constant = WeightedMLPClassifier().fit(x, np.zeros(len(x)))
+    np.testing.assert_array_equal(constant.predict_proba(x), np.zeros(len(x)))
