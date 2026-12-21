@@ -232,6 +232,7 @@ is read by every listed package.
 | `env.equity_log_growth_max_loss_room_start` | `number` | `0.5` | `simulation/environment and decisioning` |
 | `env.equity_log_growth_max_loss_room_weight` | `number` | `0.0` | `simulation/environment and decisioning` |
 | `env.equity_log_growth_peak_dd_weight` | `number` | `0.5` | `simulation/environment and decisioning` |
+| `env.equity_log_growth_realized_r_weight` | `number` | `0.0` | `simulation/environment and decisioning` |
 | `env.equity_log_growth_scale` | `number` | `100.0` | `simulation/environment and decisioning` |
 | `env.feature_validity_channels` | `boolean` | `false` | `simulation/environment and decisioning` |
 | `env.fixed_risk_usd` | `number` | `0.0` | `simulation/environment and decisioning` |
@@ -273,8 +274,14 @@ is read by every listed package.
 | `evaluation.development_end` | `null` | `null` | `evaluation` |
 | `evaluation.development_only` | `boolean` | `false` | `evaluation` |
 | `evaluation.development_start` | `null` | `null` | `evaluation` |
+| `evaluation.episode_eval.base_seed` | `integer` | `20260101` | `evaluation` |
+| `evaluation.episode_eval.enabled` | `boolean` | `false` | `evaluation` |
+| `evaluation.episode_eval.n_episodes` | `integer` | `30` | `evaluation` |
 | `evaluation.period_role` | `string` | `"final_report_only"` | `evaluation` |
 | `evaluation.periods_per_year` | `integer` | `98280` | `evaluation` |
+| `evaluation.run_stages.testing` | `boolean` | `true` | `evaluation` |
+| `evaluation.run_stages.training` | `boolean` | `true` | `evaluation` |
+| `evaluation.run_stages.validation` | `boolean` | `true` | `evaluation` |
 | `evaluation.stages` | `null` | `null` | `evaluation` |
 | `evaluation.test_warmup_start` | `null` | `null` | `evaluation` |
 | `evaluation.trade_idea_plots.fvg_retest.enabled` | `boolean` | `true` | `evaluation` |

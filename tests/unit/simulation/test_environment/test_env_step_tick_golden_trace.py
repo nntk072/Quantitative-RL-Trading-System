@@ -93,7 +93,7 @@ def run_tick_trace() -> tuple[str, dict[str, int]]:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest(), stats
 
 
-# Recaptured 2026-12-18 for the v103 step, with floats rounded to nine significant digits. The
+# Recaptured 2026-12-18 for the stage-evaluation step, with floats rounded to nine significant digits. The
 # previous full-precision digests differed across GitHub runners for identical code (cbef9..., 54cfc...),
 # because CPU instruction paths change the last bits; rounding keeps behaviour changes detectable.
 # The x86_64 digest is from the x86 compute node and was recaptured when the realized_r reward part

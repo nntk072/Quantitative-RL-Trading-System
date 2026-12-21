@@ -44,11 +44,11 @@ RISK_BAND_DIFFS = {
 }
 LOGGING_DIFFS = {"training.progress_log_every"}
 GROWTH_DIFFS = {"env.reward_mode"}
-V102_ECONOMIC_DIFFS = {
+BASE_ECONOMIC_DIFFS = {
     "env.reward_mode",
     "env.vector_backend",
 }
-V102_SETUP_DIFFS = V102_ECONOMIC_DIFFS | {
+BASE_SETUP_DIFFS = BASE_ECONOMIC_DIFFS | {
     "env.trade_setup_actions",
     "features.entry_ideas.enabled",
     "features.liquidity.timeframes",
@@ -68,12 +68,12 @@ TUNED_COST_DIFFS = TUNED_SETTING_DIFFS | {
     "env.equity_log_growth_entry_friction_weight",
     "env.equity_log_growth_realized_r_weight",
 }
-PRICE_ONLY_DIFFS = V102_ECONOMIC_DIFFS | {
+PRICE_ONLY_DIFFS = BASE_ECONOMIC_DIFFS | {
     "env.direction_only_actions",
     "features.htf_timeframes",
     "features.structure.enabled",
 }
-SETUP_M1_DIFFS = V102_SETUP_DIFFS | {
+SETUP_M1_DIFFS = BASE_SETUP_DIFFS | {
     "env.trade_setup_candidate_timeframes",
     "features.entry_ideas.timeframes",
     "features.htf_timeframes",
@@ -85,10 +85,10 @@ SETUP_M1_DIFFS = V102_SETUP_DIFFS | {
 EXPECTED_DIFFS_BY_VARIANT = {
     "price_only_m1": PRICE_ONLY_DIFFS,
     "setup_m1": SETUP_M1_DIFFS,
-    "setup_mtf_masked_history": V102_SETUP_DIFFS | {"env.completed_htf_history_enabled"},
-    "setup_mtf_completed_history": V102_SETUP_DIFFS,
+    "setup_mtf_masked_history": BASE_SETUP_DIFFS | {"env.completed_htf_history_enabled"},
+    "setup_mtf_completed_history": BASE_SETUP_DIFFS,
     # The same setup arms with the orderability mask on (env.trade_pattern_filter).
-    "setup_m1_orderable_mask": V102_SETUP_DIFFS
+    "setup_m1_orderable_mask": BASE_SETUP_DIFFS
     | {
         "env.trade_pattern_filter",
         "env.trade_setup_candidate_timeframes",
@@ -99,18 +99,18 @@ EXPECTED_DIFFS_BY_VARIANT = {
         "features.po3_state_mtf.timeframes",
         "risk.target_timeframes",
     },
-    "setup_mtf_masked_history_orderable_mask": V102_SETUP_DIFFS
+    "setup_mtf_masked_history_orderable_mask": BASE_SETUP_DIFFS
     | {"env.completed_htf_history_enabled", "env.trade_pattern_filter"},
-    "setup_mtf_completed_history_orderable_mask": V102_SETUP_DIFFS | {"env.trade_pattern_filter"},
+    "setup_mtf_completed_history_orderable_mask": BASE_SETUP_DIFFS | {"env.trade_pattern_filter"},
     # Per-arm tuned variants: each carries its own reward, entry-cost, entropy, KL and target-window settings.
     "price_only_m1_tuned": PRICE_ONLY_DIFFS | TUNED_COST_DIFFS | {"ppo.ent_coef"},
     "setup_m1_tuned": SETUP_M1_DIFFS
     | TUNED_SETTING_DIFFS
     | {"env.trade_pattern_filter", "ppo.ent_coef_continuous"},
-    "setup_mtf_masked_history_tuned": (V102_SETUP_DIFFS | {"env.completed_htf_history_enabled"})
+    "setup_mtf_masked_history_tuned": (BASE_SETUP_DIFFS | {"env.completed_htf_history_enabled"})
     | TUNED_SETTING_DIFFS
     | {"env.trade_pattern_filter", "ppo.ent_coef_continuous"},
-    "setup_mtf_completed_history_tuned": V102_SETUP_DIFFS
+    "setup_mtf_completed_history_tuned": BASE_SETUP_DIFFS
     | TUNED_SETTING_DIFFS
     | {"env.trade_pattern_filter", "ppo.ent_coef_continuous"},
     "entry_execution_market_control": {"env.trade_setup_actions", "ppo.policy_distribution"},

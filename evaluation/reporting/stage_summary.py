@@ -34,7 +34,7 @@ def arm_display_name(arm: str) -> str:
         arm: Arm (variant) name such as ``setup_m1``.
 
     Returns:
-        The thesis model name for a study arm; any other arm is sentence-cased with spaces.
+        The report model name for a study arm; any other arm is sentence-cased with spaces.
     """
     if arm in ARM_DISPLAY_NAMES:
         return ARM_DISPLAY_NAMES[arm]

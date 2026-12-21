@@ -198,7 +198,7 @@ evaluation:
     stress_multiplier: 1.5
     min_cell_n: 200
   # Trade-idea report (PDF): every idea on every timeframe, alone, after cost, from replayed signals.
-  # Defaults are the v103 study's settings; the rule-outcome, tick-cost and report stages all read them here.
+  # Defaults are the settings of the current study; the rule-outcome, tick-cost and report stages all read them here.
   trade_idea_report:
     stop_rule: "swing"                  # swing | zone_edge | gap_candle
     ideas: ["po3", "order_block", "fvg_retest", "ifvg_retest", "ifvg_unretested"]
