@@ -1,0 +1,48 @@
+{
+  "schema": "training-window data artifacts v1",
+  "created_at_utc": "2026-12-20T10:48:18.103268+00:00",
+  "training_window_source_clock": [
+    "2024-12-30 00:00",
+    "2025-12-31 23:59"
+  ],
+  "producer": "scripts/research/analysis/market_data/export_training_data_artifacts.py",
+  "producer_sha256": "31698f0eaaddd3632ac6b9fe31b2b5b857801c3c9182d94a8b8cf44c3d6387be",
+  "inputs": {
+    "bar_caches": {
+      "M1": "US100.cash_M1_v5-exchange-session-clock.parquet",
+      "M3": "US100.cash_M3_v5-exchange-session-clock.parquet",
+      "M5": "US100.cash_M5_v5-exchange-session-clock.parquet",
+      "M10": "US100.cash_M10_v5-exchange-session-clock.parquet",
+      "M15": "US100.cash_M15_v5-exchange-session-clock.parquet",
+      "M30": "US100.cash_M30_v5-exchange-session-clock.parquet",
+      "H1": "US100.cash_H1_v5-exchange-session-clock.parquet",
+      "H4": "US100.cash_H4_v5-exchange-session-clock.parquet",
+      "D1": "US100.cash_D1_v5-exchange-session-clock.parquet"
+    },
+    "coverage_csv_sha256": "ab1f3533394a2197a65c36b550ccec40b7cb06e9b919bdd49d31f2b9541982f5",
+    "coverage_manifest_sha256": "e0b9ac5417360791c82f9d4426582db675312adbb9b8ea4fb5a2d8675c9ce404",
+    "identity_json_sha256": "5f7ef237ac4050870590e33d9000963f3b04be9e4dfd56652e91ed50156fdd95"
+  },
+  "quote_completeness": {
+    "overall_share": 0.7344408022035558,
+    "months": 13,
+    "minutes": 351432
+  },
+  "figures": [
+    "bars_per_day_and_gaps.png",
+    "coverage_calendar.png",
+    "log_return_distribution.png",
+    "session_profile.png"
+  ],
+  "outputs": {
+    "figures/bars_per_day_and_gaps.png": "631c29ceea5cd5cc0078ce01c2d53a9b1c79656e7519e3b6ba179a7db791cd78",
+    "figures/coverage_calendar.png": "1a7f33c1d68ffa3c7f6f8f54e7b0eb316baa01a69f47b28463c4c4c07b4f8a21",
+    "figures/log_return_distribution.png": "e0f0039aaf73cfd9c932335fea96a837063ecea3d98acaf827c687ad3110ae91",
+    "figures/quote_completeness_by_month.png": "9d21759e4a413770f127700d7614ceb3b6d1a9ea6686d9201351acffb0471a17",
+    "figures/session_profile.png": "83acfea1d578bff4bf3922f4624263895112551a0cec0a475aabf74e0be50c56",
+    "tables/bar_quality_training.csv": "1610d7760cec0f9fb56aa0e1445ec1ea05640e649e5fb83fc9b2b4fa250fce7d",
+    "tables/data_identity_files.csv": "310f84ad5e351458c5ebc554c472694a03d866b4d5232bf105a65f33752b9f91",
+    "tables/data_identity_windows.csv": "e468de339d70dc28a079380a820bf6886c01b5828076e2a510569ccc1e082b18",
+    "tables/quote_completeness_by_month.csv": "d3845f34172c9951d4558b03bbec9fb0d63fc95647c0e4ab4ac39023881b74e8"
+  }
+}

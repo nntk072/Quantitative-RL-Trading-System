@@ -1,0 +1,7 @@
+scope,signals,taken,in_trade,pause,day_cap
+all,23084,544,11999,2136,8405
+po3,6035,523,3528,535,1449
+order_block,2832,468,1660,243,461
+fvg_retest,6782,507,3749,588,1938
+ifvg_retest,799,392,264,66,77
+ifvg_unretested,6636,571,1918,873,3274

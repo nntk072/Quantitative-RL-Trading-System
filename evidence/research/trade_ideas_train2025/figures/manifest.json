@@ -1,0 +1,50 @@
+{
+  "schema": "trade-idea figures, training year v1",
+  "created_at_utc": "2026-12-15T17:43:52.023186+00:00",
+  "producer": "scripts/research/analysis/trade_ideas/export_trade_idea_figures_train2025.py",
+  "producer_sha256": "1d1251fbf6ec026dc14d2b671c8472a8f22160f575309fe2ee23ed7f1989c23e",
+  "figure_module": "evaluation/trade_ideas/figures.py",
+  "figure_module_sha256": "4a7fb5ca36c8faa6ce50b50af3f9f4653602d4bd76456f1b2d713ef19d7318fa",
+  "inputs": {
+    "statistics": {
+      "path": "evidence/research/trade_ideas_train2025/trade_idea_statistics_train2025.csv",
+      "sha256": "4feb419030ff99a6df36ba9f9239721eb704d420d4498f7ddb139dc012fedde5"
+    },
+    "gate_cells": {
+      "path": "evidence/research/trade_ideas_train2025/trade_idea_gate_cells_train2025.csv",
+      "sha256": "50814113ad84fe892fa9aba86b36a7ed871cd0a96a030118d3762252d89cec08"
+    },
+    "taken_trades": {
+      "path": "evidence/research/trade_ideas_train2025/taken_trades_train2025.parquet",
+      "sha256": "b8f2286d629ac552771d6162efee23f0f3bb1c2522f6f856d36e7f43123b417f"
+    },
+    "joint_trades": {
+      "path": "evidence/research/trade_ideas_train2025/joint_portfolio_trades_train2025.parquet",
+      "sha256": "2d8b27c91e3463511ddbfe0c314eb71a58a9ce14b65cc5b70259e4189b0ef97f"
+    },
+    "joint_summary": {
+      "path": "evidence/research/trade_ideas_train2025/joint_portfolio_summary_train2025.csv",
+      "sha256": "03d3a2c1d98d93a87c5ee38dadd61a3ebc246f3a93be52a03f53cb044d5ed848"
+    },
+    "base_config": {
+      "path": "config/base/default.yaml",
+      "sha256": "cdbd08baf33cd46bbda66a109a25757052f7c9c2e7e37994b5e3f866aac85a14"
+    }
+  },
+  "gate": {
+    "min_cell_n": 200,
+    "stress_multiplier": 1.5
+  },
+  "outputs": {
+    "figures/trade_ideas_by_timeframe.pdf": "6d68b4eff8a598e2b6ffeaa9f931057cee03af469cefdfb0dee52deef6f278b4",
+    "figures/trade_ideas_exit_mix.pdf": "d72584d63a5ab8299d2426eb2055ba7bfc4c3711a0a664527218f1061a99e820",
+    "figures/trade_ideas_expectancy_screen.pdf": "6f4a5c075ac4979479f69704b7eba2b68a39219544793bb5e53162120ce9d8d4",
+    "figures/trade_ideas_rr_po3.pdf": "318fe5e7d23b54b620af08cfd4b0c83c2d1495b4833e5a0c6bf7e6a75f67877b",
+    "figures/trade_ideas_rr_order_block.pdf": "2342a24b24cd0aa66d279bc4ef88a53971556321295cb1cf6b5ede2d9a477879",
+    "figures/trade_ideas_rr_fvg_retest.pdf": "edaff99ae32c4caa28c925e456a20789701b193c1e7c3326526003fbcc3baf0e",
+    "figures/trade_ideas_rr_ifvg_retest.pdf": "686a9d30e3037be92d64bb9a0f642fde1021bededf42cca1288f9d221226047a",
+    "figures/trade_ideas_rr_ifvg_unretested.pdf": "cca48238df80622ed7ba8ead8a90dcd1d87b934661c468425a7e74dab9f009ff",
+    "figures/trade_ideas_equity_by_idea.pdf": "4b5a4ffd05b03780dd5761054c3edab2b91b2a155516abc37a06378f077f7220",
+    "tables/equity_summary_train2025.csv": "c7b2895df288ea3bfd55f625860db3ddef25f199e00f0853e447279b5ff7ad4e"
+  }
+}

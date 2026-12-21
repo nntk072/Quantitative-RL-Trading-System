@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "test2026": {
+      "cfg": {
+        "evaluation": {
+          "trade_idea_report": {
+            "report_years": [
+              2026
+            ]
+          }
+        }
+      }
+    }
+  }
+}

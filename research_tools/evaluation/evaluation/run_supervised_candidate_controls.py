@@ -506,7 +506,9 @@ def main(argv: list[str] | None = None) -> int:
     tick_cfg.data = cfg.data.copy()
     tick_cfg.data.datasets = cfg.data.datasets.copy()
     tick_cfg.data.datasets.training = cfg.data.datasets.training.copy()
-    tick_cfg.data.datasets.training.end_date = None
+    # Cap the tick book at the configured dataset end. Leaving it open loads later
+    # quotes into outcome resolution and the last-tick censoring boundary.
+    tick_cfg.data.datasets.training.end_date = cfg.data.datasets.training.end_date
     tick_books = build_tick_books(tick_cfg, symbols=[primary_sym], datasets=["training"])
     tickbook = tick_books[primary_sym]
     if tickbook is None:

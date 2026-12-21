@@ -1,0 +1,5 @@
+arm,model,architecture,encoder_class,checkpoint,checkpoint_timesteps,encoder_parameters,policy_parameters,manifest_encoder_parameters,manifest_policy_parameters,observation_window_bars_m1,account_coordinates,candidate_count,streams
+price_only_m1,P,tcn,TCNEncoder,ppo_final.zip,2015232,938560,1087300,938560,1087300,60,30,0,1
+setup_m1,A,tcn,TCNEncoder,ppo_final.zip,2015232,975936,1180152,975936,1180152,60,30,109,1
+setup_mtf_masked_history,B,mtf_reasoning,MTFReasoningEncoder,ppo_final.zip,2015232,8625984,8830200,8625984,8830200,60,30,109,9
+setup_mtf_completed_history,C,mtf_reasoning,MTFReasoningEncoder,ppo_final.zip,2015232,8625984,8830200,8625984,8830200,60,30,109,9

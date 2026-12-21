@@ -1,0 +1,40 @@
+{
+  "schema": "quote spread, training window v1",
+  "created_at_utc": "2026-12-20T10:50:23.340362+00:00",
+  "producer": "scripts/research/analysis/market_data/export_training_quote_spread.py",
+  "producer_sha256": "2a16873f5b1ba2507c1d8aeeadd4de8d1e8ada118b263b41cd2b6d4f997f5520",
+  "input": {
+    "path": "data/US100.cash_202412300105_202610162349.csv",
+    "sha256": "e70a971fb84bf1c32083886eebbaa0691c2e122d9775394b87b644905d52afcb"
+  },
+  "coverage_manifest_checked": {
+    "raw_tick_rows_in_training_window": 56245046,
+    "raw_tick_rows_without_valid_quote": 161302
+  },
+  "summary": {
+    "training_window": "2024-12-30 00:00:00 to 2026-01-01 00:00:00 (exclusive)",
+    "raw_tick_rows": 56245046,
+    "valid_two_sided_quotes": 56083744,
+    "invalid_quote_rows": 161302,
+    "invalid_nonfinite": 161302,
+    "invalid_nonpositive": 0,
+    "invalid_crossed": 0,
+    "valid_zero_spread_ticks": 0,
+    "valid_zero_spread_share": 0.0,
+    "spread_points_min": 0.6,
+    "spread_points_median": 1.3,
+    "spread_points_p90": 2.1,
+    "spread_points_p99": 2.28,
+    "spread_points_mean": 1.4414,
+    "spread_points_max": 8.98,
+    "overflow_ticks_ge_50_points": 0,
+    "first_tick": "2024-12-30 01:05:00.196000",
+    "last_tick": "2025-12-31 23:49:59.919000"
+  },
+  "outputs": {
+    "figures/quote_spread_distribution.png": "2f984798acb45b3f529268272f39aabf2dfc0dc5502eb3f32d63abe5848fe91b",
+    "manifest.json": "4e728b105d449801911d70c95a52335cd9ae74c9a918db73cbcd9f5de29b9361",
+    "tables/quote_spread_by_month.csv": "607c245e87d8bc9140d336f2132d5f85efa2cc55a70206bda593b0b2ba5cc090",
+    "tables/quote_spread_summary.csv": "71673b47f87b94ace9b15402cf96271998937d9959b5820848e38a541cfd4937"
+  }
+}

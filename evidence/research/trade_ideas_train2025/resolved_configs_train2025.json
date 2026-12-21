@@ -1,0 +1,45 @@
+{
+  "variants": {
+    "train2025": {
+      "cfg": {
+        "data": {
+          "datasets": {
+            "testing": {
+              "start_date": "2030-01-01",
+              "end_date": "2030-01-02"
+            }
+          }
+        },
+        "evaluation": {
+          "trade_idea_report": {
+            "report_years": [
+              2025
+            ],
+            "sample_orders": {
+              "order_by_year": {
+                "2025": [
+                  "M1",
+                  "M5",
+                  "M15",
+                  "M30",
+                  "H1"
+                ],
+                "2026": []
+              }
+            },
+            "periods": {
+              "TRAIN": [
+                "2025-01-02",
+                "2026-01-01"
+              ],
+              "TEST": [
+                "2026-01-01",
+                "2026-01-01"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

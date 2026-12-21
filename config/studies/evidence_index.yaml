@@ -1119,3 +1119,395 @@ items:
     kind: supervised_selector_results
     status: descriptive_result_exposed_interval_no_selection
     study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/figures/bars_per_day_and_gaps.png
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/figures/coverage_calendar.png
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/figures/log_return_distribution.png
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/figures/quote_completeness_by_month.png
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/figures/session_profile.png
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/manifest.json
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/tables/bar_quality_training.csv
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/tables/data_identity_files.csv
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/tables/data_identity_windows.csv
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/data_artifacts_train2025/tables/quote_completeness_by_month.csv
+    kind: data_artifact_summary
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/passive_benchmark_train2025/figures/passive_benchmark_path.png
+    kind: passive_market_benchmark
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/passive_benchmark_train2025/manifest.json
+    kind: passive_market_benchmark
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/passive_benchmark_train2025/tables/passive_benchmark_path.csv
+    kind: passive_market_benchmark
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/passive_benchmark_train2025/tables/passive_benchmark_summary.csv
+    kind: passive_market_benchmark
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/policy_architecture/architecture_manifest.json
+    kind: policy_architecture_figures
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/policy_architecture/inputs_by_stream.csv
+    kind: policy_architecture_figures
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/policy_architecture/parameters_by_block.csv
+    kind: policy_architecture_figures
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/policy_architecture/policy_architecture_models.pdf
+    kind: policy_architecture_figures
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/policy_architecture/summary_by_arm.csv
+    kind: policy_architecture_figures
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/quote_spread_train2025/figures/quote_spread_distribution.png
+    kind: quote_spread_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/quote_spread_train2025/manifest.json
+    kind: quote_spread_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/quote_spread_train2025/tables/quote_spread_by_month.csv
+    kind: quote_spread_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/quote_spread_train2025/tables/quote_spread_summary.csv
+    kind: quote_spread_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1/manifest.json
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1/tables/reference_policy_metrics_by_seed.csv
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1/tables/reference_policy_summary_fold1.csv
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1_matched_limits/SUPERSEDED.md
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1_matched_limits/manifest.json
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1_matched_limits/tables/reference_policy_metrics_by_seed.csv
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1_matched_limits/tables/reference_policy_summary_fold1.csv
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1_model_config/manifest.json
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1_model_config/tables/reference_policy_metrics_by_seed.csv
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/reference_policies_fold1_model_config/tables/reference_policy_summary_fold1.csv
+    kind: reference_policy_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/setup_menu_train2025/manifest.json
+    kind: setup_menu_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/setup_menu_train2025/tables/menu_by_month.csv
+    kind: setup_menu_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/setup_menu_train2025/tables/menu_summary.csv
+    kind: setup_menu_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/figures/fixed_stop_by_timeframe_test2026.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/figures/manifest.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/figures/stop_range_by_timeframe_test2026.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/manifest.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/tables/product_reference_by_idea_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/tables/stop_geometry_by_idea_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/tables/stop_geometry_by_idea_timeframe_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/tables/stop_geometry_by_timeframe_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/tables/stop_geometry_overall_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/tables/stop_geometry_ranges_by_idea_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/tables/stop_geometry_ranges_by_timeframe_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_test2026/tables/stop_geometry_ranges_overall_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/figures/fixed_stop_by_timeframe_train2025.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/figures/manifest.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/figures/stop_range_by_timeframe_train2025.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/manifest.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/tables/product_reference_by_idea_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/tables/stop_geometry_by_idea_timeframe_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/tables/stop_geometry_by_idea_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/tables/stop_geometry_by_timeframe_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/tables/stop_geometry_overall_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/tables/stop_geometry_ranges_by_idea_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/tables/stop_geometry_ranges_by_timeframe_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/stop_geometry_train2025/tables/stop_geometry_ranges_overall_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/tick_quote_coverage/OUTPUT_SHA256SUMS
+    kind: quote_coverage_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/tick_quote_coverage/README.md
+    kind: quote_coverage_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/tick_quote_coverage/coverage_manifest.json
+    kind: quote_coverage_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/tick_quote_coverage/minute_quote_coverage.csv
+    kind: quote_coverage_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_equity_periods/figures/manifest.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_equity_periods/figures/trade_ideas_equity_mtf_by_period.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/figures/manifest.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/figures/trade_ideas_equity_by_idea_test2026.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/joint_portfolio_summary_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/joint_portfolio_trades_test2026.parquet
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/manifest.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/resolved_configs_test2026.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/rule_test2026.parquet
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/tables/equity_summary_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/tables/tick_costs_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/taken_trades_test2026.parquet
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_test2026/trade_idea_statistics_test2026.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/manifest.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/trade_ideas_by_timeframe.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/trade_ideas_equity_by_idea.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/trade_ideas_exit_mix.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/trade_ideas_expectancy_screen.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/trade_ideas_rr_fvg_retest.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/trade_ideas_rr_ifvg_retest.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/trade_ideas_rr_ifvg_unretested.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/trade_ideas_rr_order_block.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/figures/trade_ideas_rr_po3.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/joint_portfolio_summary_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/joint_portfolio_trades_train2025.parquet
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/manifest.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/resolved_configs_train2025.json
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/rule_train2025.parquet
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/tables/equity_summary_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/tables/tick_costs_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/taken_trades_train2025.parquet
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/trade_idea_gate_cells_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/trade_idea_report_train2025.pdf
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]
+  - path: evidence/research/trade_ideas_train2025/trade_idea_statistics_train2025.csv
+    kind: trade_idea_results
+    status: descriptive_result_exposed_interval_no_selection
+    study_ids: [evaluation.reporting_and_exports]

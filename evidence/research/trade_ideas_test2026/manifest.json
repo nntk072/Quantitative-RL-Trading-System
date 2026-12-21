@@ -1,0 +1,38 @@
+{
+  "schema": "trade-idea report, exposed 2026 report period, descriptive v1",
+  "role": "exposed report period; descriptive only; no selection, gating or tuning on this period",
+  "created_at_utc": "2026-12-15T17:23:53.062181+00:00",
+  "producer": "scripts/research/analysis/trade_ideas/export_trade_idea_test2026.py",
+  "producer_sha256": "7f69e4111ed88f2fe260eab09861915f62eb731d0edbc49faa6047cdf1d7a042",
+  "inputs": {
+    "rule": {
+      "path": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/20261211_v103_zones/rule.parquet",
+      "sha256": "0774fd9da6c23e73c608984838ed60b3e46319af7ef2b26809e9d88161868c24"
+    },
+    "features": {
+      "path": "/scratch/work/nguyenl37/Quantitative-RL-Trading-System/logs/agents/quantitative_trading_engineer/20261211_v103_zones/features.parquet",
+      "sha256": "4b29af100261061560d298bd6ecf6079f60fa95a6deb5015e72059e4502ea2d6"
+    },
+    "tick_cache": {
+      "path": "cache/train_test_2025_2026/testing/US100.cash_ticks_v8-source-clock-quotes.parquet",
+      "sha256": "05fb91a0d4511e8778b8fb33dc55b3bdffd89f292881482c8c87a047a144fecd"
+    }
+  },
+  "test_period_wall_clock": [
+    "2026-01-02",
+    "2026-10-17"
+  ],
+  "test_rule_rows": 39956,
+  "test_feature_rows": 279355,
+  "tick_cost_rows": 23941,
+  "resolved_config": "evidence/research/trade_ideas_test2026/resolved_configs_test2026.json",
+  "outputs": {
+    "joint_portfolio_summary_test2026.csv": "45318ecf5d6e55924674008c3e36d91ea07201409d648076ef4d5f9383450497",
+    "joint_portfolio_trades_test2026.parquet": "efc2f549679490df63526f7d37a1ec5c14a300bba8d30fb511eb77ec78800393",
+    "resolved_configs_test2026.json": "f56e7d8aa540a2802cac1871160175f13ae741cf1042a4be72466efa3896a427",
+    "rule_test2026.parquet": "f55a28c2b0ef6f7ae4a38da068c5919c6ed0674967cb250b6b33e50ece344ad8",
+    "tables/tick_costs_test2026.csv": "94bda1003f6b4539e8abfcd80d4f9979d706a35c5570162f8887ad5f624f47fa",
+    "taken_trades_test2026.parquet": "b86ce0745c3bd34032eb0191df4a15d2078ceca0f5900c1c1f83011b937fc7fb",
+    "trade_idea_statistics_test2026.csv": "98b977fd9b7fc5bf01eb46d40a3451a6767d0b3255f49975090c564669302a36"
+  }
+}

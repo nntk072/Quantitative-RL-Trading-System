@@ -151,7 +151,38 @@ def edge_interval(trades: pd.DataFrame, settings: TradeIdeaSettings) -> tuple[fl
     """
     diff = (trades.near_gross - trades.rnd).to_numpy()
     keep = np.isfinite(diff)
-    groups = pd.Series(diff[keep]).groupby(trades.day.to_numpy()[keep])
+    return _day_block_interval(diff[keep], trades.day.to_numpy()[keep], settings)
+
+
+def net_interval(trades: pd.DataFrame, settings: TradeIdeaSettings) -> tuple[float, float, float]:
+    """Mean net R per trade after cost, with a 95% day-block bootstrap range.
+
+    Args:
+        trades: Trades with net R and day columns.
+        settings: Trade-idea settings with the bootstrap draws and random seed.
+
+    Returns:
+        Mean net R per trade, with the 2.5% and 97.5% bounds.
+    """
+    net = trades.near_net.to_numpy(float)
+    keep = np.isfinite(net)
+    return _day_block_interval(net[keep], trades.day.to_numpy()[keep], settings)
+
+
+def _day_block_interval(
+    values: NDArray[Any], days: NDArray[Any], settings: TradeIdeaSettings
+) -> tuple[float, float, float]:
+    """Mean of ``values`` with a 95% range from resampling whole days; NaNs below two days.
+
+    Args:
+        values: Values to average, one per trade.
+        days: Day label of each value; a day is the resampling block.
+        settings: Trade-idea settings with the bootstrap draws and random seed.
+
+    Returns:
+        Mean, and the 2.5% and 97.5% bounds of the day-block bootstrap.
+    """
+    groups = pd.Series(values).groupby(days)
     sums, counts = groups.sum().to_numpy(), groups.count().to_numpy()
     if len(sums) < 2:
         return np.nan, np.nan, np.nan
@@ -159,7 +190,8 @@ def edge_interval(trades: pd.DataFrame, settings: TradeIdeaSettings) -> tuple[fl
         0, len(sums), (settings.bootstrap_draws, len(sums))
     )
     boot = sums[pick].sum(1) / counts[pick].sum(1)
-    return diff[keep].mean(), *np.percentile(boot, [2.5, 97.5])
+    low, high = np.percentile(boot, [2.5, 97.5])
+    return float(values.mean()), float(low), float(high)
 
 
 def worst_fall(net: NDArray[Any]) -> float:
@@ -206,6 +238,7 @@ def results_by_idea_timeframe(
                 if not mine.sum():
                     continue
                 edge, low, high = edge_interval(t, settings)
+                _, net_low, net_high = net_interval(t, settings)
                 rows.append(
                     {
                         "idea": setup_id,
@@ -227,6 +260,8 @@ def results_by_idea_timeframe(
                         "low": low,
                         "high": high,
                         "net": t.near_net.mean(),
+                        "net_low": net_low,
+                        "net_high": net_high,
                         "total": t.near_net.sum(),
                         "fall": worst_fall(t.near_net.to_numpy()),
                     }
@@ -435,3 +470,49 @@ def bootstrap_group_means(
             }
         )
     return pd.DataFrame(rows, columns=["group", "n", "mean", "lo", "hi"])
+
+
+def equity_summary(trades: pd.DataFrame) -> pd.DataFrame:
+    """Equity statistics in R of each scope: total, drawdown and time spent below the running peak.
+
+    Trades are ordered by entry time within each scope. Equity is the running sum of net R after cost,
+    starting from zero; drawdown is equity minus its running peak, which starts at zero.
+
+    Args:
+        trades: Trades with columns ``scope``, ``wall`` (entry time) and ``near_net`` (net R).
+
+    Returns:
+        One row per scope with the trade count, win share, total and mean net R, the largest drawdown
+        and when it ended, the longest time below a previous peak in days, and the share of trades
+        closed while the equity stood below its peak.
+    """
+    rows = []
+    for scope, group in trades.groupby("scope", sort=False):
+        t = group.sort_values("wall", kind="stable")
+        walls = pd.DatetimeIndex(t.wall)
+        net = t.near_net.to_numpy(float)
+        equity = np.cumsum(net)
+        peak = np.maximum.accumulate(np.r_[0.0, equity])[1:]
+        drawdown = equity - peak
+        worst = int(np.argmin(drawdown))
+        peak_value, peak_time, longest = 0.0, walls[0], 0.0
+        for when, value in zip(walls, equity, strict=True):
+            if value >= peak_value:
+                longest = max(longest, (when - peak_time).total_seconds() / 86400.0)
+                peak_value, peak_time = value, when
+        if equity[-1] < peak_value:
+            longest = max(longest, (walls[-1] - peak_time).total_seconds() / 86400.0)
+        rows.append(
+            {
+                "scope": scope,
+                "trades": len(t),
+                "win": float((net > 0).mean()),
+                "total_R": float(equity[-1]),
+                "mean_R": float(net.mean()),
+                "max_drawdown_R": float(drawdown[worst]),
+                "max_drawdown_end": walls[worst],
+                "longest_underwater_days": round(longest, 1),
+                "share_below_peak": float((drawdown < 0).mean()),
+            }
+        )
+    return pd.DataFrame(rows)

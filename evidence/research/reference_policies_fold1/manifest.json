@@ -1,0 +1,27 @@
+{
+  "schema": "reference policies, fold 1 v1",
+  "created_at_utc": "2026-12-15T14:28:48.916969+00:00",
+  "producer": "scripts/research/analysis/evaluation/export_reference_policy_summary.py",
+  "producer_sha256": "00bc06397a959a64741f6797f9ba80e8fb8af0dddcba30beb0a8646f91ea12d1",
+  "bundles_root": "/scratch/work/nguyenl37/thesis_runs/baselines_2026-12-15/matched/f1",
+  "bundles": [
+    "matched_setup_baselines_19ebf385bc93ed23",
+    "matched_setup_baselines_2793dec8dbaf4083",
+    "matched_setup_baselines_50839bd428dd206c",
+    "matched_setup_baselines_5918892c9ca3a253",
+    "matched_setup_baselines_73f7ddccca835d7e",
+    "matched_setup_baselines_aaa7ce9266177e23",
+    "matched_setup_baselines_effb69a8ec882f81"
+  ],
+  "period_role": [
+    "development_validation"
+  ],
+  "evaluation_window": [
+    "2025-04-01",
+    "2025-06-30"
+  ],
+  "outputs": {
+    "tables/reference_policy_metrics_by_seed.csv": "cf9fece3d457be7c83719b94f7e2608a54cffc77041a9fc7f7b6d9270709c34a",
+    "tables/reference_policy_summary_fold1.csv": "3113ec7de54bcc90f59f5ec6265d7778ac6dde110e8fb43e0961915953d79631"
+  }
+}

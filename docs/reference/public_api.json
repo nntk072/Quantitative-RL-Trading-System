@@ -16173,6 +16173,150 @@
       "source_path": "evaluation/trade_ideas/costs.py"
     },
     {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 711,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "_draw_drawdown",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 360,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "_draw_joint_portfolio",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 372,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "_total_curve",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 345,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "plot_exit_mix",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 97,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "plot_fixed_stop_by_timeframe",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 636,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "plot_gate_heatmap",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 145,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "plot_idea_panels",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 456,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "plot_idea_rr_by_timeframe",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 253,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "plot_mtf_equity_periods",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 403,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "plot_stop_range_by_timeframe",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 560,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.figures",
+      "kind": "function",
+      "name": "plot_timeframe_outcomes",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 58,
+      "source_module": "evaluation.trade_ideas.figures",
+      "source_path": "evaluation/trade_ideas/figures.py"
+    },
+    {
       "classification": "cross-package internal",
       "documented": false,
       "exported_from": "evaluation.trade_ideas.gate",
@@ -16303,6 +16447,18 @@
       "source_line": 125,
       "source_module": "evaluation.trade_ideas.report",
       "source_path": "evaluation/trade_ideas/report.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.trade_ideas.statistics",
+      "kind": "function",
+      "name": "_day_block_interval",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 172,
+      "source_module": "evaluation.trade_ideas.statistics",
+      "source_path": "evaluation/trade_ideas/statistics.py"
     },
     {
       "classification": "private implementation",
@@ -22243,6 +22399,18 @@
       "source_line": 227,
       "source_module": "learning.rl.overlap_collect",
       "source_path": "learning/rl/overlap_collect.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "learning.rl.policy_architecture",
+      "kind": "function",
+      "name": "_block_label",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 96,
+      "source_module": "learning.rl.policy_architecture",
+      "source_path": "learning/rl/policy_architecture.py"
     },
     {
       "classification": "private implementation",

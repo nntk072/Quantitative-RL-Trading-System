@@ -109,6 +109,7 @@ api_paths:
 - evaluation/plotting/interactive_performance.py
 - evaluation/rollout/technical_rule_setup.py
 - evaluation/trade_ideas/costs.py
+- evaluation/trade_ideas/stop_geometry.py
 - evaluation/trade_ideas/descriptions.py
 - evaluation/trade_ideas/gate.py
 - evaluation/trade_ideas/outcomes.py
@@ -145,6 +146,7 @@ caller_paths:
 - tests/unit/evaluation/test_publication_figures.py
 - tests/unit/evaluation/test_trade_idea_summary.py
 - tests/unit/evaluation/test_trade_ideas_costs.py
+- tests/unit/evaluation/test_trade_ideas_stop_geometry.py
 - tests/unit/evaluation/test_trade_ideas_gate.py
 - tests/unit/evaluation/test_trade_ideas_report.py
 - tests/unit/evaluation/test_trade_ideas_settings.py

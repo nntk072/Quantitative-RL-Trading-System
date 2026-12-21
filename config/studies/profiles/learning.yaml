@@ -1,6 +1,7 @@
 module_id: learning
 source_roots: [learning, research_tools/learning]
 api_paths:
+- learning/rl/policy_architecture.py
 - learning/__init__.py
 - learning/contracts.py
 - learning/rl/__init__.py
@@ -29,6 +30,7 @@ api_paths:
 - learning/supervised/reference.py
 - learning/rl/checkpoint_runtime.py
 caller_paths:
+- tests/unit/learning/test_policy_architecture.py
 - tests/unit/learning/test_update_guards.py
 - tests/unit/learning/test_hybrid_rollout_contracts.py
 - tests/unit/learning/test_vector_environment_factory_contracts.py

@@ -112,7 +112,8 @@ ownership. Project-local tool setup is documented in
 
 For Triton, use the canonical scratch checkout and follow `triton-slurm.md`:
 reuse allocations first, inspect live CPU/RAM/GPU inventory before a new
-request, avoid short job/step fan-out, and never run `scancel`. Do not perform
+request, avoid short job/step fan-out, and never run `scancel`. Queue each batch
+in one long job, never one Slurm job per run or check. Do not perform
 training or other heavy data/compute work on the normal login host.
 
 Before an authorized commit, run full-tree Ruff format, Ruff lint, full-tree

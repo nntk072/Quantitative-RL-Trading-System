@@ -1,0 +1,43 @@
+{
+  "schema": "stop geometry v1",
+  "period": "test2026",
+  "label": "exposed 2026 report period, descriptive only",
+  "created_at_utc": "2026-12-15T17:56:19.814712+00:00",
+  "producer": "scripts/research/analysis/trade_ideas/export_stop_geometry.py",
+  "candidates": 39956,
+  "trade_rows": 599340,
+  "atr_stop_multiples": [
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0
+  ],
+  "reward_risk_exits": [
+    1.0,
+    2.0,
+    3.0
+  ],
+  "breakeven": "off in the fixed-stop rows; on in the product reference",
+  "entry": "next M1 open after the candidate's decision bar",
+  "stop": "k times ATR14 of the setup timeframe at decision time, on the stop side",
+  "exits": "fixed R targets, stop first on a shared bar, day close otherwise",
+  "costs": "tick model of evaluation.trade_ideas.costs.tick_costs applied to each fixed exit",
+  "random_entries": "gross only; product draws, stop scaled by M15 ATR",
+  "inputs": {
+    "rule_sha256": "f55a28c2b0ef6f7ae4a38da068c5919c6ed0674967cb250b6b33e50ece344ad8",
+    "features_sha256": "d8b2051231daa33dd31343b243cedcd2cfa0231429ffd65652c04e8d8caa4dee",
+    "ticks_sha256": "05fb91a0d4511e8778b8fb33dc55b3bdffd89f292881482c8c87a047a144fecd"
+  },
+  "config_periods": {
+    "TRAIN": [
+      "2025-01-02 00:00:00",
+      "2026-01-01 00:00:00"
+    ],
+    "TEST": [
+      "2026-01-02 00:00:00",
+      "2026-10-17 00:00:00"
+    ]
+  },
+  "evidence_note": "The latest period has been seen before: it describes, it proves nothing."
+}
