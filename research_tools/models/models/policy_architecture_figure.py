@@ -584,7 +584,7 @@ def _draw_column(
             "head",
             [
                 ("Continuous, 3", "bold"),
-                ("tanh mean, log σ", "normal"),
+                ("linear mean, log σ", "normal"),
                 ("stop mode 4 · exit 2", "normal"),
             ],
             icon="gaussian",

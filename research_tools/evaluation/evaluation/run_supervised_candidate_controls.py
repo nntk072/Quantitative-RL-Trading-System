@@ -195,6 +195,7 @@ def _build_candidate_samples(
     c_columns: tuple[str, ...],
     max_samples_per_split: int = 8000,
     seed: int = 42,
+    tick_fill_slippage_points: float | None = None,
 ) -> dict[str, Any]:
     """Construct in-memory fixed-management candidate proposals, outcomes, and B/C matrices."""
     strat, _, _ = strategy_from_cfg(cfg)
@@ -377,7 +378,11 @@ def _build_candidate_samples(
                 observed_until=last_tick_iso,
                 exit_horizon=_to_utc_iso(horizon_end_ts),
                 max_quote_wait_ms=max_wait_ms,
-                tick_fill_slippage_points=float(cfg.costs.slippage_points),
+                tick_fill_slippage_points=float(
+                    cfg.costs.slippage_points
+                    if tick_fill_slippage_points is None
+                    else tick_fill_slippage_points
+                ),
                 commission_per_lot=float(cfg.costs.commission_per_lot),
                 contract_size=float(cfg.account.contract_size),
                 execution_seed=seed,
@@ -450,6 +455,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--overrides", nargs="*", default=(), help="Config key=value overrides")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max-samples-per-split", type=int, default=6000)
+    parser.add_argument(
+        "--tick-fill-slippage-points",
+        type=float,
+        default=None,
+        help="Override configured costs.slippage_points for market fills; use 0 for replay.",
+    )
     args = parser.parse_args(argv)
 
     resolved = resolve_variant(args.variant, config_overrides=list(args.overrides))
@@ -506,9 +517,11 @@ def main(argv: list[str] | None = None) -> int:
     tick_cfg.data = cfg.data.copy()
     tick_cfg.data.datasets = cfg.data.datasets.copy()
     tick_cfg.data.datasets.training = cfg.data.datasets.training.copy()
-    # Cap the tick book at the configured dataset end. Leaving it open loads later
-    # quotes into outcome resolution and the last-tick censoring boundary.
-    tick_cfg.data.datasets.training.end_date = cfg.data.datasets.training.end_date
+    # Cap the tick book at the last configured date that is read. Leaving it open loads
+    # later quotes into outcome resolution and the last-tick censoring boundary.
+    tick_cfg.data.datasets.training.end_date = max(
+        str(cfg.data.datasets.training.end_date), str(cfg.data.split.test_end)
+    )
     tick_books = build_tick_books(tick_cfg, symbols=[primary_sym], datasets=["training"])
     tickbook = tick_books[primary_sym]
     if tickbook is None:
@@ -537,6 +550,7 @@ def main(argv: list[str] | None = None) -> int:
         c_columns=c_columns,
         max_samples_per_split=args.max_samples_per_split,
         seed=args.seed,
+        tick_fill_slippage_points=args.tick_fill_slippage_points,
     )
     records: list[dict[str, Any]] = sample_bundle["records"]
     b_mat: NDArray[np.float64] = sample_bundle["b_matrix"]
@@ -797,6 +811,7 @@ def main(argv: list[str] | None = None) -> int:
             absolute_risk_budget_usd=float(cfg.ftmo.risk_sizing_limit_usd),
             baseline_names=tuple(add_pols.keys()),
             additional_policies=add_pols,
+            tick_fill_slippage_points=args.tick_fill_slippage_points,
         )
         split_out = acct_dir / split_role
         split_out.mkdir(parents=True, exist_ok=True)
