@@ -200,11 +200,7 @@ zscaler.crt
 # Local-only developer notes and contributor runbooks.
 /dev-docs/
 
-# Bulk per-row evidence tables stay local; checksums: evidence/research/local_only_tables.sha256
-/evidence/research/**/account_paths/**/equity.csv
-/evidence/research/**/candidate_pool.csv
-/evidence/research/**/passive_benchmark_path.csv
-/evidence/research/**/minute_quote_coverage.csv
-/evidence/research/**/tick_costs_*.csv
-/evidence/research/**/rule_*.parquet
-/evidence/research/**/trade_idea_report_*.pdf
+# Research results stay local (keep them under outputs/); only source identity records are tracked.
+/evidence/research/*/
+!/evidence/research/data_identity/
+!/evidence/research/data_quality/
