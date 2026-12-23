@@ -411,6 +411,7 @@ def build_eval_common(
         "tick_fill_slippage_points": float(resolved_market_slippage),
         "tick_execution_required": tick_execution_required(cfg),
         "max_tick_quote_wait_ms": max_tick_quote_wait_ms(cfg),
+        "news_guard": news_guard_config(cfg.execution.get("news_spike_guard")),
         "server_side_protective_orders": bool(
             cfg.execution.get("server_side_protective_orders", False)
         ),

@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:990](../../../../evaluation/rollout/trained_policy_rollout.py#L990)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:993](../../../../evaluation/rollout/trained_policy_rollout.py#L993)
 
 **Inputs and outputs:**
 
@@ -35,7 +35,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Observed usage:**
 
-1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L427)
+1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L432)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -61,7 +61,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L862)
+2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L867)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -216,6 +216,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   limit_order_max_ttl_bars: Maximum pending-limit lifetime in M1 bars.
   limit_order_require_trade_through: Whether limit fills require a trade through the price.
   server_side_protective_orders: Resolve attached SL/TP orders on triggering ticks.
+  news_guard: Guard settings forwarded to the environment; None disables the guard.
   ```
 
 - **Returns:**
@@ -307,7 +308,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:990](../../../../evaluation/rollout/trained_policy_rollout.py#L990)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:993](../../../../evaluation/rollout/trained_policy_rollout.py#L993)
 
 **Inputs and outputs:**
 
@@ -334,7 +335,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L427)
+1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L432)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -360,7 +361,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L862)
+2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L867)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
