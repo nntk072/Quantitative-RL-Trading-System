@@ -7,7 +7,7 @@ selected on it: the ideas, timeframes, stop rule, tick costs, daily cap and paus
 the training-year run used, and the gate stage is not run on this period.
 
 The producer keeps only rule and feature rows whose decision falls in the test period, in the
-Helsinki wall clock, and costs them from the tick cache of the testing window. The report stage
+configured wall clock, and costs them from the tick cache of the testing window. The report stage
 then writes the per-idea statistics, the taken trades, and the joint portfolio of every idea and
 timeframe run as one system (scope ``all``) and of each idea across its timeframes.
 """

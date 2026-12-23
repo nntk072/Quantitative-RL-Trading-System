@@ -311,7 +311,7 @@ is read by every listed package.
 | `evaluation.trade_idea_report.bootstrap_draws` | `integer` | `4000` | `evaluation` |
 | `evaluation.trade_idea_report.chart_overlays_off` | `array` | `["standard_deviation"]` | `evaluation` |
 | `evaluation.trade_idea_report.context_bars` | `integer` | `15` | `evaluation` |
-| `evaluation.trade_idea_report.day_close` | `string` | `"23:00"` | `evaluation` |
+| `evaluation.trade_idea_report.day_close` | `string` | `"15:00"` | `evaluation` |
 | `evaluation.trade_idea_report.evidence_note` | `string` | `"The latest period has been seen before: it describes, it proves nothing."` | `evaluation` |
 | `evaluation.trade_idea_report.gate.min_cell_n` | `integer` | `200` | `evaluation` |
 | `evaluation.trade_idea_report.gate.stress_multiplier` | `number` | `1.5` | `evaluation` |
@@ -332,7 +332,7 @@ is read by every listed package.
 | `evaluation.trade_idea_report.signal_skip_minutes` | `integer` | `10` | `evaluation` |
 | `evaluation.trade_idea_report.stop_rule` | `string` | `"swing"` | `evaluation` |
 | `evaluation.trade_idea_report.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `evaluation` |
-| `evaluation.trade_idea_report.wall_clock_tz` | `string` | `"Europe/Helsinki"` | `evaluation` |
+| `evaluation.trade_idea_report.wall_clock_tz` | `string` | `"America/Chicago"` | `evaluation` |
 | `execution.approved_no_fill_quote_anchors.US100.cash` | `array` | `[]` | `trading/execution and simulation` |
 | `execution.approved_no_fill_quote_anchors.US500.cash` | `array` | `[]` | `trading/execution and simulation` |
 | `execution.fill_delay_ms` | `integer` | `0` | `trading/execution and simulation` |

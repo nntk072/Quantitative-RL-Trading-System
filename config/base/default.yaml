@@ -207,9 +207,9 @@ evaluation:
     periods:                            # wall-clock dates, end exclusive; the last period is the latest data
       TRAIN: ["2025-01-02", "2026-01-01"]
       TEST: ["2026-01-02", "2026-10-17"]
-    wall_clock_tz: "Europe/Helsinki"    # period, day-close and report dates
+    wall_clock_tz: "America/Chicago"    # period, day-close, entry-time and report dates; follows the session
     signal_skip_minutes: 10             # signals in the first N minutes of the session are not traded
-    day_close: "23:00"                  # wall_clock_tz; a trade still open here exits at that bar's close
+    day_close: "15:00"                  # wall_clock_tz; a trade still open here exits at that bar's close
     min_stop_atr: 1.0                   # the stop is at least this many ATR of its own timeframe away
     max_stop_atr: 3.0                   # and no wider than this many
     max_trades_per_day: 3

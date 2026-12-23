@@ -2,7 +2,7 @@
 """Trade-idea report on the training year only, through the repository's report runner.
 
 The replayed rule outcomes and the feature cache were built over the full data range. This
-producer keeps only the rows whose decision falls in the training period, in the Helsinki wall
+producer keeps only the rows whose decision falls in the training period, in the configured wall
 clock, and drops every 2026 row before any stage reads it. The stored period list is reduced to
 the training period, so the market-data loader cuts bars at the end of 2025. The costs, report
 and gate stages are the runner's own functions, called in turn.
