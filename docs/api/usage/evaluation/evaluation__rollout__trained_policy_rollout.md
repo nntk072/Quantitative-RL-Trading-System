@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:955](../../../../evaluation/rollout/trained_policy_rollout.py#L955)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:993](../../../../evaluation/rollout/trained_policy_rollout.py#L993)
 
 **Inputs and outputs:**
 
@@ -35,7 +35,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Observed usage:**
 
-1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L427)
+1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L432)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -61,7 +61,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L862)
+2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L867)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -118,6 +118,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   dsr_weight: Numeric value used for the dsr weight.
   sweep_weight: Numeric value used for the sweep weight.
   block_overnight: Whether to enable or require the block overnight.
+  entry_not_before_index: Bars before this index are warmup: no entries are taken there,
+      and the returned equity and drawdown start at this index.
   eod_risk: Key-value data used for the eod risk.
   use_vae: Whether to enable or require the use vae.
   vae: Frozen VAE encoder.
@@ -153,6 +155,15 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   equity_log_growth_scale: Numeric value used for the equity log growth scale.
   equity_log_growth_peak_dd_weight: Penalty weight for peak drawdown under R1 reward.
   equity_log_growth_daily_dd_weight: Penalty weight for daily drawdown under R1 reward.
+  equity_log_growth_daily_room_weight: Penalty weight for increases of the daily-loss room potential; zero disables it.
+  equity_log_growth_max_loss_room_weight: Penalty weight for increases of the maximum-loss room potential; zero disables it.
+  equity_log_growth_daily_room_start: Fraction of the daily-loss limit that may be used before the daily room penalty starts.
+  equity_log_growth_daily_room_end: Fraction of the daily-loss limit at which the daily room potential reaches one.
+  equity_log_growth_max_loss_room_start: Fraction of the maximum-loss limit that may be used before the max-loss room penalty starts.
+  equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
+  equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
+  equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
+  equity_log_growth_realized_r_weight: Nonnegative weight on the net R multiple realized on the step a trade closes; zero disables the term.
   equity_log_growth_breach_penalty: Penalty for breaching risk limits under R1 reward.
   fixed_risk_usd: Numeric value used for the fixed risk usd.
   risk_band_max_usd: Numeric value used for the risk band max usd.
@@ -205,6 +216,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   limit_order_max_ttl_bars: Maximum pending-limit lifetime in M1 bars.
   limit_order_require_trade_through: Whether limit fills require a trade through the price.
   server_side_protective_orders: Resolve attached SL/TP orders on triggering ticks.
+  news_guard: Guard settings forwarded to the environment; None disables the guard.
   ```
 
 - **Returns:**
@@ -296,7 +308,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:955](../../../../evaluation/rollout/trained_policy_rollout.py#L955)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:993](../../../../evaluation/rollout/trained_policy_rollout.py#L993)
 
 **Inputs and outputs:**
 
@@ -323,7 +335,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L427)
+1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L432)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -349,7 +361,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L862)
+2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L867)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

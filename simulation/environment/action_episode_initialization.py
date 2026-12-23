@@ -28,6 +28,7 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
     """Initialize action schemas and episode-level transition contracts."""
 
     action_space: Any
+    entry_rules_active: bool
 
     def _initialize_action_and_episode_contracts(
         self,
@@ -102,6 +103,10 @@ class ActionEpisodeInitializationMixin(RuntimeMixinBase):
         """
         self.continuous_actions = continuous_actions
         self.direction_only_actions = bool(direction_only_actions)
+        # Session entry cap, open blackout and post-close cooldown apply to both the strategy
+        # schema and the direction-only schema. ``self.strategy_actions`` was set earlier by
+        # the strategy initialization; ``direction_only_actions`` arrives only here.
+        self.entry_rules_active = bool(self.strategy_actions or self.direction_only_actions)
         self.max_risk_frac = (
             self.trading_policy.max_agent_risk_frac
             if self.repeated_payout_policy

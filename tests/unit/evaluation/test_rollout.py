@@ -323,6 +323,7 @@ def test_evaluate_model_forwards_trade_setup_mode_to_the_environment(
     received: dict[str, Any] = {}
     from omegaconf import OmegaConf
 
+    from market_data.news.guard import news_guard_config
     from simulation.environment import build_eval_common
 
     config = OmegaConf.load("config/base/default.yaml")
@@ -352,6 +353,10 @@ def test_evaluate_model_forwards_trade_setup_mode_to_the_environment(
     assert received["trade_setup_actions"] is True
     assert received["trade_setup_candidate_timeframes"] == ("M1", "M5")
     assert received["completed_htf_history_enabled"] is False
+    # Without the guard, reference policies trade minutes the learned policies may not.
+    guard = news_guard_config(config.execution.news_spike_guard)
+    assert guard is not None
+    assert received["news_guard"] == guard
 
 
 def test_evaluate_model_produces_trades_and_valid_equity():

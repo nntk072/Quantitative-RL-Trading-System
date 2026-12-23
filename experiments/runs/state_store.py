@@ -91,8 +91,8 @@ def validate_inputs(
         raise ValueError("timesteps/workers/n-envs must be positive")
     jobs = [
         {"key": f"{v}__seed{s}", "variant": v, "seed": s, "status": "pending", "attempts": 0}
-        for v in variants
         for s in seeds
+        for v in variants
     ]
     if len(jobs) != len({j["key"] for j in jobs}):
         raise ValueError("duplicate run keys")

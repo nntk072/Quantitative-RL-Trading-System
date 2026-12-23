@@ -487,6 +487,19 @@ def test_direct_economic_optimization_requires_explicit_gate_override() -> None:
     assert validate_portfolio_gate(cfg=cfg, args=args) is None
 
 
+def test_direct_optimization_admits_the_drawdown_variant_and_rejects_other_rewards() -> None:
+    args = Namespace(algo="ppo", arch="tcn", strategy="baseline", seed=1, seeds=None)
+
+    admitted = _cfg(reward_mode="equity_log_growth_drawdown")
+    admitted.training.require_survival_gate_for_portfolio = False
+    assert validate_portfolio_gate(cfg=admitted, args=args) is None
+
+    rejected = _cfg(reward_mode="dsr")
+    rejected.training.require_survival_gate_for_portfolio = False
+    with pytest.raises(SystemExit, match="registered equity_log_growth rewards"):
+        validate_portfolio_gate(cfg=rejected, args=args)
+
+
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [

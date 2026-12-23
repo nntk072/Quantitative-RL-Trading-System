@@ -401,3 +401,48 @@ def test_env_spec_pickle_is_small(tmp_path: Path) -> None:
         bundle_dir=str(tmp_path),
     )
     assert len(pickle.dumps(spec)) < 1_000_000
+
+
+def test_sampled_start_evaluation_worker_draws_random_sessions(tmp_path: Path) -> None:
+    """A sampled-start evaluation env is episodic and capped, with evaluation guardrails."""
+    from configuration import load_config
+    from simulation.environment.bundles import build_env_bundle
+    from simulation.environment.spec import EnvSpec
+    from simulation.environment.worker import make_bundle_env
+    from trading.strategies import BaselineStrategy
+
+    bars = _make_deterministic_bars(n=96)
+    features = _make_features(bars)
+    cfg = load_config()
+    cfg.env.reset_start_mode = "random_session"
+    cfg.env.max_episode_steps = 50
+    cfg.env.uncapped_session_fraction = 0.5
+    cfg.ftmo.trailing_dd_limit = 0.07
+    bundle_path = build_env_bundle(
+        tmp_path,
+        bars,
+        features,
+        cfg,
+        raw_columns=list(BaselineStrategy().raw_columns),
+        feature_config_hash="worker-sampled-starts-v1",
+        tickbook=None,
+        pre_ny_by_date=None,
+    )
+
+    def build(**kwargs: Any) -> Any:
+        return make_bundle_env(
+            EnvSpec.from_cfg(
+                cfg, algo="ppo", reward="dsr", arch="tcn", bundle_dir=str(bundle_path), **kwargs
+            )
+        )
+
+    replay = build(episodic=False, evaluation=True)
+    sampled = build(episodic=True, evaluation=True, sampled_starts=True)
+    evaluation_without_sampling = build(episodic=True, evaluation=True)
+
+    assert replay.reset_start_mode == "first_bar"
+    assert evaluation_without_sampling.reset_start_mode == "first_bar"
+    assert sampled.reset_start_mode == "random_session"
+    assert sampled.max_episode_steps == 50
+    assert sampled.uncapped_session_fraction == 0.0
+    assert sampled.guardrails.trailing_dd_limit == 0.0

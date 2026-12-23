@@ -1,0 +1,4 @@
+{"schema_version": 1, "seed": 42, "stages": [
+ {"name": "validation", "role": "development_validation", "start": "2026-01-02", "end": "2026-03-31", "total_return_pct": -3.5, "n_trades": 189, "max_drawdown": 0.058, "sharpe": -1.2, "policy_action_mode": "deterministic", "profit_factor": 0.9},
+ {"name": "testing", "role": "final_report_only", "start": "2026-04-01", "end": "2026-10-16", "total_return_pct": -10.2, "n_trades": 328, "max_drawdown": 0.11, "sharpe": -2.1, "policy_action_mode": "deterministic", "profit_factor": null}
+]}

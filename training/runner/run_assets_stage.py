@@ -9,6 +9,7 @@ from typing import Any
 import pandas as pd
 
 from artifacts.layout import ArtifactLayout
+from evaluation.period_role import evaluation_stages
 from market_data.loading.ticks import ticks_covering
 from training.artifacts import attach_run_log, write_run_config_snapshot
 from training.runner.survival_campaign import validate_survival_campaign
@@ -102,6 +103,7 @@ def _prepare_run_assets(
     train_env_spec: Any | None = None
     train_eval_spec: Any | None = None
     test_eval_spec: Any | None = None
+    stage_eval_specs: dict[str, Any] = {}
     train_bar_count = len(train_bars)
     test_bar_count = len(test_bars)
     best_bars: pd.DataFrame | None = None
@@ -175,6 +177,23 @@ def _prepare_run_assets(
                 episodic=False,
                 evaluation=True,
             )
+            # Stage bundles are built here, while the test frames are still loaded; the bundle
+            # path releases them before the stage loop runs.
+            from market_data.splits.definitions import slice_window
+            from training.runner.stage_evaluation import build_stage_eval_spec
+
+            for stage in evaluation_stages(cfg):
+                stage_eval_specs[stage.name] = build_stage_eval_spec(
+                    cfg,
+                    algo=str(args.algo),
+                    reward=str(args.reward),
+                    arch=str(args.arch),
+                    cache_dir=cache_dir,
+                    feat_cache_stem=feat_cache.stem,
+                    bars=slice_window(test_bars, stage.start, stage.end),
+                    features=slice_window(test_feat, stage.start, stage.end),
+                    primary_ticks=primary_ticks,
+                )
         best_count = min(20_000, train_bar_count)
         # .copy() detaches these from the full train arrays, so `del train_bars, train_feat` frees the base frame;
         # a bare .iloc slice would keep the whole frame alive.
@@ -219,6 +238,7 @@ def _prepare_run_assets(
         train_env_spec=train_env_spec,
         train_eval_spec=train_eval_spec,
         test_eval_spec=test_eval_spec,
+        stage_eval_specs=stage_eval_specs,
         train_bar_count=train_bar_count,
         test_bar_count=test_bar_count,
         best_bars=best_bars,

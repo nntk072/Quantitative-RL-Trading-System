@@ -100,7 +100,7 @@ def plot_equity_curve(
             )
             step = max(1, len(x) // 12)
             ax.set_xticks(x[::step])
-            ax.set_xticklabels([t.strftime("%m/%d %H:%M") for t in times[::step]], rotation=45)
+            ax.set_xticklabels([t.strftime("%Y-%m-%d %H:%M") for t in times[::step]], rotation=45)
             ax.set_xlabel("Trade order")
     if not per_trade:
         ax.plot(equity.index, np.asarray(equity.values), color=EQUITY_COLOR, label="Equity")
@@ -190,6 +190,62 @@ def plot_equity_curve(
     ax.legend(fontsize=NOTE_SIZE, loc="upper left")
     ax.grid(True)
 
+    if out_path:
+        _save(fig, out_path, dpi)
+    return fig
+
+
+@figure_style
+def plot_split_equity_curves(
+    panels: list[tuple[str, pd.DataFrame, pd.Series]],
+    initial_balance: float = 100_000.0,
+    out_path: Path | str | None = None,
+    dpi: int = 150,
+) -> Figure:
+    """Draw each evaluation split as its own equity and peak-equity panel on a shared dollar scale.
+
+    Splits are kept apart so an in-sample training curve is never read as a continuation of an
+    out-of-sample test curve. The trade-order axis labels include the year.
+
+    Args:
+        panels: One ``(title, trades, equity)`` tuple per split, top to bottom. ``title`` names the
+            split and its status, ``trades`` is the trade table, and ``equity`` is the account
+            equity series aligned with the trades.
+        initial_balance: Starting balance in account currency, used for the reference line.
+        out_path: Destination file path. ``None`` skips writing to disk.
+        dpi: Resolution of generated plots, in dots per inch.
+
+    Returns:
+        Figure with one panel per split, sharing the y-axis.
+    """
+    _apply_style()
+    fig, axes = plt.subplots(
+        len(panels), 1, figsize=figure_size(14, 4.5 * len(panels)), sharey=True, squeeze=False
+    )
+    for ax, (title, trades, equity) in zip(axes[:, 0], panels, strict=True):
+        pairs = _pair_trades(trades)
+        if not pairs:
+            ax.text(0.5, 0.5, f"{title}: no closed trades", ha="center", va="center")
+            ax.set_title(title, fontweight="bold")
+            continue
+        times, eq_vals = _per_trade_equity(pairs, equity)
+        x = np.arange(len(pairs), dtype=float)
+        peak = np.maximum.accumulate(eq_vals)
+        ax.plot(x, eq_vals, color=EQUITY_COLOR, label="Equity")
+        ax.plot(x, peak, color=PEAK_COLOR, alpha=0.7, linewidth=0.9, label="Peak equity")
+        ax.axhline(
+            initial_balance, color="#888888", linewidth=0.8, linestyle="-.", label="Start balance"
+        )
+        step = max(1, len(x) // 12)
+        ax.set_xticks(x[::step])
+        ax.set_xticklabels([t.strftime("%Y-%m-%d %H:%M") for t in times[::step]], rotation=45)
+        ax.set_xlabel("Trade order (trade close time)")
+        ax.set_ylabel("Balance (USD)")
+        ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"${v:,.0f}"))
+        ax.set_title(title, fontweight="bold")
+        ax.legend(fontsize=NOTE_SIZE, loc="upper left")
+        ax.grid(True)
+    fig.tight_layout()
     if out_path:
         _save(fig, out_path, dpi)
     return fig

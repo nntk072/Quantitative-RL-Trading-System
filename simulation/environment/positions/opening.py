@@ -181,7 +181,7 @@ class PositionOpenRuntimeMixin(RuntimeMixinBase):
         self.position.stale_counter = 0
         self.position.mfe = 0.0
         self.position.mae = 0.0
-        if self.strategy_actions:
+        if self.entry_rules_active:
             self._session_entry_counts[session_id] = (
                 self._session_entry_counts.get(session_id, 0) + 1
             )

@@ -127,6 +127,7 @@ caller_paths:
 - tests/unit/evaluation/test_candidate_execution.py
 - tests/unit/evaluation/test_candidate_expectancy.py
 - tests/unit/evaluation/test_evaluation_report_dataset.py
+- tests/unit/evaluation/test_rollout.py
 - tests/unit/experiments/test_experiment_run_policy_overrides.py
 - tests/unit/experiments/test_triton_prebuild_cache.py
 - tests/unit/features/test_alignment_properties.py
@@ -179,6 +180,7 @@ caller_paths:
 - training/runner/lstm_baseline.py
 - training/runner/run_assets_stage.py
 - training/runner/seed_runtime.py
+- training/runner/stage_evaluation.py
 - training/runner/walk_forward_validation.py
 - training/setup/learner.py
 - training/setup/tick_execution_preflight.py

@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import numpy as np
-import torch
+from learning.rl.checkpoint import seed_global_rngs
 
 
 def _setup_rngs(seed: int) -> None:
@@ -14,13 +13,7 @@ def _setup_rngs(seed: int) -> None:
     Args:
         seed: Random seed used to make sampling reproducible.
     """
-    np.random.seed(seed)
-    import random
-
-    random.seed(seed)
-    # SB3 does not seed torch's global RNG, which network init and dropout draw from.
-    # Without this line, two runs with the same seed are not reproducible.
-    torch.manual_seed(seed)
+    seed_global_rngs(seed)
 
 
 def _direction_summary(trades: Any) -> dict[str, int]:

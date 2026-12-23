@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pandas as pd
 import pytest
+from omegaconf import OmegaConf
 
 from evaluation.plotting import orders
 from evaluation.reanalysis import checkpoint_reanalysis
@@ -45,9 +45,12 @@ def test_reanalysis_rejects_non_object_training_protocol_before_checkpoint_load(
     monkeypatch.setattr(
         checkpoint_reanalysis,
         "_load_run_config",
-        lambda _run: SimpleNamespace(
-            risk={"target_timeframes": ["M5"]},
-            output=SimpleNamespace(save_html=False, max_order_charts=0),
+        lambda _run: OmegaConf.create(
+            {
+                "risk": {"target_timeframes": ["M5"]},
+                "evaluation": {},
+                "output": {"save_html": False, "max_order_charts": 0},
+            }
         ),
     )
     monkeypatch.setattr(

@@ -21,6 +21,7 @@ class EnvSpec:
     episodic: bool = True
     use_vae: bool = False
     evaluation: bool = False
+    sampled_starts: bool = False
 
     @classmethod
     def from_cfg(
@@ -34,6 +35,7 @@ class EnvSpec:
         episodic: bool = True,
         use_vae: bool = False,
         evaluation: bool = False,
+        sampled_starts: bool = False,
     ) -> EnvSpec:
         """Copy resolved config primitives into a compact immutable worker spec.
 
@@ -46,6 +48,8 @@ class EnvSpec:
             episodic: Whether episodes end on risk events.
             use_vae: Whether the VAE observation branch is used.
             evaluation: Whether the environment runs in evaluation mode.
+            sampled_starts: Whether an episodic evaluation environment starts each episode at a
+                random NY session (``env.reset_start_mode``) instead of the first bar.
 
         Returns:
             The spec.
@@ -65,4 +69,5 @@ class EnvSpec:
             episodic=bool(episodic),
             use_vae=bool(use_vae),
             evaluation=bool(evaluation),
+            sampled_starts=bool(sampled_starts),
         )

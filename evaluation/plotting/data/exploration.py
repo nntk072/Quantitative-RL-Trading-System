@@ -223,18 +223,17 @@ def plot_session_profile(
         ny = ny.assign(_minute=minute)
         rng = (ny["high"] - ny["low"]).groupby(ny["_minute"]).mean()
         axes[0].plot(rng.index, rng.values, color=LONG_COLOR, linewidth=1.3)
-        axes[0].set_ylabel("Mean range")
-        axes[0].set_title("NY Session Profile (16:30–23:00)", fontweight="bold")
+        axes[0].set_ylabel("Mean bar range (index points)")
         axes[0].grid(True)
         if vol_s is not None:
             vol = vol_s.groupby(ny["_minute"]).mean()
             axes[1].plot(vol.index, vol.values, color=EQUITY_COLOR, linewidth=1.3)
             vol_label = (
-                "tickvol" if "tickvol" in ny.columns and "volume" not in ny.columns else "volume"
+                "tick count" if "tickvol" in ny.columns and "volume" not in ny.columns else "volume"
             )
-            axes[1].set_ylabel(f"Mean {vol_label}")
+            axes[1].set_ylabel(f"Mean {vol_label} per bar")
             axes[1].grid(True)
-        axes[-1].set_xlabel("Time of day")
+        axes[-1].set_xlabel("Time of day (Helsinki time)")
         for ax in axes:
             ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _p: _minute_to_hhmm(x)))
     if out_path:

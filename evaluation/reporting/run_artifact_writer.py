@@ -868,6 +868,10 @@ def save_run(
     dpi: int = 150,
     max_order_charts: int = 0,
     report_profile: str = "full",
+    validation_result: dict[str, Any] | None = None,
+    validation_metrics: PerformanceMetrics | None = None,
+    validation_bars: pd.DataFrame | None = None,
+    validation_secondary: pd.DataFrame | None = None,
 ) -> Path:
     """Persist a complete train + test run.
 
@@ -887,6 +891,10 @@ def save_run(
         test_bars: Out-of-sample primary market bars.
         test_secondary: Optional out-of-sample correlated-symbol bars.
         test_features: Optional out-of-sample feature frame for chart overlays.
+        validation_result: Development-validation stage result written to ``validation/``.
+        validation_metrics: Metrics of ``validation_result``.
+        validation_bars: Bars of the validation window for the trade charts.
+        validation_secondary: Optional correlated-symbol bars of the validation window.
         cfg: Optional resolved configuration saved with the run.
         save_plots: Whether to write static evaluation plots.
         save_html: Whether to write interactive per-trade charts.
@@ -963,6 +971,17 @@ def save_run(
             **split_kwargs,
         )
 
+    if validation_result is not None and validation_metrics is not None:
+        _write_split(
+            run_dir / "validation",
+            validation_result,
+            validation_metrics,
+            validation_bars,
+            secondary_bars=validation_secondary,
+            features=None,
+            phase_prefix="validation_",
+            **split_kwargs,
+        )
     if test_result is not None and test_metrics is not None:
         _write_split(
             run_dir / "testing",

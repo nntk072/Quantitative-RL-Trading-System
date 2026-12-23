@@ -144,21 +144,38 @@ if _SB3_AVAILABLE:
             self._log_path = Path(log_path)
             self._log_path.parent.mkdir(parents=True, exist_ok=True)
             self._rows: list[dict[str, Any]] = []
+            self._episode_rewards: list[float] = []
 
         def _on_step(self) -> bool:
-            """Do nothing per step. Rows are recorded at rollout end.
+            """Collect the reward sum of each episode that finished this step.
+
+            SB3 fills ``rollout/ep_rew_mean`` only from ``info["episode"]``, which this
+            environment does not provide; the reward sums come from ``episode_equity`` instead.
 
             Returns:
                 Always True, so training continues.
             """
+            dones = self.locals.get("dones")
+            infos = self.locals.get("infos") or []
+            if dones is None:
+                return True
+            for i, done in enumerate(np.asarray(dones).reshape(-1)):
+                if not done or i >= len(infos) or not isinstance(infos[i], dict):
+                    continue
+                ep = infos[i].get("episode_equity")
+                if ep and "reward_sum" in ep:
+                    self._episode_rewards.append(float(ep["reward_sum"]))
             return True
 
         def _on_rollout_end(self) -> None:
-            """Append one row holding the timestep and every numeric logger value."""
+            """Append one row holding the timestep, every numeric logger value, and the episode reward mean."""
             row: dict[str, Any] = {"timestep": self.num_timesteps}
             for k, v in self.model.logger.name_to_value.items():
                 with contextlib.suppress(TypeError, ValueError):
                     row[k] = float(v)
+            if self._episode_rewards:
+                row["ep_rew_mean"] = float(np.mean(self._episode_rewards))
+            self._episode_rewards = []
             self._rows.append(row)
 
         def _on_training_end(self) -> None:

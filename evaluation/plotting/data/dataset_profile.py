@@ -91,9 +91,10 @@ def plot_return_shape(
         fig, ax = plt.subplots(figsize=figure_size(8.0, 4.0))
         ax.hist(shown, bins=bins, density=True, color=OKABE_ITO[0], alpha=0.85, label="Returns")
         ax.plot(xs, density, color=OKABE_ITO[3], label="Normal fit")
-        ax.set_xlabel("log return (%)")
+        ax.set_xlabel("Log return (%)")
         ax.set_ylabel("Density")
-        ax.set_title(f"{title} ({outside:,} returns outside the display range)")
+        note = f"{outside:,} returns outside the display range"
+        ax.set_title(f"{title} ({note})" if title else note)
         ax.legend(fontsize=NOTE_SIZE)
     return fig
 

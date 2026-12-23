@@ -28,7 +28,7 @@ class SymbolConfig:
 
 
 ## Module structure
-- Module: 1000 lines max unless its package README gives a documented reason (enforced by `tools.quality.module_size`); Function: 60 lines max; Commit: 500 changed lines max.
+- Function: 60 lines max; Commit: 500 changed lines max.
 - Split by concern, each with its own tests.
 
 ## Relations

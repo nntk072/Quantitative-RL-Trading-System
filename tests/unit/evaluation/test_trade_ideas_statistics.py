@@ -9,7 +9,7 @@ import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
 from evaluation.trade_ideas.settings import TradeIdeaSettings
-from evaluation.trade_ideas.statistics import edge_interval, simulate, worst_fall
+from evaluation.trade_ideas.statistics import edge_interval, net_interval, simulate, worst_fall
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -108,3 +108,16 @@ def test_bootstrap_group_means_rejects_invalid_level():
         bootstrap_group_means(
             pd.DataFrame({"g": [1, 1], "v": [0.0, 1.0]}), group_col="g", value_col="v", level=1.0
         )
+
+
+def test_net_interval_brackets_the_net_mean_not_the_edge() -> None:
+    days = [f"2026-01-{d:02d}" for d in range(1, 29) for _ in range(3)]
+    net = np.tile([-1.0, -0.5, 1.0], 28)
+    trades = pd.DataFrame(
+        {"near_gross": net + 0.02, "near_net": net, "rnd": np.full(len(net), -0.6), "day": days}
+    )
+    mean, low, high = net_interval(trades, _settings())
+    assert low <= mean <= high
+    assert mean == net.mean()
+    edge, _, _ = edge_interval(trades, _settings())
+    assert edge != mean

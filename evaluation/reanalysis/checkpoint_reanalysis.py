@@ -23,11 +23,19 @@ from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from decisioning.actions import (
     build_action_schema_from_config,
+    build_direction_action_schema,
     build_discrete_trading_action_schema,
 )
 from decisioning.adapters.sb3 import SB3DecisionProvider
 from decisioning.observations import OBSERVATION_SCHEMA_REPEATED_PAYOUT, build_observation_schema
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
+from evaluation.reanalysis.behaviour_identity import (
+    compare_behaviour,
+    recorded_outcomes,
+    recorded_windows_from_config,
+    select_reference,
+    verdict_record,
+)
 from evaluation.reanalysis.checkpoint import resolve_checkpoint
 from evaluation.reanalysis.cli import build_reanalysis_parser
 from evaluation.reanalysis.datasets import reconstruct_reanalysis_datasets
@@ -35,11 +43,15 @@ from evaluation.reanalysis.provenance import (
     _evaluation_dataset_records,
     _load_run_config,
     _validate_reanalysis_request,
+    apply_test_window_override,
+    config_differences,
 )
 from evaluation.reanalysis.sb3_checkpoint_backend import (
     is_sb3_box_model,
     is_sb3_discrete_model,
     load_sb3_checkpoint,
+    reapply_run_device_policy,
+    seed_global_rngs,
     seed_sb3,
     validate_model_candidate_geometry_observation_schema,
     validate_model_trade_setup_observation_schema,
@@ -48,6 +60,7 @@ from evaluation.reanalysis.sb3_checkpoint_backend import (
     validate_sb3_overlay_action_schema,
 )
 from evaluation.reanalysis.validation import (
+    policy_sequence_width,
     resolve_execution_seed,
     resolve_recorded_sequence_schema,
     validate_checkpoint_manifest_hash,
@@ -67,6 +80,11 @@ from evaluation.reporting.run_manifest import (
     validate_sequence_feature_schema,
 )
 from evaluation.reporting.run_summary import performance_metrics_payload, ratio_metric_display
+from evaluation.rollout.sampled_episodes import (
+    episode_eval_settings,
+    evaluate_sampled_episodes,
+    summarize_episodes,
+)
 from evaluation.rollout.trained_policy_rollout import (
     BAR_CLOSE_EXPOSURE_MEASURE,
     evaluate_model,
@@ -76,6 +94,7 @@ from features import select_legacy_obs_columns, select_obs_columns
 from market_data.loading.ticks import ticks_covering
 from simulation.environment import (
     build_eval_common,
+    strategy_from_cfg,
 )
 from trading.policy import resolve_trading_policy
 
@@ -88,6 +107,7 @@ __all__ = [
     "evaluate_train_split",
     "load_checkpoint",
     "main",
+    "policy_sequence_width",
     "resolve_checkpoint",
     "resolve_execution_seed",
     "validate_checkpoint_manifest_hash",
@@ -95,6 +115,49 @@ __all__ = [
     "validate_stop_candidate_schema",
     "write_train_only_screen_report",
 ]
+
+
+def _round_to_tf32(tensor: Any) -> Any:
+    """Round float32 values to TF32 precision (10 mantissa bits), keeping float32 storage.
+
+    The recorded CUDA run enables TF32 for matmul and convolution operands on compute-capability
+    8+ devices. CPU kernels cannot run TF32, so the replay rounds the operands the same way.
+
+    Args:
+        tensor: Tensor whose float32 values are rounded to nearest-even at 13 dropped bits.
+
+    Returns:
+        Float32 tensor with its low 13 mantissa bits rounded away.
+    """
+    import torch
+
+    if tensor.dtype != torch.float32:
+        return tensor
+    bits = tensor.contiguous().view(torch.int32)
+    lsb = (bits >> 13) & 1
+    rounded = (bits + 0x0FFF + lsb) & -8192
+    return rounded.view(torch.float32)
+
+
+def emulate_tf32_policy(model: Any) -> None:
+    """Make a float32 policy's linear and convolution layers use TF32 operand rounding.
+
+    Weights are rounded once, in place. Inputs are rounded before each layer runs. Accumulation
+    stays in float32, as it does on TF32 hardware. Attention projections held as bare
+    parameters, not as Linear modules, are not covered.
+
+    Args:
+        model: Loaded SB3 model whose ``policy`` holds the network.
+    """
+    import torch
+
+    policy = getattr(model, "policy", model)
+    for module in policy.modules():
+        if isinstance(module, (torch.nn.Linear, torch.nn.Conv1d, torch.nn.Conv2d)):
+            module.weight.data = _round_to_tf32(module.weight.data)
+            module.register_forward_pre_hook(
+                lambda _m, inputs: (_round_to_tf32(inputs[0]), *inputs[1:])
+            )
 
 
 def load_checkpoint(path: Path, *, legacy_layout_key: str | None, algo: str = "ppo") -> Any:
@@ -184,6 +247,77 @@ def validate_train_only_action_mode(
         )
 
 
+def build_split_bundle_spec(
+    cfg: Any,
+    *,
+    bars: pd.DataFrame,
+    feat: pd.DataFrame,
+    primary_ticks: Any,
+    cache_dir: Path,
+    feature_config_hash: str,
+    arch: str,
+) -> Any:
+    """Build the spec of the test bundle environment the training run evaluates through.
+
+    Mirrors ``training/runner/run_assets_stage.py`` so the replay steps the same environment
+    the run did; the in-memory path produces different observations and trades.
+
+    Args:
+        cfg: Source run configuration.
+        bars: Split bars.
+        feat: Split feature frame aligned to ``bars``.
+        primary_ticks: Primary tick book covering the evaluation window.
+        cache_dir: Cache directory for the bundle.
+        feature_config_hash: Feature cache stem, as the run passed it.
+        arch: Policy architecture recorded in the source run.
+
+    Returns:
+        The evaluation spec bound to the split bundle.
+    """
+    from market_data.loading.ticks import ticks_covering
+    from simulation.environment.bundles import build_env_bundle
+    from simulation.environment.spec import EnvSpec
+
+    bundle_path = build_env_bundle(
+        cache_dir,
+        bars,
+        feat,
+        cfg,
+        raw_columns=list(strategy_from_cfg(cfg)[0].raw_columns),
+        feature_config_hash=feature_config_hash,
+        tickbook=ticks_covering(
+            primary_ticks,
+            bars,
+            source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
+        ),
+        pre_ny_by_date=None,
+    )
+    return EnvSpec.from_cfg(
+        cfg,
+        algo="ppo",
+        reward=str(cfg.env.get("reward_mode")),
+        arch=arch,
+        bundle_dir=str(bundle_path),
+        episodic=False,
+        evaluation=True,
+    )
+
+
+def build_split_bundle_env(cfg: Any, **kwargs: Any) -> Any:
+    """Build the test bundle environment the training run evaluates through.
+
+    Args:
+        cfg: Source run configuration.
+        **kwargs: Arguments of :func:`build_split_bundle_spec`.
+
+    Returns:
+        An evaluation environment bound to the bundle.
+    """
+    from simulation.environment.worker import make_bundle_env
+
+    return make_bundle_env(build_split_bundle_spec(cfg, **kwargs))
+
+
 def evaluate_checkpoint_split(provider: Any, *, stochastic: bool, **kwargs: Any) -> dict[str, Any]:
     """Replay one final split using the explicitly selected policy action mode.
 
@@ -230,6 +364,7 @@ def evaluate_train_split(
     initial_balance: float,
     periods_per_year: int,
     sequence_columns_override: tuple[str, ...] | None = None,
+    env: Any | None = None,
 ) -> tuple[dict[str, Any], Any]:
     """Evaluate only the supplied training split and calculate its metrics.
 
@@ -245,18 +380,22 @@ def evaluate_train_split(
         periods_per_year: Numeric value used for the periods per year.
         sequence_columns_override: Exact recorded sequence coordinates, when replaying a saved
             schema.
+        env: Prebuilt bundle environment; when given, bars, features and tickbook are unused.
 
     Returns:
         Metrics of the training split and the replay result, as a pair.
     """
+    source = (
+        {"bars": pd.DataFrame(), "features": pd.DataFrame(), "tickbook": None, "env": env}
+        if env is not None
+        else {"bars": bars, "features": features, "tickbook": tickbook}
+    )
     result = evaluate_checkpoint_split(
         provider,
         stochastic=stochastic,
-        bars=bars,
-        features=features,
-        tickbook=tickbook,
         legacy_sequence_columns=legacy_sequence_columns,
         sequence_columns_override=sequence_columns_override,
+        **source,
         **eval_common,
     )
     result["initial_balance"] = initial_balance
@@ -515,13 +654,31 @@ def main() -> None:
     log.info("Policy action mode: %s", policy_action_mode)
 
     def seed_action_rng() -> None:
-        """Reset stochastic action sampling to the recorded evaluation seed."""
+        """Reset global RNGs to the run's seed, then the action sampler to the recorded seed.
+
+        The training run reseeds numpy, ``random`` and torch before each evaluation; environment
+        draws such as fill latency read those globals, so the replay must reseed them too.
+        """
+        seed_global_rngs(int(source_manifest["seed"]))
         if action_rng_seed is not None:
             random.seed(action_rng_seed)
             np.random.seed(action_rng_seed)
             seed_sb3(action_rng_seed)
 
     cfg = _load_run_config(run_dir)
+    source_windows = recorded_windows_from_config(cfg)
+    source_role = str(cfg.evaluation.get("period_role", "final_report_only"))
+    diffs = config_differences(cfg, load_config())
+    if diffs:
+        # Informational only: the replay runs the run's own snapshot, so these keys do not change it.
+        log.info(
+            "Snapshot differs from the current default config (%d key(s) shown; the replay uses "
+            "the snapshot):\n  %s",
+            len(diffs),
+            "\n  ".join(diffs),
+        )
+    if args.test_window is not None:
+        apply_test_window_override(cfg, *args.test_window)
     source_stop_menu = [
         str(value).upper() for value in cfg.risk.get("target_timeframes", ["M5", "M15", "H1"])
     ]
@@ -579,6 +736,9 @@ def main() -> None:
         legacy_layout_key=args.legacy_action_layout,
         algo=checkpoint_algo,
     )
+    model = reapply_run_device_policy(model, cfg)
+    if getattr(args, "emulate_cuda_tf32", False):
+        emulate_tf32_policy(model)
     expected_stop_schema = build_stop_candidate_schema(cfg)
     checkpoint_stop_schema = getattr(model, "stop_candidate_schema", None)
     manifest_stop_schema = source_manifest.get("stop_candidate_schema")
@@ -608,11 +768,17 @@ def main() -> None:
         allow_legacy_v1=bool(args.allow_legacy_observation_schema),
     )
     canonical_setup = bool(cfg.env.get("trade_setup_actions", False))
-    from decisioning.trade_setup import trade_setup_observation_schema
+    from decisioning.trade_setup import TRADE_SETUP_TIMEFRAMES, trade_setup_observation_schema
 
+    # Mirror the environment factory: the mask depends on the run's candidate timeframes and HTF flag.
     validate_model_trade_setup_observation_schema(
         model,
-        trade_setup_observation_schema() if canonical_setup else None,
+        trade_setup_observation_schema(
+            tuple(cfg.env.get("trade_setup_candidate_timeframes", TRADE_SETUP_TIMEFRAMES)),
+            completed_htf_history_enabled=bool(cfg.env.get("completed_htf_history_enabled", True)),
+        )
+        if canonical_setup
+        else None,
     )
     from decisioning.trade_setup import candidate_geometry_observation_schema
 
@@ -644,7 +810,11 @@ def main() -> None:
     elif is_sb3_box_model(model):
         raise ValueError("Box checkpoint with non-overlay run config: action semantics unclear")
     elif is_sb3_discrete_model(model):
-        discrete_schema = build_discrete_trading_action_schema(int(model.action_space.n))
+        discrete_schema = (
+            build_direction_action_schema()
+            if bool(cfg.env.get("direction_only_actions", False))
+            else build_discrete_trading_action_schema(int(model.action_space.n))
+        )
         source_action_schema = source_manifest.get("action_schema")
         if source_action_schema is not None and not isinstance(source_action_schema, dict):
             raise ValueError("source run manifest action_schema must be an object or null")
@@ -694,6 +864,7 @@ def main() -> None:
         env_vae=None,
         pre_ny_by_date=None,
         tick_fill_slippage_points=args.tick_fill_slippage_points,
+        arch=str(source_manifest["training_architecture"]["arch"]),
     )
     eval_common["eod_risk"] = resolve_replay_eod_risk(
         dict(eval_common["eod_risk"]),
@@ -718,6 +889,14 @@ def main() -> None:
         str(column)
         for column in observation_column_selector(features, eval_strategy.raw_columns).columns
     ]
+    if canonical_setup:
+        # Mirror the environment: candidate features are not model history in setup-action runs.
+        from features.context.trade_setup_candidates import trade_setup_candidate_feature_columns
+
+        candidate_columns = {name for _, name in trade_setup_candidate_feature_columns()}
+        sequence_columns = [
+            column for column in sequence_columns if column not in candidate_columns
+        ]
     if "reachable_r" not in sequence_columns:
         sequence_columns.append("reachable_r")
     current_sequence_schema = build_sequence_feature_schema(
@@ -748,7 +927,14 @@ def main() -> None:
             expected_sequence_schema,
             allow_legacy=bool(args.allow_legacy_sequence_schema),
         )
-    validate_sequence_input_width(model, expected_sequence_schema["width"])
+    validate_sequence_input_width(
+        model,
+        policy_sequence_width(
+            expected_sequence_schema["columns"],
+            mtf=bool(eval_common.get("mtf", False)),
+            validity_channels=bool(cfg.env.get("feature_validity_channels", False)),
+        ),
+    )
     provider = SB3DecisionProvider(
         model,
         input_schema_version=expected_observation_schema.version,
@@ -896,13 +1082,34 @@ def main() -> None:
         return
 
     seed_action_rng()
+    # The run evaluates the test window through its bundle environment unless development_only.
+    if cfg.evaluation.get("development_only", False) is not True:
+        test_env = build_split_bundle_env(
+            cfg,
+            bars=test_bars,
+            feat=test_feat,
+            primary_ticks=primary_ticks,
+            cache_dir=Path(str(cfg.data.cache_dir)),
+            feature_config_hash=Path(str(source_manifest["feature_cache"]["identity"])).stem,
+            arch=str(source_manifest["training_architecture"]["arch"]),
+        )
+        test_source = {
+            "bars": pd.DataFrame(),
+            "features": pd.DataFrame(),
+            "tickbook": None,
+            "env": test_env,
+        }
+    else:
+        test_source = {
+            "bars": test_bars,
+            "features": test_feat,
+            "tickbook": ticks_covering(primary_ticks, test_bars),
+        }
     test_result = evaluate_checkpoint_split(
         provider,
         stochastic=stochastic,
-        bars=test_bars,
-        features=test_feat,
-        tickbook=ticks_covering(primary_ticks, test_bars),
         legacy_sequence_columns=use_legacy_sequence_columns,
+        **test_source,
         **eval_common,
     )
     test_result["initial_balance"] = cfg.account.initial_balance
@@ -923,7 +1130,62 @@ def main() -> None:
         test_m.total_return_pct,
         test_result.get("fail_time"),
     )
+    test_episodes = None
+    if args.episode_eval and cfg.evaluation.get("development_only", False) is not True:
+        _, episode_seed = episode_eval_settings(cfg)
+        test_episodes = evaluate_sampled_episodes(
+            provider,
+            build_split_bundle_spec(
+                cfg,
+                bars=test_bars,
+                feat=test_feat,
+                primary_ticks=primary_ticks,
+                cache_dir=Path(str(cfg.data.cache_dir)),
+                feature_config_hash=Path(str(source_manifest["feature_cache"]["identity"])).stem,
+                arch=str(source_manifest["training_architecture"]["arch"]),
+            ),
+            n_episodes=int(args.episode_eval),
+            base_seed=episode_seed,
+            deterministic=not stochastic,
+            periods_per_year=evaluation_periods_per_year(cfg),
+            eval_kwargs={**eval_common, "legacy_sequence_columns": use_legacy_sequence_columns},
+        )
+    replay_window = (
+        tuple(args.test_window) if args.test_window is not None else source_windows.get(source_role)
+    )
+    behaviour_reference = (
+        select_reference(recorded_outcomes(run_dir, source_windows), *replay_window)
+        if replay_window is not None
+        else None
+    )
+    behaviour_check = compare_behaviour(
+        behaviour_reference.metrics if behaviour_reference is not None else None,
+        asdict(test_m),
+    )
+    behaviour_identity = verdict_record(behaviour_check, behaviour_reference, replay_window)
+    reference_label = (
+        behaviour_reference.source if behaviour_reference is not None else "none for window"
+    )
+    if behaviour_check.status == "changed":
+        log.warning(
+            "Behaviour identity changed against %s: %s",
+            reference_label,
+            behaviour_check.differences,
+        )
+    else:
+        log.info("Behaviour identity %s (reference: %s)", behaviour_check.status, reference_label)
     seed_action_rng()
+    train_env = None
+    if cfg.evaluation.get("development_only", False) is not True:
+        train_env = build_split_bundle_env(
+            cfg,
+            bars=train_bars,
+            feat=train_feat,
+            primary_ticks=primary_ticks,
+            cache_dir=Path(str(cfg.data.cache_dir)),
+            feature_config_hash=Path(str(source_manifest["feature_cache"]["identity"])).stem,
+            arch=str(source_manifest["training_architecture"]["arch"]),
+        )
     train_result, train_m = evaluate_train_split(
         provider,
         stochastic=stochastic,
@@ -935,6 +1197,7 @@ def main() -> None:
         initial_balance=float(cfg.account.initial_balance),
         periods_per_year=evaluation_periods_per_year(cfg),
         sequence_columns_override=None,
+        env=train_env,
     )
     log.info(
         "[train] Sharpe=%s  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%  fail_time=%s",
@@ -953,6 +1216,8 @@ def main() -> None:
         # Create the new destination exclusively. Even a race or interrupted
         # reanalysis cannot erase source artifacts or reuse an existing output.
     output_dir.mkdir(parents=True, exist_ok=False)
+    if test_episodes is not None:
+        test_episodes.to_csv(output_dir / "episodes_test.csv", index=False)
     save_run(
         run_dir=output_dir,
         train_result=train_result,
@@ -992,6 +1257,9 @@ def main() -> None:
             "test_fail_time": (
                 str(test_result["fail_time"]) if test_result.get("fail_time") is not None else None
             ),
+            "test_episodes": (
+                summarize_episodes(test_episodes) if test_episodes is not None else None
+            ),
             "eval_checkpoint": ckpt_path.name,
             "eval_timestamp": datetime.now().isoformat(),
             "eval_ftmo": True,
@@ -1017,6 +1285,7 @@ def main() -> None:
         "checkpoint": str(ckpt_path.resolve()),
         "checkpoint_sha256": file_sha256(ckpt_path),
         "checkpoint_manifest_hash_disposition": checkpoint_hash_disposition,
+        "behaviour_identity": behaviour_identity,
         "action_schema_version": getattr(model, "_action_schema_version", None),
         "action_layout_key": getattr(model, "_action_layout_key", None),
         "action_schema": getattr(model, "_action_schema", None),
@@ -1083,8 +1352,11 @@ def main() -> None:
             "effective_peak_eod_drawdown_limit_usd": float(
                 eval_common["eod_risk"].get("peak_trailing_dd_limit_usd", 0.0)
             ),
-            "daily_loss_limit_usd": float(eval_common["guardrail_kwargs"]["daily_loss_limit"]),
-            "maximum_loss_limit_usd": float(eval_common["guardrail_kwargs"]["max_loss_limit"]),
+            # Same USD limits the training callback derives from the account balance.
+            "daily_loss_limit_usd": float(cfg.account.initial_balance)
+            * float(eval_common["guardrail_kwargs"]["daily_loss_limit_pct"]),
+            "maximum_loss_limit_usd": float(cfg.account.initial_balance)
+            * float(eval_common["guardrail_kwargs"]["max_loss_limit_initial_pct"]),
         },
         "reanalysis_timestamp": datetime.now().isoformat(),
         "validity_note": "Historical inspected holdout; not pristine OOS evidence.",

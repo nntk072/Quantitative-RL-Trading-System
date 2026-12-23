@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
 from artifacts.identity import file_sha256
 from evaluation.reporting.run_manifest import build_sequence_feature_schema
+from simulation.environment.observations.schema import split_obs_columns
+
+log = logging.getLogger(__name__)
 
 
 def validate_train_only_feature_snapshot_request(
@@ -92,6 +96,30 @@ def validate_sequence_input_width(model: Any, expected_width: int) -> int:
             f"checkpoint={shape}, expected={expected_width}"
         )
     return int(shape[-1])
+
+
+def policy_sequence_width(
+    columns: list[str] | tuple[str, ...], *, mtf: bool, validity_channels: bool
+) -> int:
+    """Return the input width of the ``seq`` stream the environment builds for these columns.
+
+    MTF runs feed only the M1 base stream through ``seq``; higher timeframes have their own
+    observation keys. The M1 count uses the same column split as the environment.
+
+    Args:
+        columns: Ordered sequence feature columns of the evaluated feature set.
+        mtf: Whether the policy uses separate timeframe observation branches.
+        validity_channels: Whether each feature gets a finite-value mask channel.
+
+    Returns:
+        Number of input coordinates in the ``seq`` stream.
+    """
+    count = len(columns)
+    if mtf:
+        base_indices, _ = split_obs_columns([str(column) for column in columns])
+        count = int(base_indices.size)
+    count = max(count, 1)
+    return count * 2 if validity_channels else count
 
 
 def resolve_recorded_sequence_schema(
@@ -223,17 +251,18 @@ def validate_stop_candidate_schema(
 
 
 def validate_checkpoint_manifest_hash(path: Path, manifest: dict[str, Any]) -> str:
-    """Verify the checkpoint is the exact artifact recorded by its run manifest.
+    """Compare the checkpoint's SHA-256 with the source run manifest, as a recorded fact.
+
+    A mismatch is logged and labelled; the replay continues and its behaviour verdict decides
+    whether the outcomes still match the recorded run.
 
     Args:
-        path: Destination file path.
-        manifest: Key-value data used for the manifest.
+        path: Checkpoint file path.
+        manifest: Source run manifest.
 
     Returns:
-        SHA-256 hash of the checkpoint file, after it matches the manifest.
-
-    Raises:
-        ValueError: If the checkpoint SHA-256 does not match the source run manifest.
+        ``"verified"`` when the hashes match, ``"identity_mismatch_warned"`` when they differ,
+        or ``"unavailable_legacy_manifest"`` when the manifest records no checkpoint hash.
     """
     checkpoint_record = manifest.get("checkpoint")
     expected_hash = checkpoint_record.get("sha256") if isinstance(checkpoint_record, dict) else None
@@ -241,9 +270,13 @@ def validate_checkpoint_manifest_hash(path: Path, manifest: dict[str, Any]) -> s
         return "unavailable_legacy_manifest"
     actual_hash = file_sha256(path)
     if actual_hash != expected_hash:
-        raise ValueError(
-            "checkpoint SHA-256 does not match the source run manifest; refusing reanalysis"
+        log.warning(
+            "checkpoint SHA-256 %s does not match the source run manifest %s; replay continues "
+            "and the behaviour verdict decides",
+            actual_hash,
+            expected_hash,
         )
+        return "identity_mismatch_warned"
     return "verified"
 
 
@@ -252,6 +285,7 @@ __all__ = [
     "validate_train_only_feature_snapshot_request",
     "validate_checkpoint_manifest_hash",
     "validate_sequence_input_width",
+    "policy_sequence_width",
     "resolve_recorded_sequence_schema",
     "validate_stop_candidate_schema",
 ]

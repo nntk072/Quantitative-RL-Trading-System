@@ -12,18 +12,23 @@ from omegaconf import OmegaConf
 
 from decisioning.actions import build_action_schema_from_config
 from decisioning.trade_setup import build_trade_setup_action_schema
+from evaluation.period_role import evaluation_period_start, evaluation_stages
 from evaluation.reanalysis import checkpoint_reanalysis as eval_run
 from evaluation.reanalysis import provenance as reanalysis_provenance
 from evaluation.reanalysis.datasets import _load_train_only_feature_snapshot
 from evaluation.reanalysis.provenance import (
+    _dataset_cause,
     _evaluation_dataset_records,
     _feature_build_scope,
+    _feature_version_from_identity,
     _load_exact_source_feature_cache,
     _load_run_config,
     _reanalysis_backend_disposition,
     _validate_reanalysis_datasets,
     _validate_reanalysis_feature_cache,
     _validate_reanalysis_request,
+    apply_test_window_override,
+    config_differences,
 )
 from evaluation.reanalysis.validation import (
     resolve_recorded_sequence_schema,
@@ -637,13 +642,10 @@ def test_train_only_dataset_parity_rejects_training_input_mismatch() -> None:
         "train_features": {"sha256": "train-features"},
     }
 
-    with pytest.raises(ValueError, match="differs from training for train_bars"):
-        _validate_reanalysis_datasets(
-            source,
-            evaluated,
-            allow_legacy=False,
-            train_only=True,
-        )
+    assert (
+        _validate_reanalysis_datasets(source, evaluated, allow_legacy=False, train_only=True)
+        == "identity_mismatch_warned"
+    )
 
 
 def test_execution_seed_uses_explicit_override_then_source_seed() -> None:
@@ -730,6 +732,19 @@ def test_checkpoint_sequence_width_must_match_ordered_feature_schema() -> None:
         eval_run.validate_sequence_input_width(model, 8)
 
 
+def test_mtf_policy_sequence_width_counts_only_the_m1_stream() -> None:
+    columns = ["ret_1", "atr_14", "M5_ret_1", "H1_atr_14"]
+    model = SimpleNamespace(
+        observation_space=SimpleNamespace(spaces={"seq": SimpleNamespace(shape=(60, 2))})
+    )
+
+    assert eval_run.policy_sequence_width(columns, mtf=False, validity_channels=False) == 4
+    assert eval_run.policy_sequence_width(columns, mtf=True, validity_channels=False) == 2
+    assert eval_run.policy_sequence_width(columns, mtf=True, validity_channels=True) == 4
+    width = eval_run.policy_sequence_width(columns, mtf=True, validity_channels=False)
+    assert eval_run.validate_sequence_input_width(model, width) == 2
+
+
 def test_reanalysis_feature_cache_requires_identity_or_legacy_opt_in(tmp_path: Path) -> None:
     cache = tmp_path / "features_v1.parquet"
     cache.write_bytes(b"features")
@@ -763,15 +778,133 @@ def test_reanalysis_dataset_parity_requires_exact_train_test_inputs() -> None:
     }
 
     assert _validate_reanalysis_datasets(datasets, datasets, allow_legacy=False) == "verified"
-    with pytest.raises(ValueError, match="dataset differs from training for test_features"):
+    assert (
         _validate_reanalysis_datasets(
             datasets,
             {**datasets, "test_features": {"sha256": "changed"}},
             allow_legacy=False,
         )
+        == "identity_mismatch_warned"
+    )
     assert _validate_reanalysis_datasets(None, datasets, allow_legacy=True) == "legacy_unverified"
     with pytest.raises(ValueError, match="incomplete train/test dataset identities"):
         _validate_reanalysis_datasets({"train_bars": train}, datasets, allow_legacy=True)
+
+
+def test_test_window_override_verifies_train_and_marks_test_unverified() -> None:
+    train = {"sha256": "train-digest", "rows": 2}
+    source_test = {"sha256": "q1-test-digest", "rows": 1}
+    evaluated_test = {"sha256": "apr-oct-test-digest", "rows": 9}
+    source = {
+        "train_bars": train,
+        "train_features": train,
+        "test_bars": source_test,
+        "test_features": source_test,
+    }
+    evaluated = {**source, "test_bars": evaluated_test, "test_features": evaluated_test}
+
+    disposition = _validate_reanalysis_datasets(
+        source, evaluated, allow_legacy=False, test_window_override=True
+    )
+
+    assert disposition == "train_verified_test_window_override_unverified"
+    assert (
+        _validate_reanalysis_datasets(
+            source,
+            {**evaluated, "train_features": {"sha256": "changed"}},
+            allow_legacy=False,
+            test_window_override=True,
+        )
+        == "identity_mismatch_warned"
+    )
+
+
+def test_apply_test_window_override_replaces_only_the_scored_split() -> None:
+    cfg = OmegaConf.create(
+        {
+            "evaluation": {
+                "period_role": "development_validation",
+                "development_start": "2026-01-01",
+                "development_end": "2026-03-31",
+            },
+            "data": {
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-04-01",
+                    "test_end": "2026-03-31",
+                }
+            },
+        }
+    )
+
+    apply_test_window_override(cfg, "2026-04-01", "2026-10-16")
+
+    assert cfg.data.split.test_start == "2026-04-01"
+    assert cfg.data.split.test_end == "2026-10-16"
+    assert cfg.data.split.train_end == "2025-12-31"
+    assert cfg.evaluation.period_role == "final_report_only"
+    assert evaluation_period_start(cfg) == "2026-04-01"
+
+
+def test_apply_test_window_override_drops_the_run_stage_list() -> None:
+    """A stage run replayed over one window must not keep stages that overlap that window."""
+    stage = {"role": "development_validation", "start": "2026-01-02", "end": "2026-03-31"}
+    cfg = OmegaConf.create(
+        {
+            "evaluation": {
+                "stages": [
+                    {"name": "validation", **stage},
+                    {
+                        "name": "testing",
+                        "role": "final_report_only",
+                        "start": "2026-04-01",
+                        "end": "2026-10-16",
+                    },
+                ]
+            },
+            "data": {
+                "split": {
+                    "train_end": "2025-12-31",
+                    "validation_start": "2026-01-02",
+                    "validation_end": "2026-03-31",
+                    "test_start": "2026-04-01",
+                    "test_end": "2026-10-16",
+                }
+            },
+        }
+    )
+
+    apply_test_window_override(cfg, "2026-01-01", "2026-03-31")
+
+    assert evaluation_stages(cfg) == ()
+    assert evaluation_period_start(cfg) == "2026-01-01"
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "message"),
+    [
+        ("2025-12-31", "2026-10-16", "must start after data.split.train_end"),
+        ("2026-05-01", "2026-04-01", "must start after data.split.train_end"),
+        ("2026-4-01", "2026-10-16", "must use YYYY-MM-DD"),
+    ],
+)
+def test_apply_test_window_override_rejects_invalid_windows(
+    start: str, end: str, message: str
+) -> None:
+    cfg = OmegaConf.create(
+        {
+            "data": {
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-03-31",
+                }
+            }
+        }
+    )
+
+    with pytest.raises(ValueError, match=message):
+        apply_test_window_override(cfg, start, end)
 
 
 def test_evaluation_dataset_records_include_splits_secondary_and_ticks() -> None:
@@ -842,24 +975,32 @@ def test_reanalysis_feature_cache_requires_exact_training_identity_and_hash(
         "abc123",
         cache_file_digest,
     )
-    with pytest.raises(ValueError, match="identity differs from training"):
-        _validate_reanalysis_feature_cache(
-            {"identity": "other.parquet", "sha256": "abc123"},
-            cache,
-            allow_legacy=False,
-        )
-    with pytest.raises(ValueError, match="content identity differs from training"):
-        _validate_reanalysis_feature_cache(
-            {"identity": cache.name, "sha256": "different"},
-            cache,
-            allow_legacy=False,
-        )
-    with pytest.raises(ValueError, match="file SHA-256 differs from training"):
-        _validate_reanalysis_feature_cache(
-            {**source, "file_sha256": "0" * 64},
-            cache,
-            allow_legacy=False,
-        )
+    # The file name is not compared: a renamed cache with the same recomputed digest verifies.
+    assert _validate_reanalysis_feature_cache(
+        {"identity": "other.parquet", "sha256": "abc123", "file_sha256": cache_file_digest},
+        cache,
+        allow_legacy=False,
+        recomputed_content_hash="abc123",
+    ) == ("verified", "abc123", cache_file_digest)
+    changed_config = _validate_reanalysis_feature_cache(
+        {"identity": cache.name, "sha256": "abc123", "file_sha256": cache_file_digest},
+        cache,
+        allow_legacy=False,
+        recomputed_content_hash="changed-config",
+    )
+    assert changed_config[0] == "identity_mismatch_warned"
+    sidecar_changed = _validate_reanalysis_feature_cache(
+        {"identity": cache.name, "sha256": "different", "file_sha256": cache_file_digest},
+        cache,
+        allow_legacy=False,
+    )
+    assert sidecar_changed[0] == "identity_mismatch_warned"
+    file_changed = _validate_reanalysis_feature_cache(
+        {**source, "file_sha256": "0" * 64},
+        cache,
+        allow_legacy=False,
+    )
+    assert file_changed[0] == "identity_mismatch_warned"
     with pytest.raises(ValueError, match="feature_cache.identity is missing"):
         _validate_reanalysis_feature_cache({}, cache, allow_legacy=True)
     partial_source = {"identity": cache.name, "sha256": "abc123"}
@@ -892,8 +1033,11 @@ def test_exact_source_feature_cache_replay_requires_manifest_file_identity(
     assert cache_hash == "content-hash"
     assert file_hash == source["file_sha256"]
 
-    with pytest.raises(ValueError, match="file SHA-256 differs from training"):
-        _load_exact_source_feature_cache({**source, "file_sha256": "0" * 64}, cache)
+    loaded_unverified, _resolved, _hash, unverified_file_hash = _load_exact_source_feature_cache(
+        {**source, "file_sha256": "0" * 64}, cache
+    )
+    pd.testing.assert_frame_equal(loaded_unverified, expected, check_freq=False)
+    assert unverified_file_hash == file_sha256(cache)
 
     with pytest.raises(ValueError, match="requires feature_cache.file_sha256"):
         _load_exact_source_feature_cache({"identity": cache.name, "sha256": "content-hash"}, cache)
@@ -1012,8 +1156,10 @@ def test_checkpoint_reanalysis_checks_manifest_artifact_hash(tmp_path: Path) -> 
         eval_run.validate_checkpoint_manifest_hash(checkpoint, {"checkpoint": {"sha256": expected}})
         == "verified"
     )
-    with pytest.raises(ValueError, match="does not match"):
+    assert (
         eval_run.validate_checkpoint_manifest_hash(checkpoint, {"checkpoint": {"sha256": "0" * 64}})
+        == "identity_mismatch_warned"
+    )
     assert eval_run.validate_checkpoint_manifest_hash(checkpoint, {}) == (
         "unavailable_legacy_manifest"
     )
@@ -1183,8 +1329,9 @@ def test_eval_feature_scope_honors_and_hash_validates_prebuilt_cache(
     assert resolved == cache
 
     (tmp_path / "prebuilt.parquet.hash").write_text("stale\n")
-    with pytest.raises(ValueError, match="does not match the saved config/data hash"):
-        _feature_build_scope(bars, cfg, tmp_path, "US100", "2025-01-03")
+    stale_mask, stale_resolved = _feature_build_scope(bars, cfg, tmp_path, "US100", "2025-01-03")
+    assert stale_mask.tolist() == mask.tolist()
+    assert stale_resolved == cache
 
 
 def test_replay_eod_risk_copies_settings_and_disables_only_peak_limit() -> None:
@@ -1464,3 +1611,54 @@ def test_lazy_reanalysis_package_entrypoint_delegates_to_cli(
     package.main()
 
     assert calls == ["main"]
+
+
+def test_config_differences_lists_changed_and_absent_keys_only() -> None:
+    run = OmegaConf.create({"a": {"x": 1, "y": [1, 2]}, "b": 2})
+    current = OmegaConf.create({"a": {"x": 2, "y": [1, 2]}, "c": 3})
+
+    assert config_differences(run, current) == [
+        "a.x: run=1 current=2",
+        "b: run=2 current='<absent>'",
+        "c: run='<absent>' current=3",
+    ]
+
+
+def test_exact_source_replay_continues_on_mismatch_and_the_behaviour_verdict_decides(
+    tmp_path: Path,
+) -> None:
+    cache = tmp_path / "features.parquet"
+    pd.DataFrame({"a": [1.0]}).to_parquet(cache)
+    (tmp_path / "features.parquet.hash").write_text("content-hash\n")
+    source = {"identity": cache.name, "sha256": "content-hash", "file_sha256": "0" * 64}
+
+    frame, resolved, _cache_hash, file_hash = _load_exact_source_feature_cache(source, cache)
+    assert len(frame) == 1
+    assert resolved == cache.resolve()
+    assert file_hash == file_sha256(cache)
+
+
+def test_dataset_mismatch_warning_names_the_dataset_and_its_likely_cause(caplog) -> None:
+    source = {"train_bars": {"sha256": "trained"}, "train_features": {"sha256": "same"}}
+    evaluated = {"train_bars": {"sha256": "now"}, "train_features": {"sha256": "same"}}
+
+    with caplog.at_level("WARNING"):
+        disposition = _validate_reanalysis_datasets(
+            source, evaluated, allow_legacy=False, train_only=True
+        )
+
+    assert disposition == "identity_mismatch_warned"
+    assert "train_bars: evaluated sha256 now; training recorded trained" in caplog.text
+    assert "Likely cause: raw bar data differs from training" in caplog.text
+
+
+def test_feature_version_and_dataset_cause_helpers() -> None:
+    assert (
+        _feature_version_from_identity(
+            "US100.cash_features_v56-fvg-dist-raw_23e76c6ecbd1fd76.parquet"
+        )
+        == "v56-fvg-dist-raw"
+    )
+    assert _feature_version_from_identity("not-a-cache.parquet") is None
+    assert _dataset_cause("test_features").startswith("feature computation")
+    assert _dataset_cause("train_ticks").startswith("tick data")

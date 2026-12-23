@@ -68,6 +68,7 @@ def test_every_variant_resolves_and_declares_reward_mode() -> None:
             "rr",
             "equity_delta_r",
             "equity_log_growth",
+            "equity_log_growth_drawdown",
             "survival",
         )
         assert resolved["steps"] > 0

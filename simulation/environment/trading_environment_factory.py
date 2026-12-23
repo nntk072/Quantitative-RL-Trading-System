@@ -364,6 +364,33 @@ def build_eval_common(
         "equity_log_growth_daily_dd_weight": float(
             cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
         ),
+        "equity_log_growth_daily_room_weight": float(
+            cfg.env.get("equity_log_growth_daily_room_weight", 0.0)
+        ),
+        "equity_log_growth_max_loss_room_weight": float(
+            cfg.env.get("equity_log_growth_max_loss_room_weight", 0.0)
+        ),
+        "equity_log_growth_daily_room_start": float(
+            cfg.env.get("equity_log_growth_daily_room_start", 0.5)
+        ),
+        "equity_log_growth_daily_room_end": float(
+            cfg.env.get("equity_log_growth_daily_room_end", 0.8)
+        ),
+        "equity_log_growth_max_loss_room_start": float(
+            cfg.env.get("equity_log_growth_max_loss_room_start", 0.5)
+        ),
+        "equity_log_growth_max_loss_room_end": float(
+            cfg.env.get("equity_log_growth_max_loss_room_end", 0.8)
+        ),
+        "equity_log_growth_entry_friction_weight": float(
+            cfg.env.get("equity_log_growth_entry_friction_weight", 0.0)
+        ),
+        "equity_log_growth_entry_friction_free": int(
+            cfg.env.get("equity_log_growth_entry_friction_free", 2)
+        ),
+        "equity_log_growth_realized_r_weight": float(
+            cfg.env.get("equity_log_growth_realized_r_weight", 0.0)
+        ),
         "equity_log_growth_breach_penalty": float(
             cfg.env.get("equity_log_growth_breach_penalty", -10.0)
         ),
@@ -384,6 +411,7 @@ def build_eval_common(
         "tick_fill_slippage_points": float(resolved_market_slippage),
         "tick_execution_required": tick_execution_required(cfg),
         "max_tick_quote_wait_ms": max_tick_quote_wait_ms(cfg),
+        "news_guard": news_guard_config(cfg.execution.get("news_spike_guard")),
         "server_side_protective_orders": bool(
             cfg.execution.get("server_side_protective_orders", False)
         ),
@@ -758,6 +786,33 @@ def make_env(
         ),
         equity_log_growth_daily_dd_weight=float(
             cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
+        ),
+        equity_log_growth_daily_room_weight=float(
+            cfg.env.get("equity_log_growth_daily_room_weight", 0.0)
+        ),
+        equity_log_growth_max_loss_room_weight=float(
+            cfg.env.get("equity_log_growth_max_loss_room_weight", 0.0)
+        ),
+        equity_log_growth_daily_room_start=float(
+            cfg.env.get("equity_log_growth_daily_room_start", 0.5)
+        ),
+        equity_log_growth_daily_room_end=float(
+            cfg.env.get("equity_log_growth_daily_room_end", 0.8)
+        ),
+        equity_log_growth_max_loss_room_start=float(
+            cfg.env.get("equity_log_growth_max_loss_room_start", 0.5)
+        ),
+        equity_log_growth_max_loss_room_end=float(
+            cfg.env.get("equity_log_growth_max_loss_room_end", 0.8)
+        ),
+        equity_log_growth_entry_friction_weight=float(
+            cfg.env.get("equity_log_growth_entry_friction_weight", 0.0)
+        ),
+        equity_log_growth_entry_friction_free=int(
+            cfg.env.get("equity_log_growth_entry_friction_free", 2)
+        ),
+        equity_log_growth_realized_r_weight=float(
+            cfg.env.get("equity_log_growth_realized_r_weight", 0.0)
         ),
         equity_log_growth_breach_penalty=float(
             cfg.env.get("equity_log_growth_breach_penalty", -10.0)

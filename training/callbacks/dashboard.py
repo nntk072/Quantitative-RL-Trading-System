@@ -65,6 +65,10 @@ _PART_LABELS: tuple[tuple[str, str], ...] = (
     ("breach", "breach"),
     ("sweep", "sweep"),
     ("peak_dd", "peak-dd penalty"),
+    ("daily_room", "daily-room penalty"),
+    ("max_loss_room", "max-loss-room penalty"),
+    ("entry_friction", "entry-friction penalty"),
+    ("realized_r", "realized-R reward"),
 )
 
 

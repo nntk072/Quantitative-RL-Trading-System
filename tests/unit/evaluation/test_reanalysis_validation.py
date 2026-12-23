@@ -164,8 +164,10 @@ def test_stop_schema_and_checkpoint_hash_preserve_legacy_and_versioned_labels(
         == "verified"
     )
     assert validate_checkpoint_manifest_hash(checkpoint, {}) == "unavailable_legacy_manifest"
-    with pytest.raises(ValueError, match="SHA-256"):
+    assert (
         validate_checkpoint_manifest_hash(checkpoint, {"checkpoint": {"sha256": "wrong"}})
+        == "identity_mismatch_warned"
+    )
 
 
 @pytest.mark.parametrize("checkpoint_record", [None, [], {}])

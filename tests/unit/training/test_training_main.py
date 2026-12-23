@@ -378,6 +378,13 @@ def test_checkpoint_preflight_rejects_changed_config_and_foreign_checkpoint(
         training._preflight_campaign_checkpoint(args)
 
 
+def test_checkpoint_preflight_accepts_renamed_campaign_directory(tmp_path: Path) -> None:
+    args = _campaign_args(tmp_path, "train_seed")
+    args.survival_campaign_dir = str(Path(args.survival_campaign_dir).with_name("renamed_arm"))
+
+    training._preflight_campaign_checkpoint(args)
+
+
 def test_checkpoint_preflight_refuses_invalid_resume_and_unverified_existing_artifacts(
     tmp_path: Path,
 ) -> None:
@@ -529,16 +536,6 @@ def test_completed_seed_campaign_skips_training_after_validating_artifacts(
     train.assert_not_called()
 
 
-def test_checkpoint_preflight_rejects_mismatched_campaign_artifact_path(
-    tmp_path: Path,
-) -> None:
-    args = _campaign_args(tmp_path, "train_seed")
-    args.survival_campaign_dir = str(tmp_path / "different" / "arms" / "q0_control")
-
-    with pytest.raises(SystemExit, match="does not match the campaign artifact path"):
-        training._preflight_campaign_checkpoint(args)
-
-
 def test_training_selects_latest_verified_checkpoint_when_preflight_is_reused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -687,3 +684,12 @@ def test_training_rejects_resume_checkpoint_without_a_valid_receipt(
 
     with pytest.raises(SystemExit, match="campaign resume checkpoint is not valid"):
         training.main()
+
+
+def test_identity_problem_refuses_by_default_and_logs_when_accepted(caplog) -> None:
+    with pytest.raises(SystemExit, match="accept_checkpoint_identity_mismatch: true"):
+        training._identity_problem(False, "campaign config changed: sha256 aaa -> bbb")
+
+    with caplog.at_level("WARNING"):
+        training._identity_problem(True, "campaign config changed: sha256 aaa -> bbb")
+    assert "campaign config changed: sha256 aaa -> bbb; proceeding" in caplog.text

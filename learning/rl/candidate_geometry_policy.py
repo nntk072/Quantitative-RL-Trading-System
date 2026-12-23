@@ -48,6 +48,8 @@ class CandidateGeometryConditionedActorHeads(nn.Module):
     Continuous controls and the categorical execution coordinates are stochastic.
     """
 
+    bound_mean: bool = False
+
     def __init__(
         self,
         latent_dim: int,
@@ -209,7 +211,7 @@ class CandidateGeometryConditionedActorHeads(nn.Module):
         context = self.execution_body(torch.cat((market_latent, selected), dim=-1))
         means = cast(torch.Tensor, self.continuous_mean(context))
         logits = {name: layer(context) for name, layer in self.execution_categorical_logits.items()}
-        return means, logits
+        return (torch.tanh(means) if self.bound_mean else means), logits
 
 
 class CandidateGeometryHybridBoxDistribution(SB3Distribution):
@@ -874,6 +876,7 @@ class CandidateGeometryClampedStdMultiInputPolicy(HybridClampedStdMultiInputPoli
             embedding_dim=self.candidate_embedding_dim,
             hidden_dim=self.candidate_execution_hidden_dim,
         )
+        actor.bound_mean = self.bound_action_mean
         self.action_net = actor
         self.candidate_actor = actor
         self.log_std = nn.Parameter(

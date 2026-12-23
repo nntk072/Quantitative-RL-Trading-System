@@ -163,6 +163,11 @@ automatically; inspect the trace and step topology first.
 
 ### Still forbidden
 
+- One Slurm job per run, replay, variant, key, verification, or retry. Queue the
+  whole batch inside one long job (up to the partition limit) that runs its items
+  in sequence, or inside one persistent supervisor. Submit a new job only after the
+  previous one has ended and the new work is a separate resource request, and
+  never to re-run a check that a running job already performs.
 - Any loop/burst that submits short Slurm jobs or steps, including one `srun`
   per variant, retry, test, or monitor. A task expected to take under 120s must
   run as an ordinary command inside an already-running allocation; it must not

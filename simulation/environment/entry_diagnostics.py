@@ -31,6 +31,7 @@ def _empty_entry_diag(
         "hold_risk_floor": 0,
         "rejected_overnight": 0,
         "rejected_blackout": 0,
+        "rejected_warmup": 0,
         "rejected_session_cap": 0,
         "rejected_cooldown": 0,
         "rejected_manipulation": 0,
@@ -56,6 +57,7 @@ def _empty_entry_diag(
 _REJECTION_COUNTERS: dict[str, str] = {
     "overnight_boundary": "rejected_overnight",
     "open_blackout": "rejected_blackout",
+    "warmup_no_entry": "rejected_warmup",
     "session_cap": "rejected_session_cap",
     "entry_cooldown": "rejected_cooldown",
     "manipulation_unconfirmed": "rejected_manipulation",
