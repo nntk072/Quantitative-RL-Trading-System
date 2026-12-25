@@ -1,152 +1,152 @@
 {
-  "captured_on": "2026-11-28",
+  "captured_on": "2026-12-25",
   "overall": {
-    "branch_ratio": 0.8516614869710734,
-    "branches": 16732,
-    "combined_ratio": 0.9111242376831955,
-    "covered_branches": 14250,
-    "covered_lines": 42821,
-    "files": 566,
-    "line_ratio": 0.9327974556702827,
-    "statements": 45906
+    "branch_ratio": 0.8230796841349605,
+    "branches": 27860,
+    "combined_ratio": 0.8899950989342584,
+    "covered_branches": 22931,
+    "covered_lines": 69681,
+    "files": 751,
+    "line_ratio": 0.9144608196957965,
+    "statements": 76199
   },
   "packages": {
     "artifacts": {
-      "branch_ratio": 1.0,
-      "branches": 88,
-      "covered_branches": 88,
-      "covered_lines": 360,
-      "files": 9,
-      "line_ratio": 1.0,
-      "statements": 360
+      "branch_ratio": 0.9948979591836735,
+      "branches": 392,
+      "covered_branches": 390,
+      "covered_lines": 1293,
+      "files": 22,
+      "line_ratio": 0.999227202472952,
+      "statements": 1294
     },
     "compute": {
-      "branch_ratio": 0.971830985915493,
-      "branches": 426,
-      "covered_branches": 414,
-      "covered_lines": 1168,
-      "files": 13,
-      "line_ratio": 0.9915110356536503,
-      "statements": 1178
+      "branch_ratio": 0.9964664310954063,
+      "branches": 566,
+      "covered_branches": 564,
+      "covered_lines": 1557,
+      "files": 17,
+      "line_ratio": 0.9987171263630532,
+      "statements": 1559
     },
     "configuration": {
-      "branch_ratio": 1.0,
-      "branches": 88,
-      "covered_branches": 88,
-      "covered_lines": 201,
+      "branch_ratio": 0.9733333333333334,
+      "branches": 150,
+      "covered_branches": 146,
+      "covered_lines": 293,
       "files": 5,
       "line_ratio": 1.0,
-      "statements": 201
+      "statements": 293
     },
     "decisioning": {
-      "branch_ratio": 1.0,
-      "branches": 206,
-      "covered_branches": 206,
-      "covered_lines": 604,
-      "files": 10,
-      "line_ratio": 1.0,
-      "statements": 604
+      "branch_ratio": 0.9744525547445255,
+      "branches": 274,
+      "covered_branches": 267,
+      "covered_lines": 705,
+      "files": 11,
+      "line_ratio": 0.9873949579831933,
+      "statements": 714
     },
     "evaluation": {
-      "branch_ratio": 0.8135946622185154,
-      "branches": 4796,
-      "covered_branches": 3902,
-      "covered_lines": 11083,
-      "files": 123,
-      "line_ratio": 0.9025244299674267,
-      "statements": 12280
+      "branch_ratio": 0.812266500622665,
+      "branches": 6424,
+      "covered_branches": 5218,
+      "covered_lines": 15742,
+      "files": 175,
+      "line_ratio": 0.9006236054694204,
+      "statements": 17479
     },
     "experiments": {
-      "branch_ratio": 0.8341503267973857,
-      "branches": 1224,
-      "covered_branches": 1021,
-      "covered_lines": 2960,
-      "files": 25,
-      "line_ratio": 0.9107692307692308,
-      "statements": 3250
+      "branch_ratio": 0.82890625,
+      "branches": 2560,
+      "covered_branches": 2122,
+      "covered_lines": 6443,
+      "files": 59,
+      "line_ratio": 0.9140303589161584,
+      "statements": 7049
     },
     "features": {
-      "branch_ratio": 0.922976501305483,
-      "branches": 1532,
-      "covered_branches": 1414,
-      "covered_lines": 4053,
-      "files": 40,
-      "line_ratio": 0.9782766111513396,
-      "statements": 4143
+      "branch_ratio": 0.9363406408094435,
+      "branches": 2372,
+      "covered_branches": 2221,
+      "covered_lines": 6625,
+      "files": 57,
+      "line_ratio": 0.9809002072845721,
+      "statements": 6754
     },
     "integrations": {
-      "branch_ratio": 0.9010791366906474,
-      "branches": 556,
-      "covered_branches": 501,
-      "covered_lines": 1636,
-      "files": 30,
-      "line_ratio": 0.9802276812462553,
-      "statements": 1669
+      "branch_ratio": 0.6872082166199813,
+      "branches": 2142,
+      "covered_branches": 1472,
+      "covered_lines": 5048,
+      "files": 52,
+      "line_ratio": 0.8409128768948859,
+      "statements": 6003
     },
     "learning": {
-      "branch_ratio": 0.8181076672104405,
-      "branches": 1226,
-      "covered_branches": 1003,
-      "covered_lines": 3288,
-      "files": 26,
-      "line_ratio": 0.9325014180374361,
-      "statements": 3526
+      "branch_ratio": 0.8415906127770535,
+      "branches": 1534,
+      "covered_branches": 1291,
+      "covered_lines": 4002,
+      "files": 34,
+      "line_ratio": 0.9367977528089888,
+      "statements": 4272
     },
     "live": {
-      "branch_ratio": 1.0,
-      "branches": 50,
-      "covered_branches": 50,
-      "covered_lines": 168,
-      "files": 5,
-      "line_ratio": 1.0,
-      "statements": 168
+      "branch_ratio": 0.6761744966442953,
+      "branches": 1192,
+      "covered_branches": 806,
+      "covered_lines": 2527,
+      "files": 27,
+      "line_ratio": 0.80864,
+      "statements": 3125
     },
     "market_data": {
-      "branch_ratio": 0.9695259593679458,
-      "branches": 886,
-      "covered_branches": 859,
-      "covered_lines": 2448,
-      "files": 34,
-      "line_ratio": 0.9943135662063363,
-      "statements": 2462
+      "branch_ratio": 0.8341463414634146,
+      "branches": 2460,
+      "covered_branches": 2052,
+      "covered_lines": 6069,
+      "files": 55,
+      "line_ratio": 0.9272727272727272,
+      "statements": 6545
     },
     "models": {
-      "branch_ratio": 0.9841269841269841,
-      "branches": 126,
-      "covered_branches": 124,
-      "covered_lines": 861,
+      "branch_ratio": 0.987012987012987,
+      "branches": 154,
+      "covered_branches": 152,
+      "covered_lines": 938,
       "files": 24,
       "line_ratio": 1.0,
-      "statements": 861
+      "statements": 938
     },
     "simulation": {
-      "branch_ratio": 0.8251798561151079,
-      "branches": 2780,
-      "covered_branches": 2294,
-      "covered_lines": 6854,
-      "files": 119,
-      "line_ratio": 0.9068536649907383,
-      "statements": 7558
+      "branch_ratio": 0.8138297872340425,
+      "branches": 3760,
+      "covered_branches": 3060,
+      "covered_lines": 9101,
+      "files": 103,
+      "line_ratio": 0.9052118559777204,
+      "statements": 10054
     },
     "trading": {
-      "branch_ratio": 0.9323529411764706,
-      "branches": 1020,
-      "covered_branches": 951,
-      "covered_lines": 2563,
-      "files": 47,
-      "line_ratio": 0.9737841945288754,
-      "statements": 2632
+      "branch_ratio": 0.8609756097560975,
+      "branches": 1640,
+      "covered_branches": 1412,
+      "covered_lines": 3625,
+      "files": 51,
+      "line_ratio": 0.9359669506842241,
+      "statements": 3873
     },
     "training": {
-      "branch_ratio": 0.7725694444444444,
-      "branches": 1728,
-      "covered_branches": 1335,
-      "covered_lines": 4574,
-      "files": 56,
-      "line_ratio": 0.9122457120063822,
-      "statements": 5014
+      "branch_ratio": 0.7848214285714286,
+      "branches": 2240,
+      "covered_branches": 1758,
+      "covered_lines": 5713,
+      "files": 59,
+      "line_ratio": 0.9145189691051705,
+      "statements": 6247
     }
   },
-  "source_branch": "main",
-  "source_commit": "8ef76e783645c9f4212778f6efad8796b0bb7300"
+  "source_branch": "main-native",
+  "source_commit": "802ab157d69c472b6dd4bbf34a00f2f4f4393bfc"
 }

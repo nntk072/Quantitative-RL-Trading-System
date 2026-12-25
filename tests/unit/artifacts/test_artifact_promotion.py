@@ -332,3 +332,16 @@ def test_validation_evidence_requires_command_and_passed_checks(
 ) -> None:
     with pytest.raises(ValueError, match="baseline validation evidence"):
         BaselineValidation(command, checks)
+
+
+def test_promotion_rejects_malformed_expected_source_sha256(tmp_path: Path) -> None:
+    source = tmp_path / "candidate.json"
+    source.write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="expected_source_sha256 must be a lowercase SHA-256"):
+        promote_to_baseline(
+            source,
+            tmp_path / "baseline-bad-sha",
+            _baseline_manifest(),
+            validate=lambda _: BaselineValidation("validate", ("manifest",)),
+            expected_source_sha256="NOT-A-VALID-SHA256",
+        )
