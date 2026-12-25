@@ -119,4 +119,5 @@ Keep external calls at adapter boundaries, validate returned data and order stat
 
 | Module | Reason |
 | --- | --- |
+| `cqg_webapi/native_client.py` | CQG WebAPI protobuf session startup, subscription state machine, correlated request/reject routing, and fail-closed fill normalization share one protocol boundary. |
 | `databento/historical.py` | Request bounds, pagination, cursor recovery, and event assembly share one historical retrieval lifecycle; extraction needs replay tests for stable bounds and duplicate-free resume. |

@@ -17380,7 +17380,7 @@
       "name": "_artifact",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 110,
+      "source_line": 114,
       "source_module": "evaluation.reporting.matched_setup_baseline_bundle",
       "source_path": "evaluation/reporting/matched_setup_baseline_bundle.py"
     },
@@ -17392,7 +17392,7 @@
       "name": "_canonical_sha256",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 65,
+      "source_line": 69,
       "source_module": "evaluation.reporting.matched_setup_baseline_bundle",
       "source_path": "evaluation/reporting/matched_setup_baseline_bundle.py"
     },
@@ -17404,7 +17404,7 @@
       "name": "_frame_csv_bytes",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 154,
+      "source_line": 158,
       "source_module": "evaluation.reporting.matched_setup_baseline_bundle",
       "source_path": "evaluation/reporting/matched_setup_baseline_bundle.py"
     },
@@ -17416,7 +17416,7 @@
       "name": "_frame_record",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 92,
+      "source_line": 96,
       "source_module": "evaluation.reporting.matched_setup_baseline_bundle",
       "source_path": "evaluation/reporting/matched_setup_baseline_bundle.py"
     },
@@ -17440,7 +17440,7 @@
       "name": "_paired_interval_record",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 183,
+      "source_line": 187,
       "source_module": "evaluation.reporting.matched_setup_baseline_bundle",
       "source_path": "evaluation/reporting/matched_setup_baseline_bundle.py"
     },
@@ -17452,7 +17452,7 @@
       "name": "_tickbook_record",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 166,
+      "source_line": 170,
       "source_module": "evaluation.reporting.matched_setup_baseline_bundle",
       "source_path": "evaluation/reporting/matched_setup_baseline_bundle.py"
     },
@@ -17464,7 +17464,7 @@
       "name": "_unknown",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 80,
+      "source_line": 84,
       "source_module": "evaluation.reporting.matched_setup_baseline_bundle",
       "source_path": "evaluation/reporting/matched_setup_baseline_bundle.py"
     },
@@ -17476,7 +17476,7 @@
       "name": "_write_frame",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 143,
+      "source_line": 147,
       "source_module": "evaluation.reporting.matched_setup_baseline_bundle",
       "source_path": "evaluation/reporting/matched_setup_baseline_bundle.py"
     },
@@ -31096,7 +31096,7 @@
       "name": "NativeRithmicClient",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 32,
+      "source_line": 33,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31696,7 +31696,7 @@
       "name": "NativeRithmicClient.account_snapshot",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 422,
+      "source_line": 429,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31708,7 +31708,7 @@
       "name": "NativeRithmicClient.add_execution_listener",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 475,
+      "source_line": 482,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31720,7 +31720,7 @@
       "name": "NativeRithmicClient.add_order_listener",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 485,
+      "source_line": 492,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31732,7 +31732,7 @@
       "name": "NativeRithmicClient.add_quote_listener",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 495,
+      "source_line": 502,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31744,7 +31744,7 @@
       "name": "NativeRithmicClient.cancel_order",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 367,
+      "source_line": 374,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31756,7 +31756,7 @@
       "name": "NativeRithmicClient.close",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 720,
+      "source_line": 727,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31768,7 +31768,7 @@
       "name": "NativeRithmicClient.connect",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 144,
+      "source_line": 145,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31780,7 +31780,7 @@
       "name": "NativeRithmicClient.connect_profile",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 203,
+      "source_line": 206,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31792,7 +31792,7 @@
       "name": "NativeRithmicClient.positions_snapshot",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 382,
+      "source_line": 389,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31804,7 +31804,7 @@
       "name": "NativeRithmicClient.reconciliation_snapshot",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 452,
+      "source_line": 459,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31816,7 +31816,7 @@
       "name": "NativeRithmicClient.submit_order",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 292,
+      "source_line": 295,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31828,7 +31828,7 @@
       "name": "_event_source_ns",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 819,
+      "source_line": 826,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31840,7 +31840,7 @@
       "name": "_get",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 738,
+      "source_line": 745,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31852,7 +31852,7 @@
       "name": "_money_cents",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 752,
+      "source_line": 759,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31864,7 +31864,7 @@
       "name": "_optional_text",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 861,
+      "source_line": 868,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31876,7 +31876,7 @@
       "name": "_price_ticks",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 772,
+      "source_line": 779,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31888,7 +31888,7 @@
       "name": "_sequence_number",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 846,
+      "source_line": 853,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },
@@ -31900,7 +31900,7 @@
       "name": "_source_ns",
       "numpy_style": false,
       "package": "integrations",
-      "source_line": 792,
+      "source_line": 799,
       "source_module": "integrations.rithmic.native_client",
       "source_path": "integrations/rithmic/native_client.py"
     },

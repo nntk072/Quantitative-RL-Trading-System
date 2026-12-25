@@ -263,14 +263,16 @@ def test_history_api_failure_and_disconnect_are_fail_closed():
         adapter.account()
 ```
 
-2. [test fixture: `test_profile_factory_binds_the_configured_mt5_account_and_routes`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L189)
+2. [test fixture: `test_profile_factory_binds_the_configured_mt5_account_and_routes`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L196)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 def test_profile_factory_binds_the_configured_mt5_account_and_routes() -> None:
     module = FakeMetaTrader5()
-    adapter = create_mt5_adapter_from_profile(_profile(), {"password": "secret"}, api_module=module)
+    adapter = create_mt5_adapter_from_profile(
+        _profile(), {"password": _TEST_CRED}, api_module=module
+    )
 
     assert isinstance(adapter, Mt5BrokerAdapter)
     assert module.initialize_call is not None

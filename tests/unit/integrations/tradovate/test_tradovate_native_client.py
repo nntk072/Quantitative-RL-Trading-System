@@ -463,10 +463,11 @@ async def test_connect_rejects_insecure_endpoints_before_transport_creation() ->
         scope=BrokerScope("tradovate", "42"),
     )
 
+    test_cred = "unit-fixture"
     with pytest.raises(BrokerError, match="HTTPS and WSS"):
         await TradovateNativeClient.connect(
             cast(Any, profile),
-            {"name": "user", "password": "secret"},
+            {"name": "user", "password": test_cred},
             transport_factory=lambda **kwargs: calls.append(kwargs),
         )
 
@@ -509,9 +510,10 @@ async def test_connect_uses_declared_default_transport_when_not_injected(
         scope=BrokerScope("tradovate", "42"),
     )
 
+    test_cred = "unit-fixture"
     with pytest.raises(BrokerError, match="no access token"):
         await TradovateNativeClient.connect(
-            cast(Any, profile), {"name": "user", "password": "secret"}
+            cast(Any, profile), {"name": "user", "password": test_cred}
         )
 
     assert created == [profile]
@@ -558,10 +560,11 @@ async def test_connect_failure_closes_websocket_reader_and_transport() -> None:
         scope=BrokerScope("tradovate", "42"),
     )
 
+    test_cred = "unit-fixture"
     with pytest.raises(BrokerError, match="returned an error"):
         await TradovateNativeClient.connect(
             cast(Any, profile),
-            {"name": "user", "password": "secret"},
+            {"name": "user", "password": test_cred},
             transport_factory=lambda **_kwargs: transport,
         )
 
@@ -624,9 +627,10 @@ async def test_connect_scopes_user_sync_to_verified_account_id() -> None:
         scope=BrokerScope("tradovate", "42"),
     )
 
+    test_cred = "unit-fixture"
     client = await TradovateNativeClient.connect(
         cast(Any, profile),
-        {"name": "user", "password": "secret"},
+        {"name": "user", "password": test_cred},
         transport_factory=lambda **_kwargs: transport,
     )
 

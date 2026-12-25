@@ -60,6 +60,10 @@
     "table": "run_attempts"
   },
   {
+    "rows": 0,
+    "table": "run_attempt_events"
+  },
+  {
     "rows": 2,
     "table": "evaluations"
   },

@@ -65,14 +65,16 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_profile_factory_binds_the_configured_mt5_account_and_routes`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L183)
+1. [test fixture: `test_profile_factory_binds_the_configured_mt5_account_and_routes`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L188)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 def test_profile_factory_binds_the_configured_mt5_account_and_routes() -> None:
     module = FakeMetaTrader5()
-    adapter = create_mt5_adapter_from_profile(_profile(), {"password": "secret"}, api_module=module)
+    adapter = create_mt5_adapter_from_profile(
+        _profile(), {"password": _TEST_CRED}, api_module=module
+    )
 
     assert isinstance(adapter, Mt5BrokerAdapter)
     assert module.initialize_call is not None
@@ -81,7 +83,7 @@ def test_profile_factory_binds_the_configured_mt5_account_and_routes() -> None:
     adapter.close()
 ```
 
-2. [test fixture: `test_profile_factory_rejects_disabled_profile_before_terminal_initialization`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L196)
+2. [test fixture: `test_profile_factory_rejects_disabled_profile_before_terminal_initialization`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L203)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -91,7 +93,7 @@ def test_profile_factory_rejects_disabled_profile_before_terminal_initialization
 
     with pytest.raises(BrokerError, match="profile is disabled"):
         create_mt5_adapter_from_profile(
-            _profile(enabled=False), {"password": "secret"}, api_module=module
+            _profile(enabled=False), {"password": _TEST_CRED}, api_module=module
         )
 
     assert module.initialize_call is None
@@ -150,14 +152,14 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_native_terminal_connects_to_requested_identity_and_forwards_api`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L124)
+1. [test fixture: `test_native_terminal_connects_to_requested_identity_and_forwards_api`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L127)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
         ("/opt/mt5/terminal64.exe",),
-        {"login": 123, "password": "secret", "server": "Demo", "timeout": 12_000},
+        {"login": 123, "password": _TEST_CRED, "server": "Demo", "timeout": 12_000},
     )
     assert terminal.symbol_info("EURUSD") == ("symbol", "EURUSD")
     assert terminal.history_orders_get(10, 20) == ("history_orders", 10, 20)
@@ -165,14 +167,16 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert module.shutdown_calls == 1
 ```
 
-2. [test fixture: `test_native_terminal_rechecks_identity_before_each_api_call`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L165)
+2. [test fixture: `test_native_terminal_rechecks_identity_before_each_api_call`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L170)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 def test_native_terminal_rechecks_identity_before_each_api_call() -> None:
     module = FakeMetaTrader5()
-    terminal = MetaTrader5Terminal.connect(123, password="secret", server="Demo", api_module=module)
+    terminal = MetaTrader5Terminal.connect(
+        123, password=_TEST_CRED, server="Demo", api_module=module
+    )
     try:
         module.account = SimpleNamespace(login=456, server="Demo")
         with pytest.raises(BrokerError, match="identity changed"):
@@ -225,7 +229,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_native_terminal_connects_to_requested_identity_and_forwards_api`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L109)
+1. [test fixture: `test_native_terminal_connects_to_requested_identity_and_forwards_api`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L112)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -234,7 +238,7 @@ def test_native_terminal_connects_to_requested_identity_and_forwards_api() -> No
     module = FakeMetaTrader5()
     terminal = MetaTrader5Terminal.connect(
         123,
-        password="secret",
+        password=_TEST_CRED,
         server="Demo",
         terminal_path="/opt/mt5/terminal64.exe",
         timeout_ms=12_000,
@@ -243,12 +247,12 @@ def test_native_terminal_connects_to_requested_identity_and_forwards_api() -> No
 
     assert module.initialize_call == (
         ("/opt/mt5/terminal64.exe",),
-        {"login": 123, "password": "secret", "server": "Demo", "timeout": 12_000},
+        {"login": 123, "password": _TEST_CRED, "server": "Demo", "timeout": 12_000},
     )
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_native_terminal_rejects_account_or_server_mismatch_and_shuts_down`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L133)
+2. [test fixture: `test_native_terminal_rejects_account_or_server_mismatch_and_shuts_down`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L136)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -258,7 +262,7 @@ def test_native_terminal_rejects_account_or_server_mismatch_and_shuts_down() -> 
     module.account = SimpleNamespace(login=456, server="Other")
 
     with pytest.raises(BrokerError, match="identity"):
-        MetaTrader5Terminal.connect(123, password="secret", server="Demo", api_module=module)
+        MetaTrader5Terminal.connect(123, password=_TEST_CRED, server="Demo", api_module=module)
 
     assert module.shutdown_calls == 1
 ```
@@ -338,7 +342,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_native_terminal_connects_to_requested_identity_and_forwards_api`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L123)
+1. [test fixture: `test_native_terminal_connects_to_requested_identity_and_forwards_api`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L126)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -346,7 +350,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller setup omitted …
     assert module.initialize_call == (
         ("/opt/mt5/terminal64.exe",),
-        {"login": 123, "password": "secret", "server": "Demo", "timeout": 12_000},
+        {"login": 123, "password": _TEST_CRED, "server": "Demo", "timeout": 12_000},
     )
     assert terminal.symbol_info("EURUSD") == ("symbol", "EURUSD")
     assert terminal.history_orders_get(10, 20) == ("history_orders", 10, 20)
@@ -511,14 +515,16 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_native_terminal_rechecks_identity_before_each_api_call`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L163)
+1. [test fixture: `test_native_terminal_rechecks_identity_before_each_api_call`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L168)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 def test_native_terminal_rechecks_identity_before_each_api_call() -> None:
     module = FakeMetaTrader5()
-    terminal = MetaTrader5Terminal.connect(123, password="secret", server="Demo", api_module=module)
+    terminal = MetaTrader5Terminal.connect(
+        123, password=_TEST_CRED, server="Demo", api_module=module
+    )
     try:
         module.account = SimpleNamespace(login=456, server="Demo")
         with pytest.raises(BrokerError, match="identity changed"):
@@ -586,7 +592,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_native_terminal_connects_to_requested_identity_and_forwards_api`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L122)
+1. [test fixture: `test_native_terminal_connects_to_requested_identity_and_forwards_api`](../../../../tests/unit/integrations/mt5/test_native_terminal.py#L125)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -595,7 +601,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
     assert module.initialize_call == (
         ("/opt/mt5/terminal64.exe",),
-        {"login": 123, "password": "secret", "server": "Demo", "timeout": 12_000},
+        {"login": 123, "password": _TEST_CRED, "server": "Demo", "timeout": 12_000},
     )
     assert terminal.symbol_info("EURUSD") == ("symbol", "EURUSD")
     assert terminal.history_orders_get(10, 20) == ("history_orders", 10, 20)

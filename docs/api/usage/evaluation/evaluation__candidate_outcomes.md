@@ -52,7 +52,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `build_synthetic_registered_samples`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L1170)
+1. [test fixture: `build_synthetic_registered_samples`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L1171)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -295,7 +295,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `build_synthetic_registered_samples`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L1187)
+1. [test fixture: `build_synthetic_registered_samples`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L1188)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

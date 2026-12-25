@@ -16,6 +16,7 @@
 | comparison_memberships | 3 |
 | artifact_refs | 14 |
 | run_attempts | 3 |
+| run_attempt_events | 0 |
 | evaluations | 2 |
 | ledger_artifacts | 9 |
 | metrics | 56 |

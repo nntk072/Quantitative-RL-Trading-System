@@ -953,6 +953,7 @@ print(json.dumps({
 def test_main_impl_uses_registered_candidate_context_and_publishes_dev_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    pytest.importorskip("lightgbm")
     layout = RegistryLayout(tmp_path / "registry")
     work = tmp_path / "study-work"
     work.mkdir()

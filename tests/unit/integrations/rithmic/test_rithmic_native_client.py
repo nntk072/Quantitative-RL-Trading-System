@@ -305,9 +305,10 @@ async def test_connection_subscribes_only_exact_configured_bbo_routes(
     monkeypatch.setitem(sys.modules, "async_rithmic", provider_module)
     monkeypatch.setitem(sys.modules, "async_rithmic.enums", enum_module)
 
+    test_cred = "unit-fixture"
     client = await NativeRithmicClient.connect(
         user="user",
-        password="secret",
+        password=test_cred,
         system_name="system",
         app_name="test",
         app_version="1",

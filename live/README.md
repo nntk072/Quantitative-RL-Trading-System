@@ -66,3 +66,4 @@ Keep configured risk limits aligned with training/account limits. Preserve hard 
 | --- | --- |
 | `control_plane/oms.py` | Durable intent/order transitions, fencing, outbox writes, and snapshot reconciliation share transactional state boundaries; extraction needs crash and concurrency characterization before changing those boundaries. |
 | `contract/runtime.py` | Broker-neutral submit, reconciliation, and durable state transitions share one runtime ownership boundary; extraction needs crash and replay characterization before changing those transaction semantics. |
+| `contract/provider.py` | Dynamic provider profile validation, capability narrowing, credential-by-reference checks, and exact-key registry enforcement share one security-critical trust boundary. |

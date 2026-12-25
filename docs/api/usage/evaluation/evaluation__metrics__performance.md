@@ -359,7 +359,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `_paired_interval_record`](../../../../evaluation/reporting/matched_setup_baseline_bundle.py#L314)
+1. [production caller: `_paired_interval_record`](../../../../evaluation/reporting/matched_setup_baseline_bundle.py#L318)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -874,7 +874,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `_paired_interval_record`](../../../../evaluation/reporting/matched_setup_baseline_bundle.py#L314)
+1. [production caller: `_paired_interval_record`](../../../../evaluation/reporting/matched_setup_baseline_bundle.py#L318)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

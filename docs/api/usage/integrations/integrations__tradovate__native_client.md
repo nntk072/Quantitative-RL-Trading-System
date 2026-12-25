@@ -182,20 +182,20 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert calls == []
 ```
 
-2. [test fixture: `test_connect_rejects_insecure_endpoints_before_transport_creation`](../../../../tests/unit/integrations/tradovate/test_tradovate_native_client.py#L467)
+2. [test fixture: `test_connect_rejects_insecure_endpoints_before_transport_creation`](../../../../tests/unit/integrations/tradovate/test_tradovate_native_client.py#L468)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        ),
         scope=BrokerScope("tradovate", "42"),
     )
 
+    test_cred = "unit-fixture"
     with pytest.raises(BrokerError, match="HTTPS and WSS"):
         await TradovateNativeClient.connect(
             cast(Any, profile),
-            {"name": "user", "password": "secret"},
+            {"name": "user", "password": test_cred},
             transport_factory=lambda **kwargs: calls.append(kwargs),
         )
 

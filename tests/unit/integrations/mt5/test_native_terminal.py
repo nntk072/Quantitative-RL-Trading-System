@@ -104,11 +104,14 @@ def _profile(*, enabled: bool = True) -> BrokerProfile:
     )
 
 
+_TEST_CRED = "unit-fixture"
+
+
 def test_native_terminal_connects_to_requested_identity_and_forwards_api() -> None:
     module = FakeMetaTrader5()
     terminal = MetaTrader5Terminal.connect(
         123,
-        password="secret",
+        password=_TEST_CRED,
         server="Demo",
         terminal_path="/opt/mt5/terminal64.exe",
         timeout_ms=12_000,
@@ -117,7 +120,7 @@ def test_native_terminal_connects_to_requested_identity_and_forwards_api() -> No
 
     assert module.initialize_call == (
         ("/opt/mt5/terminal64.exe",),
-        {"login": 123, "password": "secret", "server": "Demo", "timeout": 12_000},
+        {"login": 123, "password": _TEST_CRED, "server": "Demo", "timeout": 12_000},
     )
     assert terminal.symbol_info("EURUSD") == ("symbol", "EURUSD")
     assert terminal.history_orders_get(10, 20) == ("history_orders", 10, 20)
@@ -130,7 +133,7 @@ def test_native_terminal_rejects_account_or_server_mismatch_and_shuts_down() -> 
     module.account = SimpleNamespace(login=456, server="Other")
 
     with pytest.raises(BrokerError, match="identity"):
-        MetaTrader5Terminal.connect(123, password="secret", server="Demo", api_module=module)
+        MetaTrader5Terminal.connect(123, password=_TEST_CRED, server="Demo", api_module=module)
 
     assert module.shutdown_calls == 1
 
@@ -140,7 +143,7 @@ def test_native_terminal_fails_when_initialize_is_rejected() -> None:
     module.initialize_result = False
 
     with pytest.raises(BrokerError, match="initializ"):
-        MetaTrader5Terminal.connect(123, password="secret", server="Demo", api_module=module)
+        MetaTrader5Terminal.connect(123, password=_TEST_CRED, server="Demo", api_module=module)
 
     assert module.shutdown_calls == 0
 
@@ -156,7 +159,9 @@ def test_native_terminal_rejects_empty_password_before_initialization() -> None:
 
 def test_native_terminal_rechecks_identity_before_each_api_call() -> None:
     module = FakeMetaTrader5()
-    terminal = MetaTrader5Terminal.connect(123, password="secret", server="Demo", api_module=module)
+    terminal = MetaTrader5Terminal.connect(
+        123, password=_TEST_CRED, server="Demo", api_module=module
+    )
     try:
         module.account = SimpleNamespace(login=456, server="Demo")
         with pytest.raises(BrokerError, match="identity changed"):
@@ -167,12 +172,12 @@ def test_native_terminal_rechecks_identity_before_each_api_call() -> None:
 
 def test_native_terminal_allows_only_one_managed_process_connection() -> None:
     first = MetaTrader5Terminal.connect(
-        123, password="secret", server="Demo", api_module=FakeMetaTrader5()
+        123, password=_TEST_CRED, server="Demo", api_module=FakeMetaTrader5()
     )
     try:
         with pytest.raises(BrokerError, match="already has a managed connection"):
             MetaTrader5Terminal.connect(
-                456, password="secret", server="Other", api_module=FakeMetaTrader5()
+                456, password=_TEST_CRED, server="Other", api_module=FakeMetaTrader5()
             )
     finally:
         first.close()
@@ -180,7 +185,9 @@ def test_native_terminal_allows_only_one_managed_process_connection() -> None:
 
 def test_profile_factory_binds_the_configured_mt5_account_and_routes() -> None:
     module = FakeMetaTrader5()
-    adapter = create_mt5_adapter_from_profile(_profile(), {"password": "secret"}, api_module=module)
+    adapter = create_mt5_adapter_from_profile(
+        _profile(), {"password": _TEST_CRED}, api_module=module
+    )
 
     assert isinstance(adapter, Mt5BrokerAdapter)
     assert module.initialize_call is not None
@@ -194,7 +201,7 @@ def test_profile_factory_rejects_disabled_profile_before_terminal_initialization
 
     with pytest.raises(BrokerError, match="profile is disabled"):
         create_mt5_adapter_from_profile(
-            _profile(enabled=False), {"password": "secret"}, api_module=module
+            _profile(enabled=False), {"password": _TEST_CRED}, api_module=module
         )
 
     assert module.initialize_call is None

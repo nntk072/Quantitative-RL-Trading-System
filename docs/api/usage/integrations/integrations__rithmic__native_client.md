@@ -8,7 +8,7 @@ This page contains 12 public callable records owned by `integrations.rithmic.nat
 
 **Purpose:** Adapt one connected SDK client to the normalized Rithmic client protocol.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient` · **Source:** [integrations/rithmic/native_client.py:32](../../../../integrations/rithmic/native_client.py#L32)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient` · **Source:** [integrations/rithmic/native_client.py:33](../../../../integrations/rithmic/native_client.py#L33)
 
 **Observed usage:**
 
@@ -53,7 +53,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Read one account summary and convert balance and equity to cents.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.account_snapshot` · **Source:** [integrations/rithmic/native_client.py:422](../../../../integrations/rithmic/native_client.py#L422)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.account_snapshot` · **Source:** [integrations/rithmic/native_client.py:429](../../../../integrations/rithmic/native_client.py#L429)
 
 **Inputs and outputs:**
 
@@ -106,7 +106,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Register a consumer for exact, account-scoped normalized SDK fills.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.add_execution_listener` · **Source:** [integrations/rithmic/native_client.py:475](../../../../integrations/rithmic/native_client.py#L475)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.add_execution_listener` · **Source:** [integrations/rithmic/native_client.py:482](../../../../integrations/rithmic/native_client.py#L482)
 
 **Inputs and outputs:**
 
@@ -132,7 +132,7 @@ def test_sdk_claims_order_callbacks_without_claiming_unavailable_quote_or_fill_u
         client.add_execution_listener(lambda _execution: None)
 ```
 
-2. [test fixture: `test_profile_tick_mapping_normalizes_fill_and_cancels_callback`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L365)
+2. [test fixture: `test_profile_tick_mapping_normalizes_fill_and_cancels_callback`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L366)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -165,7 +165,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Register a consumer for exact, account-scoped Rithmic order reports.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.add_order_listener` · **Source:** [integrations/rithmic/native_client.py:485](../../../../integrations/rithmic/native_client.py#L485)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.add_order_listener` · **Source:** [integrations/rithmic/native_client.py:492](../../../../integrations/rithmic/native_client.py#L492)
 
 **Inputs and outputs:**
 
@@ -189,7 +189,7 @@ def test_native_client_does_not_claim_order_callbacks_without_event_stream():
         client.add_order_listener(lambda _report: None)
 ```
 
-2. [test fixture: `test_order_callbacks_normalize_open_and_terminal_complete_notifications`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L479)
+2. [test fixture: `test_order_callbacks_normalize_open_and_terminal_complete_notifications`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L480)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -222,7 +222,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Register a consumer for exact, account-routed Rithmic BBO updates.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.add_quote_listener` · **Source:** [integrations/rithmic/native_client.py:495](../../../../integrations/rithmic/native_client.py#L495)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.add_quote_listener` · **Source:** [integrations/rithmic/native_client.py:502](../../../../integrations/rithmic/native_client.py#L502)
 
 **Inputs and outputs:**
 
@@ -258,7 +258,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Cancel one Rithmic basket in the bound account.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.cancel_order` · **Source:** [integrations/rithmic/native_client.py:367](../../../../integrations/rithmic/native_client.py#L367)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.cancel_order` · **Source:** [integrations/rithmic/native_client.py:374](../../../../integrations/rithmic/native_client.py#L374)
 
 **Inputs and outputs:**
 
@@ -301,7 +301,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Unregister the fill callback and disconnect the SDK once.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.close` · **Source:** [integrations/rithmic/native_client.py:720](../../../../integrations/rithmic/native_client.py#L720)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.close` · **Source:** [integrations/rithmic/native_client.py:727](../../../../integrations/rithmic/native_client.py#L727)
 
 **Observed usage:**
 
@@ -344,7 +344,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Construct and connect the pinned SDK only when explicitly invoked.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.connect` · **Source:** [integrations/rithmic/native_client.py:144](../../../../integrations/rithmic/native_client.py#L144)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.connect` · **Source:** [integrations/rithmic/native_client.py:145](../../../../integrations/rithmic/native_client.py#L145)
 
 **Inputs and outputs:**
 
@@ -369,20 +369,20 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_connection_subscribes_only_exact_configured_bbo_routes`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L308)
+1. [test fixture: `test_connection_subscribes_only_exact_configured_bbo_routes`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L309)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    provider_module.RithmicClient = lambda **_kwargs: sdk
     enum_module.DataType = SimpleNamespace(BBO=2)
     monkeypatch.setitem(sys.modules, "async_rithmic", provider_module)
     monkeypatch.setitem(sys.modules, "async_rithmic.enums", enum_module)
 
+    test_cred = "unit-fixture"
     client = await NativeRithmicClient.connect(
         user="user",
-        password="secret",
+        password=test_cred,
         system_name="system",
         app_name="test",
         app_version="1",
@@ -395,7 +395,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     await client.close()
 ```
 
-2. [production caller: `connect_profile`](../../../../integrations/rithmic/native_client.py#L251)
+2. [production caller: `connect_profile`](../../../../integrations/rithmic/native_client.py#L254)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -429,7 +429,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve one enabled Rithmic profile and connect using its exact bindings.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.connect_profile` · **Source:** [integrations/rithmic/native_client.py:203](../../../../integrations/rithmic/native_client.py#L203)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.connect_profile` · **Source:** [integrations/rithmic/native_client.py:206](../../../../integrations/rithmic/native_client.py#L206)
 
 **Inputs and outputs:**
 
@@ -448,7 +448,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_connect_profile_builds_exact_routes_and_settings`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L333)
+1. [test fixture: `test_connect_profile_builds_exact_routes_and_settings`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L334)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -469,7 +469,7 @@ async def test_connect_profile_builds_exact_routes_and_settings(monkeypatch):
     assert captured["url"] == "example.invalid:443"
 ```
 
-2. [test fixture: `test_connect_profile_rejects_disabled_or_extra_credentials`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L349)
+2. [test fixture: `test_connect_profile_rejects_disabled_or_extra_credentials`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L350)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -502,7 +502,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Read account positions and convert exact provider quantities to lots.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.positions_snapshot` · **Source:** [integrations/rithmic/native_client.py:382](../../../../integrations/rithmic/native_client.py#L382)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.positions_snapshot` · **Source:** [integrations/rithmic/native_client.py:389](../../../../integrations/rithmic/native_client.py#L389)
 
 **Inputs and outputs:**
 
@@ -555,7 +555,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Refuse reconciliation because the SDK exposes no proven as-of watermark.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.reconciliation_snapshot` · **Source:** [integrations/rithmic/native_client.py:452](../../../../integrations/rithmic/native_client.py#L452)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.reconciliation_snapshot` · **Source:** [integrations/rithmic/native_client.py:459](../../../../integrations/rithmic/native_client.py#L459)
 
 **Inputs and outputs:**
 
@@ -607,7 +607,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Submit a market or limit order using the exact bound route.
 
-**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.submit_order` · **Source:** [integrations/rithmic/native_client.py:292](../../../../integrations/rithmic/native_client.py#L292)
+**Exact API:** {py:obj}`integrations.rithmic.native_client.NativeRithmicClient.submit_order` · **Source:** [integrations/rithmic/native_client.py:295](../../../../integrations/rithmic/native_client.py#L295)
 
 **Inputs and outputs:**
 
@@ -639,7 +639,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_native_submit_validates_provider_units_and_tracks_client_order`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L425)
+1. [test fixture: `test_native_submit_validates_provider_units_and_tracks_client_order`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L426)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

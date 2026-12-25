@@ -912,7 +912,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_exchange_reject_callback_reports_reason_through_live_adapter`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L587)
+2. [test fixture: `test_exchange_reject_callback_reports_reason_through_live_adapter`](../../../../tests/unit/integrations/rithmic/test_rithmic_native_client.py#L588)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

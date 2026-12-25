@@ -7,6 +7,7 @@ executions through a requested cutoff have been delivered.
 
 from __future__ import annotations
 
+import importlib
 import time
 from collections import deque
 from collections.abc import Callable, Mapping
@@ -169,8 +170,10 @@ class NativeRithmicClient:
             Result value (NativeRithmicClient).
         """
         try:
-            from async_rithmic import RithmicClient  # type: ignore[import-untyped]
-            from async_rithmic.enums import DataType  # type: ignore[import-untyped]
+            rithmic_mod = importlib.import_module("async_rithmic")
+            enums_mod = importlib.import_module("async_rithmic.enums")
+            RithmicClient = rithmic_mod.RithmicClient
+            DataType = enums_mod.DataType
         except ImportError as exc:
             raise RuntimeError("async_rithmic is required to open a Rithmic connection") from exc
         sdk = RithmicClient(
@@ -344,10 +347,14 @@ class NativeRithmicClient:
             if route[2] is None or limit_price is None:
                 raise ValueError("Rithmic limit order requires an exact configured price tick")
             _price_ticks(limit_price, route[2])
-        from async_rithmic.enums import OrderType, TransactionType
+        enums_mod = importlib.import_module("async_rithmic.enums")
+        order_type_enum = enums_mod.OrderType
+        tx_type_enum = enums_mod.TransactionType
 
-        price_type = OrderType.MARKET if order_type == OrderKind.MARKET else OrderType.LIMIT
-        tx = TransactionType.BUY if side == Side.BUY else TransactionType.SELL
+        price_type = (
+            order_type_enum.MARKET if order_type == OrderKind.MARKET else order_type_enum.LIMIT
+        )
+        tx = tx_type_enum.BUY if side == Side.BUY else tx_type_enum.SELL
         self._submitted_order_ids.add(client_order_id)
         result = await self._sdk.submit_order(
             client_order_id,
