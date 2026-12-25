@@ -11,12 +11,15 @@ import hashlib
 import json
 import math
 from collections import Counter
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-OUTCOME_SCHEMA = "candidate-conditional-outcome-v2"
+from evaluation.candidate_outcomes import CandidateOutcomeHorizonMapping
+
+OUTCOME_SCHEMA = "candidate-conditional-outcome-v3"
 TIME_FIELDS = (
     "evaluated_until",
     "order_expires_at",
@@ -35,6 +38,9 @@ COMPARE_FIELDS = (
     "exit_reason",
     "net_r",
     "unresolved_reason",
+    "horizon_mapping_id",
+    "horizon_cutoff_at",
+    "horizon_bar_grid_sha256",
     "outcome_id",
     "schema_version",
     "estimand",
@@ -63,17 +69,27 @@ def _iso(value: pd.Timestamp | None) -> str | None:
     return None if value is None else value.isoformat()
 
 
-def _identity(proposal_id: str, stop_choice: str, target_choice: str) -> str:
+def _identity(
+    proposal_id: str,
+    stop_choice: str,
+    target_choice: str,
+    horizon_mapping_id: str,
+    horizon_cutoff_at: str,
+    horizon_bar_grid_sha256: str,
+) -> str:
     identity = {
         "proposal_id": proposal_id,
         "stop_choice": stop_choice,
         "target_choice": target_choice,
+        "horizon_mapping_id": horizon_mapping_id,
+        "horizon_cutoff_at": horizon_cutoff_at,
+        "horizon_bar_grid_sha256": horizon_bar_grid_sha256,
         "schema_version": OUTCOME_SCHEMA,
     }
     digest = hashlib.sha256(
         json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
-    return f"co2-{digest[:24]}"
+    return f"co3-{digest[:24]}"
 
 
 def _record(
@@ -106,7 +122,7 @@ def _record(
         "exit_reason": exit_reason,
         "net_r": net_r,
         "unresolved_reason": unresolved_reason,
-        "outcome_id": _identity(proposal_id, stop_choice, target_choice),
+        "outcome_id": "",
         "schema_version": OUTCOME_SCHEMA,
         "estimand": "conditional_fixed_entry",
     }
@@ -164,6 +180,8 @@ def independently_replay_outcomes(
     *,
     coverage_cutoffs: dict[str, pd.Timestamp | None],
     training_cutoff: pd.Timestamp,
+    horizon_mapping_resolver: Callable[[str], CandidateOutcomeHorizonMapping],
+    bar_grid: pd.DatetimeIndex,
     slippage_points: float,
     commission_per_lot: float,
     contract_size: float,
@@ -187,6 +205,8 @@ def independently_replay_outcomes(
         asks: Ask price for each quote, aligned with ``tick_times_ns``.
         coverage_cutoffs: Mapping from ``proposal_id`` to the first timestamp where local two-sided quote coverage is incomplete, or ``None`` when coverage is complete. Observation is truncated at this cutoff when it precedes the horizon.
         training_cutoff: Last timestamp the replay may observe. Outcomes are not resolved beyond it.
+        horizon_mapping_resolver: Registry lookup returning a proposal-bound mapping result.
+        bar_grid: Complete M1 timestamp index used to independently validate the cutoff mapping.
         slippage_points: Adverse slippage in price points applied to each entry and exit fill. Must be finite and non-negative.
         commission_per_lot: Commission per lot in account currency. The R calculation charges it twice per round trip. Must be finite and non-negative.
         contract_size: Units per lot used to convert commission into R. Must be finite and positive.
@@ -221,6 +241,17 @@ def independently_replay_outcomes(
         raise ValueError("TickBook timestamps must be ordered")
 
     cutoff = _timestamp(training_cutoff, "training_cutoff")
+    grid = pd.DatetimeIndex(bar_grid)
+    if grid.tz is None or grid.hasnans or not grid.is_unique or not grid.is_monotonic_increasing:
+        raise ValueError(
+            "independent replay requires a complete sorted unique timezone-aware bar grid"
+        )
+    grid = grid.tz_convert("UTC")
+    if any((grid.second != 0) | (grid.microsecond != 0) | (grid.nanosecond != 0)):
+        raise ValueError("independent replay bar grid must contain minute-open timestamps")
+    grid_hash = hashlib.sha256(
+        grid.to_numpy(dtype="datetime64[ns]").view("i8").tobytes()
+    ).hexdigest()
     max_wait_ns = int(max_quote_wait_ms) * 1_000_000
     proposal_records = {
         str(row["proposal_id"]): {str(key): value for key, value in row.items()}
@@ -261,7 +292,18 @@ def independently_replay_outcomes(
             and not pd.isna(proposal.get("session_close_time"))
             else None
         )
-        horizon = session_close or cutoff
+        mapping = horizon_mapping_resolver(proposal_id)
+        mapped_anchor = _timestamp(mapping.anchor_at, "registered mapping anchor")
+        mapped_cutoff = _timestamp(mapping.cutoff_at, "registered mapping cutoff")
+        if mapping.proposal_id != proposal_id or mapped_anchor != start:
+            raise ValueError("registered horizon mapping does not match the proposal anchor")
+        if mapping.bar_grid_sha256 != grid_hash or mapped_cutoff not in grid:
+            raise ValueError("registered horizon mapping does not match the complete bar grid")
+        horizon = (
+            min(session_close, mapped_cutoff, cutoff)
+            if session_close is not None
+            else min(mapped_cutoff, cutoff)
+        )
         observed = cutoff
         coverage_gap = coverage_cutoffs.get(proposal_id)
         coverage_horizon = min(cutoff, horizon)
@@ -591,6 +633,19 @@ def independently_replay_outcomes(
                                 unresolved_reason=reason,
                             )
 
+                expected.update(
+                    horizon_mapping_id=mapping.mapping_id,
+                    horizon_cutoff_at=mapped_cutoff.isoformat(),
+                    horizon_bar_grid_sha256=mapping.bar_grid_sha256,
+                )
+                expected["outcome_id"] = _identity(
+                    proposal_id,
+                    str(stop_choice),
+                    str(target_choice),
+                    str(expected["horizon_mapping_id"]),
+                    str(expected["horizon_cutoff_at"]),
+                    str(expected["horizon_bar_grid_sha256"]),
+                )
                 expected_statuses[str(expected["status"])] += 1
                 compared_rows += 1
                 mismatched = []

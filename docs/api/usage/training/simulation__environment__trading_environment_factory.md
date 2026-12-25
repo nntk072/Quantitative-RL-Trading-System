@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `simulation.environment.tr
 
 **Purpose:** Construct a configured trading environment and its feature/observation adapters.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.make_env` · **Source:** [simulation/environment/trading_environment_factory.py:638](../../../../simulation/environment/trading_environment_factory.py#L638)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.make_env` · **Source:** [simulation/environment/trading_environment_factory.py:667](../../../../simulation/environment/trading_environment_factory.py#L667)
 
 **Inputs and outputs:**
 
@@ -27,6 +27,10 @@ This page contains 1 public callable records owned by `simulation.environment.tr
   obs_features_mmap: Optional memory-mapped observation feature file.
   tickbook: Optional tick-level execution data.
   arch: Optional encoder architecture identifier.
+  futures_admission_provider: Optional per-entry source of exact order, account policy and
+      verified futures identities. Required for futures admission.
+  futures_execution_profile: Exact instrument, mapping, account and simulator fill profile.
+      Required to construct a futures environment.
   ```
 
 - **Returns:**
@@ -35,19 +39,24 @@ This page contains 1 public callable records owned by `simulation.environment.tr
   Configured Gymnasium trading environment.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_environment_factories_reject_futures_before_using_legacy_cost_defaults`](../../../../tests/unit/simulation/test_environment/test_futures_execution_admission.py#L45)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = make_env(bars=..., features=..., cfg=..., algo=..., reward=..., episodic=..., use_vae=..., vae=..., pre_ny_by_date=..., obs_features_mmap=..., tickbook=..., arch=...)
+def test_environment_factories_reject_futures_before_using_legacy_cost_defaults() -> None:
+    config = _futures_config()
+
+    with pytest.raises(ValueError, match=_PROFILE_REQUIRED):
+        build_eval_common(config)
+
+    with pytest.raises(ValueError, match=_PROFILE_REQUIRED):
+        make_env(pd.DataFrame(), pd.DataFrame(), config, algo="ppo", reward="dsr")
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

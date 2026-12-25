@@ -6,10 +6,14 @@ from pathlib import Path
 import pytest
 
 from market_data.news.calendar import (
+    MacroReleaseCalendar,
+    ObservedReleaseTime,
+    ScheduledReleaseTime,
     blackout_mask,
     classify,
     events_from_ics,
     fomc_events,
+    load_macro_release_calendar,
     parse_ics,
     write_calendar,
 )
@@ -107,3 +111,89 @@ def test_write_calendar_sorts_rows_and_records_provenance(tmp_path: Path) -> Non
     assert lines[0].startswith("utc_time,category,summary")
     assert lines[1].startswith("2025-01-29T19:00:00Z,FOMC")
     assert lines[1].endswith(",2026-11-23")
+
+
+def test_versioned_release_calendar_resolves_scheduled_and_observed_times_as_of() -> None:
+    first = ScheduledReleaseTime(
+        release_id="fixture-release",
+        category="TEST",
+        effective_date="2026-12-18",
+        scheduled_ns=1_000,
+        published_at_ns=500,
+        revision_id="schedule-r1",
+        source_ref="fixture:schedule",
+        source_sha256="a" * 64,
+    )
+    corrected = ScheduledReleaseTime(
+        release_id="fixture-release",
+        category="TEST",
+        effective_date="2026-12-18",
+        scheduled_ns=2_000,
+        published_at_ns=1_500,
+        revision_id="schedule-r2",
+        source_ref="fixture:schedule-correction",
+        source_sha256="b" * 64,
+    )
+    observed = ObservedReleaseTime(
+        release_id="fixture-release",
+        category="TEST",
+        effective_date="2026-12-18",
+        actual_ns=2_100,
+        observed_at_ns=2_200,
+        revision_id="observed-r1",
+        source_ref="fixture:observed",
+        source_sha256="c" * 64,
+    )
+    calendar = MacroReleaseCalendar((first, corrected), (observed,))
+
+    before_correction = calendar.scheduled_as_of(1_499)
+    after_correction = calendar.scheduled_as_of(1_500)
+
+    assert before_correction[0].scheduled_ns == 1_000
+    assert after_correction[0].scheduled_ns == 2_000
+    assert calendar.observed_as_of(2_199) == ()
+    assert calendar.observed_as_of(2_200) == (observed,)
+    assert len(calendar.content_sha256) == 64
+
+
+def test_release_calendar_refuses_ambiguous_revision_publication_times() -> None:
+    records = tuple(
+        ScheduledReleaseTime(
+            release_id="fixture-release",
+            category="TEST",
+            effective_date="2026-12-18",
+            scheduled_ns=scheduled_ns,
+            published_at_ns=500,
+            revision_id=revision_id,
+            source_ref="fixture:schedule",
+            source_sha256="a" * 64,
+        )
+        for revision_id, scheduled_ns in (("schedule-r1", 1_000), ("schedule-r2", 2_000))
+    )
+
+    with pytest.raises(ValueError, match="ambiguous release revisions"):
+        MacroReleaseCalendar(records).scheduled_as_of(500)
+
+
+def test_futures_release_calendar_loader_preserves_unknown_times(tmp_path: Path) -> None:
+    path = tmp_path / "release-calendar.yaml"
+    path.write_text(
+        """schema: futures-release-calendar.v1
+scheduled:
+  - release_id: fixture-release
+    category: TEST
+    effective_date: '2026-12-18'
+    scheduled_ns: null
+    published_at_ns: 500
+    revision_id: schedule-r1
+    source_ref: fixture:schedule
+    source_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+observed: []
+""",
+        encoding="utf-8",
+    )
+
+    calendar = load_macro_release_calendar(path)
+
+    assert calendar.scheduled_as_of(500)[0].scheduled_ns is None
+    assert calendar.observed == ()

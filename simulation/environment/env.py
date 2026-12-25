@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -14,19 +14,26 @@ from market_data.news.guard import NewsGuardConfig
 from market_data.transforms.sessions import session_reference_index
 from simulation.contracts import SimulationTransition
 from simulation.environment.diagnostics.errors import DebugStepError
-from trading.execution import COST_US100, CostModel
+from trading.execution import (
+    COST_US100,
+    CostModel,
+    FuturesExecutionProfile,
+    Position,
+    validate_execution_asset_class,
+)
 from trading.orders import pattern_context, validate_trade_patterns
 from trading.strategies import TradingStrategy
 
 from .actions.decoding import ActionDecodingMixin
 from .checkpoint_state import EnvironmentCheckpointStateMixin
 from .diagnostics.runtime import DiagnosticsRuntimeMixin
-from .entries.execution import EntryExecutionRuntimeMixin
+from .entries.execution import EntryExecutionRuntimeMixin, FuturesPendingOrderContext
 from .entries.lifecycle import EntryRuntimeMixin
 from .episode.initialization import InitializationRuntimeMixin
 from .episode.lifecycle import RESET_START_MODES, EpisodeRuntimeMixin
 from .episode.step import StepRuntimeMixin
 from .exits.execution import ExecutionRuntimeMixin
+from .futures_execution import FuturesSimulatorAccountTransition, FuturesVerifiedOrderInput
 from .market_access import MarketAccessMixin
 from .native_feature_block import build_native_feature_block
 from .observations.runtime import ObservationRuntimeMixin
@@ -190,6 +197,14 @@ class TradingEnv(
         lot_step: float = 0.01,
         native_environment: bool = False,
         reset_start_mode: str = "first_bar",
+        asset_class: str = "non_futures",
+        futures_admission_provider: Callable[
+            [FuturesPendingOrderContext],
+            FuturesVerifiedOrderInput | None,
+        ]
+        | None = None,
+        instrument_symbol: str | None = None,
+        futures_execution_profile: FuturesExecutionProfile | None = None,
     ):
         """Initialize the trading environment through semantic runtime stages.
 
@@ -213,6 +228,7 @@ class TradingEnv(
             max_lot: Largest tradable size in lots.
             lot_step: Broker volume increment used for risk-based sizing.
             contract_size: Contract multiplier applied to size in PnL and risk.
+            asset_class: Configured asset class; futures require a complete execution profile.
             max_loss_per_trade_usd: Per-trade loss cap in account currency.
             dsr_eta: Adaptation rate of the differential Sharpe estimates.
             episodic: Whether the episode ends on account failure.
@@ -329,6 +345,9 @@ class TradingEnv(
             feature_validity_channels: Whether to append per-feature finite-value masks.
             sequence_columns_override: Exact saved feature order for a bounded replay.
             observation_feature_allowlist: Exact ordered subset of policy input feature columns.
+            futures_admission_provider: Source-bound exact futures-order and account-policy provider.
+            instrument_symbol: Exact futures instrument passed to the admission provider.
+            futures_execution_profile: Explicit effective units, policy and simulator fill profile.
 
         Raises:
             ValueError: If server-side protective orders are not boolean or lack tick-only
@@ -340,6 +359,16 @@ class TradingEnv(
                 ``random_session`` is used without an episodic env. Component initializers
                 raise their own ``ValueError`` for invalid settings.
         """
+        self.asset_class = validate_execution_asset_class(
+            asset_class, futures_execution_profile=futures_execution_profile
+        )
+        if self.asset_class == "futures" and futures_admission_provider is None:
+            raise ValueError("futures runs require an exact futures admission provider")
+        self.futures_admission_provider = futures_admission_provider
+        self.futures_execution_profile = futures_execution_profile
+        self._futures_simulator_account_transition: FuturesSimulatorAccountTransition | None = None
+        self._pending_futures_closed_position: Position | None = None
+        self.instrument_symbol = instrument_symbol
         self._session_start = str(session_start)
         self._session_end = str(session_end)
         self._session_timezone = str(session_timezone)
@@ -371,6 +400,8 @@ class TradingEnv(
             max_loss_per_trade_usd,
             block_overnight,
             eod_risk,
+            self.asset_class,
+            self.futures_execution_profile,
         )
         self._initialize_risk_and_entry_controls(
             episodic,

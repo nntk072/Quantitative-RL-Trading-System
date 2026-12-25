@@ -1,18 +1,20 @@
 # Evaluation · `candidate_outcomes`
 
-This page contains 7 public callable records owned by `evaluation.candidate_outcomes`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 9 public callable records owned by `evaluation.candidate_outcomes`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `CandidateBinaryLabel`
 
 **Kind:** class · **Status:** stable · **Owner:** `evaluation.candidate_outcomes`
 
-**Purpose:** Resolved binary label with its decision and outcome-end timestamps.
+**Purpose:** Binary label for one resolved candidate outcome.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateBinaryLabel` · **Source:** [evaluation/candidate_outcomes.py:246](../../../../evaluation/candidate_outcomes.py#L246)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateBinaryLabel` · **Source:** [evaluation/candidate_outcomes.py:404](../../../../evaluation/candidate_outcomes.py#L404)
+
+**Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `candidate_supervised_label`](../../../../evaluation/candidate_outcomes.py#L318)
+1. [production caller: `candidate_supervised_label`](../../../../evaluation/candidate_outcomes.py#L526)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -27,8 +29,11 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         proposal_id=proposal.proposal_id,
         decision_at=proposal.valid_from,
         outcome_end_at=outcome.exit_time,
-        target=int(outcome.net_r > 0.0),
+        target=criterion.evaluate(outcome.net_r),
         net_r=outcome.net_r,
+        criterion_id=criterion.criterion_id,
+        criterion_input_unit=criterion.input_unit,
+        outcome_id=outcome.outcome_id,
     )
 ```
 
@@ -47,7 +52,43 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `_outcome`](../../../../tests/unit/evaluation/test_candidate_boundary_contracts.py#L58)
+1. [test fixture: `build_synthetic_registered_samples`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L1170)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            mapping = horizon_mapping_resolver(proposal)
+            assert mapping.mapping_id == mapping_ids[proposal.proposal_id]
+            assert mapping.cutoff_at == proposal_cutoffs[proposal.proposal_id]
+            resolved_mapping_ids.add(mapping.mapping_id)
+            split, net_r = samples_by_proposal[proposal.proposal_id]
+            outcome = CandidateConditionalOutcome(
+                proposal_id=proposal.proposal_id,
+                status="filled_resolved",
+                evaluated_until=mapping.cutoff_at,
+                order_expires_at=proposal.expires_at,
+                stop_choice="synthetic_stop",
+                target_choice="synthetic_target",
+                fill_time=proposal.valid_from,
+                fill_price=proposal.proposed_entry_price,
+                exit_time=mapping.cutoff_at,
+                exit_price=proposal.proposed_entry_price + net_r * 10.0,
+                exit_reason="tp" if net_r > 0 else "sl",
+                net_r=net_r,
+                horizon_mapping_id=mapping.mapping_id,
+                horizon_cutoff_at=mapping.cutoff_at,
+                horizon_bar_grid_sha256=mapping.bar_grid_sha256,
+            )
+            label = candidate_supervised_label(proposal, outcome, label_criterion)
+            assert label is not None
+            records.append(
+                {
+                    "split_tag": split,
+# … caller assertions omitted …
+```
+
+2. [test fixture: `_outcome`](../../../../tests/unit/evaluation/test_candidate_boundary_contracts.py#L61)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -61,33 +102,50 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     return CandidateConditionalOutcome(**values)  # type: ignore[arg-type]
 ```
 
-2. [production caller: `replay_candidate_proposal`](../../../../evaluation/candidate_execution.py#L336)
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/workflows`
+- Generated package reference: {doc}`../../generated/evaluation/index`
+
+## `CandidateLabelCriterion`
+
+**Kind:** class · **Status:** stable · **Owner:** `evaluation.candidate_outcomes`
+
+**Purpose:** Registered evaluator for a resolved net-return input and its declared unit.
+
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateLabelCriterion` · **Source:** [evaluation/candidate_outcomes.py:359](../../../../evaluation/candidate_outcomes.py#L359)
+
+**Inputs and outputs:**
+
+**Observed usage:**
+
+1. [test fixture: `test_candidate_outcome_replay_uses_one_persisted_fixed_bracket`](../../../../tests/integration/evaluation/test_candidate_outcome_replay.py#L197)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        unresolved_reason = (
-            "market-entry quote unavailable within the configured quote-wait limit"
-            if fill_status == "unresolved_data"
-            else None
-        )
-        outcome = CandidateConditionalOutcome(
-            proposal_id=proposal.proposal_id,
-            status="unresolved_data" if fill_status == "filled" else fill_status,
-            evaluated_until=min(observed, expiry).isoformat(),
-            order_expires_at=expiry.isoformat(),
-            stop_choice=stop_choice,
-            target_choice=target_choice,
-            unresolved_reason=unresolved_reason,
-        )
-        return _coverage_unresolved(outcome, coverage_gap)
+    manifest = replay.build_outcome_ledger(
+        config_path=replay.ROOT / "config/base/default.yaml",
+        proposal_dir=proposal_dir,
+        coverage_dir=coverage_dir,
+        output_dir=output_dir,
+        label_criterion=CandidateLabelCriterion(
+            "synthetic-test-positive-v1",
+            "R",
+            lambda value, unit: int(unit == "R" and value > 0.0),
+        ),
+        horizon_mapping_resolver=lambda _proposal: horizon_mapping,
+        bar_grid=bar_grid,
+    )
 
-    if proposal.direction * (entry_price - stop) <= 0.0:
-        return CandidateConditionalOutcome(
-            proposal_id=proposal.proposal_id,
+    assert len(calls) == 1
 # … caller assertions omitted …
 ```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -100,11 +158,11 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Chronological candidate labels, retaining rows excluded by outcome timing.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateLabelSplit` · **Source:** [evaluation/candidate_outcomes.py:277](../../../../evaluation/candidate_outcomes.py#L277)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateLabelSplit` · **Source:** [evaluation/candidate_outcomes.py:480](../../../../evaluation/candidate_outcomes.py#L480)
 
 **Observed usage:**
 
-1. [production caller: `partition_candidate_labels`](../../../../evaluation/candidate_outcomes.py#L392)
+1. [production caller: `partition_candidate_labels`](../../../../evaluation/candidate_outcomes.py#L607)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -138,7 +196,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Measure each label's inverse-concurrency share within caller-frozen strata.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_interval_uniqueness_weights` · **Source:** [evaluation/candidate_outcomes.py:404](../../../../evaluation/candidate_outcomes.py#L404)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_interval_uniqueness_weights` · **Source:** [evaluation/candidate_outcomes.py:619](../../../../evaluation/candidate_outcomes.py#L619)
 
 **Inputs and outputs:**
 
@@ -164,7 +222,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_candidate_interval_uniqueness_preserves_nanosecond_overlap`](../../../../tests/unit/evaluation/test_candidate_outcomes.py#L413)
+1. [test fixture: `test_candidate_interval_uniqueness_preserves_nanosecond_overlap`](../../../../tests/unit/evaluation/test_candidate_outcomes.py#L546)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -180,7 +238,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert weights == pytest.approx((0.75, 0.5))
 ```
 
-2. [test fixture: `test_candidate_interval_uniqueness_weights_measure_overlap_duration`](../../../../tests/unit/evaluation/test_candidate_outcomes.py#L438)
+2. [test fixture: `test_candidate_interval_uniqueness_weights_measure_overlap_duration`](../../../../tests/unit/evaluation/test_candidate_outcomes.py#L571)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -209,7 +267,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Create a label only when the fixed replay outcome is fully resolved.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_supervised_label` · **Source:** [evaluation/candidate_outcomes.py:288](../../../../evaluation/candidate_outcomes.py#L288)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_supervised_label` · **Source:** [evaluation/candidate_outcomes.py:491](../../../../evaluation/candidate_outcomes.py#L491)
 
 **Inputs and outputs:**
 
@@ -218,6 +276,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   ```text
   proposal: Causal proposal whose features are observed at ``valid_from``.
   outcome: Fixed-bracket replay outcome for that proposal.
+  criterion: Explicit registered criterion applied to resolved net return. ``None`` is
+      rejected so callers cannot silently create labels without a criterion.
   ```
 
 - **Returns:**
@@ -229,23 +289,33 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - **Raises:**
 
   ```text
-  ValueError: If the proposal and outcome identities differ, or the outcome ends before the
-      proposal's decision time.
+  ValueError: If the criterion is absent, identities differ, the outcome ends too early, or
+      its evaluator does not return a binary result.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `build_synthetic_registered_samples`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L1187)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = candidate_supervised_label(proposal=..., outcome=...)
+# … caller setup omitted …
+                net_r=net_r,
+                horizon_mapping_id=mapping.mapping_id,
+                horizon_cutoff_at=mapping.cutoff_at,
+                horizon_bar_grid_sha256=mapping.bar_grid_sha256,
+            )
+            label = candidate_supervised_label(proposal, outcome, label_criterion)
+            assert label is not None
+            records.append(
+                {
+                    "split_tag": split,
+                    "proposal_id": proposal.proposal_id,
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -258,7 +328,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Split resolved labels by decision time and purge any label ending past its horizon.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.partition_candidate_labels` · **Source:** [evaluation/candidate_outcomes.py:327](../../../../evaluation/candidate_outcomes.py#L327)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.partition_candidate_labels` · **Source:** [evaluation/candidate_outcomes.py:538](../../../../evaluation/candidate_outcomes.py#L538)
 
 **Inputs and outputs:**
 
@@ -282,7 +352,8 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
   ```text
   ValueError: If a training or validation boundary is out of order: training starts after it
-      ends, training ends at or after validation starts, or validation starts after it ends.
+      ends, training ends at or after validation starts, validation starts after it ends, or
+      labels mix criterion IDs or input units.
   ```
 
 **Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
@@ -310,7 +381,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return a JSON-compatible, versioned outcome record.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateConditionalOutcome.to_record` · **Source:** [evaluation/candidate_outcomes.py:236](../../../../evaluation/candidate_outcomes.py#L236)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateConditionalOutcome.to_record` · **Source:** [evaluation/candidate_outcomes.py:249](../../../../evaluation/candidate_outcomes.py#L249)
 
 **Inputs and outputs:**
 
@@ -332,6 +403,54 @@ result = instance.to_record()
 ```
 
 **Lifecycle context:** This callable participates in `CandidateConditionalOutcome`: One fixed-proposal, fixed-bracket outcome with explicit missingness. Related public lifecycle methods: {py:obj}`evaluation.candidate_outcomes.CandidateConditionalOutcome.to_record`
+
+The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/workflows`
+- Generated package reference: {doc}`../../generated/evaluation/index`
+
+## `CandidateLabelCriterion.evaluate`
+
+**Kind:** method · **Status:** stable · **Owner:** `evaluation.candidate_outcomes`
+
+**Purpose:** Evaluate one resolved net return and require a binary result.
+
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateLabelCriterion.evaluate` · **Source:** [evaluation/candidate_outcomes.py:383](../../../../evaluation/candidate_outcomes.py#L383)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  value: Resolved outcome value in ``input_unit``.
+  ```
+
+- **Returns:**
+
+  ```text
+  Binary class returned by the registered evaluator.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the value is non-finite or the evaluator returns a non-binary value.
+  ```
+
+**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+
+**Invocation shape (placeholders):**
+
+Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+
+```python
+instance = CandidateLabelCriterion(...)
+result = instance.evaluate(value=...)
+```
+
+**Lifecycle context:** This callable participates in `CandidateLabelCriterion`: Registered evaluator for a resolved net-return input and its declared unit. Related public lifecycle methods: {py:obj}`evaluation.candidate_outcomes.CandidateLabelCriterion.evaluate`
 
 The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 

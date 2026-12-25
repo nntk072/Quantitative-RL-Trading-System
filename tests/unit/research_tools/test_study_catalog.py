@@ -30,9 +30,17 @@ def test_import_inventory_resolves_package_before_shadowed_module(tmp_path: Path
     (tmp_path / "simulation/caller.py").write_text(
         "from features.candidate import value\n", encoding="utf-8"
     )
+    (tmp_path / "research_tools/simulation/evaluation").mkdir(parents=True)
+    (tmp_path / "research_tools/simulation/evaluation/replay.py").write_text(
+        "def main(): pass\n", encoding="utf-8"
+    )
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/replay_caller.py").write_text(
+        "from research_tools.simulation.evaluation import replay\n", encoding="utf-8"
+    )
     profiles = {
         "features": {"source_roots": ["features"]},
-        "simulation": {"source_roots": ["simulation"]},
+        "simulation": {"source_roots": ["simulation", "research_tools/simulation"]},
     }
 
     inventories = _module_import_inventories(
@@ -44,6 +52,10 @@ def test_import_inventory_resolves_package_before_shadowed_module(tmp_path: Path
     assert inventories["features"] == (
         ["features/candidate/__init__.py"],
         ["simulation/caller.py"],
+    )
+    assert inventories["simulation"] == (
+        ["research_tools/simulation/evaluation/replay.py"],
+        ["tests/replay_caller.py"],
     )
 
 
@@ -64,9 +76,34 @@ def test_repository_study_catalog_covers_owned_modules_and_configures_only_regis
         for module in plan["modules"]
         for path in (ROOT / value for value in module["api_paths"] + module["caller_paths"])
     )
-    assert len(plan["catalog_study_ids"]) == 97
+    modules = {module["id"]: module for module in plan["modules"]}
+    assert "evaluation/metrics/classification.py" not in modules["evaluation"]["api_paths"]
+    assert "evaluation/supervised_controls.py" not in modules["evaluation"]["caller_paths"]
+    assert (
+        "research_tools/simulation/evaluation/replay_candidate_proposal_outcomes.py"
+        in (modules["simulation"]["api_paths"])
+    )
+    assert (
+        "research_tools/evaluation/evaluation/run_supervised_candidate_controls.py"
+        in (modules["evaluation"]["api_paths"])
+    )
+    assert (
+        "tests/integration/evaluation/test_candidate_outcome_replay.py"
+        in (modules["evaluation"]["caller_paths"])
+    )
+    candidate_geometry = next(
+        study
+        for module in plan["modules"]
+        for study in module["studies"]
+        if study["id"] == "evaluation.candidate_geometry_value"
+    )
+    assert {
+        "research_tools/simulation/evaluation/replay_candidate_proposal_outcomes.py",
+        "research_tools/evaluation/evaluation/run_supervised_candidate_controls.py",
+    } <= set(candidate_geometry["source_paths"])
+    assert len(plan["catalog_study_ids"]) == 105
     assert Counter(study["type"] for module in plan["modules"] for study in module["studies"]) == {
-        "code_check": 84,
+        "code_check": 92,
         "audit": 8,
         "empirical": 5,
     }

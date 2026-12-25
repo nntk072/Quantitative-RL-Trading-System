@@ -19,6 +19,11 @@
 | `market_data/splits/definitions.py` | Train/test date-based split and training-mask contracts |
 | `market_data/splits/walkforward.py` | Purged, non-overlapping walk-forward split generation |
 | `market_data/contracts.py` | Logical dataset/event schema contracts |
+| `market_data/event_schemas.py` | Physical normalized/futures event schemas and row validators |
+| `market_data/futures/calendar.py` | Published venue-calendar revisions, causal as-of session lookup, and DST conversion |
+| `market_data/futures/rollover.py` | Deterministic contract-roll evidence and forward-linked feature prices |
+| `market_data/partitioned_bars.py` | Immutable Parquet publication and manifest verification |
+| `market_data/dataset_sql.py` | DuckDB reads over manifest-verified datasets |
 | `market_data/quality_audit.py` | Reusable source inventory and local market-data quality audit |
 
 ## Key Symbols
@@ -42,6 +47,12 @@
 | `filter_session()` | `market_data.transforms.sessions` | Mask-only helper (never drop feature bars) |
 | `split_train_test()` | `market_data.splits` | Split aligned bars/features at date boundaries |
 | `align_timeframes()` | `market_data.transforms.align` | Forward-fill completed HTF features onto the M1 spine |
+| `publish_futures_trade_dataset()` | `market_data.partitioned_bars` | Validate and publish effective-dated integer-tick futures trades |
+| `publish_depth_event_dataset()` | `market_data.partitioned_bars` | Validate and publish snapshot/delta/reset futures depth events |
+| `futures_event_tape_sql()` | `market_data.dataset_sql` | Verify, date-prune, and deterministically read futures event tapes |
+| `VenueCalendar.resolve_session()` | `market_data.futures.calendar` | Resolve a session from the latest calendar revision published by the query time |
+| `decide_calendar_roll()` | `market_data.futures.rollover` | Decide a contract roll from effective dates and only already-published evidence |
+| `forward_link_prices()` | `market_data.futures.rollover` | Produce separate causal feature prices while retaining raw contract prices |
 
 ## Direct Dependencies
 
@@ -67,6 +78,10 @@
 | `tests/unit/market_data/test_walkforward.py` | Purged, embargoed walk-forward splits |
 | `tests/unit/features/test_session_filter.py` | `filter_session()`, `ny_session_mask()`, cache versioning |
 | `tests/unit/market_data/test_ticks.py` | `TickBook`, `build_tick_book()` |
+| `tests/unit/market_data/test_event_schemas.py` | normalized and futures Arrow event contracts |
+| `tests/unit/market_data/test_partitioned_futures_events.py` | futures publication, verification, and DuckDB reads |
+| `tests/unit/market_data/test_futures_calendar.py` | publication-time lookup, overnight sessions, and DST conversion |
+| `tests/unit/market_data/test_futures_rollover.py` | roll cutoffs, published volume evidence, and forward-link behavior |
 | `tests/unit/features/test_causal_features.py` | Causal alignment verification |
 
 ## Do NOT Read For Data Tasks

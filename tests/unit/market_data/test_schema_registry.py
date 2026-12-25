@@ -14,11 +14,23 @@ from market_data.arrow_schemas import (
     BAR_REVISED_SCHEMA,
     BAR_SCHEMA,
     CALENDAR_SCHEMA,
+    DEPTH_EVENT_SCHEMA_ID,
+    FUTURES_BAR_SCHEMA_ID,
+    FUTURES_TRADE_SCHEMA_ID,
     INSTRUMENT_SCHEMA,
     QUOTE_SCHEMA,
+    SUPPORTED_SCHEMA_IDS,
     TRADE_SCHEMA,
 )
-from market_data.event_schemas import FEATURE_ROW_SCHEMA, NORMALIZED_EVENT_SCHEMA
+from market_data.event_schemas import (
+    DEPTH_EVENT_SCHEMA,
+    FEATURE_ROW_SCHEMA,
+    FUTURES_BAR_SCHEMA,
+    FUTURES_TRADE_SCHEMA,
+    LEGACY_DEPTH_EVENT_SCHEMA,
+    LEGACY_FUTURES_TRADE_SCHEMA,
+    NORMALIZED_EVENT_SCHEMA,
+)
 from market_data.schema_registry import (
     layout_signature,
     require_layout,
@@ -59,6 +71,26 @@ GOLDEN_FINGERPRINTS = {
     "feature-row.v1": (
         FEATURE_ROW_SCHEMA,
         "layout-sha256:a592d4a6bbc1b3cf91dfff0494e53791c3fc9b2f637c4d7df8d479e64a714b92",
+    ),
+    "futures-trade-v1": (
+        LEGACY_FUTURES_TRADE_SCHEMA,
+        "layout-sha256:b88f81d5d227916942feeec0b44cb852929d4f3f1b094dbd91e969a5345174bd",
+    ),
+    "depth-event-v1": (
+        LEGACY_DEPTH_EVENT_SCHEMA,
+        "layout-sha256:f385b8ae66132448c897025d87ee5da419b89d92b038c31389e3e0c55ce8890f",
+    ),
+    "futures-trade-v2": (
+        FUTURES_TRADE_SCHEMA,
+        "layout-sha256:e0009006fd103348dbcfdfc0688c8ac4b832f1fc096f69f47bbb1021b7d5710e",
+    ),
+    "depth-event-v2": (
+        DEPTH_EVENT_SCHEMA,
+        "layout-sha256:58d5ab971658a2bb9d028d9d241a9bb5c4e9f52232d966b775bcd8760e092c9b",
+    ),
+    FUTURES_BAR_SCHEMA_ID: (
+        FUTURES_BAR_SCHEMA,
+        "layout-sha256:a737c9ea7ccaf4a5a32b5b933aada0019c6d07774a0542cf3d7a42ac3337fa12",
     ),
 }
 
@@ -117,6 +149,11 @@ def test_fingerprint_is_a_prefixed_sha256_hex_digest() -> None:
     assert prefix == "layout-sha256"
     assert len(digest) == 64
     assert int(digest, 16) >= 0
+
+
+def test_futures_event_schema_ids_are_registered() -> None:
+    assert FUTURES_TRADE_SCHEMA_ID in SUPPORTED_SCHEMA_IDS
+    assert DEPTH_EVENT_SCHEMA_ID in SUPPORTED_SCHEMA_IDS
 
 
 def test_require_layout_accepts_an_equal_layout_with_different_metadata() -> None:

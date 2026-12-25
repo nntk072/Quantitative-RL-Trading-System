@@ -6,6 +6,9 @@ head. External libraries and imports within a package are omitted. The
 analysis follows the same AST-based import rule as the architecture tests;
 dynamic imports assembled from strings are not represented.
 
+`market_data.futures` is a shipped subpackage of `market_data` and follows the
+same dependency boundary.
+
 The graph is factual, not a complete design prescription. The architecture
 tests separately enforce prohibited edges, public cross-package imports,
 backend boundaries, and acyclicity. Regenerate with
@@ -47,6 +50,7 @@ flowchart LR
     features -->|imports| decisioning
     features -->|imports| market_data
     trading -->|imports| features
+    trading -->|imports| market_data
     simulation -->|imports| decisioning
     simulation -->|imports| features
     simulation -->|imports| market_data
@@ -89,8 +93,10 @@ flowchart LR
     live -->|imports| decisioning
     live -->|imports| features
     live -->|imports| trading
+    integrations -->|imports| artifacts
     integrations -->|imports| features
     integrations -->|imports| live
+    integrations -->|imports| market_data
     compute -->|imports| artifacts
 ```
 
@@ -100,7 +106,7 @@ flowchart LR
 | `artifacts` | None |
 | `market_data` | `artifacts`, `configuration` |
 | `features` | `artifacts`, `configuration`, `decisioning`, `market_data` |
-| `trading` | `features` |
+| `trading` | `features`, `market_data` |
 | `decisioning` | None |
 | `simulation` | `decisioning`, `features`, `market_data`, `trading` |
 | `models` | `decisioning` |
@@ -109,7 +115,7 @@ flowchart LR
 | `evaluation` | `artifacts`, `configuration`, `decisioning`, `features`, `learning`, `market_data`, `simulation`, `trading` |
 | `experiments` | `artifacts`, `compute`, `configuration`, `evaluation`, `features`, `learning`, `market_data`, `models`, `training` |
 | `live` | `configuration`, `decisioning`, `features`, `trading` |
-| `integrations` | `features`, `live` |
+| `integrations` | `artifacts`, `features`, `live`, `market_data` |
 | `compute` | `artifacts` |
 
 <!-- GENERATED PACKAGE IMPORT GRAPH: END -->

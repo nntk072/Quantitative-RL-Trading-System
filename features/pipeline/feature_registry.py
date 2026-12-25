@@ -26,6 +26,10 @@ from features.pipeline.opt_in_nodes import opt_in_nodes, opt_in_timeframes
 from features.pipeline.schema import UNSWEPT_SWING_SLOTS
 from features.pipeline.session_context_features import ensure_london_atr_distances
 from features.pipeline.structure_stage import htf_swing_distances
+from features.pipeline.walkforward_feature_fitting import (
+    apply_fixed_width_fractional_difference,
+    fixed_width_fractional_difference_state,
+)
 from features.technical import indicators as ind
 from features.technical import structure as struct
 from features.technical import swings as sw
@@ -82,6 +86,10 @@ IMPLEMENTATIONS: dict[str, tuple[Callable[..., Any], ...]] = {
     "wick_ratio": (ind.wick_ratio,),
     "london_distance": (ensure_london_atr_distances,),
     "ny_session": (ind.ny_session_clock,),
+    "fixed_width_fractional_difference": (
+        apply_fixed_width_fractional_difference,
+        fixed_width_fractional_difference_state,
+    ),
 }
 # fmt: on
 
@@ -496,6 +504,21 @@ def registry_nodes(
         _node("bars", PRIMARY, (), (), 0, {}),
         *_technical(PRIMARY, f, with_session_id=with_session_id, split_raw_ema=True),
     ]
+    ffd_cfg = f.get("fixed_width_fractional_difference", {})
+    if isinstance(ffd_cfg, dict) and bool(ffd_cfg.get("enabled", False)):
+        degree = float(ffd_cfg["degree"])
+        threshold = float(ffd_cfg["threshold"])
+        ffd_state = fixed_width_fractional_difference_state(degree, threshold)
+        nodes.append(
+            _node(
+                "fixed_width_fractional_difference",
+                PRIMARY,
+                (f"{PRIMARY}.bars",),
+                (("ffd_close", "price"),),
+                len(ffd_state.weights) - 1,
+                {"degree": degree, "threshold": threshold, "width": len(ffd_state.weights)},
+            )
+        )
     nodes += opt["smt"]
     for tf in htf_tfs:
         nodes += [_node("bars", tf, (), (), 0, {}), *_technical(tf, f)]

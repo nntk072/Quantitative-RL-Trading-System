@@ -1,6 +1,18 @@
 """Public simulation environment and environment-construction APIs."""
 
 from .env import TradingEnv
+from .futures_execution import (
+    FuturesAdmissionTransition,
+    FuturesDepthBook,
+    FuturesDepthFill,
+    FuturesDepthLevel,
+    FuturesDepthSweep,
+    FuturesExecutionFillEvidence,
+    FuturesSimulatorAccountSnapshot,
+    FuturesSimulatorAccountTransition,
+    FuturesStagedOpen,
+    FuturesVerifiedOrderInput,
+)
 from .trading_environment_factory import (
     build_eval_common,
     configured_min_sl_points,
@@ -23,6 +35,16 @@ from .trading_environment_factory import (
 
 __all__ = [
     "TradingEnv",
+    "FuturesAdmissionTransition",
+    "FuturesDepthBook",
+    "FuturesDepthFill",
+    "FuturesDepthLevel",
+    "FuturesDepthSweep",
+    "FuturesExecutionFillEvidence",
+    "FuturesSimulatorAccountSnapshot",
+    "FuturesSimulatorAccountTransition",
+    "FuturesStagedOpen",
+    "FuturesVerifiedOrderInput",
     "build_eval_common",
     "configured_min_sl_points",
     "cost_model",

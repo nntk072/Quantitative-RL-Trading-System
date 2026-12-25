@@ -188,3 +188,9 @@ Relevant coverage is under `tests/unit/simulation/test_environment/`,
 `tests/unit/models/`, `tests/unit/learning/`, and
 `tests/integration/backtest/`. Architecture tests protect package dependency
 direction and the backend-neutral transition surface.
+
+## Module size exceptions
+
+| Module | Reason |
+| --- | --- |
+| `futures_execution.py` | The depth-book evidence, verified order input, and account admission transition share one typed execution contract; extraction needs to preserve their refusal and atomicity behavior across simulator callers. |

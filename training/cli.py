@@ -37,6 +37,7 @@ def main() -> None:
     command = argv[0] if argv and argv[0] in commands else "train"
     rest = argv[1:] if argv and argv[0] in commands else argv
 
+    command_main: Callable[[], object]
     if command == "train":
         help_tokens = rest[: rest.index("--")] if "--" in rest else rest
         if any(token in {"-h", "--help"} for token in help_tokens):

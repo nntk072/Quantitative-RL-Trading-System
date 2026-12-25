@@ -25,6 +25,7 @@ from simulation.environment.native_reward_bridge import (
     attach_reward_and_entry_inputs,
     composite_reward_spec,
 )
+from trading.execution import validate_execution_asset_class
 
 NS_PER_MINUTE = 60_000_000_000
 EXECUTION_MODE = "bar_reference"
@@ -523,7 +524,14 @@ def native_spec(env: Any, feature_width: int) -> dict[str, Any]:
 
     Returns:
         Native EnvSpec dictionary.
+
+    Raises:
+        NativeBuildRefused: If the asset class lacks a compatible validated execution profile.
     """
+    try:
+        validate_execution_asset_class(str(getattr(env, "asset_class", "non_futures")))
+    except ValueError as exc:
+        raise NativeBuildRefused("futures_execution_profile", str(exc)) from exc
     if bool(getattr(env, "tick_execution_required", False)):
         if bool(getattr(env, "server_side_protective_orders", False)):
             raise NativeBuildRefused(

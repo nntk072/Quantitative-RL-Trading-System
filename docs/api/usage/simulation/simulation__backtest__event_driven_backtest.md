@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `simulation.backtest.event
 
 **Purpose:** Run a full backtest over aligned bars + features.
 
-**Exact API:** {py:obj}`simulation.backtest.event_driven_backtest.run_backtest` · **Source:** [simulation/backtest/event_driven_backtest.py:650](../../../../simulation/backtest/event_driven_backtest.py#L650)
+**Exact API:** {py:obj}`simulation.backtest.event_driven_backtest.run_backtest` · **Source:** [simulation/backtest/event_driven_backtest.py:651](../../../../simulation/backtest/event_driven_backtest.py#L651)
 
 **Inputs and outputs:**
 
@@ -95,6 +95,7 @@ This page contains 1 public callable records owned by `simulation.backtest.event
   trade_pattern_filter: Open only trades matching ``allowed_trade_patterns``.
   allowed_trade_patterns: Pattern mappings from ``trading.orders.patterns``.
   source_clock_model: Interpretation of raw chart-index wall labels.
+  asset_class: Configured data asset class. Futures require a validated execution profile.
   daily_pnl_basis: Optional daily-loss basis override. Session net equity
       includes realized and open PnL since the supplied session reset;
       legacy gross closed losses does not offset wins or include open PnL.
@@ -149,8 +150,8 @@ This page contains 1 public callable records owned by `simulation.backtest.event
       inconsistent (for example a negative ``fill_latency_bars``, a non-finite
       ``sl_buffer_pts``, an unordered ``policy_rr_ratio_range``, or a repeated-payout
       policy that conflicts with ``initial_balance``, ``risk_frac`` or stop placement),
-      if required regime features are missing, or if the pre-NY VAE sequence is not
-      one- or two-dimensional.
+      the asset class lacks a validated execution profile, required regime features are
+      missing, or the pre-NY VAE sequence is not one- or two-dimensional.
   TypeError: If ``trading_policy``, ``observation_schema`` or
       ``trade_setup_action_schema`` has an unsupported type.
   TickExecutionUnavailable: If tick execution is required or latency is randomized
@@ -159,7 +160,17 @@ This page contains 1 public callable records owned by `simulation.backtest.event
 
 **Observed usage:**
 
-1. [test fixture: `test_backtest_rejects_invalid_execution_and_observation_configuration`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L289)
+1. [test fixture: `test_event_backtest_refuses_futures_without_a_validated_execution_profile`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L55)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_event_backtest_refuses_futures_without_a_validated_execution_profile() -> None:
+    with pytest.raises(ValueError, match="futures runs require a validated execution profile"):
+        run_backtest(pd.DataFrame(), pd.DataFrame(), lambda _observation: 0, asset_class="futures")
+```
+
+2. [test fixture: `test_backtest_rejects_invalid_execution_and_observation_configuration`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L294)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -168,18 +179,6 @@ def test_backtest_rejects_invalid_execution_and_observation_configuration(
     kwargs: dict[str, object], message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        run_backtest(pd.DataFrame(), pd.DataFrame(), lambda _obs: 0, **cast(Any, kwargs))
-```
-
-2. [test fixture: `test_backtest_rejects_wrong_action_and_observation_schema_types`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L313)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_backtest_rejects_wrong_action_and_observation_schema_types(
-    kwargs: dict[str, object], message: str
-) -> None:
-    with pytest.raises(TypeError, match=message):
         run_backtest(pd.DataFrame(), pd.DataFrame(), lambda _obs: 0, **cast(Any, kwargs))
 ```
 

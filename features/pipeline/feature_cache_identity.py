@@ -12,10 +12,12 @@ import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
 from configuration.paths import repository_root
+from features.contracts import FeatureAssetClass
+from features.input_view import FuturesFeatureIdentity
 
 # Increment when feature output or cache-key semantics change. A bump alone is insufficient:
 # cache identity also includes the content hash from feature_cache_content_hash.
-FEATURE_CACHE_VERSION = "v57-causal-session-levels"
+FEATURE_CACHE_VERSION = "v58-causal-source-print-availability"
 
 
 def feature_cache_content_hash(
@@ -26,6 +28,10 @@ def feature_cache_content_hash(
     normalization_mode: str = "legacy_masked_window",
     timeframe_bars: dict[str, pd.DataFrame] | None = None,
     secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
+    futures_identity: FuturesFeatureIdentity | None = None,
+    asset_class: FeatureAssetClass = "non_futures",
+    timeframe_available_at: dict[str, pd.Series] | None = None,
+    timeframe_source_complete: dict[str, pd.Series] | None = None,
 ) -> str:
     """Stable short hash for feature-cache invalidation.
 
@@ -45,16 +51,41 @@ def feature_cache_content_hash(
             hash, which keeps legacy cache identities unchanged.
         timeframe_bars: Optional per-timeframe primary bars, hashed row by row.
         secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed row by row.
+        futures_identity: Optional contract mapping, calendar revision, roll rule, and ledger identity.
+        asset_class: Source asset class; futures inputs require ``futures_identity``.
+        timeframe_available_at: Optional per-timeframe source availability, hashed row by row.
+        timeframe_source_complete: Optional per-timeframe source completeness, hashed row by row.
 
     Returns:
         The first 16 hex characters of a SHA-256 digest.
     """
+    if asset_class not in ("non_futures", "futures"):
+        raise ValueError("asset_class must be 'non_futures' or 'futures'")
+    configured_asset_class = (
+        str(OmegaConf.select(cfg, "data.asset_class", default="non_futures"))
+        if cfg is not None
+        else asset_class
+    )
+    if configured_asset_class not in ("non_futures", "futures"):
+        raise ValueError("data.asset_class must be 'non_futures' or 'futures'")
+    if configured_asset_class != asset_class:
+        raise ValueError("asset_class must match data.asset_class")
+    if asset_class == "futures" and futures_identity is None:
+        raise ValueError("futures feature-cache identity requires futures_identity")
+    if asset_class != "futures" and futures_identity is not None:
+        raise ValueError("futures_identity requires asset_class='futures'")
+
     from features.pipeline.feature_registry import (
         code_identity,  # lazy: the registry imports feature modules
     )
 
     h = hashlib.sha256()
     h.update(FEATURE_CACHE_VERSION.encode())
+    if asset_class == "futures":
+        h.update(b"asset-class:futures")
+    if futures_identity is not None:
+        h.update(b"futures-feature-identity:")
+        h.update(futures_identity.content_sha256.encode())
     # Declared family implementations plus every build-path module (features.source_identity):
     # a code-only change, declared or not, rebuilds the cache.
     h.update(code_identity().encode())
@@ -74,6 +105,8 @@ def feature_cache_content_hash(
             ):
                 feature_payload.pop("normalize_d1_technical_on_source")
             payload["features"] = feature_payload
+        if configured_asset_class == "futures":
+            payload["data.asset_class"] = configured_asset_class
         if hasattr(cfg, "strategy") and hasattr(cfg.strategy, "ifvg"):
             ifvg_payload = OmegaConf.to_container(cfg.strategy.ifvg, resolve=True)
             if isinstance(ifvg_payload, dict):
@@ -154,6 +187,18 @@ def feature_cache_content_hash(
             h.update(f"{label}:{timeframe}".encode())
             h.update(
                 pd.util.hash_pandas_object(frame, index=True).to_numpy(dtype=np.uint64).tobytes()
+            )
+    for label, series_by_timeframe in (
+        ("timeframe_available_at", timeframe_available_at),
+        ("timeframe_source_complete", timeframe_source_complete),
+    ):
+        if series_by_timeframe is None:
+            h.update(f"{label}:none".encode())
+            continue
+        for timeframe, series in sorted(series_by_timeframe.items()):
+            h.update(f"{label}:{timeframe}:{series.dtype}".encode())
+            h.update(
+                pd.util.hash_pandas_object(series, index=True).to_numpy(dtype=np.uint64).tobytes()
             )
     if train_mask is not None:
         mask_arr = np.ascontiguousarray(np.asarray(train_mask, dtype=bool))
@@ -244,6 +289,10 @@ def feature_cache_path(
     normalization_mode: str = "legacy_masked_window",
     timeframe_bars: dict[str, pd.DataFrame] | None = None,
     secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
+    futures_identity: FuturesFeatureIdentity | None = None,
+    asset_class: FeatureAssetClass = "non_futures",
+    timeframe_available_at: dict[str, pd.Series] | None = None,
+    timeframe_source_complete: dict[str, pd.Series] | None = None,
 ) -> Path:
     """Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
@@ -260,6 +309,10 @@ def feature_cache_path(
         normalization_mode: Normalization fit mode, hashed.
         timeframe_bars: Optional per-timeframe primary bars, hashed.
         secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed.
+        futures_identity: Optional contract mapping, calendar revision, roll rule, and ledger identity.
+        asset_class: Source asset class; futures inputs require ``futures_identity``.
+        timeframe_available_at: Optional per-timeframe source availability, hashed row by row.
+        timeframe_source_complete: Optional per-timeframe source completeness, hashed row by row.
 
     Returns:
         The cache path. No file is created or read.
@@ -272,5 +325,9 @@ def feature_cache_path(
         normalization_mode=normalization_mode,
         timeframe_bars=timeframe_bars,
         secondary_timeframe_bars=secondary_timeframe_bars,
+        futures_identity=futures_identity,
+        asset_class=asset_class,
+        timeframe_available_at=timeframe_available_at,
+        timeframe_source_complete=timeframe_source_complete,
     )
     return Path(cache_dir) / f"{symbol}_features_{FEATURE_CACHE_VERSION}_{digest}.parquet"

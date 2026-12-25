@@ -1,6 +1,6 @@
 # Experiments function usage
 
-This guide contains 17 public callable records across 4 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 34 public callable records across 8 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1
@@ -10,4 +10,8 @@ experiments__orchestration__weekly
 experiments__registry__projection
 experiments__registry__records
 experiments__runs
+experiments__tracking__dvc_adapter
+experiments__tracking__errors
+experiments__tracking__mlflow_adapter
+experiments__tracking__optuna_adapter
 ```

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -14,12 +16,30 @@ from evaluation.candidate_expectancy import (
     order_r,
     replay_scenario,
 )
+from evaluation.candidate_outcomes import CandidateOutcomeHorizonMapping
 from evaluation.candidate_proposals import CandidateProposal
 from market_data.loading.ticks import TickBook
 
 START = pd.Timestamp("2025-01-02T15:00:00Z")
 CLOSE = START + pd.Timedelta(minutes=30)
 GROSS, SPREAD, NET, STRESS = cost_scenarios((1.0, 2.0))
+
+
+def _grid() -> pd.DatetimeIndex:
+    return pd.date_range(START - pd.Timedelta(hours=1), CLOSE + pd.Timedelta(hours=1), freq="min")
+
+
+def _mapping(proposal: CandidateProposal) -> CandidateOutcomeHorizonMapping:
+    grid = _grid()
+    return CandidateOutcomeHorizonMapping(
+        mapping_id="synthetic-test-horizon-v1",
+        proposal_id=proposal.proposal_id,
+        anchor_at=proposal.eligible_action_fill_time or proposal.valid_from,
+        cutoff_at=CLOSE.isoformat(),
+        bar_grid_sha256=hashlib.sha256(
+            grid.to_numpy(dtype="datetime64[ns]").view("i8").tobytes()
+        ).hexdigest(),
+    )
 
 
 def _proposal(direction: int, entry_type: str, entry: float, stop: float, target: float):
@@ -58,7 +78,8 @@ def _replay(proposal, book, scenario, slippage: float = 0.0):
         book,
         scenario,
         observed_until=CLOSE,
-        exit_horizon=CLOSE,
+        horizon_mapping=_mapping(proposal),
+        bar_grid=_grid(),
         session_close=CLOSE,
         slippage_points=slippage,
         commission_per_lot=0.0,
@@ -99,7 +120,8 @@ def test_pruned_replay_matches_the_full_book_replay() -> None:
             stop_choice="sl",
             target_choice="tp",
             observed_until=CLOSE,
-            exit_horizon=CLOSE,
+            horizon_mapping=_mapping(proposal),
+            bar_grid=_grid(),
             session_close_time=CLOSE,
             max_quote_wait_ms=5000,
             tick_fill_slippage_points=0.05,

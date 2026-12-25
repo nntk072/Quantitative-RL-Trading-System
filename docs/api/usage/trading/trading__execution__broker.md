@@ -1,6 +1,6 @@
 # Trading · `execution.broker`
 
-This page contains 6 public callable records owned by `trading.execution.broker`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 9 public callable records owned by `trading.execution.broker`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `Broker`
 
@@ -8,7 +8,7 @@ This page contains 6 public callable records owned by `trading.execution.broker`
 
 **Purpose:** Simple broker model used by the simulation execution layer.
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker` · **Source:** [trading/execution/broker.py:138](../../../../trading/execution/broker.py#L138)
+**Exact API:** {py:obj}`trading.execution.broker.Broker` · **Source:** [trading/execution/broker.py:436](../../../../trading/execution/broker.py#L436)
 
 **Inputs and outputs:**
 
@@ -56,7 +56,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Open position state tracked by the broker adapter.
 
-**Exact API:** {py:obj}`trading.execution.broker.Position` · **Source:** [trading/execution/broker.py:50](../../../../trading/execution/broker.py#L50)
+**Exact API:** {py:obj}`trading.execution.broker.Position` · **Source:** [trading/execution/broker.py:324](../../../../trading/execution/broker.py#L324)
 
 **Inputs and outputs:**
 
@@ -131,13 +131,66 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - Semantic domain guide: {doc}`../../domains/trading`
 - Generated package reference: {doc}`../../generated/trading/index`
 
+## `validate_execution_asset_class`
+
+**Kind:** function · **Status:** stable · **Owner:** `trading.execution.broker`
+
+**Purpose:** Reject asset classes that lack a complete execution profile.
+
+**Exact API:** {py:obj}`trading.execution.broker.validate_execution_asset_class` · **Source:** [trading/execution/broker.py:265](../../../../trading/execution/broker.py#L265)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  asset_class: Configured asset class.
+  futures_execution_profile: Validated futures profile required for futures execution.
+  ```
+
+- **Returns:**
+
+  ```text
+  The supported non-futures asset class.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the value is invalid or no compatible execution profile
+      is available for the requested asset class.
+  ```
+
+**Observed usage:**
+
+1. [production caller: `__post_init__`](../../../../trading/execution/broker.py#L462)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+        validate_execution_asset_class(
+            self.asset_class, futures_execution_profile=self.futures_execution_profile
+        )
+        if (
+            isinstance(self.contract_size, bool)
+            or not isinstance(self.contract_size, (int, float))
+            or not isfinite(self.contract_size)
+            or self.contract_size <= 0.0
+# … caller assertions omitted …
+```
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/trading/index`
+
 ## `Broker.close_position`
 
 **Kind:** method · **Status:** stable · **Owner:** `trading.execution.broker`
 
 **Purpose:** Close an open position (or part of it) and return (pnl, fill_price).
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker.close_position` · **Source:** [trading/execution/broker.py:230](../../../../trading/execution/broker.py#L230)
+**Exact API:** {py:obj}`trading.execution.broker.Broker.close_position` · **Source:** [trading/execution/broker.py:669](../../../../trading/execution/broker.py#L669)
 
 **Inputs and outputs:**
 
@@ -148,20 +201,28 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   position: Position to close; reduced in place.
   quote: ``(bid, ask)`` prices for the fill.
   size: Lots to close; ``None`` closes everything, and a larger value
-      is clamped to the remaining size.
+      is clamped to the remaining size. For futures, the requested lots
+      must map to an integer number of contracts.
+  contracts: Exact futures contract count to close. Use this when the
+      mapping cannot represent one contract as a finite decimal lot size.
+  exit_fill_levels: Exact price-priority futures exit fills from one
+      finite-depth book, represented as ``(price_ticks, contracts)``.
+      Required for futures so realized P&L uses the actual levels.
   ```
 
 - **Returns:**
 
   ```text
-  ``(realised_pnl, fill_price)``, with P&L net of commission.
+  ``(realised_pnl, fill_price)``, with P&L net of commission. Futures
+  return the volume-weighted price of the exact exit fill levels.
   ```
 
 - **Raises:**
 
   ```text
   ValueError: If the position has no remaining quantity, ``size`` is
-      non-finite or not positive, or ``quote`` is invalid.
+      non-finite or not positive, an exact futures contract close is
+      unavailable, or ``quote`` is invalid.
   ```
 
 **Observed usage:**
@@ -219,7 +280,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Recompute and record unrealised P&L using the close-side price.
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker.mark_to_market` · **Source:** [trading/execution/broker.py:295](../../../../trading/execution/broker.py#L295)
+**Exact API:** {py:obj}`trading.execution.broker.Broker.mark_to_market` · **Source:** [trading/execution/broker.py:937](../../../../trading/execution/broker.py#L937)
 
 **Inputs and outputs:**
 
@@ -292,13 +353,65 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - Semantic domain guide: {doc}`../../domains/trading`
 - Generated package reference: {doc}`../../generated/trading/index`
 
+## `Broker.open_futures_position`
+
+**Kind:** method · **Status:** stable · **Owner:** `trading.execution.broker`
+
+**Purpose:** Open using exact filled contracts and charge their policy fee.
+
+**Exact API:** {py:obj}`trading.execution.broker.Broker.open_futures_position` · **Source:** [trading/execution/broker.py:546](../../../../trading/execution/broker.py#L546)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  acc: Account state to update when the position opens.
+  direction: Trade direction, either long (1) or short (-1).
+  lots: Exact decimal lot quantity supplied as a string.
+  contracts: Integer contracts filled. Under ``partial_ioc`` this may
+      be smaller than the exact quantity represented by ``lots``.
+  decision_time_ns: UTC nanoseconds when the order was decided.
+  fill_time_ns: UTC nanoseconds when the fill occurred.
+  available_contracts: Contracts available at the fill quote.
+  fill_bid_ticks: Exact bid price in instrument ticks.
+  fill_ask_ticks: Exact ask price in instrument ticks.
+  fill_levels: Exact ``(price_ticks, contracts)`` pairs consumed in priority order.
+  ```
+
+- **Returns:**
+
+  ```text
+  The opened position, or ``None`` when quantity or available depth is insufficient.
+  ```
+
+**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+
+**Invocation shape (placeholders):**
+
+Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+
+```python
+instance = Broker(...)
+result = instance.open_futures_position(acc=..., direction=..., lots=..., contracts=..., decision_time_ns=..., fill_time_ns=..., available_contracts=..., fill_bid_ticks=..., fill_ask_ticks=..., fill_levels=...)
+```
+
+**Lifecycle context:** This callable participates in `Broker`: Simple broker model used by the simulation execution layer. Related public lifecycle methods: {py:obj}`trading.execution.broker.Broker.required_margin`, {py:obj}`trading.execution.broker.Broker.open_position`, {py:obj}`trading.execution.broker.Broker.open_futures_position`, {py:obj}`trading.execution.broker.Broker.close_position`, {py:obj}`trading.execution.broker.Broker.requested_futures_close_contracts`, {py:obj}`trading.execution.broker.Broker.mark_to_market`
+
+The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/trading/index`
+
 ## `Broker.open_position`
 
 **Kind:** method · **Status:** stable · **Owner:** `trading.execution.broker`
 
 **Purpose:** Attempt to open a position.
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker.open_position` · **Source:** [trading/execution/broker.py:183](../../../../trading/execution/broker.py#L183)
+**Exact API:** {py:obj}`trading.execution.broker.Broker.open_position` · **Source:** [trading/execution/broker.py:497](../../../../trading/execution/broker.py#L497)
 
 **Inputs and outputs:**
 
@@ -376,13 +489,72 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - Semantic domain guide: {doc}`../../domains/trading`
 - Generated package reference: {doc}`../../generated/trading/index`
 
+## `Broker.requested_futures_close_contracts`
+
+**Kind:** method · **Status:** stable · **Owner:** `trading.execution.broker`
+
+**Purpose:** Resolve a requested futures close to an exact bounded contract count.
+
+**Exact API:** {py:obj}`trading.execution.broker.Broker.requested_futures_close_contracts` · **Source:** [trading/execution/broker.py:881](../../../../trading/execution/broker.py#L881)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  position: Exact open futures position to close.
+  size: Optional lot quantity requested by a target or other caller.
+  contracts: Optional exact contract quantity.
+  ```
+
+- **Returns:**
+
+  ```text
+  Requested close contracts clamped to the remaining position.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If inputs are invalid or cannot map to whole contracts.
+  ```
+
+**Observed usage:**
+
+1. [production caller: `close_position`](../../../../trading/execution/broker.py#L757)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+                != position.futures_contracts * entry_fee_per_contract
+                or position.futures_exit_fee_cents_remaining
+                != position.futures_contracts * exit_fee_per_contract
+            ):
+                raise ValueError("futures position fee remainder differs from its contract count")
+            close_contracts = self.requested_futures_close_contracts(
+                position, size=size, contracts=contracts
+            )
+            if exit_fill_levels is None:
+                raise ValueError("futures close requires exact finite-depth exit fill levels")
+            futures_exit_levels = exit_fill_levels
+            bid_ticks = _futures_price_ticks(bid, profile.instrument.tick_size)
+            ask_ticks = _futures_price_ticks(ask, profile.instrument.tick_size)
+# … caller assertions omitted …
+```
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/trading`
+- Generated package reference: {doc}`../../generated/trading/index`
+
 ## `Broker.required_margin`
 
 **Kind:** method · **Status:** stable · **Owner:** `trading.execution.broker`
 
 **Purpose:** Calculate margin required to open the requested position.
 
-**Exact API:** {py:obj}`trading.execution.broker.Broker.required_margin` · **Source:** [trading/execution/broker.py:171](../../../../trading/execution/broker.py#L171)
+**Exact API:** {py:obj}`trading.execution.broker.Broker.required_margin` · **Source:** [trading/execution/broker.py:483](../../../../trading/execution/broker.py#L483)
 
 **Inputs and outputs:**
 
@@ -401,11 +573,13 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `open_position`](../../../../trading/execution/broker.py#L216)
+1. [production caller: `open_position`](../../../../trading/execution/broker.py#L532)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
+# … caller setup omitted …
+            raise ValueError("futures opens require exact contract and tick inputs")
         if direction not in (1, -1) or not isfinite(lots) or lots <= 0.0:
             return None
         bid, ask = _validate_quote(quote)
@@ -419,19 +593,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `close_position`](../../../../trading/execution/broker.py#L292)
+2. [production caller: `close_position`](../../../../trading/execution/broker.py#L857)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-                * self.cost_model.point_value
-            )
+                raise ValueError("futures close is missing its execution profile")
             acc.close_partial(pnl, remaining_open_pnl)
-            position.size = remaining
+            position.size = remaining_size
             position.mark_price = exit_mark
-            position.margin_used = self.required_margin(position.entry_price, position.size)
-        return pnl, fill
+            if self.asset_class != "futures":
+                position.margin_used = self.required_margin(position.entry_price, position.size)
+            else:
+                profile = self.futures_execution_profile
+                if profile is None:
+                    raise ValueError("futures close is missing its execution profile")
+                position.futures_entry_fill_ticks = remaining_fill_levels
+# … caller assertions omitted …
 ```
 
 **Workflow context:**

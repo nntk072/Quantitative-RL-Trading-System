@@ -7,7 +7,13 @@ bar t only sees a *completed* higher-TF candle. Left-labeled bars spanning
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
+import numpy as np
 import pandas as pd
+from numpy.typing import NDArray
+
+from market_data.futures.calendar import VenueCalendar
 
 _TIMEFRAME_DURATION = {
     "M1": pd.Timedelta(minutes=1),
@@ -68,6 +74,135 @@ def timeframe_close_times(
         if opened < close_time < closes[position]:
             clipped[position] = close_time
     return pd.Series(pd.DatetimeIndex(clipped), index=bars.index, name="availability_time")
+
+
+def venue_timeframe_close_times(
+    bars: pd.DataFrame,
+    timeframe: str,
+    calendar: VenueCalendar,
+    *,
+    as_of_ns: int | Sequence[int] | None = None,
+) -> pd.Series:
+    """Return availability only for bars wholly contained in one venue session segment.
+
+    The calendar revision for each row is selected as of the row timestamp unless a
+    caller supplies a frozen scalar or per-row publication cutoff. Bars outside a
+    published session, overlapping a maintenance break, or extending past the session
+    close have ``NaT`` availability and are not forward-aligned into later observations.
+
+    Args:
+        bars: Bars indexed by their timezone-aware timestamps.
+        timeframe: Supported bar duration label, matched case-insensitively.
+        calendar: Versioned venue calendar used to resolve session segments.
+        as_of_ns: Optional scalar or per-bar UTC nanosecond publication cutoff.
+
+    Returns:
+        ``availability_time`` series indexed like ``bars``; invalid session bars are ``NaT``.
+
+    Raises:
+        ValueError: If timeframe is unsupported, timestamps are naive, or cutoff count differs.
+    """
+    tf = str(timeframe).upper()
+    if tf not in _TIMEFRAME_DURATION:
+        raise ValueError(f"unsupported timeframe for close-time calculation: {timeframe}")
+    index = pd.DatetimeIndex(bars.index)
+    if index.tz is None:
+        raise ValueError("venue calendars require timezone-aware UTC bar timestamps")
+    utc_index = index.tz_convert("UTC")
+    timestamps = utc_index.to_numpy(dtype="datetime64[ns]").view("int64")
+    cutoffs: NDArray[np.int64]
+    if as_of_ns is None:
+        cutoffs = timestamps
+    elif type(as_of_ns) is int:
+        cutoffs = np.full(len(index), as_of_ns, dtype=np.int64)
+    else:
+        cutoffs = np.asarray(as_of_ns, dtype=np.int64)
+        if cutoffs.ndim != 1 or len(cutoffs) != len(index):
+            raise ValueError("as_of_ns must have one timestamp per bar")
+    availability: list[pd.Timestamp | None] = []
+    duration_ns = int(_TIMEFRAME_DURATION[tf].value)
+    for timestamp, cutoff in zip(timestamps, cutoffs, strict=True):
+        opened_ns = int(timestamp)
+        resolved = calendar.session_for_timestamp_date(opened_ns, int(cutoff))
+        session = resolved.session
+        if session.open_ns is None or session.close_ns is None:
+            availability.append(None)
+            continue
+        if not session.open_ns <= opened_ns < session.close_ns:
+            availability.append(None)
+            continue
+        bucket_close_ns = opened_ns + duration_ns
+        overlaps_break = any(
+            opened_ns < interval.end_ns and interval.start_ns < bucket_close_ns
+            for interval in session.breaks
+        )
+        if bucket_close_ns > session.close_ns or overlaps_break:
+            availability.append(None)
+        else:
+            availability.append(pd.Timestamp(bucket_close_ns, unit="ns", tz="UTC"))
+    utc_availability = pd.DatetimeIndex(availability, tz="UTC")
+    return pd.Series(utc_availability, index=bars.index, name="availability_time")
+
+
+def source_print_availability_times(
+    bars: pd.DataFrame,
+    timeframe: str,
+    source_available_at: pd.Series,
+    *,
+    source_complete: pd.Series | None = None,
+) -> pd.Series:
+    """Return HTF availability from every M1 source row included in each bucket.
+
+    A bucket is available at the latest source ``available_at`` timestamp only when
+    every included row has a valid timestamp and is explicitly complete. Only
+    boolean values are accepted; missing or malformed completeness produces ``NaT``.
+    The caller must ensure the completeness series covers the full expected source
+    bucket: this function cannot infer absent source rows from the supplied rows.
+    Regular calendar gaps such as maintenance breaks do not invalidate a bucket
+    when the supplied included rows are complete.
+
+    Args:
+        bars: Resampled HTF bars with left-labeled, timezone-aware open timestamps.
+        timeframe: Supported timeframe label.
+        source_available_at: Per-source-row availability timestamps indexed by M1 open time.
+        source_complete: Per-source-row completeness flags. Omission fails closed.
+
+    Returns:
+        UTC availability timestamps indexed like ``bars``; unknown buckets are ``NaT``.
+    """
+    tf = str(timeframe).upper()
+    if tf not in _TIMEFRAME_DURATION:
+        raise ValueError(f"unsupported timeframe for source availability: {timeframe}")
+    index = pd.DatetimeIndex(bars.index)
+    source_index = pd.DatetimeIndex(source_available_at.index)
+    if source_available_at.empty:
+        return pd.Series(
+            pd.NaT, index=bars.index, name="availability_time", dtype="datetime64[ns, UTC]"
+        )
+    if index.tz is None or source_index.tz is None:
+        raise ValueError("source-print availability requires timezone-aware indexes")
+    if source_complete is None:
+        return pd.Series(
+            pd.NaT, index=bars.index, name="availability_time", dtype="datetime64[ns, UTC]"
+        )
+    complete = source_complete.reindex(source_available_at.index)
+    available = pd.to_datetime(source_available_at, utc=True, errors="coerce")
+    complete = complete.map(lambda value: isinstance(value, (bool, np.bool_)) and bool(value))
+    source_index = source_index.tz_convert("UTC")
+    bucket_index = index.tz_convert("UTC")
+    duration = _TIMEFRAME_DURATION[tf]
+    values: list[pd.Timestamp | None] = []
+    for opened in bucket_index:
+        mask = (source_index >= opened) & (source_index < opened + duration)
+        if not bool(mask.any()) or not bool(complete.iloc[np.flatnonzero(mask)].all()):
+            values.append(None)
+            continue
+        timestamps = available.iloc[np.flatnonzero(mask)]
+        if timestamps.isna().any():
+            values.append(None)
+        else:
+            values.append(pd.Timestamp(timestamps.max()))
+    return pd.Series(pd.DatetimeIndex(values, tz="UTC"), index=bars.index, name="availability_time")
 
 
 def _prefix_cols(df: pd.DataFrame, prefix: str) -> pd.DataFrame:

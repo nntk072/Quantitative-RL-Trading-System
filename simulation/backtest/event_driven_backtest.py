@@ -98,6 +98,7 @@ from trading.execution import (
     COST_US100,
     Broker,
     CostModel,
+    validate_execution_asset_class,
 )
 from trading.orders import (
     limit_order_expiry,
@@ -723,6 +724,7 @@ def run_backtest(
     allowed_trade_patterns: Sequence[Mapping[str, Any]] | None = None,
     session_timezone: str | None = None,
     source_clock_model: str = "native",
+    asset_class: str = "non_futures",
 ) -> dict[str, Any]:
     """Run a full backtest over aligned bars + features.
 
@@ -811,6 +813,7 @@ def run_backtest(
         trade_pattern_filter: Open only trades matching ``allowed_trade_patterns``.
         allowed_trade_patterns: Pattern mappings from ``trading.orders.patterns``.
         source_clock_model: Interpretation of raw chart-index wall labels.
+        asset_class: Configured data asset class. Futures require a validated execution profile.
         daily_pnl_basis: Optional daily-loss basis override. Session net equity
             includes realized and open PnL since the supplied session reset;
             legacy gross closed losses does not offset wins or include open PnL.
@@ -859,8 +862,8 @@ def run_backtest(
             inconsistent (for example a negative ``fill_latency_bars``, a non-finite
             ``sl_buffer_pts``, an unordered ``policy_rr_ratio_range``, or a repeated-payout
             policy that conflicts with ``initial_balance``, ``risk_frac`` or stop placement),
-            if required regime features are missing, or if the pre-NY VAE sequence is not
-            one- or two-dimensional.
+            the asset class lacks a validated execution profile, required regime features are
+            missing, or the pre-NY VAE sequence is not one- or two-dimensional.
         TypeError: If ``trading_policy``, ``observation_schema`` or
             ``trade_setup_action_schema`` has an unsupported type.
         TickExecutionUnavailable: If tick execution is required or latency is randomized
@@ -878,6 +881,7 @@ def run_backtest(
     )
     from simulation.backtest.runtime import BacktestSettings, BacktestState
 
+    asset_class = validate_execution_asset_class(asset_class)
     if isinstance(fill_latency_bars, bool):
         raise ValueError("fill_latency_bars must be a non-negative integer")
     raw_fill_latency_bars = fill_latency_bars
@@ -1146,7 +1150,7 @@ def run_backtest(
     ):
         raise ValueError("broker_kwargs.contract_size must match contract_size")
     broker_options["contract_size"] = contract_size
-    broker = Broker(cost_model=cost_model, **broker_options)
+    broker = Broker(cost_model=cost_model, asset_class=asset_class, **broker_options)
     resolved_guardrails = dict(guardrail_kwargs or {})
     if repeated_payout:
         assert resolved_trading_policy is not None

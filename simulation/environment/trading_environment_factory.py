@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import pandas as pd
@@ -10,9 +11,16 @@ from decisioning.observations import OBSERVATION_SCHEMA_REPEATED_PAYOUT
 from market_data.loading.ticks import TickBook
 from market_data.news.guard import news_guard_config
 from simulation.environment.distribution_reward import DistributionReward
+from simulation.environment.entries.execution import FuturesPendingOrderContext
 from simulation.environment.env import TradingEnv
+from simulation.environment.futures_execution import FuturesVerifiedOrderInput
 from simulation.environment.po3_reward import PO3Reward
-from trading.execution import CostModel, min_sl_points_floor
+from trading.execution import (
+    CostModel,
+    FuturesExecutionProfile,
+    min_sl_points_floor,
+    validate_execution_asset_class,
+)
 from trading.policy import resolve_trading_policy
 from trading.strategies import (
     BaselineStrategy,
@@ -68,6 +76,7 @@ def max_loss_per_trade(cfg: Any) -> float:
 
     Args:
         cfg: Resolved run configuration.
+        futures_execution_profile: Validated futures account and fill profile, when configured.
 
     Returns:
         ``operating_balance * max_agent_risk_frac`` for repeated payouts; otherwise the smaller of
@@ -285,6 +294,7 @@ def build_eval_common(
     Returns:
         ``(eval_common, strategy, strategy_reward, strategy_weight, strategy_actions)``.
     """
+    asset_class = validate_execution_asset_class(str(cfg.data.get("asset_class", "non_futures")))
     strategy, strategy_reward, strategy_weight = strategy_from_cfg(cfg)
     strategy_actions = bool(cfg.env.get("strategy_actions", False))
     sl_buffer_pts = float(cfg.env.get("sl_buffer_pts", 0.0))
@@ -306,6 +316,7 @@ def build_eval_common(
         "obs_window": cfg.env.obs_window,
         "initial_balance": cfg.account.initial_balance,
         "cost_model": resolved_cost_model,
+        "asset_class": asset_class,
         "guardrail_kwargs": eval_guardrail_kwargs(cfg),
         "risk_frac_range": risk_frac_range,
         "rr_ratio_range": rr_ratio_range,
@@ -591,7 +602,11 @@ def scheduled_session_closes(cfg: Any) -> dict[str, str]:
     return scheduled_session_close_map(cfg)
 
 
-def cost_model(cfg: Any) -> CostModel:
+def cost_model(
+    cfg: Any,
+    *,
+    futures_execution_profile: FuturesExecutionProfile | None = None,
+) -> CostModel:
     """Build the broker ``CostModel`` from ``costs.*``.
 
     Spreads come from the primary-symbol key (``spread_us500`` for US500, otherwise
@@ -600,10 +615,17 @@ def cost_model(cfg: Any) -> CostModel:
 
     Args:
         cfg: Resolved run configuration.
+        futures_execution_profile: Validated futures account and fill profile, when configured.
 
     Returns:
         The cost model.
     """
+    asset_class = (
+        str(cfg.data.get("asset_class", "non_futures"))
+        if hasattr(cfg, "data") and hasattr(cfg.data, "get")
+        else "non_futures"
+    )
+    validate_execution_asset_class(asset_class, futures_execution_profile=futures_execution_profile)
     costs = cfg.get("costs", {}) if hasattr(cfg, "get") else {}
     if costs is None:
         costs = {}
@@ -619,20 +641,27 @@ def cost_model(cfg: Any) -> CostModel:
     )
 
 
-def configured_min_sl_points(cfg: Any) -> float:
+def configured_min_sl_points(
+    cfg: Any,
+    *,
+    futures_execution_profile: FuturesExecutionProfile | None = None,
+) -> float:
     """Return the run's absolute minimum structural stop distance in price points.
 
     The cost model is built only when ``risk.min_sl_cost_mult`` is set.
 
     Args:
         cfg: Resolved project configuration.
+        futures_execution_profile: Validated futures account and fill profile, when configured.
 
     Returns:
         ``risk.min_sl_points``, raised to the cost multiple when that is configured.
     """
     if not cfg.risk.get("min_sl_cost_mult"):
         return float(cfg.risk.get("min_sl_points", 0.0))
-    return min_sl_points_floor(cfg.risk, cost_model(cfg))
+    return min_sl_points_floor(
+        cfg.risk, cost_model(cfg, futures_execution_profile=futures_execution_profile)
+    )
 
 
 def make_env(
@@ -649,6 +678,12 @@ def make_env(
     obs_features_mmap: str | None = None,
     tickbook: TickBook | None = None,
     arch: str | None = None,
+    futures_admission_provider: Callable[
+        [FuturesPendingOrderContext],
+        FuturesVerifiedOrderInput | None,
+    ]
+    | None = None,
+    futures_execution_profile: FuturesExecutionProfile | None = None,
 ) -> TradingEnv:
     """Construct a configured trading environment and its feature/observation adapters.
 
@@ -665,10 +700,18 @@ def make_env(
         obs_features_mmap: Optional memory-mapped observation feature file.
         tickbook: Optional tick-level execution data.
         arch: Optional encoder architecture identifier.
+        futures_admission_provider: Optional per-entry source of exact order, account policy and
+            verified futures identities. Required for futures admission.
+        futures_execution_profile: Exact instrument, mapping, account and simulator fill profile.
+            Required to construct a futures environment.
 
     Returns:
         Configured Gymnasium trading environment.
     """
+    asset_class = validate_execution_asset_class(
+        str(cfg.data.get("asset_class", "non_futures")),
+        futures_execution_profile=futures_execution_profile,
+    )
     continuous_actions = algo == "sac"
     use_sweep_reward = reward == "sweep"
     use_mtf, mtf_windows = mtf_settings(cfg, arch)
@@ -694,7 +737,7 @@ def make_env(
         features=features,
         obs_window=cfg.env.obs_window,
         initial_balance=cfg.account.initial_balance,
-        cost_model=cost_model(cfg),
+        cost_model=cost_model(cfg, futures_execution_profile=futures_execution_profile),
         guardrail_kwargs=guardrail_kwargs(cfg),
         risk_frac_range=risk_frac_range,
         rr_ratio_range=rr_ratio_range,
@@ -743,8 +786,14 @@ def make_env(
         block_overnight=bool(cfg.env.get("block_overnight", True)),
         native_environment=bool(cfg.env.get("native_environment", False)),
         eod_risk=dict(cfg.env.get("eod_risk", {})),
+        asset_class=asset_class,
+        futures_admission_provider=futures_admission_provider,
+        futures_execution_profile=futures_execution_profile,
+        instrument_symbol=str(cfg.data.primary),
         min_sl_atr_mult=float(cfg.risk.get("min_sl_atr_mult", 0.5)),
-        min_sl_points=configured_min_sl_points(cfg),
+        min_sl_points=configured_min_sl_points(
+            cfg, futures_execution_profile=futures_execution_profile
+        ),
         max_entries_per_session=int(cfg.env.get("max_entries_per_session", 0)),
         open_manipulation_bars=int(cfg.env.get("open_manipulation_bars", 10)),
         entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),

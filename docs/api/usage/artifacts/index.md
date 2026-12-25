@@ -1,6 +1,6 @@
 # Artifacts function usage
 
-This guide contains 59 public callable records across 10 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 60 public callable records across 10 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1

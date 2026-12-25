@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 from omegaconf import OmegaConf
 
+from features.input_view import FuturesFeatureIdentity
 from training.runner import feature_preparation
 from training.runner.feature_csv_validation import validate_feature_csv_against_canonical
 
@@ -18,20 +19,37 @@ def test_split_feature_builder_passes_date_mask_to_builder_and_cache(
     index = pd.date_range("2025-12-30", periods=4, freq="D", tz="UTC")
     primary = pd.DataFrame({"close": [1.0, 2.0, 3.0, 4.0]}, index=index)
     secondary = primary.copy()
-    cfg = OmegaConf.create({"features": {}})
+    cfg = OmegaConf.create({"features": {}, "data": {"asset_class": "futures"}})
+    futures_identity = FuturesFeatureIdentity(
+        contract_mapping_sha256="a" * 64,
+        calendar_revision_sha256="b" * 64,
+        roll_rule_id="fixture:calendar-roll.v1",
+        roll_rule_sha256="c" * 64,
+        roll_ledger_sha256="d" * 64,
+    )
     expected_mask = pd.Series([False, True, True, False], index=index)
+    timeframe_available_at = {"M5": pd.Series(index + pd.Timedelta(minutes=5), index=index)}
+    timeframe_source_complete = {"M5": pd.Series(True, index=index)}
     cache_path = tmp_path / "features.parquet"
     seen: dict[str, Any] = {}
 
     def fake_cache_path(*args: Any, **kwargs: Any) -> Path:
         seen["cache_mask"] = kwargs["train_mask"]
         seen["cache_secondary"] = kwargs["secondary"]
+        seen["cache_futures_identity"] = kwargs["futures_identity"]
+        seen["cache_asset_class"] = kwargs["asset_class"]
+        seen["cache_available_at"] = kwargs["timeframe_available_at"]
+        seen["cache_source_complete"] = kwargs["timeframe_source_complete"]
         return cache_path
 
     def fake_build_features(*args: Any, **kwargs: Any) -> pd.DataFrame:
         seen["build_mask"] = kwargs["train_mask"]
         seen["build_cache_path"] = kwargs["cache_path"]
         seen["force"] = kwargs["force"]
+        seen["build_futures_identity"] = kwargs["futures_identity"]
+        seen["build_asset_class"] = kwargs["asset_class"]
+        seen["build_available_at"] = kwargs["timeframe_available_at"]
+        seen["build_source_complete"] = kwargs["timeframe_source_complete"]
         return primary.assign(feature=0.0)
 
     monkeypatch.setattr(feature_preparation, "feature_cache_path", fake_cache_path)
@@ -46,6 +64,9 @@ def test_split_feature_builder_passes_date_mask_to_builder_and_cache(
         cache_dir=tmp_path,
         symbol="US100",
         force=True,
+        futures_identity=futures_identity,
+        timeframe_available_at=timeframe_available_at,
+        timeframe_source_complete=timeframe_source_complete,
     )
 
     pd.testing.assert_series_equal(seen["cache_mask"], expected_mask)
@@ -53,6 +74,13 @@ def test_split_feature_builder_passes_date_mask_to_builder_and_cache(
     assert seen["cache_secondary"] is secondary
     assert seen["build_cache_path"] == cache_path
     assert seen["force"] is True
+    assert seen["cache_futures_identity"] is futures_identity
+    assert seen["build_futures_identity"] is futures_identity
+    assert seen["cache_asset_class"] == seen["build_asset_class"] == "futures"
+    assert seen["cache_available_at"] is seen["build_available_at"] is timeframe_available_at
+    assert (
+        seen["cache_source_complete"] is seen["build_source_complete"] is timeframe_source_complete
+    )
     assert result.index.equals(index)
 
 

@@ -38,6 +38,18 @@ lock-export:
 	  > requirements.txt
 	$(EXPORT) | grep -vE '^\s*#|^\s*$$|^-e ' | $(STRIP_TORCH) >> requirements.txt
 	@printf '%s\n' \
+	  '# Pinned supervised CPU learner dependencies, exported from uv.lock.' \
+	  '# Install with `pip install -r requirements-supervised.txt`.' \
+	  '# Torch is installed separately from the PyTorch index; see requirements.txt.' \
+	  > requirements-supervised.txt
+	$(EXPORT) --extra supervised | grep -vE '^\s*#|^\s*$$|^-e ' | $(STRIP_TORCH) >> requirements-supervised.txt
+	@printf '%s\n' \
+	  '# Pinned optional experiment-tracking clients, exported from uv.lock.' \
+	  '# Install with `pip install -r requirements-tracking.txt`.' \
+	  '# DVC remotes and MLflow/Optuna services require separate authorization.' \
+	  > requirements-tracking.txt
+	$(EXPORT) --extra tracking | grep -vE '^\s*#|^\s*$$|^-e ' | $(STRIP_TORCH) >> requirements-tracking.txt
+	@printf '%s\n' \
 	  '# Pinned dev/CI tooling, exported from uv.lock (dev extra).' \
 	  '# Installs the runtime pins plus lint/type-check tooling:' \
 	  '#   pip install -r requirements.txt -r requirements-dev.txt' \
@@ -72,14 +84,16 @@ lock-export:
 
 ## Fail if the committed pip pin files drift from uv.lock.
 deps-check: lock-check
-	@tmp=$$(mktemp -d); cp requirements.txt requirements-dev.txt constraints.txt $$tmp/; \
+	@tmp=$$(mktemp -d); cp requirements.txt requirements-dev.txt requirements-supervised.txt requirements-tracking.txt constraints.txt $$tmp/; \
 	$(MAKE) --no-print-directory lock-export; \
 	if ! diff -q $$tmp/requirements.txt requirements.txt \
 	  || ! diff -q $$tmp/requirements-dev.txt requirements-dev.txt \
+	  || ! diff -q $$tmp/requirements-supervised.txt requirements-supervised.txt \
+	  || ! diff -q $$tmp/requirements-tracking.txt requirements-tracking.txt \
 	  || ! diff -q $$tmp/constraints.txt constraints.txt; then \
-	    for f in requirements.txt requirements-dev.txt constraints.txt; do diff -u $$tmp/$$f $$f || true; done; \
+	    for f in requirements.txt requirements-dev.txt requirements-supervised.txt requirements-tracking.txt constraints.txt; do diff -u $$tmp/$$f $$f || true; done; \
 	    echo 'ERROR: pip pin files are out of date with uv.lock. Run `make lock-export`.'; \
-	    cp $$tmp/requirements.txt $$tmp/requirements-dev.txt $$tmp/constraints.txt .; \
+	    cp $$tmp/requirements.txt $$tmp/requirements-dev.txt $$tmp/requirements-supervised.txt $$tmp/requirements-tracking.txt $$tmp/constraints.txt .; \
 	    rm -rf $$tmp; exit 1; \
 	fi; \
 	rm -rf $$tmp; echo 'pip pin files are in sync with uv.lock.'

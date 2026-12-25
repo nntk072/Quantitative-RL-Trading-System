@@ -1,6 +1,61 @@
 # Market data · `transforms.session_schedule`
 
-This page contains 1 public callable records owned by `market_data.transforms.session_schedule`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 2 public callable records owned by `market_data.transforms.session_schedule`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+
+## `load_futures_session_calendar`
+
+**Kind:** function · **Status:** stable · **Owner:** `market_data.transforms.session_schedule`
+
+**Purpose:** Load the separate versioned venue-calendar contract used by futures data.
+
+**Exact API:** {py:obj}`market_data.transforms.session_schedule.load_futures_session_calendar` · **Source:** [market_data/transforms/session_schedule.py:55](../../../../market_data/transforms/session_schedule.py#L55)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  path: CSV path accepted by the venue-calendar loader.
+  ```
+
+- **Returns:**
+
+  ```text
+  The validated versioned venue calendar.
+  ```
+
+- **Raises:**
+
+  ```text
+  FileNotFoundError: If the calendar file is missing.
+  ValueError: If its contents do not satisfy the venue-calendar contract.
+  ```
+
+**Observed usage:**
+
+1. [test fixture: `test_calendar_file_loader_preserves_the_legacy_broker_schedule_contract`](../../../../tests/unit/market_data/test_futures_calendar.py#L397)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+""",
+        encoding="utf-8",
+    )
+
+    loaded = load_venue_calendar(path)
+    adapted = load_futures_session_calendar(path)
+
+    assert loaded.content_sha256 == adapted.content_sha256
+    assert loaded.resolve_session("1970-01-01", 1_000).session.open_ns == 10_000
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/data`
+- Generated package reference: {doc}`../../generated/market_data/index`
 
 ## `scheduled_session_close_map`
 
@@ -8,7 +63,7 @@ This page contains 1 public callable records owned by `market_data.transforms.se
 
 **Purpose:** Load date-specific NY close times from the resolved data configuration.
 
-**Exact API:** {py:obj}`market_data.transforms.session_schedule.scheduled_session_close_map` · **Source:** [market_data/transforms/session_schedule.py:13](../../../../market_data/transforms/session_schedule.py#L13)
+**Exact API:** {py:obj}`market_data.transforms.session_schedule.scheduled_session_close_map` · **Source:** [market_data/transforms/session_schedule.py:14](../../../../market_data/transforms/session_schedule.py#L14)
 
 **Inputs and outputs:**
 
@@ -36,7 +91,7 @@ This page contains 1 public callable records owned by `market_data.transforms.se
 
 **Observed usage:**
 
-1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L384)
+1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L447)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

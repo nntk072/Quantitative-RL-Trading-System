@@ -75,11 +75,23 @@ class ActionTape:
             ValueError: If the tape is not valid JSON, has the wrong schema version or keys, or has
                 no actions.
         """
-        raw = path.read_bytes()
+        return cls.from_bytes(path.read_bytes(), source=str(path))
+
+    @classmethod
+    def from_bytes(cls, raw: bytes, *, source: str = "<memory>") -> ActionTape:
+        """Validate action-tape bytes directly without creating a filesystem snapshot.
+
+        Args:
+            raw: Exact serialized action-tape content to hash and parse.
+            source: Diagnostic source name used in parse errors.
+
+        Returns:
+            An action tape whose digest identifies exactly ``raw``.
+        """
         try:
             payload = json.loads(raw)
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            raise ValueError(f"invalid action tape JSON at {path}") from exc
+            raise ValueError(f"invalid action tape JSON at {source}") from exc
         if not isinstance(payload, dict) or payload.get("schema_version") != SCHEMA_VERSION:
             raise ValueError(f"action tape schema_version must be {SCHEMA_VERSION!r}")
         if set(payload) != {"schema_version", "actions"}:

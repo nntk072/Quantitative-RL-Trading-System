@@ -21,6 +21,8 @@ from features.context.trade_setup_candidates import trade_setup_candidate_event_
 from market_data.transforms.sessions import session_reference_index
 from trading.orders import limit_price_from_atr_offset, place_strategy_order
 
+from .mixin_base import _price_increment_for
+
 _FEATURE_INDEX = {name: index for index, name in enumerate(CANDIDATE_GEOMETRY_FEATURE_NAMES)}
 
 
@@ -396,7 +398,7 @@ def _geometry_distances(
         ),
         allow_multi_tp=False,
         allow_simplex=True,
-        price_increment=float(env.cost_model.point_size),
+        price_increment=_price_increment_for(env),
         trade_setup=candidate,
     )
     stop_distances = [abs(float(entry_price) - float(price)) / atr for _, price in placed.sl_menu]
@@ -623,7 +625,7 @@ def build_candidate_geometry_observation(
                 reference_price=reference_price,
                 atr=atr,
                 offset_atr=float(passive_offset),
-                point_size=float(env.cost_model.point_size),
+                point_size=_price_increment_for(env),
             )
         except ValueError:
             continue

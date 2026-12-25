@@ -86,6 +86,18 @@ def test_cache_hash_changes_when_feature_flag_flips() -> None:
     assert feature_cache_content_hash(cfg_a, bars) != feature_cache_content_hash(cfg_b, bars)
 
 
+def test_fixed_width_fractional_difference_parameters_change_cache_identity() -> None:
+    bars = _bars()
+    cfg_a = _cfg(
+        fixed_width_fractional_difference={"enabled": True, "degree": 0.5, "threshold": 0.1}
+    )
+    cfg_b = _cfg(
+        fixed_width_fractional_difference={"enabled": True, "degree": 0.5, "threshold": 0.15}
+    )
+
+    assert feature_cache_content_hash(cfg_a, bars) != feature_cache_content_hash(cfg_b, bars)
+
+
 def test_swing_semantic_change_invalidates_v44_cache_identity(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

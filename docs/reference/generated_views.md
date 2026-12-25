@@ -53,7 +53,7 @@ The top-level sections of `config/base/default.yaml`, the single source of runti
 ```mermaid
 mindmap
   root((default.yaml))
-    data, 76 keys
+    data, 79 keys
     session, 4 keys
     account, 5 keys
     evaluation, 147 keys
@@ -61,8 +61,9 @@ mindmap
     execution, 18 keys
     trading_policy, 21 keys
     ftmo, 13 keys
+    futures_account_policy, 29 keys
     live_risk_overrides, 4 keys
-    features, 156 keys
+    features, 159 keys
     env, 84 keys
     ppo, 31 keys
     constrained_rl, 6 keys
@@ -79,6 +80,7 @@ mindmap
     training, 45 keys
     auxiliary, 4 keys
     strategy, 41 keys
+    broker_providers, 26 keys
 ```
 
 ## Contract model

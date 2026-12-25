@@ -32,12 +32,38 @@ def test_counter_refuses_negative_increment() -> None:
         Counter("c_total", "C").inc(-1)
 
 
+@pytest.mark.parametrize("amount", [math.nan, math.inf, -math.inf])
+def test_counter_refuses_non_finite_increment_without_mutation(amount: float) -> None:
+    """A rejected increment leaves the counter's last finite value intact."""
+    counter = Counter("c_total", "C", value=2.0)
+    with pytest.raises(ValueError, match="finite"):
+        counter.inc(amount)
+    assert counter.value == 2.0
+
+
+def test_counter_refuses_overflow_without_mutation() -> None:
+    """Finite increments cannot overflow the stored counter total."""
+    counter = Counter("c_total", "C", value=1e308)
+    with pytest.raises(ValueError, match="total must remain finite"):
+        counter.inc(1e308)
+    assert counter.value == 1e308
+
+
 def test_gauge_stores_its_last_value_as_float() -> None:
     """A gauge keeps the last value set, as a float."""
     gauge = Gauge("g", "G")
     gauge.set(3)
     assert gauge.value == 3.0
     assert isinstance(gauge.value, float)
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf])
+def test_gauge_refuses_non_finite_value_without_mutation(value: float) -> None:
+    """A rejected gauge update leaves its last finite value intact."""
+    gauge = Gauge("g", "G", value=2.0)
+    with pytest.raises(ValueError, match="finite"):
+        gauge.set(value)
+    assert gauge.value == 2.0
 
 
 def test_histogram_requires_non_empty_increasing_bounds() -> None:

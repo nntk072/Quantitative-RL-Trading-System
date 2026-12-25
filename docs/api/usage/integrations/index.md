@@ -1,11 +1,18 @@
 # Integrations function usage
 
-This guide contains 71 public callable records across 13 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 303 public callable records across 27 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1
 :caption: Source modules
 
+integrations__cqg_webapi__adapter
+integrations__cqg_webapi__native_client
+integrations__databento__historical
+integrations__databento__normalize
+integrations__databento__stream
+integrations__ibkr__adapter
+integrations__ibkr__native_client
 integrations__mt5__adapters__data
 integrations__mt5__adapters__strategy
 integrations__mt5__adapters__trader
@@ -19,4 +26,11 @@ integrations__mt5__domain__strategies__smc_strategy
 integrations__mt5__domain__strategies__trend_breakout_strategy
 integrations__mt5__domain__trader
 integrations__mt5__domain__volatility_analyzer
+integrations__mt5__live_adapter
+integrations__mt5__native_api
+integrations__rithmic__historical
+integrations__rithmic__live_adapter
+integrations__rithmic__native_client
+integrations__tradovate__adapter
+integrations__tradovate__native_client
 ```

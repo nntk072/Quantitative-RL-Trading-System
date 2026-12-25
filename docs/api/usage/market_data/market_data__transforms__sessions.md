@@ -1,6 +1,6 @@
 # Market data · `transforms.sessions`
 
-This page contains 3 public callable records owned by `market_data.transforms.sessions`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 4 public callable records owned by `market_data.transforms.sessions`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `add_session_id`
 
@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `market_data.transforms.se
 
 **Purpose:** Add a ``session_id`` integer column: unique per calendar date.
 
-**Exact API:** {py:obj}`market_data.transforms.sessions.add_session_id` · **Source:** [market_data/transforms/sessions.py:264](../../../../market_data/transforms/sessions.py#L264)
+**Exact API:** {py:obj}`market_data.transforms.sessions.add_session_id` · **Source:** [market_data/transforms/sessions.py:310](../../../../market_data/transforms/sessions.py#L310)
 
 **Inputs and outputs:**
 
@@ -72,7 +72,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Add a ``session`` column (asia/london/ny/closed) using the configured session windows.
 
-**Exact API:** {py:obj}`market_data.transforms.sessions.add_session_labels` · **Source:** [market_data/transforms/sessions.py:197](../../../../market_data/transforms/sessions.py#L197)
+**Exact API:** {py:obj}`market_data.transforms.sessions.add_session_labels` · **Source:** [market_data/transforms/sessions.py:243](../../../../market_data/transforms/sessions.py#L243)
 
 **Inputs and outputs:**
 
@@ -140,7 +140,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a mask of bars whose clock time falls in the tradable NY window.
 
-**Exact API:** {py:obj}`market_data.transforms.sessions.ny_session_mask` · **Source:** [market_data/transforms/sessions.py:146](../../../../market_data/transforms/sessions.py#L146)
+**Exact API:** {py:obj}`market_data.transforms.sessions.ny_session_mask` · **Source:** [market_data/transforms/sessions.py:149](../../../../market_data/transforms/sessions.py#L149)
 
 **Inputs and outputs:**
 
@@ -199,6 +199,83 @@ def test_trading_mask_separate_from_features(sample_bars):
     assert len(labeled) == len(sample_bars)
     assert mask.sum() < len(labeled)
     assert labeled.loc[mask, "session"].eq("ny").all()
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/data`
+- Generated package reference: {doc}`../../generated/market_data/index`
+
+## `venue_session_mask`
+
+**Kind:** function · **Status:** stable · **Owner:** `market_data.transforms.sessions`
+
+**Purpose:** Return venue-session eligibility without removing any market-data rows.
+
+**Exact API:** {py:obj}`market_data.transforms.sessions.venue_session_mask` · **Source:** [market_data/transforms/sessions.py:200](../../../../market_data/transforms/sessions.py#L200)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  index: Timestamp index to evaluate; must be timezone-aware.
+  calendar: Published venue sessions and revisions.
+  as_of_ns: Optional scalar or per-row UTC nanosecond publication cutoff.
+  ```
+
+- **Returns:**
+
+  ```text
+  Boolean eligibility series aligned to ``index``; rows are retained.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If the index is timezone-naive or cutoff count differs from index length.
+  ```
+
+**Observed usage:**
+
+1. [test fixture: `test_later_calendar_revision_does_not_change_earlier_session_masks`](../../../../tests/unit/market_data/test_futures_calendar.py#L186)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_later_calendar_revision_does_not_change_earlier_session_masks() -> None:
+    original = VenueCalendar((_revision("r1", 1_000),))
+    revised = VenueCalendar((_revision("r1", 1_000), _revision("r2", 15_000, close_ns=18_000)))
+    index = pd.DatetimeIndex([10_500, 14_000, 18_500], tz="UTC")
+
+    original_mask = venue_session_mask(index[:2], original)
+    revised_mask = venue_session_mask(index, revised)
+
+    assert revised_mask[:2].tolist() == original_mask.tolist() == [True, True]
+    assert revised_mask.tolist() == [True, True, False]
+    assert len(revised_mask) == len(index)
+```
+
+2. [test fixture: `test_session_mask_and_alignment_respect_breaks_and_early_close`](../../../../tests/unit/market_data/test_futures_calendar.py#L212)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        [16_500_000_000_000, 17_000_000_000_000, 17_999_000_000_000, 18_000_000_000_000],
+        tz="UTC",
+    )
+    bars = pd.DataFrame({"close": [1.0, 2.0, 3.0, 4.0]}, index=index)
+
+    eligibility = venue_session_mask(index, calendar)
+    availability = venue_timeframe_close_times(bars, "M1", calendar)
+
+    assert eligibility.tolist() == [True, False, True, False]
+    assert availability.iloc[0] == pd.Timestamp(16_560_000_000_000, unit="ns", tz="UTC")
+    assert pd.isna(availability.iloc[1])
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

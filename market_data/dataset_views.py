@@ -2,8 +2,8 @@
 
 Writer and reader model
 
-- :func:`market_data.partitioned_bars.publish_bars_dataset` is the only writer. It publishes an
-  immutable directory named by the manifest SHA-256 and never changes it afterwards.
+- The :mod:`market_data.partitioned_bars` publication functions publish immutable directories
+  named by the manifest SHA-256 and never change them afterwards.
 - Every view here starts from :func:`market_data.partitioned_bars.resolve_dataset`, so only the
   partitions listed in the manifest are opened. Directory globbing and uncommitted partitions are
   never read.

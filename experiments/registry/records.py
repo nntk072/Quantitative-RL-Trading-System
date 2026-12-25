@@ -6,11 +6,15 @@ publication cannot change after it is written and an identical re-publication is
 a no-op. Workers only ever create new publication files, which makes concurrent
 publication safe without any shared database writer.
 
-Schema versions: version 1 is the current form. Version 0 is the earlier form
-that had no ``validity`` or ``validity_reason`` on metric rows and wrote a
-missing value either as JSON ``null`` or as a non-finite number. Reading a
-version 0 publication backfills those two fields from the value. Unknown versions
-are refused.
+Schema version 9 is the current form. Versions 0-9 remain readable. Version 0
+metric rows are backfilled with ``validity`` and ``validity_reason``; evaluation
+rows in versions 0-6 default the optional model artifact identity to ``None``.
+Version 8 admits ``mixed`` as the attempt-level summary when one attempt owns
+evaluations with distinct exact statuses; each evaluation status remains unchanged.
+Version 9 adds immutable attempt start and terminal events; older attempt rows
+remain valid without lifecycle events.
+Unknown versions are refused, and older run-attempt shapes without a resume
+identity remain invalid.
 """
 
 from __future__ import annotations
@@ -24,13 +28,14 @@ from pathlib import Path
 from typing import Any
 
 from artifacts.atomic import write_bytes_atomic
+from artifacts.blobs import BlobStore
 
 from .schema import (
-    NOT_EVALUATED,
     PUBLICATION_SCHEMA,
     PUBLICATION_SCHEMA_VERSION,
     SUPPORTED_PUBLICATION_VERSIONS,
     TABLE_BY_NAME,
+    TERMINAL_ENGINEERING_STATUSES,
     TableSpec,
 )
 
@@ -79,6 +84,24 @@ class RegistryLayout:
             Read model file.
         """
         return self.root / "registry.duckdb"
+
+
+def _artifact_row(blobs: BlobStore, sha256: str, media_type: str) -> dict[str, Any]:
+    """Return the ``artifact_refs`` row for a verified stored blob.
+
+    Args:
+        blobs: Blob store holding the object.
+        sha256: Digest of the object.
+        media_type: Media type recorded with the reference.
+
+    Returns:
+        One ``artifact_refs`` row.
+    """
+    return {
+        "sha256": sha256,
+        "media_type": media_type,
+        "size_bytes": blobs.verified_path(sha256).stat().st_size,
+    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,12 +240,38 @@ def _check_cross_column(table: TableSpec, row: Mapping[str, Any]) -> None:
             raise RegistryIntegrityError("run_attempts: attempt_id must name resume_id and number")
         if row["attempt_number"] < 1:
             raise RegistryIntegrityError("run_attempts: attempt numbers start at 1")
-        if row["engineering_status"] != "succeeded" and row["scientific_outcome"] != NOT_EVALUATED:
-            raise RegistryIntegrityError("run_attempts: only succeeded attempts have an outcome")
         if row["engineering_status"] in ("failed", "interrupted", "blocked") and (
             row["failure_reason"] is None
         ):
             raise RegistryIntegrityError("run_attempts: failed attempts need a failure reason")
+    elif name == "run_attempt_events":
+        expected_id = f"{row['resume_id']}/attempt-{row['attempt_number']:03d}"
+        if row["attempt_id"] != expected_id or row["attempt_number"] < 1:
+            raise RegistryIntegrityError(
+                "run_attempt_events: attempt id must name its resume identity and number"
+            )
+        if row["phase"] == "start":
+            if (
+                row["engineering_status"] != "running"
+                or row["failure_reason"] is not None
+                or row["attempt_config_sha256"] is not None
+            ):
+                raise RegistryIntegrityError(
+                    "run_attempt_events: start events must be running and cannot have a reason "
+                    "or resolved config"
+                )
+        elif row["engineering_status"] not in TERMINAL_ENGINEERING_STATUSES:
+            raise RegistryIntegrityError(
+                "run_attempt_events: terminal events need a terminal engineering status"
+            )
+        elif row["engineering_status"] == "succeeded" and row["failure_reason"] is not None:
+            raise RegistryIntegrityError(
+                "run_attempt_events: successful terminal events cannot have a failure reason"
+            )
+        elif row["engineering_status"] != "succeeded" and row["failure_reason"] is None:
+            raise RegistryIntegrityError(
+                "run_attempt_events: failed terminal events need a failure reason"
+            )
     elif name == "evaluations":
         if (row["status"] == "invalid") != row["is_invalid"]:
             raise RegistryIntegrityError("evaluations: status 'invalid' and is_invalid disagree")
@@ -237,6 +286,22 @@ def _check_cross_column(table: TableSpec, row: Mapping[str, Any]) -> None:
                 raise RegistryIntegrityError(f"evaluations.{column} is not JSON") from exc
             if not isinstance(parsed, kind):
                 raise RegistryIntegrityError(f"evaluations.{column} has the wrong JSON type")
+    elif name == "optuna_trials":
+        if row["trial_id"] != f"{row['study_id']}/trial-{row['trial_number']:06d}":
+            raise RegistryIntegrityError(
+                "optuna_trials: trial_id must derive from study and number"
+            )
+        for column in ("study_design_sha256", "objective_sha256"):
+            digest = row[column]
+            if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+                raise RegistryIntegrityError(f"optuna_trials: {column} must be a SHA-256 digest")
+        complete = row["state"] == "complete"
+        if complete != (row["value"] is not None):
+            raise RegistryIntegrityError(
+                "optuna_trials: only complete trials have an objective value"
+            )
+        if complete == (row["failure_reason"] is not None):
+            raise RegistryIntegrityError("optuna_trials: non-complete trials need a failure reason")
 
 
 def normalize_row(table: TableSpec, row: Mapping[str, Any]) -> dict[str, Any]:
@@ -331,6 +396,15 @@ def _tables_from_document(
             raise RegistryIntegrityError(f"publication table {name} must be a list of objects")
         if version == 0 and name == "metrics":
             raw[name] = [_migrate_metric_row_v0(row) for row in rows]
+        elif version < 7 and name == "evaluations":
+            raw[name] = [
+                (
+                    {**row, "model_artifact_sha256": None}
+                    if "model_artifact_sha256" not in row
+                    else row
+                )
+                for row in rows
+            ]
         else:
             raw[name] = list(rows)
     return raw
@@ -359,9 +433,37 @@ def publication_from_rows(
         if table is None:
             raise RegistryIntegrityError(f"unknown registry table: {name}")
         normalized = [normalize_row(table, row) for row in table_rows]
+        if name == "optuna_trials":
+            check_optuna_trial_identity(normalized)
         normalized.sort(key=lambda item: _canonical_json([item[c] for c in table.primary_key]))
         tables[name] = tuple(normalized)
     return Publication(producer=producer, tables=tables)
+
+
+def check_optuna_trial_identity(rows: Iterable[Mapping[str, Any]]) -> None:
+    """Require every trial in a study to share its frozen design identity.
+
+    Args:
+        rows: Trial rows from one publication or a reconciled registry.
+
+    Raises:
+        RegistryIntegrityError: If rows for one study disagree on the design,
+            objective, dataset, or sampler seed.
+    """
+    identities: dict[str, tuple[str, str, str, int]] = {}
+    for row in rows:
+        study_id = str(row["study_id"])
+        identity = (
+            str(row["study_design_sha256"]),
+            str(row["objective_sha256"]),
+            str(row["dataset_id"]),
+            int(row["sampler_seed"]),
+        )
+        previous = identities.setdefault(study_id, identity)
+        if previous != identity:
+            raise RegistryIntegrityError(
+                f"optuna_trials for study {study_id} mix frozen study identities"
+            )
 
 
 def parse_publication(data: bytes, *, digest: str) -> Publication:

@@ -41,6 +41,7 @@ api_paths:
 - simulation/environment/native_feature_block.py
 - simulation/environment/native_trade_setup_bridge.py
 - simulation/environment/entries/__init__.py
+- simulation/environment/entries/execution.py
 - simulation/environment/entries/lifecycle.py
 - simulation/environment/observations/__init__.py
 - simulation/environment/observations/schema.py
@@ -54,12 +55,27 @@ api_paths:
 - simulation/environment/trading_environment_factory.py
 - simulation/environment/worker.py
 - simulation/backtest/protective_management.py
+- research_tools/simulation/evaluation/action_tape.py
+- research_tools/simulation/evaluation/audit_candidate_outcome_replay_sample.py
+- research_tools/simulation/evaluation/compare_simulator_local_session_account_trace.py
+- research_tools/simulation/evaluation/compare_simulator_local_tick_trace.py
+- research_tools/simulation/evaluation/replay_candidate_proposal_outcomes.py
+- research_tools/simulation/evaluation/replay_simulator_action_tape.py
+- research_tools/simulation/evaluation/verify_candidate_proposal_outcomes.py
+- research_tools/simulation/evaluation/verify_simulator_local_session_account_trace.py
+- simulation/environment/accounting/trades.py
+- simulation/environment/futures_execution.py
+- simulation/environment/mixin_base.py
+- simulation/environment/positions/entry_record.py
+- simulation/environment/positions/lifecycle.py
+- simulation/environment/quotes/fills.py
 caller_paths:
 - evaluation/trade_ideas/outcomes.py
 - tests/unit/simulation/test_environment/test_reset_start_mode.py
 - tests/unit/simulation/test_environment/test_candidate_geometry_observation_remaining_contracts.py
 - tests/unit/simulation/test_environment/test_tick_entry_cost_cap.py
 - tests/unit/simulation/test_policy_action_coverage.py
+- tests/unit/simulation/test_futures_depth_sweep.py
 - tests/unit/simulation/test_timebase_contract.py
 - tests/unit/simulation/test_entry_evidence_contracts.py
 - tests/unit/simulation/test_take_profit_level_ordering.py
@@ -297,6 +313,17 @@ caller_paths:
 - tests/unit/simulation/test_environment/test_checkpoint_state.py
 - tests/unit/simulation/test_environment/test_entry_budget.py
 - tests/unit/simulation/test_environment/test_trade_pattern_filter.py
+- tests/unit/simulation/test_environment/test_futures_execution_admission.py
+- tests/unit/simulation/test_futures_pending_order_admission.py
+- tests/integration/backtest/test_action_tape_replay.py
+- tests/integration/backtest/test_local_trace_source_clock.py
+- tests/integration/evaluation/test_candidate_outcome_replay.py
+- tests/integration/evaluation/test_shadow_action_tape_replay.py
+- tests/research/test_candidate_outcome_independent_arithmetic.py
+- tests/research/test_simulator_local_session_trace_verifier.py
+- tests/unit/research/test_candidate_outcome_verification.py
+- tests/unit/research_tools/test_action_tape.py
+- tests/unit/research_tools/test_action_tape_replay.py
 source_scopes:
   - {path: simulation/environment, study_ids: [simulation.transition_and_episode_contract, simulation.tick_fills_and_protective_orders, simulation.accounting_reward_and_telemetry, simulation.bar_decisions_with_tick_fills, simulation.limit_entry_price_bound_and_expiry, simulation.accounting_reward_and_cost_attribution, simulation.episode_end_and_session_liquidation, simulation.vectorized_environment_parity, simulation.protective_order_priority_and_ties]}
   - {path: simulation/contracts, study_ids: [simulation.transition_and_episode_contract]}

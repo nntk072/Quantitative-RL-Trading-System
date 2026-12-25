@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 from omegaconf import OmegaConf
 
+from market_data.splits.walkforward import purged_walk_forward
 from training.runner import baselines, training, walk_forward_validation
 
 
@@ -46,11 +47,18 @@ def test_walk_forward_resume_skips_already_receipted_folds(
     run_dir = tmp_path / "seed-run"
     run_dir.mkdir()
     (run_dir / "run_manifest.json").write_text('{"source":{"identity":"same"}}', encoding="utf-8")
-    splits = [
-        SimpleNamespace(fold=1, train_idx=np.array([0, 1]), test_idx=np.array([4, 5])),
-        SimpleNamespace(fold=2, train_idx=np.array([0, 2]), test_idx=np.array([6, 7])),
-    ]
+    split_parameters = {"purge_bars": 2, "embargo_bars": 1, "label_horizon": 3}
+    splits = list(
+        purged_walk_forward(
+            30,
+            n_splits=2,
+            purge_bars=split_parameters["purge_bars"],
+            embargo_bars=split_parameters["embargo_bars"],
+            label_horizon=split_parameters["label_horizon"],
+        )
+    )
     identity = {"seed": 42, "fingerprint": "saved"}
+    identity_parameters: dict[str, int] = {}
 
     def split_digest(train_idx: np.ndarray[Any, Any], test_idx: np.ndarray[Any, Any]) -> str:
         return f"{train_idx.tolist()}:{test_idx.tolist()}"
@@ -73,12 +81,14 @@ def test_walk_forward_resume_skips_already_receipted_folds(
     monkeypatch.setattr(
         walk_forward_validation, "final_evaluation_deterministic", lambda _cfg: True
     )
-    monkeypatch.setattr(
-        walk_forward_validation, "build_walk_forward_identity", lambda **_kwargs: identity
-    )
-    monkeypatch.setattr(
-        walk_forward_validation, "purged_walk_forward", lambda *_args, **_kwargs: splits
-    )
+
+    def build_identity(**kwargs: Any) -> dict[str, object]:
+        identity_parameters.update(
+            {key: int(kwargs[key]) for key in ("purge_bars", "embargo_bars", "label_horizon_bars")}
+        )
+        return identity
+
+    monkeypatch.setattr(walk_forward_validation, "build_walk_forward_identity", build_identity)
     monkeypatch.setattr(walk_forward_validation, "fold_split_sha256", split_digest)
     monkeypatch.setattr(walk_forward_validation, "fold_identity_sha256", fold_digest)
     monkeypatch.setattr(
@@ -87,13 +97,17 @@ def test_walk_forward_resume_skips_already_receipted_folds(
         lambda *_args, **_kwargs: receipts,
     )
 
-    def progress(**kwargs: object) -> dict[str, object]:
+    def progress(**kwargs: Any) -> dict[str, object]:
         folds = kwargs["folds"]
         assert isinstance(folds, dict)
         expected_fold_ids = cast(Sequence[object], kwargs["expected_fold_ids"])
         return {
             "status": "complete",
             "splits": len(expected_fold_ids),
+            "purge_bars": int(kwargs["purge_bars"]),
+            "embargo_bars": int(kwargs["embargo_bars"]),
+            "label_horizon_bars": int(kwargs["label_horizon_bars"]),
+            "effective_purge_bars": int(kwargs["purge_bars"]) + int(kwargs["label_horizon_bars"]),
             "folds": [folds[key] for key in sorted(folds)],
             "mean_sharpe": 0.25,
             "std_sharpe": 0.0,
@@ -115,15 +129,16 @@ def test_walk_forward_resume_skips_already_receipted_folds(
             walk_forward=True,
             wf_splits=2,
             wf_steps=10,
-            purge_bars=0,
-            embargo_bars=0,
+            purge_bars=2,
+            embargo_bars=1,
+            label_horizon_bars=3,
             algo="ppo",
             reward="dsr",
             use_vae=False,
             arch="mlp",
         ),
         timesteps=10,
-        train_bars=pd.DataFrame({"close": range(8)}),
+        train_bars=pd.DataFrame({"close": range(30)}),
         train_sec=None,
         cfg=SimpleNamespace(),
         cache_dir=tmp_path / "cache",
@@ -141,7 +156,21 @@ def test_walk_forward_resume_skips_already_receipted_folds(
 
     summary = json.loads((run_dir / "walk_forward.json").read_text(encoding="utf-8"))
     assert summary["status"] == "complete"
-    assert [fold["fold"] for fold in summary["folds"]] == [1, 2]
+    assert identity_parameters == {
+        "purge_bars": 2,
+        "embargo_bars": 1,
+        "label_horizon_bars": 3,
+    }
+    assert summary["label_horizon_bars"] == 3
+    assert summary["effective_purge_bars"] == 5
+    assert [fold["fold"] for fold in summary["folds"]] == [0, 1]
+    assert splits[0].test_idx[0] - splits[0].train_idx[-1] - 1 == 6
+    assert (
+        splits[0].test_idx[0] - splits[0].train_idx[-1] - 1
+        == split_parameters["purge_bars"]
+        + split_parameters["label_horizon"]
+        + split_parameters["embargo_bars"]
+    )
     assert not list(run_dir.glob("obs_features_fold*.npy"))
 
 

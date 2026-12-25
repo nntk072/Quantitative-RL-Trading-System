@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -7,8 +8,13 @@ from typing import Any, cast
 
 import pytest
 
-from artifacts import ArtifactManifest, BaselineValidation, RetentionClass, promote_to_baseline
-from artifacts.promotion import _payload_sha256
+from artifacts import (
+    ArtifactManifest,
+    BaselineValidation,
+    RetentionClass,
+    payload_sha256,
+    promote_to_baseline,
+)
 
 
 def _baseline_manifest() -> ArtifactManifest:
@@ -71,6 +77,88 @@ def test_validated_promotion_accepts_a_single_file(tmp_path: Path) -> None:
 
     assert (destination / "payload").is_file()
     assert (destination / "payload").read_bytes() == source.read_bytes()
+
+
+def test_promotion_checks_expected_source_digest_on_staged_payload(tmp_path: Path) -> None:
+    source = tmp_path / "candidate.bin"
+    source.write_bytes(b"registered checkpoint")
+    expected = hashlib.sha256(source.read_bytes()).hexdigest()
+    destination = tmp_path / "baseline" / "candidate"
+    validated: list[Path] = []
+
+    def validate(path: Path) -> BaselineValidation:
+        validated.append(path)
+        return BaselineValidation("validate-checkpoint", ("checkpoint bytes",))
+
+    promote_to_baseline(
+        source,
+        destination,
+        _baseline_manifest(),
+        validate=validate,
+        expected_source_sha256=expected,
+    )
+
+    assert len(validated) == 1
+    stored = ArtifactManifest.read(destination / "manifest.json")
+    assert stored.provenance["promotion"]["source_sha256"] == expected
+
+
+def test_promotion_rejects_expected_source_digest_mismatch_before_validation(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "candidate.bin"
+    source.write_bytes(b"changed after registration")
+    destination = tmp_path / "baseline" / "candidate"
+    validator_called = False
+
+    def validate(_: Path) -> BaselineValidation:
+        nonlocal validator_called
+        validator_called = True
+        return BaselineValidation("validate-checkpoint", ("checkpoint bytes",))
+
+    with pytest.raises(ValueError, match="expected source SHA-256"):
+        promote_to_baseline(
+            source,
+            destination,
+            _baseline_manifest(),
+            validate=validate,
+            expected_source_sha256="0" * 64,
+        )
+
+    assert not validator_called
+    assert not destination.exists()
+
+
+def test_existing_promotion_destination_must_match_expected_source_digest(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "candidate.bin"
+    source.write_bytes(b"registered checkpoint")
+    expected = hashlib.sha256(source.read_bytes()).hexdigest()
+    destination = tmp_path / "baseline"
+    destination.mkdir()
+    (destination / "payload").write_bytes(b"different checkpoint")
+    (destination / "manifest.json").write_text(
+        json.dumps(
+            {
+                "provenance": {
+                    "promotion": {"payload_sha256": payload_sha256(destination / "payload")}
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        ValueError, match="existing baseline payload does not match expected source SHA-256"
+    ):
+        promote_to_baseline(
+            source,
+            destination,
+            _baseline_manifest(),
+            validate=lambda _: BaselineValidation("validate", ("check",)),
+            expected_source_sha256=expected,
+        )
 
 
 def test_failed_validation_leaves_no_baseline_artifact(tmp_path: Path) -> None:
@@ -190,16 +278,16 @@ def test_payload_identity_includes_symlink_target_and_rejects_special_entries(
     link = source / "payload-link"
     link.symlink_to(target.name)
 
-    digest_with_link = _payload_sha256(source)
+    digest_with_link = payload_sha256(source)
     link.unlink()
     link.symlink_to("different-target")
-    digest_with_other_link = _payload_sha256(source)
+    digest_with_other_link = payload_sha256(source)
 
     assert digest_with_link != digest_with_other_link
     fifo = source / "unsupported.fifo"
     os.mkfifo(fifo)
     with pytest.raises(ValueError, match="unsupported baseline payload entry"):
-        _payload_sha256(source)
+        payload_sha256(source)
 
 
 def test_promotion_rejects_special_source_and_invalid_validator_result(tmp_path: Path) -> None:
@@ -213,7 +301,7 @@ def test_promotion_rejects_special_source_and_invalid_validator_result(tmp_path:
             validate=lambda _: BaselineValidation("validate", ("manifest",)),
         )
     with pytest.raises(ValueError, match="regular file or directory"):
-        _payload_sha256(fifo)
+        payload_sha256(fifo)
 
     missing = tmp_path / "missing.json"
     with pytest.raises(FileNotFoundError, match="missing.json"):

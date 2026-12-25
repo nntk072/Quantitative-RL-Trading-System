@@ -30,6 +30,39 @@ _OHLCV_AGG = {
     "volume": "sum",  # alias used by VAE pre-NY builder after tickvol→volume
     "spread": "mean",
 }
+_OHLC_TICK_AGG = {
+    "open_ticks": "first",
+    "high_ticks": "max",
+    "low_ticks": "min",
+    "close_ticks": "last",
+}
+
+
+def _tick_ohlc_agg_spec(m1: pd.DataFrame) -> dict[str, str]:
+    """Return exact integer OHLC tick aggregations when all source columns exist.
+
+    Args:
+        m1: Source minute bars.
+
+    Returns:
+        Exact first, maximum, minimum, and last aggregations, or an empty mapping when absent.
+
+    Raises:
+        ValueError: If tick columns are incomplete, non-integer, or outside int64 range.
+    """
+    names = tuple(_OHLC_TICK_AGG)
+    present = [name in m1.columns for name in names]
+    if any(present) and not all(present):
+        raise ValueError("bar OHLC tick metadata must provide all four tick columns")
+    if not any(present):
+        return {}
+    for name in names:
+        column = m1[name]
+        if column.dtype.kind not in "iu" or column.isna().any():
+            raise ValueError("bar OHLC tick columns must contain exact integers")
+        if column.dtype.kind == "u" and len(column) and int(column.max()) > (2**63 - 1):
+            raise ValueError("bar OHLC tick values must fit in int64")
+    return _OHLC_TICK_AGG.copy()
 
 
 def resample(m1: pd.DataFrame, tf: TF) -> pd.DataFrame:
@@ -46,12 +79,17 @@ def resample(m1: pd.DataFrame, tf: TF) -> pd.DataFrame:
 
     Returns:
         Bars aggregated to ``tf``. Requesting ``M1`` returns a copy of the
-        input data.
+        input data. Complete exact OHLC tick columns are aggregated as integers.
+
+    Raises:
+        ValueError: If OHLC tick metadata is incomplete, non-integer, or outside int64 range.
     """
+    tick_agg = _tick_ohlc_agg_spec(m1)
     if tf == "M1":
         return m1.copy()
     rule = _TF_TO_RULE[tf]
     agg_spec = {k: v for k, v in _OHLCV_AGG.items() if k in m1.columns}
+    agg_spec.update(tick_agg)
     resampled = m1.resample(rule, label="left", closed="left").agg(cast(Any, agg_spec))
     resampled = resampled.dropna(subset=["open"])
     return resampled

@@ -70,36 +70,27 @@ def test_artifact_id_is_stable_for_mapping_order() -> None:
     assert str(first) == f"dataset:{first.digest}"
 ```
 
-2. [tutorial example: `artifacts-evidence-lineage · code cell 2`](../../../../docs/subjects/evaluation-and-research/examples/artifacts-evidence-lineage.ipynb)
+2. [test fixture: `test_frozen_cpu_checkpoint_load_reproduces_prediction_and_identity`](../../../../tests/unit/models/test_action_schema_sb3_roundtrip.py#L107)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
+# … caller setup omitted …
+    checkpoint_path = tmp_path / "synthetic_policy.zip"
+    model.save(checkpoint_path)
 
-from artifacts.identity import artifact_id, file_sha256
+    config_digest = file_sha256(config_path)
+    checkpoint_digest = file_sha256(checkpoint_path)
+    identity = artifact_id(
+        "model_checkpoint",
+        {"config_sha256": config_digest, "checkpoint_sha256": checkpoint_digest},
+    )
+    frozen_observation = np.array([0.25, -0.5, 0.75], dtype=np.float32)
+    expected_prediction, _ = model.predict(frozen_observation, deterministic=True)
 
-inputs = {"schema": "example-v1", "rows": 2}
-same_inputs = {"rows": 2, "schema": "example-v1"}
-identity = artifact_id("synthetic-ledger", inputs)
-assert identity == artifact_id("synthetic-ledger", same_inputs)
-assert identity != artifact_id("synthetic-ledger", {**inputs, "rows": 3})
-
-with TemporaryDirectory() as directory:
-    payload = Path(directory) / "ledger.csv"
-    payload.write_bytes(b"position,net_pnl\nA,4\nB,-1\n")
-    original_digest = file_sha256(payload)
-    lineage = {"artifact_id": str(identity), "sha256": original_digest}
-    assert file_sha256(payload) == lineage["sha256"]
-
-    payload.write_bytes(b"position,net_pnl\nA,4\nB,-2\n")
-    assert file_sha256(payload) != lineage["sha256"]
-    assert str(artifact_id("synthetic-ledger", inputs)) == lineage["artifact_id"]
-
-print("Semantic ID:", lineage["artifact_id"])
-print("Saved payload digest:", lineage["sha256"])
-print("A subsequent payload change was detected.")
+    loaded = load_sb3_checkpoint(checkpoint_path, device="cpu", algo="ppo")
+    actual_prediction, _ = loaded.predict(frozen_observation, deterministic=True)
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -153,22 +144,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_inventory_reports_kind_owner_size_and_hash_without_changing_the_tree`](../../../../tests/unit/artifacts/test_artifact_inventory.py#L67)
+2. [test fixture: `test_registered_evaluation_input_is_development_only_and_binds_arm_model`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L258)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-
-    assert _snapshot(root) == before
-    metrics = _entry(inventory, "candidate-v1/payload/metrics.json")
-    assert metrics.kind == "file"
-    assert metrics.size == (artifact / "payload" / "metrics.json").stat().st_size
-    assert metrics.sha256 == file_sha256(artifact / "payload" / "metrics.json")
-    assert metrics.owner_uid == os.getuid()
-    assert metrics.owner_gid == os.getgid()
-    assert metrics.symlink_target is None
-    assert metrics.dangling is False and metrics.escapes_root is False
+def test_registered_evaluation_input_is_development_only_and_binds_arm_model(
+    tmp_path: Path,
+) -> None:
+    model_path = tmp_path / "arm.inference.json"
+    model_path.write_bytes(b"synthetic inference bundle")
+    model_sha = file_sha256(model_path)
+    payload = {
+        "equity": pd.Series([100.0, 101.0]),
+        "trade_fill_event_ledger": pd.DataFrame(columns=["type", "position_complete"]),
+        "evaluation": {
+            "initial_balance": 100.0,
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

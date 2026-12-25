@@ -6,9 +6,17 @@ from importlib import import_module
 from typing import Any
 
 _PUBLIC_EXPORTS = {
+    "InstrumentMapping": ("integrations.mt5.live_adapter", "InstrumentMapping"),
     "MT5Data": ("integrations.mt5.domain.data_sources.mt5_data", "MT5Data"),
     "MT5Trader": ("integrations.mt5.domain.trader", "MT5Trader"),
+    "Mt5BrokerAdapter": ("integrations.mt5.live_adapter", "Mt5BrokerAdapter"),
+    "MetaTrader5Terminal": ("integrations.mt5.native_api", "MetaTrader5Terminal"),
+    "create_mt5_adapter_from_profile": (
+        "integrations.mt5.native_api",
+        "create_mt5_adapter_from_profile",
+    ),
     "RiskManager": ("integrations.mt5.domain.risk_manager", "RiskManager"),
+    "TerminalApi": ("integrations.mt5.live_adapter", "TerminalApi"),
     "ensure_mt5_logged_in": (
         "integrations.mt5.domain.mt5_connection",
         "ensure_mt5_logged_in",

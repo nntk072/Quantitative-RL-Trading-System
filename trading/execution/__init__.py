@@ -1,6 +1,6 @@
 """Execution quotes, fills, broker state, and cost contracts."""
 
-from .broker import Broker, Position
+from .broker import Broker, Position, validate_execution_asset_class
 from .costs import (
     COST_US100,
     FILL_COST_PROVENANCE_SCHEMA_VERSION,
@@ -8,6 +8,7 @@ from .costs import (
     CostModel,
     min_sl_points_floor,
 )
+from .futures_profile import FuturesExecutionProfile
 from .quotes import (
     adverse_points_vs_reference,
     adverse_tick_fill_quote,
@@ -24,6 +25,8 @@ from .quotes import (
 __all__ = [
     "Broker",
     "Position",
+    "FuturesExecutionProfile",
+    "validate_execution_asset_class",
     "COST_US100",
     "FILL_COST_PROVENANCE_SCHEMA_VERSION",
     "TRADE_CASHFLOW_SCHEMA_VERSION",

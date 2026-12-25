@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.contracts`. Stat
 
 **Purpose:** Versioned schema describing a model input tensor or array.
 
-**Exact API:** {py:obj}`features.contracts.InputSchema` · **Source:** [features/contracts.py:13](../../../../features/contracts.py#L13)
+**Exact API:** {py:obj}`features.contracts.InputSchema` · **Source:** [features/contracts.py:14](../../../../features/contracts.py#L14)
 
 **Inputs and outputs:**
 
@@ -59,7 +59,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Named view of values supplied to a model input.
 
-**Exact API:** {py:obj}`features.contracts.InputView` · **Source:** [features/contracts.py:46](../../../../features/contracts.py#L46)
+**Exact API:** {py:obj}`features.contracts.InputView` · **Source:** [features/contracts.py:51](../../../../features/contracts.py#L51)
 
 **Inputs and outputs:**
 

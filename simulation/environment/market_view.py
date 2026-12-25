@@ -16,19 +16,23 @@ import numpy as np
 
 @dataclass(frozen=True, slots=True)
 class BarView:
-    """OHLC (+ optional spread) for a single bar without pandas."""
+    """OHLC (+ optional spread and source ticks) for a single bar without pandas."""
 
     open: float
     high: float
     low: float
     close: float
     spread: float = float("nan")
+    open_ticks: int | None = None
+    high_ticks: int | None = None
+    low_ticks: int | None = None
+    close_ticks: int | None = None
 
-    def __getitem__(self, key: str) -> float:
-        """Return an OHLC or spread value by name.
+    def __getitem__(self, key: str) -> float | int:
+        """Return an OHLC, spread, or available source tick value by name.
 
         Args:
-            key: One of ``open``, ``high``, ``low``, ``close`` or ``spread``.
+            key: An OHLC or spread field, or an available OHLC tick field.
 
         Returns:
             The value.
@@ -46,10 +50,18 @@ class BarView:
             return self.close
         if key == "spread":
             return self.spread
+        if key == "open_ticks" and self.open_ticks is not None:
+            return self.open_ticks
+        if key == "high_ticks" and self.high_ticks is not None:
+            return self.high_ticks
+        if key == "low_ticks" and self.low_ticks is not None:
+            return self.low_ticks
+        if key == "close_ticks" and self.close_ticks is not None:
+            return self.close_ticks
         raise KeyError(key)
 
     def get(self, key: str, default: Any = None) -> Any:
-        """Return an OHLC or spread value, using ``default`` for unknown fields.
+        """Return an available OHLC, spread, or tick value, using ``default`` otherwise.
 
         Args:
             key: Field name.
@@ -68,9 +80,14 @@ class BarView:
         """Return the field names available on this bar.
 
         Returns:
-            ``open``, ``high``, ``low`` and ``close``, plus ``spread`` when it is finite.
+            OHLC fields, available source tick fields, and ``spread`` when it is finite.
         """
         keys = {"open", "high", "low", "close"}
+        keys.update(
+            name
+            for name in ("open_ticks", "high_ticks", "low_ticks", "close_ticks")
+            if getattr(self, name) is not None
+        )
         if np.isfinite(self.spread):
             keys = keys | {"spread"}
         return frozenset(keys)

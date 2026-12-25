@@ -1,15 +1,18 @@
 # Market data
 
-`market_data/` turns raw timestamped market inputs into aligned, chronological
-tables for feature construction and simulation. It owns loading, cleaning,
-quality audits, timeframe resampling/alignment, sessions, and split boundaries;
-it does not define model features or choose trading actions.
+`market_data/` turns timestamped market inputs into validated datasets for
+feature construction, simulation, and futures event replay. It owns loading,
+cleaning, quality audits, timeframe resampling/alignment, immutable event
+publication, sessions, and split boundaries; it does not define model features
+or choose trading actions.
 
 The main stages are:
 
 ```text
-source files -> load/normalize -> validate time/order -> resample/align
-             -> session and split metadata -> feature/cache consumers
+bar and tick files -> load/normalize -> validate time/order -> resample/align
+                   -> session and split metadata -> feature/cache consumers
+futures event tape -> exact-tick validation -> instrument-master resolution
+                   -> immutable partitions -> deterministic DuckDB replay
 ```
 
 The package is organized around loading pipelines, transformations, schemas,
@@ -41,6 +44,17 @@ missing intervals, partial source windows, calendar transitions, and split
 separation. Focused suites are under `tests/unit/market_data/`; feature
 alignment and cache behavior are also covered in feature and integration tests.
 
+Futures trade and depth rows use versioned Arrow contracts with integer ticks,
+contract quantities, source/channel/sequence/event-index identity, and separate
+event, receive, and availability clocks. Availability cannot precede event or
+receive time. Exact duplicate rows are idempotent; conflicting reuse of the
+same event identity is rejected. Publish through `market_data.partitioned_bars`;
+the manifest binds contract and instrument-master identity, raw receipt and
+request hashes, provider version, and normalized content. Raw records partition
+by UTC event date until the calendar contract assigns trading dates. MBP records
+keep `order_id` null; MBO retains actual order IDs and cancel/fill semantics.
+Provider fetching remains a separate approved adapter operation.
+
 See the [market-data guide](../docs/reference/packages/market_data.md),
 [data flow](../docs/architecture/data_flow.md), and
 [causal-feature concept](../docs/concepts/market_structure.md).
@@ -61,3 +75,4 @@ Keep timestamps and availability causal; higher-timeframe values become availabl
 | Module | Reason |
 | --- | --- |
 | `loading/ticks.py` | Tick parsing shares vendor normalization, ordering, filtering, and cache identity; extraction needs schema and cache equivalence fixtures. |
+| `partitioned_bars.py` | Schema validation, atomic publication, manifest identity, and resolution share the immutable dataset boundary across bar, quote, and depth partitions; extraction needs cross-format manifest parity tests. |

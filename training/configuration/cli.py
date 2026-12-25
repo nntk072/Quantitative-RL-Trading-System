@@ -115,6 +115,7 @@ def _validate_confirmatory_args(parser: argparse.ArgumentParser, args: argparse.
         or args.wf_splits != int(walk_forward["splits"])
         or args.purge_bars != int(walk_forward["purge_bars"])
         or args.embargo_bars != int(walk_forward["embargo_bars"])
+        or args.label_horizon_bars != int(walk_forward["label_horizon_bars"])
         or (args.wf_steps is not None and args.wf_steps != int(config.ppo.total_timesteps))
     ):
         parser.error("confirmatory architecture or walk-forward budget differs from protocol")

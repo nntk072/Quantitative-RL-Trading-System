@@ -1,6 +1,6 @@
 # Simulation function usage
 
-This guide contains 61 public callable records across 9 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 84 public callable records across 10 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1
@@ -13,6 +13,7 @@ simulation__backtest__event_driven_backtest
 simulation__contracts__transition
 simulation__environment__diagnostics__errors
 simulation__environment__env
+simulation__environment__futures_execution
 simulation__environment__observations__schema
 simulation__environment__trading_environment_factory
 ```

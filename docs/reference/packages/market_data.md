@@ -3,15 +3,16 @@
 ## Purpose
 
 Market data supplies the observations used to build features and simulate
-trades. The repository works with time-stamped OHLC bars and tick-level bid/ask
-quotes. Bar data describes market movement at a chosen interval; ticks provide
-the executable price history used by the fill model when available.
+trades. The repository works with time-stamped OHLC bars, tick-level bid/ask
+quotes, and versioned futures trade/depth events. Bar data describes market
+movement at a chosen interval; exact futures events retain signed integer ticks,
+contract quantities, and source availability clocks for replay.
 
 ## Inputs and outputs
 
 | Receives | Produces |
 |---|---|
-| Time-stamped bar/tick files, symbol settings, calendar, and split rules | Validated and aligned datasets, chronological period selections, and reusable data caches |
+| Time-stamped bar/tick files, versioned futures event tables, instrument master, calendar, and split rules | Validated and aligned datasets, immutable event manifests, chronological period selections, and reusable data caches |
 
 ## Data flow
 
@@ -24,6 +25,9 @@ flowchart LR
     Split --> Cache[Prepared data and reusable caches]
     Cache --> Features[Feature construction]
     Cache --> Fills[Tick execution lookup]
+    Futures[Futures event table] --> Spec[Resolve effective instrument]
+    Spec --> Publish[Publish verified partitions]
+    Publish --> Replay[DuckDB availability ordered replay]
 ```
 
 ## Time and timeframe model
@@ -64,6 +68,16 @@ The [public API reference](../public_api.md) lists each documented
 symbol in this package with its signature and source location. Console command:
 `qrl-data` (`market_data.cli:main`).
 
+For offline futures replay, `market_data.partitioned_bars` exposes
+`publish_futures_trade_dataset()` and `publish_depth_event_dataset()`. Both
+validate the versioned Arrow contract and resolve each event against the
+effective-dated instrument master. `market_data.dataset_sql.futures_event_tape_sql()`
+reads only verified manifest-listed files and orders rows by availability,
+source, channel, source sequence, and stable event index. The manifest binds
+the raw receipt checksum, canonical request checksum, source version, normalized
+content, and instrument-master identity. Exact duplicate event rows collapse
+idempotently; reuse of one event identity with different content fails closed.
+
 ## Configuration
 
 Owns `data`. Shares `session` with features. Keys and defaults are in the
@@ -77,6 +91,14 @@ owner column there; a shared section is listed under each owner.
 - `purged_walk_forward()` keeps test folds non-overlapping, purges the label
   horizon, and embargoes before each test fold
   ([`walkforward.py`](../../../market_data/splits/walkforward.py)).
+- Futures trade prices are signed integer ticks; quantities are contract counts.
+  Sequence numbers are scoped to a source/channel pair and disambiguated by
+  event index. Availability cannot precede event or receive time.
+  Market-by-price depth has no fabricated order ID; MBO cancel and fill events
+  preserve their separate actions and actual order IDs.
+- Raw futures events use UTC event-date partitions until WP03 supplies the
+  as-of venue-calendar mapping needed to derive trading dates. The manifest
+  binds venue, root, contract, schema, and instrument-master content hash.
 
 ## Failure modes
 
@@ -101,6 +123,9 @@ python -m pytest tests/unit/market_data -q
   feature contract changes.
 - File coverage alone does not prove feed identity, permission to redistribute,
   or realistic live execution.
+- Futures event publication is offline and does not fetch provider data. Feed
+  entitlement, historical/live adapters, durable capture, and calendar-based
+  trading-date partitioning remain separate integration work.
 
 ## Diagrams
 

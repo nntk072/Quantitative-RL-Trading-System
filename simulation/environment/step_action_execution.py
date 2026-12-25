@@ -19,7 +19,7 @@ from trading.execution import Position
 from trading.orders import limit_order_expiry, limit_price_from_atr_offset
 
 from .market_view import BarView, FeatureRow
-from .mixin_base import RuntimeMixinBase
+from .mixin_base import RuntimeMixinBase, _price_increment_for
 
 
 class StepActionExecutionMixin(RuntimeMixinBase):
@@ -93,7 +93,7 @@ class StepActionExecutionMixin(RuntimeMixinBase):
             reference_price=float(bar.close),
             atr=atr,
             offset_atr=float(self._selected_limit_offset_atr),
-            point_size=float(self.cost_model.point_size),
+            point_size=_price_increment_for(self),
         )
         if self._tickbook is None:
             raise TickExecutionUnavailable(
