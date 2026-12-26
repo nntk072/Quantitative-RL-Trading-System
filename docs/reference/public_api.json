@@ -45628,7 +45628,7 @@
       "name": "MultiSymbolNativeEpisode",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 933,
+      "source_line": 942,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45640,7 +45640,7 @@
       "name": "NativeBuildRefused",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 55,
+      "source_line": 56,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45652,7 +45652,7 @@
       "name": "NativeEpisode",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 702,
+      "source_line": 711,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45664,7 +45664,7 @@
       "name": "PER_TRADE_LIMIT_PERCENT_EQUITY",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 49,
+      "source_line": 50,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45676,7 +45676,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 977,
+      "source_line": 986,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45688,7 +45688,7 @@
       "name": "_account_v2_spec",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 358,
+      "source_line": 359,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45700,7 +45700,7 @@
       "name": "_atr_column",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 229,
+      "source_line": 230,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45712,7 +45712,7 @@
       "name": "_band_fields",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 266,
+      "source_line": 267,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45724,7 +45724,7 @@
       "name": "_bar_times_ns",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 129,
+      "source_line": 130,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45736,7 +45736,7 @@
       "name": "_breach_spec",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 320,
+      "source_line": 321,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45748,7 +45748,7 @@
       "name": "_cents",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 87,
+      "source_line": 88,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45760,7 +45760,7 @@
       "name": "_check_swing_grid",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 195,
+      "source_line": 196,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45772,7 +45772,7 @@
       "name": "_column",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 211,
+      "source_line": 212,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45784,7 +45784,7 @@
       "name": "_day_spec",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 388,
+      "source_line": 389,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45796,7 +45796,7 @@
       "name": "_exit_layer",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 468,
+      "source_line": 469,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45808,7 +45808,7 @@
       "name": "_guardrail_limits",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 244,
+      "source_line": 245,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45820,7 +45820,7 @@
       "name": "_native_module",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 120,
+      "source_line": 121,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45832,7 +45832,7 @@
       "name": "_reward_spec",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 287,
+      "source_line": 288,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45844,7 +45844,7 @@
       "name": "_risk_policy",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 419,
+      "source_line": 420,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45856,7 +45856,7 @@
       "name": "_start_index",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 452,
+      "source_line": 453,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45868,7 +45868,7 @@
       "name": "_ticks",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 103,
+      "source_line": 104,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45880,7 +45880,7 @@
       "name": "_whole",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 69,
+      "source_line": 70,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45892,7 +45892,7 @@
       "name": "build_native_environment",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 620,
+      "source_line": 621,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45904,7 +45904,7 @@
       "name": "native_bars",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 146,
+      "source_line": 147,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45916,7 +45916,7 @@
       "name": "native_features",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 182,
+      "source_line": 183,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -45928,7 +45928,7 @@
       "name": "native_spec",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 518,
+      "source_line": 519,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },

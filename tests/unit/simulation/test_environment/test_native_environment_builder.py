@@ -193,7 +193,7 @@ def _builder_env(**overrides: Any) -> Any:
     values: dict[str, Any] = {
         "cost_model": SimpleNamespace(point_size=0.25),
         "_bundle_arrays": {"bar_time_ns": [10, 20]},
-        "_spread_arr": np.array([0.5, 0.25]),
+        "_spread_arr": np.array([2.0, 1.0]),
         "_minutes_per_step": 1,
         "_n_bars": 2,
         "_open_arr": [100.0, 100.25],
@@ -234,6 +234,8 @@ def test_native_bars_refuse_bad_spread_and_times() -> None:
 
     with pytest.raises(NativeBuildRefused, match="spread"):
         builder.native_bars(_builder_env(_spread_arr=np.array([float("nan"), 1.0])))
+    with pytest.raises(NativeBuildRefused, match="spread"):
+        builder.native_bars(_builder_env(_spread_arr=np.array([0.5, 1.0])))
     with pytest.raises(NativeBuildRefused, match="strictly increasing"):
         builder.native_bars(_builder_env(_bundle_arrays={"bar_time_ns": [20, 10]}))
 
