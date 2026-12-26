@@ -8,7 +8,7 @@ This page contains 6 public callable records owned by `simulation.environment.en
 
 **Purpose:** RL trading environment with structure-aware SL/TP and hybrid action space.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:39](../../../../simulation/environment/env.py#L39)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:46](../../../../simulation/environment/env.py#L46)
 
 **Observed usage:**
 
@@ -87,7 +87,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** RL trading environment with structure-aware SL/TP and hybrid action space.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:39](../../../../simulation/environment/env.py#L39)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv` · **Source:** [simulation/environment/env.py:46](../../../../simulation/environment/env.py#L46)
 
 **Observed usage:**
 
@@ -166,7 +166,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Create an environment whose persistent market arrays are read-only memory maps.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.from_bundle` · **Source:** [simulation/environment/env.py:577](../../../../simulation/environment/env.py#L577)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.from_bundle` · **Source:** [simulation/environment/env.py:608](../../../../simulation/environment/env.py#L608)
 
 **Inputs and outputs:**
 
@@ -238,7 +238,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Reset the episode. On the native path the kernel resets and returns its observation.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.reset` · **Source:** [simulation/environment/env.py:557](../../../../simulation/environment/env.py#L557)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.reset` · **Source:** [simulation/environment/env.py:588](../../../../simulation/environment/env.py#L588)
 
 **Inputs and outputs:**
 
@@ -310,7 +310,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Gymnasium adapter for :meth:`transition`.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.step` · **Source:** [simulation/environment/env.py:613](../../../../simulation/environment/env.py#L613)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.step` · **Source:** [simulation/environment/env.py:644](../../../../simulation/environment/env.py#L644)
 
 **Inputs and outputs:**
 
@@ -381,7 +381,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Advance the simulator one decision step through its framework-neutral API.
 
-**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.transition` · **Source:** [simulation/environment/env.py:632](../../../../simulation/environment/env.py#L632)
+**Exact API:** {py:obj}`simulation.environment.env.TradingEnv.transition` · **Source:** [simulation/environment/env.py:663](../../../../simulation/environment/env.py#L663)
 
 **Inputs and outputs:**
 
@@ -424,7 +424,7 @@ def test_native_transition_matches_gymnasium_step() -> None:
     _assert_same(native.as_gymnasium(), gym_result)
 ```
 
-2. [production caller: `step`](../../../../simulation/environment/env.py#L630)
+2. [production caller: `step`](../../../../simulation/environment/env.py#L661)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

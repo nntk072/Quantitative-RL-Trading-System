@@ -1,7 +1,7 @@
 """Causal feature construction and feature-schema contracts."""
 
-from .contracts import InputKind, InputSchema, InputView
-from .input_view import input_view_from_frame
+from .contracts import FeatureAssetClass, InputKind, InputSchema, InputView
+from .input_view import FuturesFeatureIdentity, input_view_from_frame
 from .pipeline import (
     FEATURE_CACHE_VERSION,
     OBS_RAW_PRICE_COLUMNS,
@@ -19,6 +19,8 @@ from .po3.fvg import build_fvg_zone_features
 
 __all__ = [
     "FEATURE_CACHE_VERSION",
+    "FeatureAssetClass",
+    "FuturesFeatureIdentity",
     "InputKind",
     "InputSchema",
     "InputView",

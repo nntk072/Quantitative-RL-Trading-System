@@ -20,6 +20,24 @@ api_paths:
 - integrations/mt5/robot/multi_symbol_robot.py
 - integrations/mt5/robot/rl_robot.py
 - integrations/mt5/__init__.py
+- integrations/databento/__init__.py
+- integrations/databento/historical.py
+- integrations/databento/normalize.py
+- integrations/databento/stream.py
+- integrations/ibkr/adapter.py
+- integrations/ibkr/native_client.py
+- integrations/provider_factories.py
+- integrations/mt5/live_adapter.py
+- integrations/mt5/native_api.py
+- integrations/rithmic/historical.py
+- integrations/rithmic/live_adapter.py
+- integrations/rithmic/native_client.py
+- integrations/tradovate/adapter.py
+- integrations/tradovate/native_client.py
+- integrations/tradovate/transport.py
+- integrations/cqg_webapi/adapter.py
+- integrations/cqg_webapi/native_client.py
+- integrations/cqg_webapi/transport.py
 caller_paths:
 - tests/unit/integrations/test_mt5_connection.py
 - tests/unit/integrations/test_mt5_data_source.py
@@ -36,6 +54,24 @@ caller_paths:
 - tests/unit/integrations/test_mt5_manager_robot_coverage.py
 - tests/unit/integrations/test_rl_robot_coverage.py
 - tests/unit/integrations/test_multi_symbol_robot_coverage.py
+- tests/unit/integrations/databento/test_historical.py
+- tests/unit/integrations/databento/test_normalize.py
+- tests/unit/integrations/databento/test_stream.py
+- tests/unit/integrations/ibkr/test_adapter.py
+- tests/unit/integrations/ibkr/test_ibkr_native_client.py
+- tests/unit/integrations/test_provider_factories.py
+- tests/unit/integrations/mt5/test_live_adapter.py
+- tests/unit/integrations/mt5/test_native_terminal.py
+- tests/unit/integrations/rithmic/test_historical.py
+- tests/unit/integrations/rithmic/test_rithmic_adapter.py
+- tests/unit/integrations/rithmic/test_rithmic_native_client.py
+- tests/unit/integrations/tradovate/test_tradovate_adapter.py
+- tests/unit/integrations/tradovate/test_tradovate_native_client.py
+- tests/unit/integrations/tradovate/test_transport.py
+- tests/unit/integrations/cqg_webapi/test_cqg_adapter.py
+- tests/unit/integrations/cqg_webapi/test_cqg_native_client.py
+- tests/unit/integrations/cqg_webapi/test_transport_loading.py
+- tests/unit/live/test_provider_profiles.py
 - tests/unit/live/test_crossover_robot.py
 - tests/unit/live/test_mt5_cli_applications.py
 - tests/unit/live/test_mt5_trader_quotes.py
@@ -45,15 +81,27 @@ caller_paths:
 - tests/unit/live/test_rl_robot.py
 source_scopes:
   - {path: integrations/mt5, study_ids: [integrations.broker_contract_conversion, integrations.symbol_and_order_constraints]}
+  - {path: integrations/ibkr/__init__.py, study_ids: [integrations.broker_contract_conversion]}
+  - {path: integrations/ibkr/adapter.py, study_ids: [integrations.broker_contract_conversion]}
+  - {path: integrations/ibkr/native_client.py, study_ids: [integrations.multi_provider_broker_contract]}
+  - {path: integrations/provider_factories.py, study_ids: [integrations.multi_provider_broker_contract]}
+  - {path: integrations/mt5/live_adapter.py, study_ids: [integrations.broker_contract_conversion]}
+  - {path: integrations/mt5/native_api.py, study_ids: [integrations.multi_provider_broker_contract]}
   - {path: integrations/__init__.py, study_ids: [integrations.broker_contract_conversion]}
+  - {path: integrations/databento, study_ids: [integrations.databento_historical_ingestion, integrations.databento_live_capture]}
+  - {path: integrations/rithmic, study_ids: [integrations.rithmic_m1_historical_ingestion]}
+  - {path: integrations/rithmic/live_adapter.py, study_ids: [integrations.multi_provider_broker_contract]}
+  - {path: integrations/rithmic/native_client.py, study_ids: [integrations.multi_provider_broker_contract]}
+  - {path: integrations/tradovate, study_ids: [integrations.multi_provider_broker_contract]}
+  - {path: integrations/cqg_webapi, study_ids: [integrations.multi_provider_broker_contract]}
 config_paths: [config/base/default.yaml]
-test_paths: [tests/unit/integrations/test_mt5_connection.py, tests/unit/integrations/test_mt5_data_source.py, tests/unit/integrations/test_mt5_robot_paper_cycle.py, tests/unit/integrations/test_mt5_risk_manager_edges.py, tests/unit/integrations/test_mt5_trader_management.py, tests/unit/integrations/test_multi_symbol_robot_status.py, tests/unit/integrations/test_multi_symbol_trading.py, tests/unit/integrations/test_mt5_strategies.py, tests/unit/integrations/test_mt5_strategy_signal_contracts.py, tests/unit/integrations/test_symbol_rules.py, tests/unit/integrations/test_volatility_analyzer.py, tests/unit/integrations/test_mt5_multi_symbol_risk_contracts.py, tests/unit/integrations/test_multi_symbol_robot_coverage.py, tests/unit/live]
+test_paths: [tests/unit/integrations/test_mt5_connection.py, tests/unit/integrations/test_mt5_data_source.py, tests/unit/integrations/test_mt5_robot_paper_cycle.py, tests/unit/integrations/test_mt5_risk_manager_edges.py, tests/unit/integrations/test_mt5_trader_management.py, tests/unit/integrations/test_multi_symbol_robot_status.py, tests/unit/integrations/test_multi_symbol_trading.py, tests/unit/integrations/test_mt5_strategies.py, tests/unit/integrations/test_mt5_strategy_signal_contracts.py, tests/unit/integrations/test_symbol_rules.py, tests/unit/integrations/test_volatility_analyzer.py, tests/unit/integrations/test_mt5_multi_symbol_risk_contracts.py, tests/unit/integrations/test_multi_symbol_robot_coverage.py, tests/unit/integrations/databento/test_historical.py, tests/unit/integrations/databento/test_normalize.py, tests/unit/integrations/databento/test_stream.py, tests/unit/integrations/rithmic/test_historical.py, tests/unit/integrations/test_provider_factories.py, tests/unit/integrations/ibkr/test_ibkr_native_client.py, tests/unit/integrations/mt5/test_native_terminal.py, tests/unit/integrations/rithmic/test_rithmic_adapter.py, tests/unit/integrations/rithmic/test_rithmic_native_client.py, tests/unit/integrations/tradovate/test_tradovate_adapter.py, tests/unit/integrations/tradovate/test_tradovate_native_client.py, tests/unit/integrations/tradovate/test_transport.py, tests/unit/integrations/cqg_webapi/test_cqg_adapter.py, tests/unit/integrations/cqg_webapi/test_cqg_native_client.py, tests/unit/integrations/cqg_webapi/test_transport_loading.py, tests/unit/live/test_provider_profiles.py, tests/unit/trading/test_cfd_policy_profiles.py, tests/unit/live]
 studies:
   - id: integrations.broker_contract_conversion
     type: code_check
     question: Do vendor data, order, position, and account values map to broker-neutral contracts without unit loss?
-    source_paths: [integrations/mt5/domain/trader.py, integrations/mt5/adapters/trader.py, integrations/mt5/adapters/data.py]
-    checks: [tests/unit/live/test_mt5_trader_quotes.py, tests/unit/live/test_rl_bridge.py]
+    source_paths: [integrations/mt5/domain/trader.py, integrations/mt5/adapters/trader.py, integrations/mt5/adapters/data.py, integrations/mt5/live_adapter.py, integrations/ibkr/adapter.py]
+    checks: [tests/unit/live/test_mt5_trader_quotes.py, tests/unit/live/test_rl_bridge.py, tests/unit/integrations/ibkr/test_adapter.py, tests/unit/integrations/mt5/test_live_adapter.py]
     outputs: [broker_adapter_contract_check]
   - id: integrations.symbol_and_order_constraints
     type: code_check
@@ -61,3 +109,27 @@ studies:
     source_paths: [integrations/mt5/domain/multi_symbol_manager.py, integrations/mt5/domain/risk_manager.py, integrations/mt5/risk_configuration.py]
     checks: [tests/unit/live/test_risk_manager.py, tests/unit/live/test_multi_symbol_risk_stops.py]
     outputs: [broker_constraint_check]
+  - id: integrations.databento_historical_ingestion
+    type: code_check
+    question: Do archived Databento pages retain bounded request identity and exact normalized record semantics?
+    source_paths: [integrations/databento/historical.py, integrations/databento/normalize.py]
+    checks: [tests/unit/integrations/databento/test_historical.py, tests/unit/integrations/databento/test_normalize.py]
+    outputs: [databento_historical_ingestion_check]
+  - id: integrations.databento_live_capture
+    type: code_check
+    question: Does live raw capture require an explicit bounded subscription and preserve incomplete-stream evidence?
+    source_paths: [integrations/databento/stream.py]
+    checks: [tests/unit/integrations/databento/test_stream.py]
+    outputs: [databento_live_capture_check]
+  - id: integrations.rithmic_m1_historical_ingestion
+    type: code_check
+    question: Do checksum-bound Rithmic Last M1 archives preserve exact bar timing and unknown sequence semantics?
+    source_paths: [integrations/rithmic/historical.py]
+    checks: [tests/unit/integrations/rithmic/test_historical.py]
+    outputs: [rithmic_m1_historical_ingestion_check]
+  - id: integrations.multi_provider_broker_contract
+    type: code_check
+    question: Do exact provider profiles bind only their configured account, routes, and runtime capabilities?
+    source_paths: [live/contract/provider.py, live/contract/runtime.py, live/contract/value_objects.py, integrations/provider_factories.py, integrations/ibkr/adapter.py, integrations/ibkr/native_client.py, integrations/rithmic/live_adapter.py, integrations/rithmic/native_client.py, integrations/tradovate/adapter.py, integrations/tradovate/native_client.py, integrations/tradovate/transport.py, integrations/cqg_webapi/adapter.py, integrations/cqg_webapi/native_client.py, integrations/cqg_webapi/transport.py, integrations/mt5/live_adapter.py, integrations/mt5/native_api.py, trading/account/cfd_policy.py]
+    checks: [tests/unit/live/test_provider_profiles.py, tests/unit/integrations/test_provider_factories.py, tests/unit/integrations/ibkr/test_adapter.py, tests/unit/integrations/ibkr/test_ibkr_native_client.py, tests/unit/integrations/rithmic/test_rithmic_adapter.py, tests/unit/integrations/rithmic/test_rithmic_native_client.py, tests/unit/integrations/tradovate/test_tradovate_adapter.py, tests/unit/integrations/tradovate/test_tradovate_native_client.py, tests/unit/integrations/tradovate/test_transport.py, tests/unit/integrations/cqg_webapi/test_cqg_adapter.py, tests/unit/integrations/cqg_webapi/test_cqg_native_client.py, tests/unit/integrations/cqg_webapi/test_transport_loading.py, tests/unit/integrations/mt5/test_live_adapter.py, tests/unit/integrations/mt5/test_native_terminal.py, tests/unit/trading/test_cfd_policy_profiles.py]
+    outputs: [multi_provider_broker_contract_check]

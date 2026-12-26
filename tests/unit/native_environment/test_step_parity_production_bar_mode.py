@@ -260,3 +260,79 @@ def test_random_session_reset_matches_production_step_by_step(seed: int) -> None
         assert np.allclose(nat_obs[key], py_obs[key], atol=1e-5)
     actions = [1 if step == 0 else 0 for step in range(10)]
     assert _equity_mismatches(reference, native, actions) == []
+
+
+def test_nonzero_bar_spread_with_fractional_point_size_matches_production() -> None:
+    bars = _bars(7)
+    bars["spread"] = 2.0  # 2 broker points * 0.25 point_size = 0.50 price units
+    features = _discrete_features(bars)
+    cost = CostModel(
+        spread_points=0.50,
+        slippage_points=0.0,
+        commission_per_lot=0.0,
+        point_value=1.0,
+        point_size=0.25,
+    )
+    reference = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=10,
+        initial_balance=100_000.0,
+        episodic=True,
+        use_sweep_reward=False,
+        cost_model=cost,
+        tick_execution_required=False,
+        allow_ema_exit=False,
+        open_manipulation_bars=0,
+        block_overnight=False,
+        max_episode_steps=BARS,
+        native_environment=False,
+    )
+    native = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=10,
+        initial_balance=100_000.0,
+        episodic=True,
+        use_sweep_reward=False,
+        cost_model=cost,
+        tick_execution_required=False,
+        allow_ema_exit=False,
+        open_manipulation_bars=0,
+        block_overnight=False,
+        max_episode_steps=BARS,
+        native_environment=True,
+    )
+    py_obs, _ = reference.reset(seed=7)
+    nat_obs, _ = native.reset(seed=7)
+    for key in py_obs:
+        assert np.allclose(nat_obs[key], py_obs[key], atol=1e-5)
+    for action in [0, 1, 0, 0, 2, 0]:
+        py_obs, py_r, py_done, py_trunc, py_info = reference.step(action)
+        nat_obs, nat_r, nat_done, nat_trunc, nat_info = native.step(action)
+        assert py_done == nat_done and py_trunc == nat_trunc
+        assert np.isclose(py_r, nat_r, atol=1e-6)
+        assert np.isclose(py_info["equity"], nat_info["equity_cents"] / 100.0, atol=1e-2)
+        for key in py_obs:
+            assert np.allclose(nat_obs[key], py_obs[key], atol=1e-5)
+
+
+def test_max_episode_steps_before_data_end_is_refused_by_native_builder() -> None:
+    bars = _bars(11)
+    features = _discrete_features(bars)
+    with pytest.raises(NotImplementedError, match="max_episode_steps"):
+        TradingEnv(
+            bars=bars,
+            features=features,
+            obs_window=10,
+            initial_balance=100_000.0,
+            episodic=True,
+            use_sweep_reward=False,
+            cost_model=COST,
+            tick_execution_required=False,
+            allow_ema_exit=False,
+            open_manipulation_bars=0,
+            block_overnight=False,
+            max_episode_steps=10,
+            native_environment=True,
+        )

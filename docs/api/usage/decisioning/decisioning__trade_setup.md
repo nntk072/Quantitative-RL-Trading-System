@@ -148,7 +148,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_geometry_event_record_preserves_explicit_modes_and_coordinates`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L71)
+1. [test fixture: `test_geometry_event_record_preserves_explicit_modes_and_coordinates`](../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L76)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

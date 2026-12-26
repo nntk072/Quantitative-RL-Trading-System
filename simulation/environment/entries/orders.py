@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+from decimal import Decimal
+from fractions import Fraction
 from typing import Any
 
 import numpy as np
@@ -9,9 +12,115 @@ from simulation.entry_candidate_mask import pattern_stop_filter
 from trading.orders import place_strategy_order
 from trading.risk import compute_sl_tp_long, compute_sl_tp_short
 
-from ..market_view import FeatureRow
-from ..mixin_base import RuntimeMixinBase
+from ..market_view import BarView, FeatureRow
+from ..mixin_base import RuntimeMixinBase, _price_increment_for
 from .context_cache import cached_entry_idea_context
+
+
+@dataclass(frozen=True, slots=True)
+class PendingEntryGeometry:
+    """Final entry levels with the exact decision-bar ticks and row identity."""
+
+    instrument: str
+    decision_bar_index: int
+    bar_ohlc_ticks: tuple[int, int, int, int]
+    entry_price: float
+    stop_price: float
+    lots: float
+
+    @classmethod
+    def from_bar(
+        cls,
+        *,
+        bar: BarView,
+        instrument: str | None,
+        decision_bar_index: int | None,
+        tick_size_price: float | Fraction | Decimal,
+        entry_price: float,
+        stop_price: float,
+        lots: float,
+    ) -> PendingEntryGeometry:
+        """Bind exact decision-bar ticks to one instrument and decision row.
+
+        Args:
+            bar: Completed decision bar supplying display OHLC and exact tick values.
+            instrument: Configured instrument symbol for the decision row.
+            decision_bar_index: Index of the completed decision bar.
+            tick_size_price: Exact price increment used to validate the tick values.
+            entry_price: Simulated entry level in price units.
+            stop_price: Simulated stop level in price units.
+            lots: Simulated lot quantity.
+
+        Returns:
+            Immutable pending-entry geometry associated with a complete, internally consistent
+            exact integer OHLC tick tuple.
+
+        Raises:
+            ValueError: If decision identity, exact ticks, or their relation to OHLC prices is invalid.
+        """
+        if not isinstance(instrument, str) or not instrument or instrument.strip() != instrument:
+            raise ValueError("pending futures geometry requires an instrument symbol")
+        if type(decision_bar_index) is not int or decision_bar_index < 0:
+            raise ValueError("pending futures geometry requires a nonnegative decision bar index")
+        if isinstance(tick_size_price, (bool, np.bool_)):
+            raise ValueError("pending futures geometry requires a finite positive tick size")
+        if isinstance(tick_size_price, Fraction):
+            exact_tick_size = tick_size_price
+        elif isinstance(tick_size_price, Decimal):
+            if not tick_size_price.is_finite():
+                raise ValueError("pending futures geometry requires a finite positive tick size")
+            exact_tick_size = Fraction(tick_size_price)
+        else:
+            tick_float = float(tick_size_price)
+            if not np.isfinite(tick_float):
+                raise ValueError("pending futures geometry requires a finite positive tick size")
+            exact_tick_size = Fraction(Decimal(str(tick_float)))
+        if exact_tick_size <= 0:
+            raise ValueError("pending futures geometry requires a finite positive tick size")
+        tick_size_float = float(exact_tick_size)
+
+        tick_values: tuple[Any, Any, Any, Any] = (
+            bar.open_ticks,
+            bar.high_ticks,
+            bar.low_ticks,
+            bar.close_ticks,
+        )
+        if any(
+            value is None
+            or not isinstance(value, (int, np.integer))
+            or isinstance(value, (bool, np.bool_))
+            for value in tick_values
+        ):
+            raise ValueError("pending futures geometry requires four exact integer OHLC ticks")
+        ticks = (
+            int(tick_values[0]),
+            int(tick_values[1]),
+            int(tick_values[2]),
+            int(tick_values[3]),
+        )
+        if any(value < np.iinfo(np.int64).min or value > np.iinfo(np.int64).max for value in ticks):
+            raise ValueError("pending futures OHLC ticks must fit in int64")
+        open_ticks, high_ticks, low_ticks, close_ticks = ticks
+        if low_ticks > min(open_ticks, close_ticks) or high_ticks < max(
+            open_ticks, close_ticks, low_ticks
+        ):
+            raise ValueError("pending futures OHLC ticks have inconsistent high or low values")
+
+        prices = (bar.open, bar.high, bar.low, bar.close)
+        for price, value in zip(prices, ticks, strict=True):
+            expected_price = float(Fraction(value) * exact_tick_size)
+            tolerance = max(1e-9, abs(expected_price) * 1e-12, tick_size_float * 1e-9)
+            if not np.isfinite(price) or abs(float(price) - expected_price) > tolerance:
+                raise ValueError("pending futures OHLC ticks do not match source bar prices")
+
+        return cls(
+            instrument=instrument,
+            decision_bar_index=decision_bar_index,
+            bar_ohlc_ticks=ticks,
+            entry_price=float(entry_price),
+            stop_price=float(stop_price),
+            lots=float(lots),
+        )
 
 
 class EntryOrderRuntimeMixin(RuntimeMixinBase):
@@ -119,7 +228,7 @@ class EntryOrderRuntimeMixin(RuntimeMixinBase):
                 ema_runner_fraction=(
                     self.ema_runner_fraction if self._selected_exit_mode == "ema_21" else 0.0
                 ),
-                price_increment=float(self.cost_model.point_size),
+                price_increment=_price_increment_for(self),
                 trade_setup=selected_trade_setup,
                 stop_allowed=(
                     pattern_stop_filter(

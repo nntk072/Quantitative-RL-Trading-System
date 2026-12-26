@@ -6,15 +6,19 @@ import gymnasium as gym
 import numpy as np
 import numpy.typing as npt
 import pytest
+import torch
 from gymnasium import spaces
 from stable_baselines3 import PPO
 
+from artifacts.config_snapshot import write_config_snapshot
+from artifacts.identity import artifact_id, file_sha256
 from decisioning.actions import build_action_schema, build_discrete_trading_action_schema
 from learning.rl.agent import (
     bind_discrete_action_schema,
     validate_model_action_schema,
     validate_model_discrete_action_schema,
 )
+from learning.rl.checkpoint import load_sb3_checkpoint
 
 
 class _TinyEnv(gym.Env[npt.NDArray[np.float32], npt.NDArray[np.float32]]):
@@ -81,3 +85,45 @@ def test_discrete_action_contract_survives_sb3_save_load(tmp_path):
 
     assert validate_model_discrete_action_schema(loaded, schema, schema.to_dict()) == "verified"
     assert cast(Any, loaded)._action_schema["coordinates"] == list(schema.names)
+
+
+def test_frozen_cpu_checkpoint_load_reproduces_prediction_and_identity(tmp_path):
+    torch.manual_seed(1729)
+    frozen_config = {
+        "algorithm": "ppo",
+        "device": "cpu",
+        "seed": 1729,
+        "observation_shape": [3],
+        "action_shape": [6],
+        "policy": "MlpPolicy",
+    }
+    config_path = write_config_snapshot(tmp_path, frozen_config)
+    model = PPO("MlpPolicy", _TinyEnv(), n_steps=2, batch_size=2, device="cpu", seed=1729)
+    checkpoint_path = tmp_path / "synthetic_policy.zip"
+    model.save(checkpoint_path)
+
+    config_digest = file_sha256(config_path)
+    checkpoint_digest = file_sha256(checkpoint_path)
+    identity = artifact_id(
+        "model_checkpoint",
+        {"config_sha256": config_digest, "checkpoint_sha256": checkpoint_digest},
+    )
+    frozen_observation = np.array([0.25, -0.5, 0.75], dtype=np.float32)
+    expected_prediction, _ = model.predict(frozen_observation, deterministic=True)
+
+    loaded = load_sb3_checkpoint(checkpoint_path, device="cpu", algo="ppo")
+    actual_prediction, _ = loaded.predict(frozen_observation, deterministic=True)
+
+    np.testing.assert_array_equal(actual_prediction, expected_prediction)
+    assert file_sha256(config_path) == config_digest
+    assert file_sha256(checkpoint_path) == checkpoint_digest
+    assert (
+        artifact_id(
+            "model_checkpoint",
+            {
+                "config_sha256": file_sha256(config_path),
+                "checkpoint_sha256": file_sha256(checkpoint_path),
+            },
+        )
+        == identity
+    )

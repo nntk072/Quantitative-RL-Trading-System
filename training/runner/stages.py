@@ -6,6 +6,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from features.contracts import FeatureAssetClass
+from features.input_view import FuturesFeatureIdentity
+from market_data.futures.rollover import RollOpportunityCompletenessWitness
+
 
 @dataclass(slots=True)
 class TrainingConfigurationStage:
@@ -48,6 +52,9 @@ class TrainingDataStage:
     feature_cache_hash: str = ""
     feature_cache_materialized: bool = True
     feature_normalization_state: dict[str, Any] = field(default_factory=dict)
+    futures_identity: FuturesFeatureIdentity | None = None
+    roll_opportunity_witnesses: tuple[RollOpportunityCompletenessWitness, ...] | None = None
+    asset_class: FeatureAssetClass = "non_futures"
 
 
 @dataclass(slots=True)

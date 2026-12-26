@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:955](../../../../evaluation/rollout/trained_policy_rollout.py#L955)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:958](../../../../evaluation/rollout/trained_policy_rollout.py#L958)
 
 **Inputs and outputs:**
 
@@ -35,7 +35,7 @@ This page contains 3 public callable records owned by `evaluation.rollout.traine
 
 **Observed usage:**
 
-1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L427)
+1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L437)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -61,7 +61,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L862)
+2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L872)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -97,6 +97,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   obs_window: Numeric value used for the obs window.
   initial_balance: Numeric value used for the initial balance.
   cost_model: Execution cost model for the replay.
+  asset_class: Configured asset class passed to the evaluation environment.
   broker_kwargs: Key-value data used for the broker kwargs.
   guardrail_kwargs: Key-value data used for the guardrail kwargs.
   risk_frac_range: Risk-fraction values to sweep.
@@ -296,7 +297,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Evaluate a backend-neutral decision provider through the trading environment.
 
-**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:955](../../../../evaluation/rollout/trained_policy_rollout.py#L955)
+**Exact API:** {py:obj}`evaluation.rollout.trained_policy_rollout.evaluate_provider` · **Source:** [evaluation/rollout/trained_policy_rollout.py:958](../../../../evaluation/rollout/trained_policy_rollout.py#L958)
 
 **Inputs and outputs:**
 
@@ -323,7 +324,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L427)
+1. [test fixture: `test_evaluate_provider_uses_the_same_trading_rollout`](../../../../tests/unit/evaluation/test_rollout.py#L437)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -349,7 +350,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L862)
+2. [test fixture: `test_evaluate_provider_rejects_object_without_provider_metadata`](../../../../tests/unit/evaluation/test_rollout.py#L872)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

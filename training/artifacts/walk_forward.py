@@ -35,6 +35,7 @@ def build_walk_forward_identity(
     wf_splits: int,
     purge_bars: int,
     embargo_bars: int,
+    label_horizon_bars: int = 0,
     wf_steps: int,
 ) -> dict[str, Any]:
     """Bind persisted folds to their immutable seed run and exact protocol.
@@ -45,6 +46,7 @@ def build_walk_forward_identity(
         wf_splits: Number of configured walk-forward folds.
         purge_bars: Purge interval between training and test data.
         embargo_bars: Embargo interval before each test fold.
+        label_horizon_bars: Outcome horizon added to the purge gap.
         wf_steps: Training steps used for each fold.
 
     Returns:
@@ -56,7 +58,9 @@ def build_walk_forward_identity(
         "run_manifest_sha256": _file_sha256(run_manifest_path),
         "wf_splits": int(wf_splits),
         "purge_bars": int(purge_bars),
+        "effective_purge_bars": int(purge_bars) + int(label_horizon_bars),
         "embargo_bars": int(embargo_bars),
+        "label_horizon_bars": int(label_horizon_bars),
         "wf_steps": int(wf_steps),
     }
 
@@ -255,6 +259,7 @@ def build_walk_forward_progress(
     expected_fold_ids: set[int],
     purge_bars: int,
     embargo_bars: int,
+    label_horizon_bars: int = 0,
     folds: dict[int, dict[str, Any]],
 ) -> dict[str, Any]:
     """Build the atomic progress payload after a fold has been durably completed.
@@ -264,6 +269,7 @@ def build_walk_forward_progress(
         expected_fold_ids: Fold IDs required for complete status.
         purge_bars: Purge interval of the split protocol, in bars.
         embargo_bars: Embargo interval of the split protocol, in bars.
+        label_horizon_bars: Outcome horizon added to the purge gap.
         folds: Completed fold records keyed by fold ID.
 
     Returns:
@@ -298,7 +304,9 @@ def build_walk_forward_progress(
         "status": "complete" if set(folds) == expected_fold_ids else "incomplete",
         "splits": len(expected_fold_ids),
         "purge_bars": int(purge_bars),
+        "effective_purge_bars": int(purge_bars) + int(label_horizon_bars),
         "embargo_bars": int(embargo_bars),
+        "label_horizon_bars": int(label_horizon_bars),
         "wf_steps": int(identity["wf_steps"]),
         "folds": ordered,
         "mean_sharpe": float(np.mean(sharpes)) if sharpe_is_complete and sharpes else None,

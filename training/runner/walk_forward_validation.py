@@ -20,6 +20,8 @@ from evaluation.reporting.run_manifest import build_stop_candidate_schema, sourc
 from evaluation.reporting.run_summary import performance_metrics_payload, ratio_value_display
 from features import build_walkforward_fold_features
 from features.context.policy_market import attach_policy_market_context
+from features.contracts import FeatureAssetClass
+from features.input_view import FuturesFeatureIdentity
 from learning.rl.agent import build_agent
 from learning.rl.checkpoint import load_sb3_training_checkpoint
 from market_data.loading.ticks import ticks_covering
@@ -75,6 +77,8 @@ def run_walk_forward_validation(
     resume_checkpoint: str | Path | None = None,
     primary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
     secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
+    futures_identity: FuturesFeatureIdentity | None = None,
+    asset_class: FeatureAssetClass = "non_futures",
 ) -> None:
     """Run the purged walk-forward validation folds for one seed without changing the main split flow.
 
@@ -99,6 +103,8 @@ def run_walk_forward_validation(
         resume_checkpoint: Receipt-validated checkpoint for one fold fit, or ``None``.
         primary_timeframe_bars: Cached primary bars used by fold feature construction.
         secondary_timeframe_bars: Cached secondary bars used by fold feature construction.
+        futures_identity: Resolved futures feature identity from the data-stage caller.
+        asset_class: Explicit configured source asset class.
 
     Raises:
         FileNotFoundError: When the seed run manifest is missing.
@@ -110,6 +116,18 @@ def run_walk_forward_validation(
         return
 
     deterministic_eval = final_evaluation_deterministic(cfg)
+    purge_bars = strict_nonnegative_int(args.purge_bars)
+    embargo_bars = strict_nonnegative_int(args.embargo_bars)
+    label_horizon_bars = strict_nonnegative_int(getattr(args, "label_horizon_bars", 0))
+    if purge_bars is None or embargo_bars is None or label_horizon_bars is None:
+        raise ValueError(
+            "walk-forward purge, embargo, and label horizon must be nonnegative integers"
+        )
+    split_config: dict[str, int] = {
+        "purge_bars": purge_bars,
+        "embargo_bars": embargo_bars,
+        "label_horizon_bars": label_horizon_bars,
+    }
     log.info("Running walk-forward validation with %d splits...", args.wf_splits)
     wf_steps = args.wf_steps or timesteps
     wf_steps = int(wf_steps)
@@ -123,8 +141,9 @@ def run_walk_forward_validation(
         run_manifest_path=manifest_path,
         seed=int(seed),
         wf_splits=int(args.wf_splits),
-        purge_bars=int(args.purge_bars),
-        embargo_bars=int(args.embargo_bars),
+        purge_bars=split_config["purge_bars"],
+        embargo_bars=split_config["embargo_bars"],
+        label_horizon_bars=split_config["label_horizon_bars"],
         wf_steps=wf_steps,
     )
     wf_path = run_dir / "walk_forward.json"
@@ -133,8 +152,9 @@ def run_walk_forward_validation(
         purged_walk_forward(
             len(train_bars),
             n_splits=args.wf_splits,
-            purge_bars=args.purge_bars,
-            embargo_bars=args.embargo_bars,
+            purge_bars=split_config["purge_bars"],
+            embargo_bars=split_config["embargo_bars"],
+            label_horizon=split_config["label_horizon_bars"],
         )
     )
     expected_fold_ids = {int(split.fold) for split in splits}
@@ -152,8 +172,9 @@ def run_walk_forward_validation(
         payload = build_walk_forward_progress(
             identity=identity,
             expected_fold_ids=expected_fold_ids,
-            purge_bars=int(args.purge_bars),
-            embargo_bars=int(args.embargo_bars),
+            purge_bars=split_config["purge_bars"],
+            embargo_bars=split_config["embargo_bars"],
+            label_horizon_bars=split_config["label_horizon_bars"],
             folds=previous_folds,
         )
         write_text_atomic(wf_path, json.dumps(payload, indent=2))
@@ -185,6 +206,8 @@ def run_walk_forward_validation(
             str(primary_sym),
             timeframe_bars=primary_timeframe_bars,
             secondary_timeframe_bars=secondary_timeframe_bars,
+            futures_identity=futures_identity,
+            asset_class=asset_class,
         )
         fold_train_feat = attach_policy_market_context(
             fold_train_bars,

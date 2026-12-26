@@ -13,7 +13,7 @@ from trading.risk import (
 )
 
 from ..market_view import BarView, FeatureRow
-from ..mixin_base import RuntimeMixinBase
+from ..mixin_base import RuntimeMixinBase, _price_increment_for
 from ..position_constants import _PRICE_TOL, _SL_MODE_RANK, _TP_MODE_RANK
 
 
@@ -197,8 +197,7 @@ class PositionRuntimeMixin(RuntimeMixinBase):
         Args:
             pos: Open position.
         """
-        cost_model = getattr(self, "cost_model", None)
-        point_size = float(getattr(cost_model, "point_size", _PRICE_TOL))
+        point_size = _price_increment_for(self, default=_PRICE_TOL)
         reorder_remaining_targets(pos, point_size=point_size, price_tolerance=_PRICE_TOL)
 
     def _log_tp_update(
@@ -354,8 +353,7 @@ class PositionRuntimeMixin(RuntimeMixinBase):
             return
 
         close = self._finite(feat_row, "close")
-        cost_model = getattr(self, "cost_model", None)
-        increment = float(getattr(cost_model, "point_size", _PRICE_TOL))
+        increment = _price_increment_for(self, default=_PRICE_TOL)
         if not np.isfinite(increment) or increment <= 0.0:
             increment = _PRICE_TOL
         scaled = float(swing) / increment

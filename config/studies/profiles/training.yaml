@@ -50,7 +50,10 @@ api_paths:
 - training/setup/observation_memmap.py
 - training/setup/policy_diagnostics.py
 - training/setup/tick_execution_preflight.py
+- research_tools/training/audits/run_survival_correctness_smoke.py
+- research_tools/training/evidence/build_survival_launch_plan.py
 caller_paths:
+- experiments/registry/queries.py
 - experiments/registry/checkpoint_completion.py
 - experiments/registry/publish.py
 - experiments/registry/resource_completion.py
@@ -80,6 +83,7 @@ caller_paths:
 - tests/integration/test_action_schema_contract.py
 - tests/integration/test_scripts_smoke.py
 - tests/integration/parity/result_registry_support.py
+- tests/integration/evaluation/test_supervised_candidate_controls.py
 - tests/unit/training/test_lstm_baseline_contracts.py
 - tests/unit/experiments/test_model_variant_catalog.py
 - tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
@@ -152,6 +156,10 @@ caller_paths:
 - tests/unit/experiments/test_run_validation_coverage.py
 - tests/unit/experiments/test_campaign_dispatcher.py
 - tests/unit/artifacts/test_checkpoint_resume_receipts.py
+- tests/unit/experiments/test_execution_lifecycle_contracts.py
+- tests/unit/training/test_data_stage_feature_identity.py
+- tests/unit/research/test_survival_correctness_smoke.py
+- tests/unit/training/test_survival_smoke_checkpoint.py
 source_scopes:
   - {path: training/configuration/variant_registry.py, study_ids: [training.variant_component_registry]}
   - {path: training/configuration, study_ids: [training.survival_admission_and_locked_data, training.full_path_survival_qualification]}

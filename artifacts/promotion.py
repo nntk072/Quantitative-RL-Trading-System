@@ -102,7 +102,7 @@ class BaselineValidation:
 Validator = Callable[[Path], BaselineValidation]
 
 
-def _payload_sha256(path: Path) -> str:
+def payload_sha256(path: Path) -> str:
     """Hash a staged file or directory tree, including names and symlink targets.
 
     Args:
@@ -161,6 +161,24 @@ def _payload_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _source_sha256(path: Path) -> str:
+    """Hash a regular file or directory using the source identity scheme.
+
+    Args:
+        path: Source file or directory to hash.
+
+    Returns:
+        Lowercase SHA-256 digest of file bytes or the directory payload identity.
+    """
+    if path.is_file():
+        digest = hashlib.sha256()
+        with path.open("rb") as payload:
+            for chunk in iter(lambda: payload.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+    return payload_sha256(path)
+
+
 def promote_to_baseline(
     source: str | Path,
     destination: str | Path,
@@ -168,6 +186,7 @@ def promote_to_baseline(
     *,
     validate: Validator,
     require_statistical_gate: bool = False,
+    expected_source_sha256: str | None = None,
 ) -> Path:
     """Validate and atomically publish an artifact as a baseline directory.
 
@@ -184,6 +203,8 @@ def promote_to_baseline(
             only when every check passed.
         require_statistical_gate: When true, require ``validation.statistical_gate`` to
             be populated and validated before publishing.
+        expected_source_sha256: Optional digest bound to the registered source. Files use
+            SHA-256 of their bytes; directory sources use the payload tree digest.
 
     Returns:
         The resolved ``destination`` directory.
@@ -192,7 +213,8 @@ def promote_to_baseline(
         ValueError: If the manifest is not baseline-promotable, lacks a parent or
             source revision, the source is not a regular file or directory,
             ``require_statistical_gate`` is set without gate evidence, or
-            the validator modifies the staged payload.
+            the validator modifies the staged payload, or the staged source digest
+            differs from ``expected_source_sha256``.
         FileNotFoundError: If ``source`` does not exist.
         FileExistsError: If ``destination`` already exists.
         TypeError: If the validator does not return ``BaselineValidation``.
@@ -205,11 +227,23 @@ def promote_to_baseline(
     if not isinstance(source_revision, str) or not source_revision.strip():
         raise ValueError("baseline promotion requires provenance.source_revision")
     src, dst = Path(source).resolve(), Path(destination).resolve()
+    if expected_source_sha256 is not None and (
+        len(expected_source_sha256) != 64
+        or any(character not in "0123456789abcdef" for character in expected_source_sha256)
+    ):
+        raise ValueError("expected_source_sha256 must be a lowercase SHA-256 digest")
     if not src.exists():
         raise FileNotFoundError(src)
     if not src.is_file() and not src.is_dir():
         raise ValueError(f"baseline source must be a regular file or directory: {src}")
     if dst.exists():
+        if expected_source_sha256 is not None:
+            existing_payload = dst / "payload"
+            if (
+                not existing_payload.exists()
+                or _source_sha256(existing_payload) != expected_source_sha256
+            ):
+                raise ValueError("existing baseline payload does not match expected source SHA-256")
         raise FileExistsError(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=f".{dst.name}.", dir=dst.parent) as temp_dir:
@@ -221,21 +255,27 @@ def promote_to_baseline(
         else:
             shutil.copy2(src, payload)
 
+        staged_source_sha256 = _source_sha256(payload)
+        if expected_source_sha256 is not None and staged_source_sha256 != expected_source_sha256:
+            raise ValueError("staged payload does not match expected source SHA-256")
+
         # Validate the staged copy, not the source, so a concurrent source update cannot change the baseline after approval.
-        payload_sha256 = _payload_sha256(payload)
+        payload_digest = payload_sha256(payload)
         validation = validate(payload)
         if not isinstance(validation, BaselineValidation):
             raise TypeError("baseline validator must return BaselineValidation")
         if require_statistical_gate and validation.statistical_gate is None:
             raise ValueError("baseline promotion requires validated statistical_gate evidence")
-        if _payload_sha256(payload) != payload_sha256:
+        if payload_sha256(payload) != payload_digest:
             raise ValueError("baseline validator modified the staged payload")
         promotion = {
             "source": str(src),
-            "payload_sha256": payload_sha256,
+            "payload_sha256": payload_digest,
             "validator": f"{validate.__module__}.{validate.__qualname__}",
             "validation": validation.to_dict(),
         }
+        if expected_source_sha256 is not None:
+            promotion["source_sha256"] = staged_source_sha256
         promoted_manifest = replace(
             manifest,
             provenance={**manifest.provenance, "promotion": promotion},

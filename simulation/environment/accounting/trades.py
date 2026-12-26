@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
 from trading.execution import (
     TRADE_CASHFLOW_SCHEMA_VERSION,
+    Position,
     undo_adverse_quote_level_slippage,
 )
 
@@ -21,6 +24,7 @@ class TradeAccountingRuntimeMixin(RuntimeMixinBase):
     _last_realized_close_pnl: float | None
     _last_realized_close_r: float | None
     _pending_realized_r: float | None
+    _pending_futures_closed_position: Position | None
 
     def _note_close(self, pnl: float, realized_r: float | None = None) -> None:
         """Record the realized close PnL/R and start the post-close entry cooldown.
@@ -60,6 +64,8 @@ class TradeAccountingRuntimeMixin(RuntimeMixinBase):
             fill_price: Executed exit price in index points.
         """
         pos = self.position
+        if pos is None:
+            pos = getattr(self, "_pending_futures_closed_position", None)
         if pos is None or "fill_id" in record:
             return
         cost_provenance = getattr(self, "_pending_fill_cost_provenance", None)
@@ -127,23 +133,90 @@ class TradeAccountingRuntimeMixin(RuntimeMixinBase):
         record["position_complete"] = bool(pos.size <= 1e-9)
         # Broker pnl already includes exit commission. Entry commission was
         # debited on open; allocate it exactly once, pro rata across fills.
-        entry_cost = float(self.broker.cost_model.total_cost(close_size))
+        is_futures = getattr(self.broker, "asset_class", "non_futures") == "futures"
+        if is_futures:
+            entry_fee_cents = int(pos.futures_entry_fee_cents_last_fill)
+            exit_fee_cents = int(pos.futures_exit_fee_cents_last_fill)
+            entry_cost = entry_fee_cents / 100.0
+            exit_commission = exit_fee_cents / 100.0
+            profile = self.broker.futures_execution_profile
+            if profile is None:
+                raise ValueError("futures trade accounting requires its execution profile")
+            entry_cents_per_contract = profile.policy.round_trip_fee_per_contract_cents // 2
+            exit_cents_per_contract = (
+                profile.policy.round_trip_fee_per_contract_cents - entry_cents_per_contract
+            )
+            contracts_per_lot = Fraction(
+                profile.mapping.contracts_per_lot_num,
+                profile.mapping.contracts_per_lot_den,
+            )
+            entry_commission_per_lot = float(
+                Fraction(entry_cents_per_contract, 100) * contracts_per_lot
+            )
+            commission_per_lot = float(Fraction(exit_cents_per_contract, 100) * contracts_per_lot)
+            record["futures_entry_fee_allocated_cents"] = entry_fee_cents
+            record["futures_exit_fee_cents"] = exit_fee_cents
+            record["futures_round_trip_fee_cents_per_contract"] = (
+                pos.futures_round_trip_fee_cents_per_contract
+            )
+            record["futures_round_trip_fee_cents_total"] = (
+                pos.futures_entry_fee_cents_total + pos.futures_exit_fee_cents_total
+            )
+            for row in reversed(self.trade_log):
+                if row.get("type") == "open" and row.get("position_id") == pos.position_id:
+                    row["entry_commission"] = pos.futures_entry_fee_cents_total / 100.0
+                    row["commission_per_lot"] = entry_commission_per_lot
+                    row["futures_round_trip_fee_cents_per_contract"] = (
+                        pos.futures_round_trip_fee_cents_per_contract
+                    )
+                    row["futures_round_trip_fee_cents_total"] = (
+                        pos.futures_entry_fee_cents_total + pos.futures_exit_fee_cents_total
+                    )
+                    row["futures_entry_fee_cents"] = pos.futures_entry_fee_cents_total
+                    row["futures_exit_fee_cents"] = pos.futures_exit_fee_cents_total
+                    break
+        else:
+            entry_cost = float(self.broker.cost_model.total_cost(close_size))
+            exit_commission = float(self.broker.cost_model.total_cost(close_size))
+            commission_per_lot = float(self.broker.cost_model.commission_per_lot)
         contract_size = float(self.broker.contract_size)
         point_value = float(self.broker.cost_model.point_value)
-        commission_per_lot = float(self.broker.cost_model.commission_per_lot)
-        exit_commission = float(self.broker.cost_model.total_cost(close_size))
-        gross_price_pnl = (
-            (float(fill_price) - float(pos.entry_price))
-            * int(pos.direction)
-            * close_size
-            * contract_size
-            * point_value
-        )
+        entry_price = float(pos.entry_price)
+        if is_futures:
+            profile = self.broker.futures_execution_profile
+            if (
+                profile is None
+                or pos.futures_contracts_last_fill <= 0
+                or not pos.futures_closed_entry_fill_ticks_last
+                or not pos.futures_exit_fill_ticks_last
+            ):
+                raise ValueError("futures close record requires its exact contract fill")
+            gross_price_pnl = pos.futures_gross_pnl_cents_last / 100.0
+            closed_contracts = pos.futures_contracts_last_fill
+            entry_ticks = Fraction(
+                sum(
+                    price_ticks * contracts
+                    for price_ticks, contracts in pos.futures_closed_entry_fill_ticks_last
+                ),
+                closed_contracts,
+            )
+            entry_price = float(entry_ticks * profile.instrument.tick_size)
+            record["futures_contracts_closed"] = pos.futures_contracts_last_fill
+            record["futures_entry_fill_levels"] = pos.futures_closed_entry_fill_ticks_last
+            record["futures_exit_fill_levels"] = pos.futures_exit_fill_ticks_last
+        else:
+            gross_price_pnl = (
+                (float(fill_price) - float(pos.entry_price))
+                * int(pos.direction)
+                * close_size
+                * contract_size
+                * point_value
+            )
         record.update(
             {
                 "cashflow_schema_version": TRADE_CASHFLOW_SCHEMA_VERSION,
                 "direction": int(pos.direction),
-                "entry_price": float(pos.entry_price),
+                "entry_price": entry_price,
                 "contract_size": contract_size,
                 "point_value": point_value,
                 "commission_per_lot": commission_per_lot,
@@ -191,3 +264,39 @@ class TradeAccountingRuntimeMixin(RuntimeMixinBase):
                     row["position_net_pnl"] = pos.position_net_pnl
                     row["position_complete"] = True
                     break
+            if getattr(self, "_pending_futures_closed_position", None) is pos:
+                self._pending_futures_closed_position = None
+        if is_futures:
+            close_time_ns = _verified_tick_close_time_ns(record)
+            transition = getattr(self, "_futures_simulator_account_transition", None)
+            if close_time_ns is not None and transition is not None:
+                transition.record_verified_close_time(close_time_ns)
+
+
+def _verified_tick_close_time_ns(record: dict[str, Any]) -> int | None:
+    """Return only explicitly recorded, timezone-aware tick close timestamps.
+
+    Args:
+        record: Closed-trade record containing tick-source and fill-time fields.
+
+    Returns:
+        UTC nanoseconds for a valid tick fill timestamp, or ``None`` otherwise.
+    """
+    if record.get("fill_quote_source") != "tick":
+        return None
+    value = record.get("actual_tick_time")
+    if value is None:
+        value = record.get("fill_time")
+    if value is None:
+        return None
+    if type(value) is int:
+        return value if value >= 0 else None
+    try:
+        timestamp = pd.Timestamp(value)
+        if timestamp.tzinfo is None or pd.isna(timestamp):
+            return None
+        return int(timestamp.tz_convert("UTC").value)
+    except Exception:
+        # A malformed source timestamp must never fail after the broker has
+        # already committed the close. Missing verified time stays fail-closed.
+        return None

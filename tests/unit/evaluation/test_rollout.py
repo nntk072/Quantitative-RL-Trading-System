@@ -326,9 +326,18 @@ def test_evaluate_model_forwards_trade_setup_mode_to_the_environment(
     from simulation.environment import build_eval_common
 
     config = OmegaConf.load("config/base/default.yaml")
+    config.data.asset_class = "futures"
     config.env.trade_setup_actions = True
     config.env.trade_setup_candidate_timeframes = ["M1", "M5"]
     config.env.completed_htf_history_enabled = False
+
+    def accept_asset_class_for_forwarding(asset_class: str, **_kwargs: Any) -> str:
+        return asset_class
+
+    monkeypatch.setattr(
+        "simulation.environment.trading_environment_factory.validate_execution_asset_class",
+        accept_asset_class_for_forwarding,
+    )
     eval_common, *_ = build_eval_common(config, arch="mtf_reasoning")
 
     class _CapturedEnvironmentConstruction(Exception):
@@ -352,6 +361,7 @@ def test_evaluate_model_forwards_trade_setup_mode_to_the_environment(
     assert received["trade_setup_actions"] is True
     assert received["trade_setup_candidate_timeframes"] == ("M1", "M5")
     assert received["completed_htf_history_enabled"] is False
+    assert received["asset_class"] == "futures"
 
 
 def test_evaluate_model_produces_trades_and_valid_equity():

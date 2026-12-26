@@ -55,23 +55,28 @@ def migrate(connection: Any, directory: Path = MIGRATIONS_DIR) -> list[str]:
     """
     migrations = discover(directory)
     applied: list[str] = []
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "CREATE TABLE IF NOT EXISTS schema_migrations ("
-            " name TEXT PRIMARY KEY, sha256 TEXT NOT NULL,"
-            " applied_at TIMESTAMPTZ NOT NULL DEFAULT now())"
-        )
-        cursor.execute("SELECT name, sha256 FROM schema_migrations")
-        recorded = {name: digest for name, digest in cursor.fetchall()}
-        for name, digest, sql in migrations:
-            if name in recorded:
-                if recorded[name] != digest:
-                    raise MigrationError(f"{name} changed after it was applied")
-                continue
-            cursor.execute(sql)
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtext('qrl_control_plane_migrations'))")
             cursor.execute(
-                "INSERT INTO schema_migrations (name, sha256) VALUES (%s, %s)", (name, digest)
+                "CREATE TABLE IF NOT EXISTS schema_migrations ("
+                " name TEXT PRIMARY KEY, sha256 TEXT NOT NULL,"
+                " applied_at TIMESTAMPTZ NOT NULL DEFAULT now())"
             )
-            applied.append(name)
-    connection.commit()
+            cursor.execute("SELECT name, sha256 FROM schema_migrations")
+            recorded = {name: digest for name, digest in cursor.fetchall()}
+            for name, digest, sql in migrations:
+                if name in recorded:
+                    if recorded[name] != digest:
+                        raise MigrationError(f"{name} changed after it was applied")
+                    continue
+                cursor.execute(sql)
+                cursor.execute(
+                    "INSERT INTO schema_migrations (name, sha256) VALUES (%s, %s)", (name, digest)
+                )
+                applied.append(name)
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
     return applied

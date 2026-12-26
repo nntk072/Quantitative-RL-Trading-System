@@ -1,4 +1,4 @@
-"""Regenerated CSV, JSON and Markdown registry reports equal the outputs recorded before the change."""
+"""Regenerated CSV, JSON and Markdown registry reports match checked-in outputs."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def published(tmp_path: Path) -> RegistryLayout:
     return layout
 
 
-def test_regenerated_reports_match_the_outputs_recorded_before_the_change(
+def test_regenerated_reports_match_checked_in_outputs(
     published: RegistryLayout, tmp_path: Path
 ) -> None:
     blobs = BlobStore(published.blobs)

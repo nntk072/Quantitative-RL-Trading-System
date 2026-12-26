@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -12,6 +13,7 @@ from typing import Any
 import pytest
 
 from experiments.runs import execution
+from training.configuration.variant_registry import EffectiveVariant
 
 
 def test_worker_capacity_uses_registered_environment_count() -> None:
@@ -31,6 +33,7 @@ def test_worker_capacity_uses_registered_environment_count() -> None:
         (0, False, "failed", 1),
     ],
 )
+@pytest.mark.parametrize("tracking_mode", ["disabled", "success", "failure", "identity_mismatch"])
 def test_fake_worker_attempt_records_provenance_and_exit_status(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -39,6 +42,7 @@ def test_fake_worker_attempt_records_provenance_and_exit_status(
     verified: bool,
     expected_status: str,
     expected_return: int,
+    tracking_mode: str,
 ) -> None:
     repository = tmp_path / "repo"
     config_dir = repository / "config"
@@ -71,6 +75,23 @@ def test_fake_worker_attempt_records_provenance_and_exit_status(
         encoding="utf-8",
     )
     monkeypatch.setattr(execution, "ROOT", repository)
+    effective_variant = EffectiveVariant(
+        "sample_variant",
+        {},
+        100,
+        (7,),
+        {},
+        {},
+        {},
+        {},
+        "design-id",
+        {},
+    )
+    monkeypatch.setattr(
+        execution,
+        "job_effective_variant",
+        lambda *_args, **_kwargs: (effective_variant, None),
+    )
     monkeypatch.setattr(
         execution,
         "runtime_metadata",
@@ -136,6 +157,33 @@ def test_fake_worker_attempt_records_provenance_and_exit_status(
     monkeypatch.setattr(execution.__dict__["subprocess"], "check_output", git_output)
     worker_calls: list[dict[str, Any]] = []
 
+    class FakeMlflowClient:
+        def __init__(self) -> None:
+            self.projections: dict[tuple[str, str], Any] = {}
+            self.fail_once = tracking_mode == "failure"
+
+        def project_once(self, projection: Any) -> Any:
+            publication = (
+                repository
+                / "outputs"
+                / "gpu_experiment_runs"
+                / "sample-run"
+                / "registry"
+                / "publications"
+                / f"{projection.publication_sha256}.json"
+            )
+            assert publication.is_file()
+            key = (projection.publication_sha256, projection.attempt_id)
+            stored = self.projections.setdefault(key, projection)
+            if self.fail_once:
+                self.fail_once = False
+                raise RuntimeError("ambiguous write")
+            if tracking_mode == "identity_mismatch":
+                return replace(stored, run_id="different-run")
+            return stored
+
+    tracking_client = None if tracking_mode == "disabled" else FakeMlflowClient()
+
     class CompletedProcess:
         pid = 2468
 
@@ -169,7 +217,7 @@ def test_fake_worker_attempt_records_provenance_and_exit_status(
         argv.extend(["--test-worker", "/test/fake-worker"])
     monkeypatch.setattr(sys, "argv", argv)
 
-    assert execution.main() == expected_return
+    assert execution.main(tracking_client=tracking_client) == expected_return
 
     run_dir = repository / "outputs" / "gpu_experiment_runs" / "sample-run"
     manifest = json.loads((run_dir / "experiment_run.json").read_text(encoding="utf-8"))
@@ -212,6 +260,38 @@ def test_fake_worker_attempt_records_provenance_and_exit_status(
     )
     assert worker_calls[0]["env"]["STEPS"] == "100"
     assert "summary" in capsys.readouterr().out
+
+    events = [json.loads(line) for line in (run_dir / "queue.jsonl").read_text().splitlines()]
+    projection_failures = [
+        event for event in events if event["event"] == "tracking_projection_failed"
+    ]
+    if tracking_mode in ("failure", "identity_mismatch"):
+        assert len(projection_failures) == 1
+        assert manifest["jobs"][0]["status"] == expected_status
+        if tracking_mode == "failure":
+            assert "TrackingError: MLflow projection failed" in projection_failures[0]["reason"]
+            from experiments.registry.records import RegistryLayout
+
+            assert tracking_client is not None
+            projection = next(iter(tracking_client.projections.values()))
+            retried = execution.project_run(
+                tracking_client,
+                RegistryLayout(run_dir / "registry"),
+                projection.publication_sha256,
+                projection.attempt_id,
+            )
+            assert retried == projection
+            assert len(tracking_client.projections) == 1
+        else:
+            assert (
+                "TrackingError: MLflow projection identity mismatch"
+                in projection_failures[0]["reason"]
+            )
+    else:
+        assert projection_failures == []
+        if tracking_mode == "success":
+            assert tracking_client is not None
+            assert len(tracking_client.projections) == 1
 
     if expected_status == "succeeded":
         with pytest.raises(RuntimeError, match="experiment run exists: use --resume"):

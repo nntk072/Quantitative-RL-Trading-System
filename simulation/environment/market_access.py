@@ -80,6 +80,20 @@ class MarketAccessMixin(RuntimeMixinBase):
             self._low_arr = bars["bar_ohlc"][:, 2]
             self._close_arr = bars["bar_ohlc"][:, 3]
             self._spread_arr = bars["bar_spread"]
+            tick_values = bars.get("bar_ohlc_ticks")
+            if tick_values is not None:
+                if tick_values.ndim != 2 or tick_values.shape != (len(bars["bar_ohlc"]), 4):
+                    raise ValueError("bundled bar OHLC ticks must have shape (bar_count, 4)")
+                if tick_values.dtype.kind not in "iu" or tick_values.dtype.kind == "b":
+                    raise ValueError("bundled bar OHLC ticks must contain exact integers")
+                if (
+                    tick_values.dtype.kind == "u"
+                    and tick_values.size
+                    and int(tick_values.max()) > np.iinfo(np.int64).max
+                ):
+                    raise ValueError("bundled bar OHLC tick values must fit in int64")
+                tick_values = tick_values.astype(np.int64, copy=False)
+            self._bar_ohlc_ticks_arr = tick_values
             return
         assert self.bars is not None
         n = len(self.bars)
@@ -87,6 +101,23 @@ class MarketAccessMixin(RuntimeMixinBase):
         self._high_arr = self.bars["high"].to_numpy(dtype=np.float64, copy=True)
         self._low_arr = self.bars["low"].to_numpy(dtype=np.float64, copy=True)
         self._close_arr = self.bars["close"].to_numpy(dtype=np.float64, copy=True)
+        tick_columns = ("open_ticks", "high_ticks", "low_ticks", "close_ticks")
+        present = [name in self.bars.columns for name in tick_columns]
+        if any(present) and not all(present):
+            raise ValueError("bar OHLC tick metadata must provide all four tick columns")
+        if all(present):
+            values = self.bars.loc[:, list(tick_columns)].to_numpy(copy=True)
+            if values.dtype.kind not in "iu" or values.dtype.kind == "b":
+                raise ValueError("bar OHLC tick columns must contain exact integers")
+            if (
+                values.dtype.kind == "u"
+                and values.size
+                and int(values.max()) > np.iinfo(np.int64).max
+            ):
+                raise ValueError("bar OHLC tick values must fit in int64")
+            self._bar_ohlc_ticks_arr = values.astype(np.int64, copy=False)
+        else:
+            self._bar_ohlc_ticks_arr = None
         if "spread" in self.bars.columns:
             self._spread_arr = self.bars["spread"].to_numpy(dtype=np.float64, copy=True)
         else:
@@ -101,12 +132,18 @@ class MarketAccessMixin(RuntimeMixinBase):
         Returns:
             ``BarView`` with open, high, low, close and spread.
         """
+        tick_values = self._bar_ohlc_ticks_arr
+        ticks = None if tick_values is None else tick_values[idx]
         return BarView(
             open=float(self._open_arr[idx]),
             high=float(self._high_arr[idx]),
             low=float(self._low_arr[idx]),
             close=float(self._close_arr[idx]),
             spread=float(self._spread_arr[idx]),
+            open_ticks=None if ticks is None else int(ticks[0]),
+            high_ticks=None if ticks is None else int(ticks[1]),
+            low_ticks=None if ticks is None else int(ticks[2]),
+            close_ticks=None if ticks is None else int(ticks[3]),
         )
 
     def _feature_row_at(self, idx: int) -> FeatureRow:

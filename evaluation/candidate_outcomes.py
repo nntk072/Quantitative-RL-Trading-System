@@ -7,7 +7,7 @@ import json
 import math
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -17,7 +17,7 @@ import pandas as pd
 from evaluation.candidate_proposals import CandidateProposal
 from market_data.splits import ChronologicalRole, split_chronological_intervals
 
-CONDITIONAL_OUTCOME_SCHEMA_VERSION = "candidate-conditional-outcome-v2"
+CONDITIONAL_OUTCOME_SCHEMA_VERSION = "candidate-conditional-outcome-v3"
 
 OutcomeStatus = Literal[
     "filled_resolved",
@@ -132,6 +132,9 @@ class CandidateConditionalOutcome:
     exit_reason: str | None = None
     net_r: float | None = None
     unresolved_reason: str | None = None
+    horizon_mapping_id: str = ""
+    horizon_cutoff_at: str = ""
+    horizon_bar_grid_sha256: str = ""
     outcome_id: str = ""
     schema_version: str = CONDITIONAL_OUTCOME_SCHEMA_VERSION
     estimand: str = "conditional_fixed_entry"
@@ -147,6 +150,13 @@ class CandidateConditionalOutcome:
             raise ValueError("unsupported conditional outcome schema version")
         if not self.proposal_id.strip():
             raise ValueError("proposal_id is required")
+        if not self.horizon_mapping_id.strip():
+            raise ValueError("horizon_mapping_id is required")
+        _timestamp(self.horizon_cutoff_at, "horizon_cutoff_at")
+        if len(self.horizon_bar_grid_sha256) != 64 or any(
+            character not in "0123456789abcdef" for character in self.horizon_bar_grid_sha256
+        ):
+            raise ValueError("horizon_bar_grid_sha256 must be a lowercase SHA-256 digest")
         if not self.stop_choice.strip() or not self.target_choice.strip():
             raise ValueError("outcome requires explicit stop and target choices")
         if self.estimand != "conditional_fixed_entry":
@@ -226,12 +236,15 @@ class CandidateConditionalOutcome:
                 "proposal_id": self.proposal_id,
                 "stop_choice": self.stop_choice,
                 "target_choice": self.target_choice,
+                "horizon_mapping_id": self.horizon_mapping_id,
+                "horizon_cutoff_at": self.horizon_cutoff_at,
+                "horizon_bar_grid_sha256": self.horizon_bar_grid_sha256,
                 "schema_version": self.schema_version,
             }
             digest = hashlib.sha256(
                 json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest()
-            object.__setattr__(self, "outcome_id", f"co2-{digest[:24]}")
+            object.__setattr__(self, "outcome_id", f"co3-{digest[:24]}")
 
     def to_record(self) -> dict[str, object]:
         """Return a JSON-compatible, versioned outcome record.
@@ -243,34 +256,224 @@ class CandidateConditionalOutcome:
 
 
 @dataclass(frozen=True, slots=True)
+class CandidateOutcomeHorizonMapping:
+    """Registry-resolved horizon cutoff tied to one proposal and complete M1 grid."""
+
+    mapping_id: str
+    proposal_id: str
+    anchor_at: str
+    cutoff_at: str
+    bar_grid_sha256: str
+
+    def __post_init__(self) -> None:
+        """Validate mapping identities, cutoff ordering, and grid digest format.
+
+        Raises:
+            ValueError: If an identity is blank, the cutoff precedes its anchor, or the grid
+                digest is not a lowercase SHA-256 value.
+        """
+        if not self.mapping_id.strip() or not self.proposal_id.strip():
+            raise ValueError("registered horizon mapping and proposal identities are required")
+        anchor = _timestamp_ns(self.anchor_at, "horizon anchor")
+        cutoff = _timestamp_ns(self.cutoff_at, "horizon cutoff")
+        if cutoff < anchor:
+            raise ValueError("horizon cutoff cannot precede its anchor")
+        if len(self.bar_grid_sha256) != 64 or any(
+            character not in "0123456789abcdef" for character in self.bar_grid_sha256
+        ):
+            raise ValueError("bar_grid_sha256 must be a lowercase SHA-256 digest")
+
+    def validate(self, proposal: CandidateProposal, bar_grid: pd.DatetimeIndex) -> pd.Timestamp:
+        """Bind this mapping to a proposal and return its UTC cutoff.
+
+        Args:
+            proposal: Candidate proposal whose action time anchors the mapping.
+            bar_grid: Complete, sorted, unique timezone-aware M1 open-time grid.
+
+        Returns:
+            The registered cutoff as a UTC timestamp on ``bar_grid``.
+
+        Raises:
+            ValueError: If the proposal, anchor, cutoff, grid alignment, or grid digest differs
+                from the registered mapping.
+        """
+        if self.proposal_id != proposal.proposal_id:
+            raise ValueError("horizon mapping belongs to another proposal")
+        grid = pd.DatetimeIndex(bar_grid)
+        if (
+            grid.tz is None
+            or grid.hasnans
+            or not grid.is_monotonic_increasing
+            or not grid.is_unique
+        ):
+            raise ValueError("complete bar grid must be timezone-aware, sorted, and unique")
+        grid = grid.tz_convert("UTC")
+        if any((grid.second != 0) | (grid.microsecond != 0) | (grid.nanosecond != 0)):
+            raise ValueError("complete bar grid must contain minute-open timestamps")
+        expected_anchor = _timestamp_ns(
+            proposal.eligible_action_fill_time or proposal.valid_from, "proposal horizon anchor"
+        )
+        anchor = _timestamp_ns(self.anchor_at, "horizon anchor")
+        cutoff = _timestamp_ns(self.cutoff_at, "horizon cutoff")
+        if anchor != expected_anchor:
+            raise ValueError("horizon mapping anchor does not match the proposal action time")
+        if cutoff < expected_anchor or cutoff not in grid:
+            raise ValueError("horizon cutoff must be on the complete bar grid after the anchor")
+        grid_ns = grid.to_numpy(dtype="datetime64[ns]").view("i8")
+        if hashlib.sha256(grid_ns.tobytes()).hexdigest() != self.bar_grid_sha256:
+            raise ValueError("horizon mapping does not match the complete bar grid")
+        return cutoff
+
+    @classmethod
+    def from_registry_record(
+        cls,
+        record: Mapping[str, object],
+        proposal: CandidateProposal,
+        bar_grid: pd.DatetimeIndex,
+    ) -> CandidateOutcomeHorizonMapping:
+        """Convert a verified registry row and bind it to its proposal and full grid.
+
+        Args:
+            record: Concrete row returned by the registered horizon mapping resolver.
+            proposal: Proposal whose identity and action-time anchor must match the row.
+            bar_grid: Complete M1 timestamp grid whose digest and cutoff are verified.
+
+        Returns:
+            A proposal-bound concrete mapping validated against ``bar_grid``.
+
+        Raises:
+            KeyError: If a required mapping field is absent.
+            TypeError: If a mapping field is not a string.
+            ValueError: If proposal identity, anchor, cutoff, or grid validation fails.
+        """
+        fields = ("mapping_id", "proposal_id", "anchor_at", "cutoff_at", "bar_grid_sha256")
+        values = {field: record[field] for field in fields}
+        if any(not isinstance(value, str) for value in values.values()):
+            raise TypeError("registered horizon mapping fields must be strings")
+        mapping = cls(**values)  # type: ignore[arg-type]
+        mapping.validate(proposal, bar_grid)
+        return mapping
+
+
+@dataclass(frozen=True, slots=True)
+class CandidateLabelCriterion:
+    """Registered evaluator for a resolved net-return input and its declared unit.
+
+    Attributes:
+        criterion_id: Stable identity of the registered decision rule.
+        input_unit: Unit used to interpret the resolved net-return value.
+        evaluator: Caller-supplied rule that returns a binary class.
+    """
+
+    criterion_id: str
+    input_unit: str
+    evaluator: Callable[[float, str], bool | int]
+
+    def __post_init__(self) -> None:
+        """Reject absent identities, units, or evaluator callables."""
+        if not isinstance(self.criterion_id, str) or not self.criterion_id.strip():
+            raise ValueError("criterion_id is required")
+        if not isinstance(self.input_unit, str) or not self.input_unit.strip():
+            raise ValueError("criterion input unit is required")
+        if self.input_unit != "R":
+            raise ValueError("candidate net-return criteria must declare input_unit='R'")
+        if not callable(self.evaluator):
+            raise ValueError("criterion evaluator is required")
+
+    def evaluate(self, value: float) -> int:
+        """Evaluate one resolved net return and require a binary result.
+
+        Args:
+            value: Resolved outcome value in ``input_unit``.
+
+        Returns:
+            Binary class returned by the registered evaluator.
+
+        Raises:
+            ValueError: If the value is non-finite or the evaluator returns a non-binary value.
+        """
+        numeric_value = _finite(value, "criterion_input")
+        assert numeric_value is not None
+        result = self.evaluator(numeric_value, self.input_unit)
+        if type(result) not in (bool, int) or result not in (False, True, 0, 1):
+            raise ValueError("criterion evaluator must return a binary result")
+        return int(result)
+
+
+@dataclass(frozen=True, slots=True)
 class CandidateBinaryLabel:
-    """Resolved binary label with its decision and outcome-end timestamps."""
+    """Binary label for one resolved candidate outcome.
+
+    The label retains ``outcome_id`` as a stable link to its resolved source
+    record and stores the realized ``net_r`` used by the caller-supplied
+    criterion. Generated ``label_id`` values hash the criterion identity and
+    unit together with the source outcome and realized label provenance.
+
+    Attributes:
+        proposal_id: Identity of the candidate proposal being labeled.
+        decision_at: Time when the proposal became actionable.
+        outcome_end_at: Resolved outcome exit time when the label became available.
+        target: Binary result returned by the supplied criterion evaluator.
+        net_r: Present, finite realized net return in ``criterion_input_unit``.
+        criterion_id: Caller-supplied identity for the criterion that produced ``target``.
+        criterion_input_unit: Declared unit for the realized criterion input; candidate returns
+            use ``R``.
+        outcome_id: Stable identity of the resolved outcome record used for this label.
+        label_id: Optional externally supplied label identity, or a generated provenance hash.
+    """
 
     proposal_id: str
     decision_at: str
     outcome_end_at: str
     target: int
     net_r: float
+    criterion_id: str
+    criterion_input_unit: str
+    outcome_id: str
+    label_id: str = ""
 
     def __post_init__(self) -> None:
         """Reject labels with invalid identity, chronology, or target semantics.
 
         Raises:
-            ValueError: If ``proposal_id`` is blank, ``outcome_end_at`` precedes ``decision_at``,
-                ``target`` is not 0 or 1, or ``target`` disagrees with the sign of the net return.
+            ValueError: If proposal, outcome, or criterion identity is missing; the unit is not
+                ``R``; either timestamp is invalid or the outcome ends before the decision;
+                ``target`` is not binary; or realized ``net_r`` is absent or non-finite.
         """
         if not self.proposal_id.strip():
             raise ValueError("proposal_id is required")
+        if not isinstance(self.outcome_id, str) or not self.outcome_id.strip():
+            raise ValueError("outcome_id is required")
+        if not isinstance(self.criterion_id, str) or not self.criterion_id.strip():
+            raise ValueError("criterion_id is required")
+        if not isinstance(self.criterion_input_unit, str) or not self.criterion_input_unit.strip():
+            raise ValueError("criterion_input_unit is required")
+        if self.criterion_input_unit != "R":
+            raise ValueError("candidate binary labels must declare criterion_input_unit='R'")
         decision_at = _timestamp_ns(self.decision_at, "decision_at")
         outcome_end_at = _timestamp_ns(self.outcome_end_at, "outcome_end_at")
         if outcome_end_at < decision_at:
             raise ValueError("outcome_end_at must not precede decision_at")
         if isinstance(self.target, bool) or self.target not in (0, 1):
             raise ValueError("target must be binary")
-        numeric_net_r = _finite(self.net_r, "net_r")
-        assert numeric_net_r is not None
-        if self.target != int(numeric_net_r > 0.0):
-            raise ValueError("target must match the resolved net return sign")
+        net_r = _finite(self.net_r, "net_r")
+        if net_r is None:
+            raise ValueError("net_r is required for a resolved binary label")
+        if not self.label_id:
+            identity = {
+                "proposal_id": self.proposal_id,
+                "decision_at": self.decision_at,
+                "outcome_end_at": self.outcome_end_at,
+                "outcome_id": self.outcome_id,
+                "target": self.target,
+                "net_r": net_r,
+                "criterion_id": self.criterion_id,
+                "criterion_input_unit": self.criterion_input_unit,
+            }
+            digest = hashlib.sha256(
+                json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
+            object.__setattr__(self, "label_id", f"cbl1-{digest[:24]}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,6 +491,7 @@ class CandidateLabelSplit:
 def candidate_supervised_label(
     proposal: CandidateProposal,
     outcome: CandidateConditionalOutcome,
+    criterion: CandidateLabelCriterion | None,
 ) -> CandidateBinaryLabel | None:
     """Create a label only when the fixed replay outcome is fully resolved.
 
@@ -298,14 +502,18 @@ def candidate_supervised_label(
     Args:
         proposal: Causal proposal whose features are observed at ``valid_from``.
         outcome: Fixed-bracket replay outcome for that proposal.
+        criterion: Explicit registered criterion applied to resolved net return. ``None`` is
+            rejected so callers cannot silently create labels without a criterion.
 
     Returns:
         A binary label for a resolved outcome, or ``None`` for other statuses.
 
     Raises:
-        ValueError: If the proposal and outcome identities differ, or the outcome ends before the
-            proposal's decision time.
+        ValueError: If the criterion is absent, identities differ, the outcome ends too early, or
+            its evaluator does not return a binary result.
     """
+    if not isinstance(criterion, CandidateLabelCriterion):
+        raise ValueError("a registered candidate-label criterion is required")
     if proposal.proposal_id != outcome.proposal_id:
         raise ValueError("proposal and outcome identities do not match")
     if outcome.status != "filled_resolved":
@@ -319,8 +527,11 @@ def candidate_supervised_label(
         proposal_id=proposal.proposal_id,
         decision_at=proposal.valid_from,
         outcome_end_at=outcome.exit_time,
-        target=int(outcome.net_r > 0.0),
+        target=criterion.evaluate(outcome.net_r),
         net_r=outcome.net_r,
+        criterion_id=criterion.criterion_id,
+        criterion_input_unit=criterion.input_unit,
+        outcome_id=outcome.outcome_id,
     )
 
 
@@ -346,8 +557,12 @@ def partition_candidate_labels(
 
     Raises:
         ValueError: If a training or validation boundary is out of order: training starts after it
-            ends, training ends at or after validation starts, or validation starts after it ends.
+            ends, training ends at or after validation starts, validation starts after it ends, or
+            labels mix criterion IDs or input units.
     """
+    criterion_contracts = {(label.criterion_id, label.criterion_input_unit) for label in labels}
+    if len(criterion_contracts) > 1:
+        raise ValueError("all labels in a split must share one criterion ID and input unit")
     train_start = _timestamp_ns(training_start, "training_start")
     train_end = _timestamp_ns(training_end, "training_end")
     valid_start = _timestamp_ns(validation_start, "validation_start")
@@ -746,6 +961,7 @@ def summarize_common_replay_by_stratum(
 __all__ = [
     "CONDITIONAL_OUTCOME_SCHEMA_VERSION",
     "CandidateConditionalOutcome",
+    "CandidateOutcomeHorizonMapping",
     "CandidateBinaryLabel",
     "CandidateEpisodeSelectionRecord",
     "CandidateLabelSplit",

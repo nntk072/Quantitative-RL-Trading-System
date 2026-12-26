@@ -25,7 +25,21 @@ api_paths:
 - artifacts/typed_manifests.py
 - artifacts/checkpoint_resume.py
 - artifacts/plot_sources.py
+- research_tools/artifacts/evidence/audit_checkpoint_frame_bundle_parity.py
 caller_paths:
+- tests/integration/evaluation/test_candidate_outcome_replay.py
+- tests/integration/evaluation/test_supervised_candidate_controls.py
+- tests/unit/integrations/databento/test_stream.py
+- integrations/databento/historical.py
+- integrations/databento/stream.py
+- experiments/tracking/dvc_adapter.py
+- experiments/tracking/mlflow_adapter.py
+- experiments/tracking/optuna_adapter.py
+- tests/unit/experiments/test_tracking_adapters.py
+- tests/unit/experiments/test_candidate_label_contract_registry.py
+- tests/unit/experiments/test_baseline_promotion_publication.py
+- tests/unit/integrations/databento/test_stream.py
+- tests/unit/integrations/databento/test_historical.py
 - tests/unit/artifacts/test_plot_sources.py
 - tests/unit/tooling/test_qrl_plot_report.py
 - tests/unit/evaluation/test_reanalysis_validation.py
@@ -56,6 +70,7 @@ caller_paths:
 - experiments/registry/findings_completion.py
 - experiments/registry/projection.py
 - experiments/registry/publish.py
+- experiments/registry/baseline_promotion.py
 - experiments/registry/queries.py
 - experiments/registry/records.py
 - experiments/registry/reports.py
@@ -64,6 +79,7 @@ caller_paths:
 - experiments/runs/cache_failure_recovery.py
 - experiments/runs/checkpoint_lineage.py
 - experiments/runs/execution.py
+- experiments/runs/promotion.py
 - experiments/runs/identity_migration.py
 - experiments/runs/reporting.py
 - experiments/runs/state_store.py
@@ -93,6 +109,8 @@ caller_paths:
 - tests/unit/artifacts/test_artifact_lifecycle.py
 - tests/unit/artifacts/test_artifact_mirror.py
 - tests/unit/artifacts/test_artifact_promotion.py
+- tests/integration/parity/test_result_registry_registered_promotion_caller.py
+- tests/unit/models/test_action_schema_sb3_roundtrip.py
 - tests/unit/artifacts/test_artifact_promotion_statistical_gate.py
 - tests/unit/artifacts/test_artifact_store_offline.py
 - tests/unit/artifacts/test_checkpoint_durability_coverage.py
@@ -159,6 +177,7 @@ caller_paths:
 - tests/unit/training/test_data_stage_remaining_contracts.py
 - training/runner/training.py
 - training/runner/data_stage.py
+- tests/unit/research/test_checkpoint_bundle_parity.py
 source_scopes:
   - {path: artifacts/integrity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}

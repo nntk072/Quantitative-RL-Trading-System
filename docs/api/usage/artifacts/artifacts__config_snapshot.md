@@ -48,23 +48,23 @@ def test_config_snapshot_normalizes_mapping_and_keeps_existing_identical_content
     assert write_config_snapshot(tmp_path, {"seed": 42, "algorithm": "ppo"}) == first
 ```
 
-2. [production caller: `save_run`](../../../../evaluation/reporting/run_artifact_writer.py#L923)
+2. [test fixture: `test_frozen_cpu_checkpoint_load_reproduces_prediction_and_identity`](../../../../tests/unit/models/test_action_schema_sb3_roundtrip.py#L100)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    test_evaluated = test_result is not None and test_metrics is not None
-    if development_only and test_evaluated:
-        raise ValueError("development-only runs cannot write report-only test artifacts")
+        "seed": 1729,
+        "observation_shape": [3],
+        "action_shape": [6],
+        "policy": "MlpPolicy",
+    }
+    config_path = write_config_snapshot(tmp_path, frozen_config)
+    model = PPO("MlpPolicy", _TinyEnv(), n_steps=2, batch_size=2, device="cpu", seed=1729)
+    checkpoint_path = tmp_path / "synthetic_policy.zip"
+    model.save(checkpoint_path)
 
-    if cfg is not None:
-        write_config_snapshot(run_dir, cfg)
-
-    if report_profile not in ("full", "experiment_run_fast"):
-        raise ValueError(f"unknown report_profile: {report_profile}")
-    # The fast profile affects presentation artifacts only. Every evaluation,
-    # risk gate, trade, equity series, and mandatory report remains intact.
+    config_digest = file_sha256(config_path)
 # … caller assertions omitted …
 ```
 

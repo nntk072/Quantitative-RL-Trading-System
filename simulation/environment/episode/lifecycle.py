@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import gymnasium as gym
 import numpy as np
@@ -29,6 +29,9 @@ from ..market_view import BarView, FeatureRow
 from ..mixin_base import RuntimeMixinBase
 from ..sweep_reward import CompositeReward
 
+if TYPE_CHECKING:
+    from ..futures_execution import FuturesSimulatorAccountTransition
+
 RESET_START_MODES = ("first_bar", "random_session")
 
 
@@ -47,6 +50,8 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
     _last_realized_close_pnl: float | None
     _last_realized_close_r: float | None
     _pending_realized_r: float | None
+    _futures_simulator_account_transition: FuturesSimulatorAccountTransition | None
+    _pending_futures_closed_position: Position | None
 
     def reset(
         self,
@@ -77,6 +82,8 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
         self._peak_eod_dd_locked = False
         self._peak_dd_fired = False
         self.position: Position | None = None
+        self._futures_simulator_account_transition = None
+        self._pending_futures_closed_position = None
         self._pending_entry_order: dict[str, Any] | None = None
         self.equity_curve = [self.initial_balance]
         # Wall-clock stamps for each equity_curve point (NY-stepped; not dense M1).

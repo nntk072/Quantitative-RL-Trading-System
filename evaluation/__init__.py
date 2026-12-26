@@ -2,9 +2,11 @@
 
 from market_data.splits.walkforward import WFSplit, purged_walk_forward
 
+from .candidate_execution import RegisteredHorizonMapping
 from .candidate_outcomes import (
     CandidateBinaryLabel,
     CandidateConditionalOutcome,
+    CandidateLabelCriterion,
     CandidateLabelSplit,
     candidate_interval_uniqueness_weights,
     candidate_supervised_label,
@@ -55,7 +57,9 @@ __all__ = [
     "evaluation_period_role",
     "evaluation_period_start",
     "CandidateBinaryLabel",
+    "RegisteredHorizonMapping",
     "CandidateConditionalOutcome",
+    "CandidateLabelCriterion",
     "CandidateLabelSplit",
     "candidate_interval_uniqueness_weights",
     "candidate_supervised_label",

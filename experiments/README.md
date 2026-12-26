@@ -108,3 +108,4 @@ Register configuration before use, preserve the exact run identity, and retain n
 | --- | --- |
 | `runs/execution.py` | Run dispatch binds registered configs, source identity, artifact paths, and worker lifecycle; extraction needs per-run-type identity fixtures. |
 | `runs/reporting.py` | Run summaries combine account, resource, episode, and markdown outputs; extraction needs golden summaries for each supported artifact combination. |
+| `registry/publish.py` | Registry row validation, model references, attempts, and evaluation-ledger publication share the write owner; extraction needs caller and failure fixtures across each publication path. |

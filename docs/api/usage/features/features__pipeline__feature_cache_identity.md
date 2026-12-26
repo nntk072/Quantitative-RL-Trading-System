@@ -8,7 +8,7 @@ This page contains 4 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Stable short hash for feature-cache invalidation.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_content_hash` · **Source:** [features/pipeline/feature_cache_identity.py:21](../../../../features/pipeline/feature_cache_identity.py#L21)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_content_hash` · **Source:** [features/pipeline/feature_cache_identity.py:23](../../../../features/pipeline/feature_cache_identity.py#L23)
 
 **Inputs and outputs:**
 
@@ -26,6 +26,10 @@ This page contains 4 public callable records owned by `features.pipeline.feature
       hash, which keeps legacy cache identities unchanged.
   timeframe_bars: Optional per-timeframe primary bars, hashed row by row.
   secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed row by row.
+  futures_identity: Optional contract mapping, calendar revision, roll rule, and ledger identity.
+  asset_class: Source asset class; futures inputs require ``futures_identity``.
+  timeframe_available_at: Optional per-timeframe source availability, hashed row by row.
+  timeframe_source_complete: Optional per-timeframe source completeness, hashed row by row.
   ```
 
 - **Returns:**
@@ -89,7 +93,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:237](../../../../features/pipeline/feature_cache_identity.py#L237)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:282](../../../../features/pipeline/feature_cache_identity.py#L282)
 
 **Inputs and outputs:**
 
@@ -105,6 +109,10 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   normalization_mode: Normalization fit mode, hashed.
   timeframe_bars: Optional per-timeframe primary bars, hashed.
   secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed.
+  futures_identity: Optional contract mapping, calendar revision, roll rule, and ledger identity.
+  asset_class: Source asset class; futures inputs require ``futures_identity``.
+  timeframe_available_at: Optional per-timeframe source availability, hashed row by row.
+  timeframe_source_complete: Optional per-timeframe source completeness, hashed row by row.
   ```
 
 - **Returns:**
@@ -115,35 +123,55 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L111)
+1. [test fixture: `test_futures_mapping_calendar_rule_and_ledger_invalidate_feature_cache`](../../../../tests/unit/features/test_futures_feature_identity.py#L51)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    assert_train_only_fit(
-        FOLD_NORMALIZATION,
-        fit_times=[int(t.value) for t in context_primary.index[fold_mask.to_numpy()]],
-        train_cutoff=int(validation_index.min().value) - 1,
+        None, bars, futures_identity=identity, asset_class="futures"
     )
-    cache = feature_cache_path(
-        cache_dir,
-        symbol,
-        cfg,
-        context_primary,
-        train_mask=fold_mask,
-        secondary=context_secondary,
-        normalization_mode="frozen_fold",
-        timeframe_bars=context_timeframe_bars,
-        secondary_timeframe_bars=context_secondary_timeframe_bars,
+    changed_hash = feature_cache_content_hash(
+        None, bars, futures_identity=changed, asset_class="futures"
     )
-    from features import build_features
+    original_path = feature_cache_path(
+        Path("cache"), "TEST", None, bars, futures_identity=identity, asset_class="futures"
+    )
+    changed_path = feature_cache_path(
+        Path("cache"), "TEST", None, bars, futures_identity=changed, asset_class="futures"
+    )
 
-    features = build_features(
-        context_primary,
-        secondary=context_secondary,
+    assert original_hash != changed_hash
 # … caller assertions omitted …
 ```
+
+2. [test fixture: `test_futures_source_availability_and_completeness_invalidate_feature_cache`](../../../../tests/unit/features/test_futures_feature_identity.py#L111)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        futures_identity=identity,
+        asset_class="futures",
+        timeframe_available_at={"M5": available_at},
+        timeframe_source_complete={"M5": pd.Series([True, False], index=bars.index)},
+    )
+    original_path = feature_cache_path(
+        Path("cache"),
+        "TEST",
+        None,
+        bars,
+        futures_identity=identity,
+        asset_class="futures",
+        timeframe_available_at={"M5": available_at},
+        timeframe_source_complete={"M5": complete},
+    )
+
+    assert len({original_hash, delayed_hash, incomplete_hash}) == 3
+    assert original_path.name.endswith(f"_{original_hash}.parquet")
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -156,7 +184,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Stable short hash for feature-cache invalidation.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_content_hash` · **Source:** [features/pipeline/feature_cache_identity.py:21](../../../../features/pipeline/feature_cache_identity.py#L21)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_content_hash` · **Source:** [features/pipeline/feature_cache_identity.py:23](../../../../features/pipeline/feature_cache_identity.py#L23)
 
 **Inputs and outputs:**
 
@@ -174,6 +202,10 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
       hash, which keeps legacy cache identities unchanged.
   timeframe_bars: Optional per-timeframe primary bars, hashed row by row.
   secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed row by row.
+  futures_identity: Optional contract mapping, calendar revision, roll rule, and ledger identity.
+  asset_class: Source asset class; futures inputs require ``futures_identity``.
+  timeframe_available_at: Optional per-timeframe source availability, hashed row by row.
+  timeframe_source_complete: Optional per-timeframe source completeness, hashed row by row.
   ```
 
 - **Returns:**
@@ -237,7 +269,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build ``{symbol}_features_{version}_{hash}.parquet`` under ``cache_dir``.
 
-**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:237](../../../../features/pipeline/feature_cache_identity.py#L237)
+**Exact API:** {py:obj}`features.pipeline.feature_cache_identity.feature_cache_path` · **Source:** [features/pipeline/feature_cache_identity.py:282](../../../../features/pipeline/feature_cache_identity.py#L282)
 
 **Inputs and outputs:**
 
@@ -253,6 +285,10 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   normalization_mode: Normalization fit mode, hashed.
   timeframe_bars: Optional per-timeframe primary bars, hashed.
   secondary_timeframe_bars: Optional per-timeframe secondary bars, hashed.
+  futures_identity: Optional contract mapping, calendar revision, roll rule, and ledger identity.
+  asset_class: Source asset class; futures inputs require ``futures_identity``.
+  timeframe_available_at: Optional per-timeframe source availability, hashed row by row.
+  timeframe_source_complete: Optional per-timeframe source completeness, hashed row by row.
   ```
 
 - **Returns:**
@@ -263,35 +299,55 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_walkforward_fold_features`](../../../../features/pipeline/walkforward_feature_fitting.py#L111)
+1. [test fixture: `test_futures_mapping_calendar_rule_and_ledger_invalidate_feature_cache`](../../../../tests/unit/features/test_futures_feature_identity.py#L51)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    assert_train_only_fit(
-        FOLD_NORMALIZATION,
-        fit_times=[int(t.value) for t in context_primary.index[fold_mask.to_numpy()]],
-        train_cutoff=int(validation_index.min().value) - 1,
+        None, bars, futures_identity=identity, asset_class="futures"
     )
-    cache = feature_cache_path(
-        cache_dir,
-        symbol,
-        cfg,
-        context_primary,
-        train_mask=fold_mask,
-        secondary=context_secondary,
-        normalization_mode="frozen_fold",
-        timeframe_bars=context_timeframe_bars,
-        secondary_timeframe_bars=context_secondary_timeframe_bars,
+    changed_hash = feature_cache_content_hash(
+        None, bars, futures_identity=changed, asset_class="futures"
     )
-    from features import build_features
+    original_path = feature_cache_path(
+        Path("cache"), "TEST", None, bars, futures_identity=identity, asset_class="futures"
+    )
+    changed_path = feature_cache_path(
+        Path("cache"), "TEST", None, bars, futures_identity=changed, asset_class="futures"
+    )
 
-    features = build_features(
-        context_primary,
-        secondary=context_secondary,
+    assert original_hash != changed_hash
 # … caller assertions omitted …
 ```
+
+2. [test fixture: `test_futures_source_availability_and_completeness_invalidate_feature_cache`](../../../../tests/unit/features/test_futures_feature_identity.py#L111)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        futures_identity=identity,
+        asset_class="futures",
+        timeframe_available_at={"M5": available_at},
+        timeframe_source_complete={"M5": pd.Series([True, False], index=bars.index)},
+    )
+    original_path = feature_cache_path(
+        Path("cache"),
+        "TEST",
+        None,
+        bars,
+        futures_identity=identity,
+        asset_class="futures",
+        timeframe_available_at={"M5": available_at},
+        timeframe_source_complete={"M5": complete},
+    )
+
+    assert len({original_hash, delayed_hash, incomplete_hash}) == 3
+    assert original_path.name.endswith(f"_{original_hash}.parquet")
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

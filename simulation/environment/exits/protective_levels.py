@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterator
+from fractions import Fraction
 from typing import Any, cast
 
 import numpy as np
@@ -15,7 +16,7 @@ from market_data.loading.ticks import (
     tick_price_reaches_level,
 )
 from trading.execution import Position, exit_side_bar_range, raw_spread_to_price
-from trading.positions import target_close_size
+from trading.positions import target_close_contracts, target_close_size
 from trading.risk import tightened_breakeven_stop_price
 
 from ..market_view import BarView
@@ -26,6 +27,33 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
     """Resolve protective levels and partial exits while preserving runners."""
 
     position: Position | None
+
+    def _target_close_quantity(
+        self, position: Position, slot_num: int, *, is_final: bool
+    ) -> tuple[float, int | None]:
+        """Resolve one target leg in lots or exact futures contracts.
+
+        Args:
+            position: Open position whose target allocation is being executed.
+            slot_num: Take-profit slot number.
+            is_final: Whether this is the last active target slot.
+
+        Returns:
+            A lot quantity and, for futures, the exact contract quantity.
+
+        Raises:
+            RuntimeError: If an exact futures position has lost its execution profile.
+        """
+        if position.futures_contracts <= 0:
+            return target_close_size(position, slot_num, is_final=is_final), None
+        profile = getattr(self.broker, "futures_execution_profile", None)
+        if profile is None:
+            raise RuntimeError("futures target sizing requires its execution profile")
+        contracts = target_close_contracts(position, slot_num, is_final=is_final)
+        lots = Fraction(contracts * profile.mapping.contracts_per_lot_den, 1) / Fraction(
+            profile.mapping.contracts_per_lot_num, 1
+        )
+        return float(lots), contracts
 
     def _exit_side_bar_range(self, bar: BarView, direction: int) -> tuple[float, float]:
         """Return the executable low/high range for the exiting position side.
@@ -315,7 +343,9 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                         if s > slot_num and getattr(pos, f"tp{s}_price") is not None
                     ]
                     is_final = len(remaining_slots) == 0
-                    close_size = target_close_size(pos, slot_num, is_final=is_final)
+                    close_size, close_contracts = self._target_close_quantity(
+                        pos, slot_num, is_final=is_final
+                    )
                     if close_size <= 0.0:
                         # Leg rounds to zero: consume the slot, keep the position intact.
                         pos.tp_hit_mask |= hit_mask_bit
@@ -330,11 +360,12 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                     )
                     fill_time = log_time if execution is None else execution[1]
                     # Target: a limit fill, no adverse slippage.
-                    pnl, fill_price = self._close_at_quote(
-                        pos,
-                        quote,
-                        size=close_size,
-                    )
+                    if close_contracts is None:
+                        pnl, fill_price = self._close_at_quote(pos, quote, size=close_size)
+                    else:
+                        pnl, fill_price = self._close_at_quote(
+                            pos, quote, contracts=close_contracts
+                        )
                     pos.tp_hit_mask |= hit_mask_bit
                     setattr(pos, f"tp{slot_num}_price", None)
                     record = {
@@ -632,14 +663,21 @@ class ProtectiveLevelRuntimeMixin(RuntimeMixinBase):
                     and getattr(pos, f"tp{slot}_price") is not None
                     and not (pos.tp_hit_mask & (1 << (slot - 1)))
                 ]
-                close_size = target_close_size(pos, slot_num, is_final=not remaining_slots)
+                close_size, close_contracts = self._target_close_quantity(
+                    pos, slot_num, is_final=not remaining_slots
+                )
                 if close_size <= 0.0:
                     pos.tp_hit_mask |= bit
                     setattr(pos, f"tp{slot_num}_price", None)
                     continue
 
                 # Target: a limit fill, no adverse slippage.
-                pnl, fill_price = self._close_at_quote(pos, (bid, ask), size=close_size)
+                if close_contracts is None:
+                    pnl, fill_price = self._close_at_quote(pos, (bid, ask), size=close_size)
+                else:
+                    pnl, fill_price = self._close_at_quote(
+                        pos, (bid, ask), contracts=close_contracts
+                    )
                 pos.tp_hit_mask |= bit
                 setattr(pos, f"tp{slot_num}_price", None)
                 record = {

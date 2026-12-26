@@ -29,6 +29,7 @@ from compute.slurm.inventory import read_inventory
 from compute.slurm.thread_limits import apply_process_torch_threads
 from configuration import load_config
 from evaluation.reporting.run_manifest import file_sha256
+from features.input_view import FuturesFeatureIdentity
 from training.configuration.survival_gate import build_survival_gate
 from training.runner.configuration_stage import _prepare_training_configuration
 from training.runner.reporting_runtime import finalize_training_run
@@ -143,8 +144,14 @@ def _verify_completed_campaign_seed(seed_dir: Path) -> None:
             raise ValueError(f"completed campaign seed artifact is missing: {name}")
 
 
-def main() -> None:
+def main(*, futures_identity: FuturesFeatureIdentity | None = None) -> None:
     """Run one training invocation: set up the data and configuration, train each seed, write the reports, and run walk-forward validation when requested.
+
+    Args:
+        futures_identity: Resolver-produced identity for configured futures inputs, when applicable.
+
+    Returns:
+        ``None`` after the invocation has completed its configured stages.
 
     Raises:
         SystemExit: When the survival campaign phase, seed, checkpoint, or walk-forward request is inconsistent with the
@@ -195,7 +202,7 @@ def main() -> None:
             return
     _preflight_campaign_checkpoint(args)
 
-    prep = prepare_training_run() if args is None else prepare_training_run(args)
+    prep = prepare_training_run(args, futures_identity=futures_identity)
     config = prep.configuration
     data = prep.data
     assets = prep.run_assets
@@ -287,6 +294,8 @@ def main() -> None:
                 resume_checkpoint=campaign_args.resume_checkpoint,
                 primary_timeframe_bars=data.primary_timeframe_bars,
                 secondary_timeframe_bars=data.secondary_timeframe_bars,
+                futures_identity=data.futures_identity,
+                asset_class=data.asset_class,
             )
             return
         raise SystemExit(f"unsupported survival campaign phase: {campaign_phase}")
@@ -334,6 +343,8 @@ def main() -> None:
                 seed=int(result["seed"]),
                 primary_timeframe_bars=data.primary_timeframe_bars,
                 secondary_timeframe_bars=data.secondary_timeframe_bars,
+                futures_identity=data.futures_identity,
+                asset_class=data.asset_class,
             )
     except (Exception, SystemExit) as training_failure:
         if survival_qualification:

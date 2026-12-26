@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
@@ -380,6 +381,21 @@ def test_malformed_trade_cells_fail_at_write_time(
             equity=[100.0, 101.0],
             trades=[row],
         )
+
+
+def test_numpy_boolean_completion_marker_is_normalized_at_write_time(tmp_path: Path) -> None:
+    """Normalize NumPy boolean cells from pandas records into the typed ledger schema."""
+    manifest_path = write_episode_ledger(
+        tmp_path / "numpy-boolean",
+        spec(n_sessions=1),
+        equity=[100.0, 101.0],
+        trades=[{"type": "close", "position_complete": np.bool_(True)}],
+    )
+
+    batches = list(open_episode_ledger(manifest_path.parent).iter_batches("trades"))
+
+    assert len(batches) == 1
+    assert batches[0].column("position_complete")[0].as_py() is True
 
 
 def test_write_rejects_a_non_positive_chunk_size(tmp_path: Path) -> None:

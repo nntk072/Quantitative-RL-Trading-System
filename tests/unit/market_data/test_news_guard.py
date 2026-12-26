@@ -7,11 +7,18 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import pytest
 
 import market_data.news.guard as news_guard
+from market_data.news.calendar import (
+    MacroReleaseCalendar,
+    ObservedReleaseTime,
+    ScheduledReleaseTime,
+)
 from market_data.news.guard import (
     NewsGuardConfig,
+    futures_news_block_mask,
     load_release_times,
     news_block_mask,
     news_guard_config,
@@ -260,6 +267,111 @@ def test_load_release_times_reads_utc_column(tmp_path: Path) -> None:
     )
 
     assert load_release_times(path) == [datetime(2025, 2, 7, 13, 30, tzinfo=UTC)]
+
+
+def test_scheduled_release_blackout_starts_only_after_schedule_publication() -> None:
+    schedule_time = START + timedelta(minutes=3)
+    publication_time = START + timedelta(minutes=2)
+    calendar = MacroReleaseCalendar(
+        scheduled=(
+            ScheduledReleaseTime(
+                release_id="fixture-release",
+                category="TEST",
+                effective_date="2026-01-05",
+                scheduled_ns=int(pd.Timestamp(schedule_time).value),
+                published_at_ns=int(pd.Timestamp(publication_time).value),
+                revision_id="schedule-r1",
+                source_ref="fixture:schedule",
+                source_sha256="a" * 64,
+            ),
+        )
+    )
+    bar_times = [START + timedelta(minutes=offset) for offset in range(4)]
+    config = _config(
+        blackout_minutes_before=2,
+        blackout_minutes_after=0,
+        spike_window_bars=100,
+        exempt_open_manipulation=False,
+    )
+
+    mask = futures_news_block_mask(
+        bar_times,
+        np.full(4, 100.0),
+        np.full(4, 1.0),
+        np.zeros(4, dtype=int),
+        np.full(4, "london"),
+        calendar=calendar,
+        config=config,
+        open_manipulation_bars=0,
+    )
+
+    assert mask.tolist() == [False, False, True, True]
+
+
+def test_actual_release_observation_does_not_backfill_earlier_blackout_rows() -> None:
+    actual_time = START + timedelta(minutes=3)
+    observed_time = START + timedelta(minutes=4)
+    calendar = MacroReleaseCalendar(
+        scheduled=(
+            ScheduledReleaseTime(
+                release_id="fixture-release",
+                category="TEST",
+                effective_date="2026-01-05",
+                scheduled_ns=None,
+                published_at_ns=int(pd.Timestamp(START).value),
+                revision_id="schedule-unknown",
+                source_ref="fixture:schedule",
+                source_sha256="a" * 64,
+            ),
+        ),
+        observed=(
+            ObservedReleaseTime(
+                release_id="fixture-release",
+                category="TEST",
+                effective_date="2026-01-05",
+                actual_ns=int(pd.Timestamp(actual_time).value),
+                observed_at_ns=int(pd.Timestamp(observed_time).value),
+                revision_id="observed-r1",
+                source_ref="fixture:observed",
+                source_sha256="b" * 64,
+            ),
+        ),
+    )
+    bar_times = [START + timedelta(minutes=offset) for offset in range(2, 6)]
+    config = _config(
+        blackout_minutes_before=1,
+        blackout_minutes_after=1,
+        spike_window_bars=100,
+        exempt_open_manipulation=False,
+    )
+
+    mask = futures_news_block_mask(
+        bar_times,
+        np.full(4, 100.0),
+        np.full(4, 1.0),
+        np.zeros(4, dtype=int),
+        np.full(4, "london"),
+        calendar=calendar,
+        config=config,
+        open_manipulation_bars=0,
+    )
+
+    assert mask.tolist() == [False, False, True, False]
+
+
+def test_futures_news_guard_rejects_unversioned_static_release_times() -> None:
+    with pytest.raises(ValueError, match="cannot use unversioned static release times"):
+        news_block_mask(
+            [],
+            np.array([]),
+            np.array([]),
+            np.array([]),
+            np.array([]),
+            release_times=[START],
+            config=_config(),
+            open_manipulation_bars=0,
+            publication_aware_calendar=MacroReleaseCalendar(),
+        )
 
 
 def test_news_guard_config_is_optional_and_resolves_relative_calendar_path() -> None:

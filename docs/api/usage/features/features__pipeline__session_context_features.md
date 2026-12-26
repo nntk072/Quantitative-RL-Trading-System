@@ -44,7 +44,7 @@ def test_ensure_london_atr_distances_returns_input_when_prereqs_missing() -> Non
     assert out is frame
 ```
 
-2. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L900)
+2. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L989)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -113,7 +113,7 @@ def test_ensure_london_atr_distances_returns_input_when_prereqs_missing() -> Non
     assert out is frame
 ```
 
-2. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L900)
+2. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L989)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -193,6 +193,7 @@ def evaluate_model(
     limit_order_max_ttl_bars: int = 60,
     limit_order_require_trade_through: bool = False,
     server_side_protective_orders: bool = False,
+    asset_class: str = "non_futures",
 ) -> dict[str, Any]:
     """Walk a trained RL ``model`` over *bars*/*features* and collect trades.
 
@@ -213,6 +214,7 @@ def evaluate_model(
         obs_window: Numeric value used for the obs window.
         initial_balance: Numeric value used for the initial balance.
         cost_model: Execution cost model for the replay.
+        asset_class: Configured asset class passed to the evaluation environment.
         broker_kwargs: Key-value data used for the broker kwargs.
         guardrail_kwargs: Key-value data used for the guardrail kwargs.
         risk_frac_range: Risk-fraction values to sweep.
@@ -366,6 +368,7 @@ def evaluate_model(
             obs_window=obs_window,
             initial_balance=initial_balance,
             cost_model=cost_model,
+            asset_class=asset_class,
             broker_kwargs=broker_kwargs,
             guardrail_kwargs=guardrail_kwargs,
             risk_frac_range=risk_frac_range,

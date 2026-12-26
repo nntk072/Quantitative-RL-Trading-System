@@ -609,18 +609,24 @@ def evaluate_tier0_setup_baselines(
                 "evaluation_end": str(bars.index[-1]) if len(bars) else None,
             },
             "evaluation": {
-                key: raw[key]
-                for key in (
-                    "n_sessions",
-                    "n_breach_sessions",
-                    "n_steps",
-                    "exposure_bars",
-                    "exposure_fraction",
-                    "breach_events",
-                    "completed_data_split",
-                    "episode_end_reason",
-                )
-                if key in raw
+                **{
+                    key: raw[key]
+                    for key in (
+                        "n_sessions",
+                        "n_breach_sessions",
+                        "n_steps",
+                        "exposure_bars",
+                        "exposure_fraction",
+                        "breach_events",
+                        "account_state_trace",
+                        "account_state_trace_complete",
+                        "completed_data_split",
+                        "episode_end_reason",
+                    )
+                    if key in raw
+                },
+                "initial_balance": float(eval_common["initial_balance"]),
+                "periods_per_year": _periods_per_year(effective_cfg),
             },
         }
     return outputs

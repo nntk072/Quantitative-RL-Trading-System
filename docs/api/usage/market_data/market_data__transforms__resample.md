@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `market_data.transforms.re
 
 **Purpose:** Return *tf* bars built from *m1* (1-minute) bars.
 
-**Exact API:** {py:obj}`market_data.transforms.resample.resample` · **Source:** [market_data/transforms/resample.py:35](../../../../market_data/transforms/resample.py#L35)
+**Exact API:** {py:obj}`market_data.transforms.resample.resample` · **Source:** [market_data/transforms/resample.py:68](../../../../market_data/transforms/resample.py#L68)
 
 **Inputs and outputs:**
 
@@ -24,12 +24,18 @@ This page contains 1 public callable records owned by `market_data.transforms.re
 
   ```text
   Bars aggregated to ``tf``. Requesting ``M1`` returns a copy of the
-  input data.
+  input data. Complete exact OHLC tick columns are aggregated as integers.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If OHLC tick metadata is incomplete, non-integer, or outside int64 range.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_m10_resample_aggregates_ten_left_closed_m1_bars`](../../../../tests/integration/test_resample_m10.py#L24)
+1. [test fixture: `test_m10_resample_aggregates_ten_left_closed_m1_bars`](../../../../tests/integration/test_resample_m10.py#L25)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -49,7 +55,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_partial_resampled_bar_is_visible_only_at_close_and_first_later_m1`](../../../../tests/integration/test_resample_m10.py#L64)
+2. [test fixture: `test_partial_resampled_bar_is_visible_only_at_close_and_first_later_m1`](../../../../tests/integration/test_resample_m10.py#L65)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

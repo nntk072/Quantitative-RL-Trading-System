@@ -39,6 +39,13 @@ interpret its unit-test coverage as evidence of simulator, backtest, or live
 parity. Hard account limits remain enforced by the existing environment/account
 guardrail.
 
+Futures closes require an identified, contiguous `FuturesDepthBook` plus an
+exact order-arrival timestamp at the environment close adapter. The adapter
+sweeps finite bid depth for a long exit and ask depth for a short exit, passes
+the exact levels to broker accounting, and leaves an IOC remainder open. It
+refuses missing, stale, unavailable, or quote-mismatched books. No passive queue
+position or provider integration is inferred from this contract.
+
 ## Environment and backtest are not interchangeable
 
 The learning environment is designed to generate transitions efficiently for

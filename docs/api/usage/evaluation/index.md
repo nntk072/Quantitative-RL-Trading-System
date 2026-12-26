@@ -1,11 +1,12 @@
 # Evaluation function usage
 
-This guide contains 123 public callable records across 34 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 134 public callable records across 36 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1
 :caption: Source modules
 
+evaluation__candidate_execution
 evaluation__candidate_outcomes
 evaluation__ledger__batch
 evaluation__ledger__blobs
@@ -20,6 +21,7 @@ evaluation__ledger__schema
 evaluation__ledger__writer
 evaluation__metrics__bootstrap
 evaluation__metrics__calibration
+evaluation__metrics__classification
 evaluation__metrics__distributions
 evaluation__metrics__limit_execution_sensitivity
 evaluation__metrics__pbo

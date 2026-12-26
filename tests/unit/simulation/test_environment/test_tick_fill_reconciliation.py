@@ -62,6 +62,7 @@ def test_tick_fill_slippage_worsens_entry_and_exit_exactly_once(
     direction: int, slippage: float
 ) -> None:
     env = TradingEnv.__new__(TradingEnv)
+    env.asset_class = "cfd"
     env.tick_fill_slippage_points = slippage
     env.account = AccountState(initial_balance=100_000.0)
     env.broker = Broker(cost_model=CostModel(spread_points=0.0, commission_per_lot=0.0))
@@ -144,6 +145,7 @@ def test_tick_tp_partial_then_stop_reconciles_commissions_and_reward(direction: 
     position.tp_lot_fractions = (0.3, 0.7)
     position.planned_risk_usd = 5.0
     env: Any = SimpleNamespace(
+        asset_class="cfd",
         _tickbook=book,
         position=position,
         account=account,
@@ -160,6 +162,7 @@ def test_tick_tp_partial_then_stop_reconciles_commissions_and_reward(direction: 
     )
     env._stamp_exit = MethodType(TradingEnv._stamp_exit, env)
     env._note_close = MethodType(TradingEnv._note_close, env)
+    env._target_close_quantity = MethodType(TradingEnv._target_close_quantity, env)
     env._adverse_tick_fill_quote = MethodType(TradingEnv._adverse_tick_fill_quote, env)
     env._close_at_quote = MethodType(TradingEnv._close_at_quote, env)
 
@@ -196,6 +199,7 @@ def test_multi_target_short_stop_matches_adjacent_float_quote() -> None:
     position.tp_lot_fractions = (1.0,)
     position.planned_risk_usd = 5.0
     env: Any = SimpleNamespace(
+        asset_class="cfd",
         _tickbook=book,
         position=position,
         account=account,
@@ -216,6 +220,7 @@ def test_multi_target_short_stop_matches_adjacent_float_quote() -> None:
     for method in (
         "_stamp_exit",
         "_note_close",
+        "_target_close_quantity",
         "_adverse_tick_fill_quote",
         "_close_at_quote",
     ):
@@ -243,6 +248,7 @@ def test_tick_crosses_three_tp_slots_once_with_exact_remaining_quantity() -> Non
     pos.tp_lot_fractions = (0.3, 0.3, 0.4)
     pos.planned_risk_usd = 5.0
     env: Any = SimpleNamespace(
+        asset_class="cfd",
         _tickbook=book,
         position=pos,
         account=account,
@@ -259,6 +265,7 @@ def test_tick_crosses_three_tp_slots_once_with_exact_remaining_quantity() -> Non
     )
     env._stamp_exit = MethodType(TradingEnv._stamp_exit, env)
     env._note_close = MethodType(TradingEnv._note_close, env)
+    env._target_close_quantity = MethodType(TradingEnv._target_close_quantity, env)
     env._adverse_tick_fill_quote = MethodType(TradingEnv._adverse_tick_fill_quote, env)
     env._close_at_quote = MethodType(TradingEnv._close_at_quote, env)
 
@@ -296,6 +303,7 @@ def test_tick_and_bar_match_for_identical_unambiguous_target_crossings() -> None
         pos.tp_lot_fractions = (0.4, 0.6)
         pos.planned_risk_usd = 5.0
         env: Any = SimpleNamespace(
+            asset_class="cfd",
             position=pos,
             _tickbook=book if with_ticks else None,
             fill_delay_ms=0,
@@ -319,6 +327,7 @@ def test_tick_and_bar_match_for_identical_unambiguous_target_crossings() -> None
         for method in (
             "_stamp_exit",
             "_note_close",
+            "_target_close_quantity",
             "_sl_tp_fill_quote",
             "_check_multi_tp_ticks",
             "_adverse_tick_fill_quote",

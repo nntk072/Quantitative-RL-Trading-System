@@ -96,19 +96,21 @@ def _paper_argv(
 def test_paper_session_passes_and_writes_artifacts(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A clean paper run exits 0, prints passing verdicts, and writes the log and metrics."""
-    argv, out = _paper_argv(tmp_path, max_refusals=1)
+    """Unclassified app intents are refused while paper artifacts are still written."""
+    argv, out = _paper_argv(tmp_path, max_refusals=2)
     assert app.main(argv) == 0
     verdicts = json.loads(capsys.readouterr().out)
     assert [(v["name"], v["status"]) for v in verdicts] == [
         ("refusals_bounded", "pass"),
         ("quote_lag_bounded", "pass"),
     ]
-    kinds = [record.kind for record in EventLog(out / "events.jsonl").records]
-    assert sorted(kinds) == sorted(["intent", "sent", "submitted", "refused", "status", "fill"])
+    records = EventLog(out / "events.jsonl").records
+    refused = [record for record in records if record.kind == "refused"]
+    assert len(refused) == 2
+    assert all(record.payload["reason"] == "dispatch_action_unclassified" for record in refused)
     metrics = (out / "metrics.prom").read_text(encoding="utf-8")
-    assert "qrl_orders_sent_total 1.0" in metrics
-    assert "qrl_orders_refused_total 1.0" in metrics
+    assert "qrl_orders_sent_total 0.0" in metrics
+    assert "qrl_orders_refused_total 2.0" in metrics
 
 
 def test_paper_session_exits_two_when_refusals_exceed_bound(tmp_path: Path) -> None:
@@ -261,3 +263,134 @@ def test_module_entry_point_exits_with_the_command_status(
     with pytest.raises(SystemExit) as exit_info:
         runpy.run_path(str(Path(app.__file__)), run_name="__main__")
     assert exit_info.value.code == 0
+
+
+def test_watchdog_cli_subprocess_allows_healthy_and_refuses_faults(tmp_path: Path) -> None:
+    """Separate-process watchdog CLI allows healthy evidence and fails closed on faults."""
+    import subprocess
+
+    policy_path = tmp_path / "policy.json"
+    policy_path.write_text(
+        json.dumps(
+            {
+                "heartbeat_max_age_seconds": 5.0,
+                "market_data_max_age_seconds": 5.0,
+                "oms_max_age_seconds": 5.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    healthy_path = tmp_path / "healthy.json"
+    healthy_path.write_text(
+        json.dumps(
+            {
+                "evaluated_at": "2026-12-25T15:00:10+00:00",
+                "heartbeat": {
+                    "source_id": "broker-hb",
+                    "value": True,
+                    "observed_at": "2026-12-25T15:00:08+00:00",
+                },
+                "market_data": {
+                    "source_id": "md-feed",
+                    "value": True,
+                    "observed_at": "2026-12-25T15:00:09+00:00",
+                },
+                "oms_ready": {
+                    "source_id": "oms",
+                    "value": True,
+                    "observed_at": "2026-12-25T15:00:09+00:00",
+                },
+                "hard_latch_active": False,
+                "drift_status": "healthy",
+            }
+        ),
+        encoding="utf-8",
+    )
+    ok = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "live.app",
+            "watchdog",
+            "--policy",
+            str(policy_path),
+            "--snapshot",
+            str(healthy_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert ok.returncode == 0
+    ok_payload = json.loads(ok.stdout)
+    assert ok_payload["entry_dispatch_allowed"] is True
+    assert ok_payload["reasons"] == []
+
+    # Fault injection: stale heartbeat + hard latch + drift warmup must refuse with exit 2.
+    fault_path = tmp_path / "fault.json"
+    fault_path.write_text(
+        json.dumps(
+            {
+                "evaluated_at": "2026-12-25T15:00:30+00:00",
+                "heartbeat": {
+                    "source_id": "broker-hb",
+                    "value": True,
+                    "observed_at": "2026-12-25T15:00:00+00:00",
+                },
+                "market_data": {
+                    "source_id": "md-feed",
+                    "value": True,
+                    "observed_at": "2026-12-25T15:00:29+00:00",
+                },
+                "oms_ready": {
+                    "source_id": "oms",
+                    "value": True,
+                    "observed_at": "2026-12-25T15:00:29+00:00",
+                },
+                "hard_latch_active": True,
+                "drift_status": "warmup",
+            }
+        ),
+        encoding="utf-8",
+    )
+    refused = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "live.app",
+            "watchdog",
+            "--policy",
+            str(policy_path),
+            "--snapshot",
+            str(fault_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode == 2
+    refused_payload = json.loads(refused.stdout)
+    assert refused_payload["entry_dispatch_allowed"] is False
+    assert refused_payload["reasons"]
+
+    # Missing/malformed snapshot fails closed with exit 2 and invalid_watchdog_input.
+    missing = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "live.app",
+            "watchdog",
+            "--policy",
+            str(policy_path),
+            "--snapshot",
+            str(tmp_path / "does_not_exist.json"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert missing.returncode == 2
+    missing_payload = json.loads(missing.stdout)
+    assert missing_payload["entry_dispatch_allowed"] is False
+    assert missing_payload["reasons"] == ["invalid_watchdog_input"]

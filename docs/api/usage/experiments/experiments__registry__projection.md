@@ -8,13 +8,13 @@ This page contains 4 public callable records owned by `experiments.registry.proj
 
 **Purpose:** What a rebuild read, reconciled, verified and published.
 
-**Exact API:** {py:obj}`experiments.registry.projection.RebuildReport` · **Source:** [experiments/registry/projection.py:55](../../../../experiments/registry/projection.py#L55)
+**Exact API:** {py:obj}`experiments.registry.projection.RebuildReport` · **Source:** [experiments/registry/projection.py:58](../../../../experiments/registry/projection.py#L58)
 
 **Inputs and outputs:**
 
 **Observed usage:**
 
-1. [production caller: `rebuild_registry`](../../../../experiments/registry/projection.py#L345)
+1. [production caller: `rebuild_registry`](../../../../experiments/registry/projection.py#L474)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -45,7 +45,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Rebuild the read model only when it is not current.
 
-**Exact API:** {py:obj}`experiments.registry.projection.ensure_registry` · **Source:** [experiments/registry/projection.py:409](../../../../experiments/registry/projection.py#L409)
+**Exact API:** {py:obj}`experiments.registry.projection.ensure_registry` · **Source:** [experiments/registry/projection.py:538](../../../../experiments/registry/projection.py#L538)
 
 **Inputs and outputs:**
 
@@ -84,7 +84,7 @@ def test_rebuild_after_deleting_the_read_model_reproduces_counts_and_metrics(
     assert ensure_registry(layout, blobs) is False
 ```
 
-2. [test fixture: `test_a_model_with_another_schema_version_is_rebuilt`](../../../../tests/integration/parity/test_result_registry_projection.py#L259)
+2. [test fixture: `test_a_model_with_another_schema_version_is_rebuilt`](../../../../tests/integration/parity/test_result_registry_projection.py#L392)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -117,7 +117,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Bring the read model up to date, then open it read-only.
 
-**Exact API:** {py:obj}`experiments.registry.projection.open_registry` · **Source:** [experiments/registry/projection.py:425](../../../../experiments/registry/projection.py#L425)
+**Exact API:** {py:obj}`experiments.registry.projection.open_registry` · **Source:** [experiments/registry/projection.py:554](../../../../experiments/registry/projection.py#L554)
 
 **Inputs and outputs:**
 
@@ -136,39 +136,43 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L30)
+1. [test fixture: `test_synthetic_run_publication_joins_each_dev_arm_model_and_ledger`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L309)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def _comparison_view(tmp_path: Path) -> Table:
-    layout = RegistryLayout(tmp_path / "registry")
-    support.publish_study(layout, tmp_path / "work")
-    rebuild_registry(layout, BlobStore(layout.blobs))
-    con = open_registry(layout, BlobStore(layout.blobs))
+# … caller setup omitted …
+    work = tmp_path / "study-work"
+    work.mkdir()
+    plan, _ = registry_support.publish_study(layout, work)
+    blobs = BlobStore(layout.blobs)
+    identity = plan.runs[0].identity
+    con = open_registry(layout, blobs)
     try:
-        return queries.compare_metrics(con, metric="avg_trade")
+        identity = registered_run_identity(
+            con, study_id=registry_support.STUDY, run_id=identity.run_id
+        )
     finally:
-        con.close()
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/integration/parity/test_experiment_run_resume_identity.py#L269)
+2. [test fixture: `test_process_exit_leaves_registered_attempt_unresolved_for_recovery`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L706)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
     )
+    assert completed.returncode == 23, completed.stderr
 
-    layout = RegistryLayout(out / "registry")
     blobs = BlobStore(layout.blobs)
     rebuild_registry(layout, blobs)
     con = open_registry(layout, blobs)
     try:
-        rows = con.execute(
-            "SELECT attempt_id, resume_id, engineering_status, scientific_outcome, code_identity"
-            " FROM run_attempts"
-        ).fetchall()
+        unresolved = incomplete_attempts(con).rows
+    finally:
+        con.close()
+    attempt_id = f"{identity.resume_id}/attempt-002"
 # … caller assertions omitted …
 ```
 
@@ -185,7 +189,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Rebuild the read model from every canonical publication and publish it atomically.
 
-**Exact API:** {py:obj}`experiments.registry.projection.rebuild_registry` · **Source:** [experiments/registry/projection.py:306](../../../../experiments/registry/projection.py#L306)
+**Exact API:** {py:obj}`experiments.registry.projection.rebuild_registry` · **Source:** [experiments/registry/projection.py:432](../../../../experiments/registry/projection.py#L432)
 
 **Inputs and outputs:**
 
@@ -212,39 +216,43 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L29)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def _comparison_view(tmp_path: Path) -> Table:
-    layout = RegistryLayout(tmp_path / "registry")
-    support.publish_study(layout, tmp_path / "work")
-    rebuild_registry(layout, BlobStore(layout.blobs))
-    con = open_registry(layout, BlobStore(layout.blobs))
-    try:
-        return queries.compare_metrics(con, metric="avg_trade")
-    finally:
-        con.close()
-```
-
-2. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/integration/parity/test_experiment_run_resume_identity.py#L268)
+1. [test fixture: `test_synthetic_run_publication_joins_each_dev_arm_model_and_ledger`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L483)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        _run_controller(monkeypatch, controller_root, resume=False, variant_effective=recorded) == 1
+        evaluations=tuple(inputs),
+        config_bytes=b"synthetic config",
+        code_identity=registry_support.CODE,
     )
+    publish_rows(layout, "supervised-controls-caller-integration", rows)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        joined = con.execute(
+            "SELECT e.metric_window, e.status, e.is_no_trade, e.is_negative, "
+            "e.model_artifact_sha256, e.ledger_identity, a.run_id, a.attempt_number, "
+# … caller assertions omitted …
+```
 
-    layout = RegistryLayout(out / "registry")
+2. [test fixture: `test_process_exit_leaves_registered_attempt_unresolved_for_recovery`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L705)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        timeout=30,
+    )
+    assert completed.returncode == 23, completed.stderr
+
     blobs = BlobStore(layout.blobs)
     rebuild_registry(layout, blobs)
     con = open_registry(layout, blobs)
     try:
-        rows = con.execute(
-            "SELECT attempt_id, resume_id, engineering_status, scientific_outcome, code_identity"
-            " FROM run_attempts"
+        unresolved = incomplete_attempts(con).rows
+    finally:
+        con.close()
 # … caller assertions omitted …
 ```
 

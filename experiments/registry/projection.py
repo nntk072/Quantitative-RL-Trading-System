@@ -34,6 +34,7 @@ from .records import (
     RegistryConflictError,
     RegistryIntegrityError,
     RegistryLayout,
+    check_optuna_trial_identity,
     list_publication_files,
     parse_publication,
     row_key,
@@ -49,6 +50,8 @@ from .schema import (
 
 RowMap = dict[tuple[Any, ...], dict[str, Any]]
 Tables = dict[str, RowMap]
+BASELINE_MANIFEST_MEDIA_TYPE = "application/vnd.qrl.artifact-manifest+json"
+BASELINE_VALIDATION_MEDIA_TYPE = "application/vnd.qrl.baseline-validation+json"
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,6 +173,74 @@ def _check_attempt_identity(tables: Tables) -> None:
             raise RegistryIntegrityError(
                 f"attempt {attempt_id} carries a resume identity that is not its run's"
             )
+    for (attempt_id, _phase), event in tables.get("run_attempt_events", {}).items():
+        run = runs.get((event["run_id"],))
+        if run is None:
+            raise RegistryIntegrityError(f"attempt event {attempt_id} names an unregistered run")
+        if run["resume_id"] != event["resume_id"]:
+            raise RegistryIntegrityError(
+                f"attempt event {attempt_id} carries a resume identity that is not its run's"
+            )
+
+
+def _check_attempt_lifecycle(tables: Tables) -> None:
+    """Check that attempt lifecycle events form an ordered, consistent pair.
+
+    Args:
+        tables: Reconciled registry rows.
+
+    Raises:
+        RegistryIntegrityError: If a terminal event has no compatible start or disagrees with
+            its registered attempt.
+    """
+    events = tables.get("run_attempt_events", {})
+    attempts = tables.get("run_attempts", {})
+    by_attempt: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    for (attempt_id, phase), event in events.items():
+        by_attempt[attempt_id][phase] = event
+
+    for attempt_id, phases in by_attempt.items():
+        start = phases.get("start")
+        terminal = phases.get("terminal")
+        if terminal is not None and start is None:
+            raise RegistryIntegrityError(
+                f"attempt {attempt_id} has a terminal event without a start event"
+            )
+        if start is None or terminal is None:
+            continue
+        for field in (
+            "run_id",
+            "resume_id",
+            "attempt_number",
+            "invocation_config_sha256",
+            "code_identity",
+        ):
+            if start[field] != terminal[field]:
+                raise RegistryIntegrityError(
+                    f"attempt {attempt_id} lifecycle events disagree on {field}"
+                )
+        if terminal["event_time_ns"] < start["event_time_ns"]:
+            raise RegistryIntegrityError(
+                f"attempt {attempt_id} terminal event precedes its start event"
+            )
+        attempt = attempts.get((attempt_id,))
+        if attempt is not None:
+            if attempt["engineering_status"] != terminal["engineering_status"]:
+                raise RegistryIntegrityError(
+                    f"attempt {attempt_id} terminal event disagrees with its attempt status"
+                )
+            if attempt["code_identity"] != start["code_identity"]:
+                raise RegistryIntegrityError(
+                    f"attempt {attempt_id} lifecycle events disagree with its code identity"
+                )
+            if terminal["attempt_config_sha256"] != attempt["config_sha256"]:
+                raise RegistryIntegrityError(
+                    f"attempt {attempt_id} terminal event disagrees with its resolved config"
+                )
+        elif terminal["attempt_config_sha256"] is not None:
+            raise RegistryIntegrityError(
+                f"attempt {attempt_id} terminal event has an unbound resolved config"
+            )
 
 
 def _check_outcomes(tables: Tables) -> None:
@@ -187,13 +258,12 @@ def _check_outcomes(tables: Tables) -> None:
         statuses[row["attempt_id"]].add(row["status"])
     for (attempt_id,), attempt in tables.get("run_attempts", {}).items():
         seen = statuses.get(attempt_id, set())
-        if seen and seen != {attempt["scientific_outcome"]}:
+        expected_outcome = "mixed" if len(seen) > 1 else next(iter(seen)) if seen else NOT_EVALUATED
+        if attempt["scientific_outcome"] != expected_outcome:
             raise RegistryIntegrityError(
                 f"attempt {attempt_id} reports {attempt['scientific_outcome']} "
-                f"but its evaluations state {sorted(seen)}"
+                f"but its evaluations require {expected_outcome} from statuses {sorted(seen)}"
             )
-        if not seen and attempt["scientific_outcome"] != NOT_EVALUATED:
-            raise RegistryIntegrityError(f"attempt {attempt_id} has an outcome but no evaluation")
     counts: dict[str, int] = defaultdict(int)
     for row in tables.get("metrics", {}).values():
         counts[row["evaluation_id"]] += 1
@@ -228,6 +298,32 @@ def _check_blobs(blobs: BlobStore, tables: Tables) -> int:
             raise RegistryIntegrityError(f"artifact sha256:{digest} has another size")
         verified += 1
     return verified
+
+
+def _check_baseline_promotion_media_types(tables: Tables) -> None:
+    """Require promotion evidence references to have their declared artifact roles.
+
+    Args:
+        tables: Reconciled registry rows.
+
+    Raises:
+        RegistryIntegrityError: If a promotion digest is absent or has another media type.
+    """
+    artifact_refs = tables.get("artifact_refs", {})
+    roles = (
+        ("artifact_manifest_sha256", BASELINE_MANIFEST_MEDIA_TYPE),
+        ("validation_evidence_sha256", BASELINE_VALIDATION_MEDIA_TYPE),
+    )
+    for promotion in tables.get("baseline_promotions", {}).values():
+        for column, expected_media_type in roles:
+            digest = promotion[column]
+            artifact = artifact_refs.get((digest,))
+            # Missing rows are handled by the declared FK check below; this
+            # check only classifies an existing digest's semantic role.
+            if artifact is not None and artifact["media_type"] != expected_media_type:
+                raise RegistryIntegrityError(
+                    f"baseline_promotions.{column} must reference {expected_media_type}"
+                )
 
 
 def _check_foreign_keys(con: duckdb.DuckDBPyConnection) -> None:
@@ -288,6 +384,36 @@ def _build_database(
                 )
             counts[table.name] = len(ordered)
         _check_foreign_keys(con)
+        invalid_membership = con.execute(
+            "SELECT count(*) FROM candidate_label_contracts c "
+            "LEFT JOIN comparison_memberships m ON m.study_id = c.study_id AND m.run_id = c.run_id "
+            "WHERE m.run_id IS NULL"
+        ).fetchone()
+        if invalid_membership is not None and invalid_membership[0]:
+            raise RegistryIntegrityError(
+                f"candidate_label_contracts has {invalid_membership[0]} run/study pairs without membership"
+            )
+        invalid_dataset = con.execute(
+            "SELECT count(*) FROM candidate_label_contracts c "
+            "JOIN study_specs s ON s.study_id = c.study_id WHERE c.dataset_id <> s.dataset_id"
+        ).fetchone()
+        if invalid_dataset is not None and invalid_dataset[0]:
+            raise RegistryIntegrityError(
+                "candidate label dataset_id differs from its registered study"
+            )
+        invalid_registration = con.execute(
+            "SELECT count(*) FROM candidate_label_registrations r "
+            "JOIN candidate_label_contracts c ON c.contract_id = r.contract_id "
+            "JOIN candidate_horizon_mapping_sets h ON h.mapping_set_id = r.mapping_set_id "
+            "WHERE r.study_id <> c.study_id OR r.run_id <> c.run_id "
+            "OR r.dataset_id <> c.dataset_id OR r.protocol_sha256 <> c.protocol_sha256 "
+            "OR r.study_id <> h.study_id OR r.run_id <> h.run_id "
+            "OR r.dataset_id <> h.dataset_id OR r.protocol_sha256 <> h.protocol_sha256"
+        ).fetchone()
+        if invalid_registration is not None and invalid_registration[0]:
+            raise RegistryIntegrityError(
+                "candidate label registration does not bind matching immutable context"
+            )
     finally:
         con.close()
     return counts
@@ -325,8 +451,11 @@ def rebuild_registry(layout: RegistryLayout, blobs: BlobStore) -> RebuildReport:
             parse_publication(path.read_bytes(), digest=digest) for digest, path in files
         ]
         tables, duplicates = _reconcile(publications)
+        check_optuna_trial_identity(tables.get("optuna_trials", {}).values())
+        _check_baseline_promotion_media_types(tables)
         _check_arm_reconciliation(tables)
         _check_attempt_identity(tables)
+        _check_attempt_lifecycle(tables)
         _check_outcomes(tables)
         verified = _check_blobs(blobs, tables)
         fingerprint = fingerprint_of([digest for digest, _ in files])

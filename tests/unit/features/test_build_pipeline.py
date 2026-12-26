@@ -21,6 +21,7 @@ from omegaconf import DictConfig, OmegaConf
 from configuration import load_config
 from features import (
     FEATURE_CACHE_VERSION,
+    FuturesFeatureIdentity,
     InputSchema,
     build_features,
     input_view_from_frame,
@@ -143,6 +144,40 @@ class TestBuildFeaturesPipeline:
         assert features.loc[before_confirmation, "H1_dist_to_swing_low_atr"] == pytest.approx(
             expected_distance
         )
+
+    def test_inferred_futures_config_delays_htf_values_until_source_print_availability(
+        self, deterministic_bars: pd.DataFrame
+    ) -> None:
+        bars = deterministic_bars.tz_convert("UTC")
+        cfg = OmegaConf.merge(
+            OmegaConf.create(_default_cfg()),
+            OmegaConf.create(
+                {
+                    "data": {"asset_class": "futures"},
+                    "features": {"ema_periods": [2], "htf_timeframes": ["M5"], "zscore_window": 5},
+                }
+            ),
+        )
+        identity = FuturesFeatureIdentity(
+            contract_mapping_sha256="a" * 64,
+            calendar_revision_sha256="b" * 64,
+            roll_rule_id="fixture:calendar-roll.v1",
+            roll_rule_sha256="c" * 64,
+            roll_ledger_sha256="d" * 64,
+        )
+        available_at = pd.Series(bars.index + pd.Timedelta(minutes=60), index=bars.index)
+        complete = pd.Series(True, index=bars.index)
+
+        features = build_features(
+            bars,
+            cfg=cast(DictConfig, cfg),
+            futures_identity=identity,
+            timeframe_available_at={"M5": available_at},
+            timeframe_source_complete={"M5": complete},
+        )
+
+        assert pd.isna(features.loc[bars.index[50], "M5_ema_2"])
+        assert pd.notna(features.loc[bars.index[150], "M5_ema_2"])
 
     def test_survival_overlay_builds_setup_flags_for_all_timeframes(
         self, deterministic_bars: pd.DataFrame
@@ -744,3 +779,31 @@ def test_observation_compresses_range_code_retracement_and_age_columns() -> None
     np.testing.assert_allclose(observation["volume_spike"], np.log1p([50.0, 1.0, 0.0]))
     assert float(features["volume_spike"].iloc[0]) == 50.0
     pd.testing.assert_frame_equal(features, original)
+
+
+def test_futures_identity_components_are_persisted_with_feature_fit_state(
+    deterministic_bars: pd.DataFrame, tmp_path: Path
+) -> None:
+    identity = FuturesFeatureIdentity(
+        contract_mapping_sha256="a" * 64,
+        calendar_revision_sha256="b" * 64,
+        roll_rule_id="fixture:calendar-roll.v1",
+        roll_rule_sha256="c" * 64,
+        roll_ledger_sha256="d" * 64,
+    )
+    cfg = OmegaConf.create(_default_cfg())
+    cfg.data = {"asset_class": "futures"}
+    train_mask = pd.Series(True, index=deterministic_bars.index)
+    fit_state_path = tmp_path / "normalization.json"
+
+    build_features(
+        deterministic_bars,
+        cfg=cfg,
+        train_mask=train_mask,
+        fit_state_path=fit_state_path,
+        futures_identity=identity,
+    )
+
+    state = json.loads(fit_state_path.read_text(encoding="utf-8"))
+    assert state["asset_class"] == "futures"
+    assert state["futures_identity"] == identity.to_metadata()

@@ -32,7 +32,11 @@ from features import (
 from features.context.policy_market import (
     attach_policy_market_context,
 )
-from market_data.loading import build_tick_books, run_pipeline
+from features.contracts import FeatureAssetClass
+from features.input_view import FuturesFeatureIdentity
+from market_data.futures.rollover import RollOpportunityCompletenessWitness
+from market_data.futures.specs import load_instrument_master
+from market_data.loading import build_tick_books, load_verified_futures_minute_bars, run_pipeline
 from market_data.splits.definitions import (
     get_split_config,
     get_train_start_config,
@@ -41,6 +45,7 @@ from market_data.splits.definitions import (
     split_train_test,
 )
 from market_data.transforms import scheduled_session_close_map
+from market_data.transforms.resample import TF, resample
 from training.configuration.survival_gate import validate_portfolio_data, validate_portfolio_gate
 from training.setup.environments import (
     max_tick_quote_wait_ms,
@@ -88,11 +93,42 @@ def _clip_data_to_development_end(
     return clipped
 
 
-def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataStage:
+def _resolve_feature_asset_class(
+    cfg: Any, futures_identity: FuturesFeatureIdentity | None
+) -> FeatureAssetClass:
+    """Validate the configured source class and reject cross-class identities.
+
+    Args:
+        cfg: Resolved configuration containing ``data.asset_class``.
+        futures_identity: Optional futures identity, which is invalid for non-futures input.
+
+    Returns:
+        The validated non-futures or futures asset class.
+
+    Raises:
+        ValueError: If the configured asset class is unsupported or an identity is supplied for
+            non-futures input.
+    """
+    asset_class = str(OmegaConf.select(cfg, "data.asset_class", default="non_futures"))
+    if asset_class not in ("non_futures", "futures"):
+        raise ValueError("data.asset_class must be 'non_futures' or 'futures'")
+    if asset_class == "futures":
+        return cast(FeatureAssetClass, asset_class)
+    if asset_class == "non_futures" and futures_identity is not None:
+        raise ValueError("futures_identity requires data.asset_class='futures'")
+    return cast(FeatureAssetClass, asset_class)
+
+
+def _prepare_training_data(
+    stage: TrainingConfigurationStage,
+    *,
+    futures_identity: FuturesFeatureIdentity | None = None,
+) -> TrainingDataStage:
     """Load the market data, build or read the feature cache, and check the tick-only execution preflight for the training stage.
 
     Args:
         stage: Configuration stage that supplies the resolved configuration and device.
+        futures_identity: Resolver-produced identity for the configured futures inputs, when applicable.
 
     Returns:
         The data stage with the split frames, feature matrices, and cache identity.
@@ -106,23 +142,107 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
     """
     args = stage.args
     cfg = stage.cfg
+    configured_asset_class = str(OmegaConf.select(cfg, "data.asset_class", default="non_futures"))
+    asset_class = _resolve_feature_asset_class(
+        cfg, futures_identity if configured_asset_class != "futures" else None
+    )
     development_only = cfg.evaluation.get("development_only", False) is True
+    roll_opportunity_witnesses: tuple[RollOpportunityCompletenessWitness, ...] | None = None
+    futures_source_available_at: pd.Series | None = None
     period_role = evaluation_period_role(cfg)
     input_end = evaluation_input_end(cfg)
     train_end, test_start = get_split_config(cfg)
     evaluation_start = evaluation_period_start(cfg) or test_start
     train_start = get_train_start_config(cfg)
-    data = run_pipeline(
-        cfg,
-        force=args.force,
-        **({"end_inclusive": input_end} if input_end is not None else {}),
-    )
+    if asset_class == "futures":
+        randomized_fill_latency_ms = resolve_randomized_fill_latency_ms(cfg)
+        tick_execution_required = resolve_tick_execution_required(cfg)
+        if tick_execution_required or randomized_fill_latency_ms > 0.0:
+            raise ValueError(
+                "futures training requires an immutable tick dataset when tick execution or "
+                "randomized fill latency is enabled; legacy tick loading is not permitted"
+            )
+        dataset_value = getattr(args, "futures_dataset_path", None) or OmegaConf.select(
+            cfg, "data.futures_dataset_path"
+        )
+        master_value = OmegaConf.select(cfg, "data.futures_instrument_master_path")
+        expected_manifest_sha256 = getattr(args, "expected_data_manifest_sha256", None)
+        if not dataset_value or not master_value or not expected_manifest_sha256:
+            raise ValueError(
+                "futures training requires dataset path, instrument master path, and "
+                "--expected-data-manifest-sha256"
+            )
+        dataset_path = Path(str(dataset_value)).expanduser()
+        master_path = Path(str(master_value)).expanduser()
+        if not dataset_path.is_absolute():
+            dataset_path = repository_root(__file__) / dataset_path
+        if not master_path.is_absolute():
+            master_path = repository_root(__file__) / master_path
+        instrument_master = load_instrument_master(master_path.resolve())
+        verified = load_verified_futures_minute_bars(
+            dataset_path.resolve(),
+            instrument_master=instrument_master,
+            expected_manifest_sha256=str(expected_manifest_sha256),
+        )
+        if verified.manifest_sha256 != str(expected_manifest_sha256):
+            raise ValueError("resolved futures dataset differs from the expected manifest SHA-256")
+        futures_source_available_at = verified.available_at
+        futures_identity = verified.dataset.futures_feature_identity
+        if not isinstance(futures_identity, FuturesFeatureIdentity):
+            raise ValueError("resolved futures dataset has an invalid feature identity")
+        roll_opportunity_witnesses = verified.roll_opportunity_witnesses
+        if roll_opportunity_witnesses is None or any(
+            witness.status != "complete" for witness in roll_opportunity_witnesses
+        ):
+            raise ValueError("resolved futures dataset lacks complete roll-opportunity evidence")
+        primary_symbol = str(cfg.data.primary)
+        primary_m1 = verified.bars
+        if input_end is not None:
+            if not isinstance(primary_m1.index, pd.DatetimeIndex):
+                raise TypeError("verified futures M1 bars require a DatetimeIndex")
+            cutoff = pd.Timestamp(input_end, tz=primary_m1.index.tz) + pd.DateOffset(days=1)
+            primary_m1 = primary_m1.loc[primary_m1.index < cutoff]
+        configured_timeframes = [str(tf).upper() for tf in cfg.data.timeframes]
+        derived_timeframes = OmegaConf.select(cfg, "data.derived_timeframes", default={})
+        allowed_derived = {str(tf).upper() for tf in derived_timeframes.get(primary_symbol, [])}
+        require_native_timeframes = bool(
+            OmegaConf.select(cfg, "data.require_native_timeframes", default=False)
+        )
+        timeframe_bars: dict[str, pd.DataFrame] = {"M1": primary_m1}
+        for timeframe in configured_timeframes:
+            if timeframe == "M1":
+                continue
+            if require_native_timeframes and timeframe not in allowed_derived:
+                raise ValueError(
+                    f"futures dataset contains M1 only; configured {timeframe} bars are not "
+                    f"declared as derived for {primary_symbol} in data.derived_timeframes"
+                )
+            try:
+                timeframe_bars[timeframe] = resample(primary_m1, cast(TF, timeframe))
+            except KeyError as exc:
+                raise ValueError(
+                    f"futures timeframe {timeframe!r} cannot be causally derived from M1"
+                ) from exc
+        data = {primary_symbol: timeframe_bars}
+    else:
+        data = run_pipeline(
+            cfg,
+            force=args.force,
+            **({"end_inclusive": input_end} if input_end is not None else {}),
+        )
     if development_only:
         data = _clip_data_to_development_end(data, train_end=train_end)
-    if input_end is not None:
-        primary_ticks = build_tick_books(cfg, end_inclusive=input_end).get(str(cfg.data.primary))
+    randomized_fill_latency_ms = resolve_randomized_fill_latency_ms(cfg)
+    tick_execution_required = resolve_tick_execution_required(cfg)
+    if asset_class != "futures":
+        if input_end is not None:
+            primary_ticks = build_tick_books(cfg, end_inclusive=input_end).get(
+                str(cfg.data.primary)
+            )
+        else:
+            primary_ticks = build_tick_books(cfg).get(str(cfg.data.primary))
     else:
-        primary_ticks = build_tick_books(cfg).get(str(cfg.data.primary))
+        primary_ticks = None
 
     primary_sym = cfg.data.primary
     secondary_sym = cfg.data.secondary
@@ -130,6 +250,16 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
     secondary_m1 = data.get(secondary_sym, {}).get("M1")
     primary_timeframe_bars = data[primary_sym]
     secondary_timeframe_bars = data.get(secondary_sym, {})
+    timeframe_available_at: dict[str, pd.Series] | None = None
+    if futures_source_available_at is not None:
+        source_available_at = futures_source_available_at.reindex(primary_m1.index)
+        timeframe_available_at = {
+            timeframe: source_available_at
+            for timeframe in primary_timeframe_bars
+            if timeframe != "M1"
+        }
+    elif asset_class == "futures":
+        raise ValueError("verified futures dataset lacks source availability values")
 
     cache_dir = Path(cfg.data.cache_dir)
     # Split dates come first so the z-score fit is train-scoped, and the cache key includes the train mask.
@@ -138,8 +268,6 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
         train_end,
         train_start,
     )
-    randomized_fill_latency_ms = resolve_randomized_fill_latency_ms(cfg)
-    tick_execution_required = resolve_tick_execution_required(cfg)
     if tick_execution_required or randomized_fill_latency_ms > 0.0:
         execution_coverage = tick_execution_split_coverage(
             primary_ticks,
@@ -209,6 +337,9 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
         secondary=secondary_m1,
         timeframe_bars=primary_timeframe_bars,
         secondary_timeframe_bars=secondary_timeframe_bars,
+        futures_identity=futures_identity,
+        asset_class=asset_class,
+        timeframe_available_at=timeframe_available_at,
     )
     if prebuilt_cache_value:
         feat_cache = Path(str(prebuilt_cache_value)).expanduser()
@@ -266,6 +397,9 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
             secondary=secondary_m1,
             timeframe_bars=primary_timeframe_bars,
             secondary_timeframe_bars=secondary_timeframe_bars,
+            futures_identity=futures_identity,
+            asset_class=asset_class,
+            timeframe_available_at=timeframe_available_at,
         )
     feature_cache_materialized = feature_cache_mode == "read_write"
     feature_normalization_state_path = (
@@ -281,6 +415,9 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
         "timeframe_bars": primary_timeframe_bars,
         "secondary_timeframe_bars": secondary_timeframe_bars,
         "fit_state_path": feature_normalization_state_path,
+        "futures_identity": futures_identity,
+        "asset_class": asset_class,
+        "timeframe_available_at": timeframe_available_at,
     }
     if feature_cache_mode in {"read_write", "read_only"}:
         if feature_cache_mode == "read_only":
@@ -354,6 +491,19 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
         dataset_records["train_secondary"] = dataset_record(train_sec)
     if test_sec is not None:
         dataset_records["test_secondary"] = dataset_record(test_sec)
+    if roll_opportunity_witnesses is not None:
+        dataset_records["futures_roll_opportunity"] = {
+            "schema_version": "roll-opportunity-completeness-set.v1",
+            "status": "complete",
+            "source_provenance": "unknown",
+            "futures_identity_sha256": futures_identity.content_sha256
+            if futures_identity is not None
+            else None,
+            "witness_sha256": futures_identity.roll_opportunity_witness_sha256
+            if futures_identity is not None
+            else None,
+            "decision_count": len(roll_opportunity_witnesses),
+        }
     if primary_ticks is not None:
         tick_digest = hashlib.sha256(
             "".join(
@@ -439,4 +589,7 @@ def _prepare_training_data(stage: TrainingConfigurationStage) -> TrainingDataSta
         dataset_records=dataset_records,
         primary_timeframe_bars=primary_timeframe_bars,
         secondary_timeframe_bars=secondary_timeframe_bars,
+        futures_identity=futures_identity,
+        roll_opportunity_witnesses=roll_opportunity_witnesses,
+        asset_class=asset_class,
     )

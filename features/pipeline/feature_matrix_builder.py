@@ -32,6 +32,8 @@ from features.context.premium_discount import (
 )
 from features.context.smt import smt_divergence
 from features.context.swing_retracement import SWING_LEVELS, build_swing_retracement_features
+from features.contracts import FeatureAssetClass
+from features.input_view import FuturesFeatureIdentity
 from features.pipeline.feature_build_inputs import (
     DEFAULT_MTF_CONTEXT_TIMEFRAMES,
     configured_feature_timeframes,
@@ -74,7 +76,11 @@ from features.technical.structure import (
     detect_session_levels,
     detect_swings,
 )
-from market_data.transforms.align import align_timeframes, timeframe_close_times
+from market_data.transforms.align import (
+    align_timeframes,
+    source_print_availability_times,
+    timeframe_close_times,
+)
 from market_data.transforms.resample import resample
 from market_data.transforms.session_schedule import scheduled_session_close_map
 
@@ -89,13 +95,22 @@ _FVG_DIST_CAP = 5.0
 _PO3_TRIGGER_CODE = {"": 0, "retest": 1, "close_through": 2, "ltf_fvg": 3}
 
 
-def _normalization_configuration_sha256(cfg: DictConfig | None, *, mode: str, window: int) -> str:
+def _normalization_configuration_sha256(
+    cfg: DictConfig | None,
+    *,
+    mode: str,
+    window: int,
+    futures_identity: FuturesFeatureIdentity | None = None,
+    asset_class: FeatureAssetClass | None = None,
+) -> str:
     """Hash only configuration that defines feature values and their fit.
 
     Args:
         cfg: Resolved run config whose feature, strategy, session, and data settings matter.
         mode: Normalization fit mode.
         window: Rolling-statistic lookback in bars.
+        futures_identity: Optional futures mapping and ledger identity included in the hash.
+        asset_class: Source asset class included in normalization identity.
 
     Returns:
         SHA-256 digest for the feature and normalization configuration.
@@ -105,6 +120,10 @@ def _normalization_configuration_sha256(cfg: DictConfig | None, *, mode: str, wi
         "mode": mode,
         "window": int(window),
     }
+    if futures_identity is not None:
+        payload["futures_transform_identity"] = futures_identity.to_metadata()
+    if asset_class == "futures":
+        payload["asset_class"] = asset_class
     if cfg is not None:
         feature_cfg = OmegaConf.select(cfg, "features", default={})
         strategy_cfg = OmegaConf.select(cfg, "strategy", default={})
@@ -227,6 +246,10 @@ def build_features(
     fit_state_path: Path | None = None,
     fitted_normalization_state: dict[str, Any] | None = None,
     cache_required: bool = False,
+    futures_identity: FuturesFeatureIdentity | None = None,
+    asset_class: FeatureAssetClass | None = None,
+    timeframe_available_at: dict[str, pd.Series] | None = None,
+    timeframe_source_complete: dict[str, pd.Series] | None = None,
 ) -> pd.DataFrame:
     """Build the full feature matrix for the primary instrument.
 
@@ -240,9 +263,17 @@ def build_features(
         normalization_mode: Normalization behavior used for continuous feature columns.
         timeframe_bars: Optional precomputed primary bars indexed by timeframe.
         secondary_timeframe_bars: Optional precomputed correlated-symbol bars by timeframe.
+        timeframe_available_at: Source M1 ``available_at`` values keyed by HTF timeframe;
+            required for futures HTF values to become visible.
+        timeframe_source_complete: Explicit source completeness flags keyed by timeframe;
+            incomplete or missing values keep futures HTF buckets unavailable.
         fit_state_path: Persist the train-only normalization fit state beside this run/cache.
         fitted_normalization_state: Apply a previously captured state without refitting.
         cache_required: Fail unless the exact existing cache and fit state validate.
+        futures_identity: Futures mapping, selected calendar revision, roll rule, and resolved-ledger cache identity.
+        asset_class: Source asset class. When omitted, use ``cfg.data.asset_class``
+            if present, otherwise ``"non_futures"``. Futures inputs require a
+            valid ``futures_identity``; explicit classes must match the identity.
 
     Returns:
         Feature matrix (``pd.DataFrame``) indexed by the primary bars that remain after dropping all-NaN rows, with string column names. A valid cache hit returns the cached matrix without rebuilding it.
@@ -256,9 +287,33 @@ def build_features(
         ValueError: If ``cache_required`` is set and the cache, its identity hash, or its fit state does not validate.
         ValueError: If the entry-idea retracement bounds do not satisfy ``0 <= low < high <= 1``.
         ValueError: If an entry-idea timeframe is not in ``TIMEFRAME_CONFIG``.
+        ValueError: If futures inputs lack a valid ``FuturesFeatureIdentity`` or the
+            asset class conflicts with the configured class or identity.
         ValueError: If the built matrix has duplicate column names.
         RuntimeError: If fit state is being persisted but the builder did not capture the matrix normalization fit.
     """
+    configured_asset_class = (
+        OmegaConf.select(cfg, "data.asset_class", default=None) if cfg is not None else None
+    )
+    if (
+        configured_asset_class is not None
+        and asset_class is not None
+        and asset_class != configured_asset_class
+    ):
+        raise ValueError("asset_class must match configured data.asset_class")
+    resolved_asset_class = (
+        asset_class
+        if asset_class is not None
+        else (configured_asset_class if configured_asset_class is not None else "non_futures")
+    )
+    if resolved_asset_class not in ("futures", "non_futures"):
+        raise ValueError("asset_class must be 'futures' or 'non_futures'")
+    if resolved_asset_class == "futures" and not isinstance(
+        futures_identity, FuturesFeatureIdentity
+    ):
+        raise ValueError("futures feature inputs require a valid futures_identity")
+    if resolved_asset_class == "non_futures" and futures_identity is not None:
+        raise ValueError("futures_identity requires asset_class='futures'")
     expected_hash = feature_cache_content_hash(
         cfg,
         primary,
@@ -267,12 +322,20 @@ def build_features(
         normalization_mode=normalization_mode,
         timeframe_bars=timeframe_bars,
         secondary_timeframe_bars=secondary_timeframe_bars,
+        futures_identity=futures_identity,
+        asset_class=resolved_asset_class,
+        timeframe_available_at=timeframe_available_at,
+        timeframe_source_complete=timeframe_source_complete,
     )
     normalization_window = (
         int(cfg.features.zscore_window) if cfg is not None and "features" in cfg else 252
     )
     normalization_config_sha256 = _normalization_configuration_sha256(
-        cfg, mode=normalization_mode, window=normalization_window
+        cfg,
+        mode=normalization_mode,
+        window=normalization_window,
+        futures_identity=futures_identity,
+        asset_class=resolved_asset_class,
     )
     if fit_state_path is not None and fitted_normalization_state is not None:
         raise ValueError("fit_state_path and fitted_normalization_state are mutually exclusive")
@@ -434,8 +497,17 @@ def build_features(
             Target rows with causally aligned feature columns.
         """
         availability = {
-            str(tf): timeframe_close_times(
-                primary_tf_bars(str(tf)), str(tf), scheduled_closes, session_start
+            str(tf): (
+                source_print_availability_times(
+                    primary_tf_bars(str(tf)),
+                    str(tf),
+                    (timeframe_available_at or {}).get(str(tf), pd.Series(dtype="datetime64[ns]")),
+                    source_complete=(timeframe_source_complete or {}).get(str(tf)),
+                )
+                if resolved_asset_class == "futures"
+                else timeframe_close_times(
+                    primary_tf_bars(str(tf)), str(tf), scheduled_closes, session_start
+                )
             )
             for tf in blocks
         }
@@ -455,6 +527,23 @@ def build_features(
             {"ret_1": np.log(primary["close"]).diff()},
             index=primary.index,
         )
+
+    ffd_cfg = (
+        OmegaConf.select(cfg, "features.fixed_width_fractional_difference")
+        if cfg is not None
+        else None
+    )
+    if ffd_cfg is not None and bool(OmegaConf.select(ffd_cfg, "enabled", default=False)):
+        from features.pipeline.walkforward_feature_fitting import (
+            apply_fixed_width_fractional_difference,
+            fixed_width_fractional_difference_state,
+        )
+
+        ffd_state = fixed_width_fractional_difference_state(
+            float(OmegaConf.select(ffd_cfg, "degree")),
+            float(OmegaConf.select(ffd_cfg, "threshold")),
+        )
+        feat["ffd_close"] = apply_fixed_width_fractional_difference(primary["close"], ffd_state)
 
     # M1 block is z-scored with the rest; per-TF blocks join before
     # normalisation for the same treatment. Secondary is resampled from its
@@ -1019,6 +1108,9 @@ def build_features(
             "window": normalization_window,
             "stages": captured_stages,
         }
+        if futures_identity is not None:
+            final_state["asset_class"] = "futures"
+            final_state["futures_identity"] = futures_identity.to_metadata()
         if "matrix" not in captured_stages:  # pragma: no cover -- fresh fit always captures it
             raise RuntimeError("feature builder did not capture its matrix normalization fit")
         write_json_atomic(fit_state_path, final_state, default=None)

@@ -370,6 +370,7 @@ def main() -> None:
             bars=bars,
             features=feats,
             policy=run_policy,
+            asset_class=str(cfg.data.get("asset_class", "non_futures")),
             obs_window=cfg.env.obs_window,
             cost_model=cost_model(cfg),
             initial_balance=cfg.account.initial_balance,

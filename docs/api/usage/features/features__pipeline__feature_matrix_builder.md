@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:217](../../../../features/pipeline/feature_matrix_builder.py#L217)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:236](../../../../features/pipeline/feature_matrix_builder.py#L236)
 
 **Inputs and outputs:**
 
@@ -24,9 +24,17 @@ This page contains 2 public callable records owned by `features.pipeline.feature
   normalization_mode: Normalization behavior used for continuous feature columns.
   timeframe_bars: Optional precomputed primary bars indexed by timeframe.
   secondary_timeframe_bars: Optional precomputed correlated-symbol bars by timeframe.
+  timeframe_available_at: Source M1 ``available_at`` values keyed by HTF timeframe;
+      required for futures HTF values to become visible.
+  timeframe_source_complete: Explicit source completeness flags keyed by timeframe;
+      incomplete or missing values keep futures HTF buckets unavailable.
   fit_state_path: Persist the train-only normalization fit state beside this run/cache.
   fitted_normalization_state: Apply a previously captured state without refitting.
   cache_required: Fail unless the exact existing cache and fit state validate.
+  futures_identity: Futures mapping, selected calendar revision, roll rule, and resolved-ledger cache identity.
+  asset_class: Source asset class. When omitted, use ``cfg.data.asset_class``
+      if present, otherwise ``"non_futures"``. Futures inputs require a
+      valid ``futures_identity``; explicit classes must match the identity.
   ```
 
 - **Returns:**
@@ -46,6 +54,8 @@ This page contains 2 public callable records owned by `features.pipeline.feature
   ValueError: If ``cache_required`` is set and the cache, its identity hash, or its fit state does not validate.
   ValueError: If the entry-idea retracement bounds do not satisfy ``0 <= low < high <= 1``.
   ValueError: If an entry-idea timeframe is not in ``TIMEFRAME_CONFIG``.
+  ValueError: If futures inputs lack a valid ``FuturesFeatureIdentity`` or the
+      asset class conflicts with the configured class or identity.
   ValueError: If the built matrix has duplicate column names.
   RuntimeError: If fit state is being persisted but the builder did not capture the matrix normalization fit.
   ```
@@ -117,7 +127,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:217](../../../../features/pipeline/feature_matrix_builder.py#L217)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:236](../../../../features/pipeline/feature_matrix_builder.py#L236)
 
 **Inputs and outputs:**
 
@@ -133,9 +143,17 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   normalization_mode: Normalization behavior used for continuous feature columns.
   timeframe_bars: Optional precomputed primary bars indexed by timeframe.
   secondary_timeframe_bars: Optional precomputed correlated-symbol bars by timeframe.
+  timeframe_available_at: Source M1 ``available_at`` values keyed by HTF timeframe;
+      required for futures HTF values to become visible.
+  timeframe_source_complete: Explicit source completeness flags keyed by timeframe;
+      incomplete or missing values keep futures HTF buckets unavailable.
   fit_state_path: Persist the train-only normalization fit state beside this run/cache.
   fitted_normalization_state: Apply a previously captured state without refitting.
   cache_required: Fail unless the exact existing cache and fit state validate.
+  futures_identity: Futures mapping, selected calendar revision, roll rule, and resolved-ledger cache identity.
+  asset_class: Source asset class. When omitted, use ``cfg.data.asset_class``
+      if present, otherwise ``"non_futures"``. Futures inputs require a
+      valid ``futures_identity``; explicit classes must match the identity.
   ```
 
 - **Returns:**
@@ -155,6 +173,8 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   ValueError: If ``cache_required`` is set and the cache, its identity hash, or its fit state does not validate.
   ValueError: If the entry-idea retracement bounds do not satisfy ``0 <= low < high <= 1``.
   ValueError: If an entry-idea timeframe is not in ``TIMEFRAME_CONFIG``.
+  ValueError: If futures inputs lack a valid ``FuturesFeatureIdentity`` or the
+      asset class conflicts with the configured class or identity.
   ValueError: If the built matrix has duplicate column names.
   RuntimeError: If fit state is being persisted but the builder did not capture the matrix normalization fit.
   ```

@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.walkfor
 
 **Purpose:** Refit normalization on one fold with causal warm-up bars.
 
-**Exact API:** {py:obj}`features.pipeline.walkforward_feature_fitting.build_walkforward_fold_features` · **Source:** [features/pipeline/walkforward_feature_fitting.py:32](../../../../features/pipeline/walkforward_feature_fitting.py#L32)
+**Exact API:** {py:obj}`features.pipeline.walkforward_feature_fitting.build_walkforward_fold_features` · **Source:** [features/pipeline/walkforward_feature_fitting.py:118](../../../../features/pipeline/walkforward_feature_fitting.py#L118)
 
 **Inputs and outputs:**
 
@@ -26,6 +26,8 @@ This page contains 2 public callable records owned by `features.pipeline.walkfor
   symbol: Instrument symbol used in the cache path.
   timeframe_bars: Cached primary timeframe bars used to preserve source fields.
   secondary_timeframe_bars: Cached secondary timeframe bars used for aligned features.
+  futures_identity: Optional futures mapping, calendar, roll rule, and ledger cache identity.
+  asset_class: Source asset class; futures feature inputs require ``futures_identity``.
   ```
 
 - **Returns:**
@@ -52,7 +54,7 @@ This page contains 2 public callable records owned by `features.pipeline.walkfor
 Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
 
 ```python
-result = build_walkforward_fold_features(primary=..., secondary=..., cfg=..., fold_train_bars=..., fold_validation_bars=..., cache_dir=..., symbol=..., timeframe_bars=..., secondary_timeframe_bars=...)
+result = build_walkforward_fold_features(primary=..., secondary=..., cfg=..., fold_train_bars=..., fold_validation_bars=..., cache_dir=..., symbol=..., timeframe_bars=..., secondary_timeframe_bars=..., futures_identity=..., asset_class=...)
 ```
 
 **Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
@@ -70,7 +72,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Refit normalization on one fold with causal warm-up bars.
 
-**Exact API:** {py:obj}`features.pipeline.walkforward_feature_fitting.build_walkforward_fold_features` · **Source:** [features/pipeline/walkforward_feature_fitting.py:32](../../../../features/pipeline/walkforward_feature_fitting.py#L32)
+**Exact API:** {py:obj}`features.pipeline.walkforward_feature_fitting.build_walkforward_fold_features` · **Source:** [features/pipeline/walkforward_feature_fitting.py:118](../../../../features/pipeline/walkforward_feature_fitting.py#L118)
 
 **Inputs and outputs:**
 
@@ -88,6 +90,8 @@ The input, output, and error contract above is the safe boundary for a caller. F
   symbol: Instrument symbol used in the cache path.
   timeframe_bars: Cached primary timeframe bars used to preserve source fields.
   secondary_timeframe_bars: Cached secondary timeframe bars used for aligned features.
+  futures_identity: Optional futures mapping, calendar, roll rule, and ledger cache identity.
+  asset_class: Source asset class; futures feature inputs require ``futures_identity``.
   ```
 
 - **Returns:**
@@ -114,7 +118,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
 
 ```python
-result = build_walkforward_fold_features(primary=..., secondary=..., cfg=..., fold_train_bars=..., fold_validation_bars=..., cache_dir=..., symbol=..., timeframe_bars=..., secondary_timeframe_bars=...)
+result = build_walkforward_fold_features(primary=..., secondary=..., cfg=..., fold_train_bars=..., fold_validation_bars=..., cache_dir=..., symbol=..., timeframe_bars=..., secondary_timeframe_bars=..., futures_identity=..., asset_class=...)
 ```
 
 **Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.

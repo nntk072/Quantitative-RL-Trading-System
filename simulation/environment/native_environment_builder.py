@@ -25,6 +25,7 @@ from simulation.environment.native_reward_bridge import (
     attach_reward_and_entry_inputs,
     composite_reward_spec,
 )
+from trading.execution import validate_execution_asset_class
 
 NS_PER_MINUTE = 60_000_000_000
 EXECUTION_MODE = "bar_reference"
@@ -43,6 +44,7 @@ CENTS_RESOLUTION = "cents_resolution"
 TICK_GRID = "tick_grid"
 LOT_RESOLUTION = "lot_resolution"
 BAR_SPREAD = "bar_spread"
+MAX_EPISODE_STEPS = "max_episode_steps"
 SWING_TICK_GRID = "swing_tick_grid"
 RR_TICK_GRID = "rr_tick_grid"
 PER_TRADE_LIMIT_PERCENT_EQUITY = "per_trade_limit_percent_equity"
@@ -172,7 +174,7 @@ def native_bars(env: Any) -> list[dict[str, Any]]:
                 "high": _ticks(float(env._high_arr[index]), tick, "high"),
                 "low": _ticks(float(env._low_arr[index]), tick, "low"),
                 "close": _ticks(float(env._close_arr[index]), tick, "close"),
-                "spread_ticks": _whole(spread[index] / tick, "spread", BAR_SPREAD),
+                "spread_ticks": _whole(spread[index], "spread", BAR_SPREAD),
             }
         )
     return records
@@ -523,7 +525,14 @@ def native_spec(env: Any, feature_width: int) -> dict[str, Any]:
 
     Returns:
         Native EnvSpec dictionary.
+
+    Raises:
+        NativeBuildRefused: If the asset class lacks a compatible validated execution profile.
     """
+    try:
+        validate_execution_asset_class(str(getattr(env, "asset_class", "non_futures")))
+    except ValueError as exc:
+        raise NativeBuildRefused("futures_execution_profile", str(exc)) from exc
     if bool(getattr(env, "tick_execution_required", False)):
         if bool(getattr(env, "server_side_protective_orders", False)):
             raise NativeBuildRefused(
@@ -624,6 +633,14 @@ def build_native_environment(env: Any) -> Any:
     schema = env.observation_schema
     if int(getattr(env, "fill_latency_bars", 0) or 0) > 0:
         raise NativeBuildRefused(facade.FILL_LATENCY_BARS, "bar fill latency is not ported")
+    max_steps = getattr(env, "max_episode_steps", None)
+    start_idx = _start_index(env)
+    remaining_bars = max(0, int(env._n_bars) - start_idx - 1)
+    if max_steps is not None and int(max_steps) < remaining_bars:
+        raise NativeBuildRefused(
+            MAX_EPISODE_STEPS,
+            "max_episode_steps truncation before data end is not ported to the native kernel",
+        )
     if schema.version not in (PORTED_ACCOUNT_SCHEMA, PORTED_ACCOUNT_SCHEMA_V2):
         raise NativeBuildRefused(
             ACCOUNT_SCHEMA, f"observation schema {schema.version!r} is not ported"

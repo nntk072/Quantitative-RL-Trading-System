@@ -19,7 +19,7 @@ from simulation.entry_candidate_mask import (
     pattern_filtered_candidate_mask,
 )
 
-from ..mixin_base import RuntimeMixinBase
+from ..mixin_base import RuntimeMixinBase, _price_increment_for
 from .schema import (
     DEFAULT_HTF_WINDOWS,
     HTF_BRANCHES,
@@ -114,7 +114,7 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
                     ),
                     rr_bounds=self.rr_ratio_range,
                     htf=self._target_timeframes,
-                    price_increment=float(self.cost_model.point_size),
+                    price_increment=_price_increment_for(self),
                 )
         cache[1][index] = mask
         return mask.copy()

@@ -118,6 +118,7 @@ def test_coverage_packages_keep_nested_training_paths_separate() -> None:
 
 def test_main_coverage_gate_rejects_a_non_main_baseline() -> None:
     require_main_baseline({"source_branch": "main"})
+    require_main_baseline({"source_branch": "main-native"})
 
     with pytest.raises(ValueError, match="captured from main"):
         require_main_baseline({"source_branch": "feature/refactor"})

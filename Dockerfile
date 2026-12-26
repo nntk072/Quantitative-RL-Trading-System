@@ -19,7 +19,18 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY . .
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev \
+    && case "$TORCH_DEVICE" in \
+        cpu) \
+            TORCH_VER="$(.venv/bin/python -c 'import torch; print(torch.__version__.split("+")[0])')" \
+            && uv pip install --python .venv/bin/python --reinstall-package torch \
+                --index-url https://download.pytorch.org/whl/cpu "torch==${TORCH_VER}" \
+            && .venv/bin/python -c 'import torch; assert torch.version.cuda is None, f"expected CPU torch, got {torch.__version__}"' ;; \
+        gpu) \
+            .venv/bin/python -c 'import torch; assert torch.version.cuda is not None, f"expected GPU torch, got {torch.__version__}"' ;; \
+        *) \
+            echo "Unsupported TORCH_DEVICE: $TORCH_DEVICE (expected cpu or gpu)" >&2; exit 2 ;; \
+       esac
 
 FROM python:3.12-slim AS runtime
 

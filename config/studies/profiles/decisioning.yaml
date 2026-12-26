@@ -3,6 +3,7 @@ source_roots: [decisioning, research_tools/decisioning]
 api_paths:
 - decisioning/__init__.py
 - decisioning/actions.py
+- decisioning/adapters/__init__.py
 - decisioning/adapters/rule_based.py
 - decisioning/adapters/sb3.py
 - decisioning/contracts.py
@@ -10,6 +11,7 @@ api_paths:
 - decisioning/observations.py
 - decisioning/regime_observations.py
 - decisioning/trade_setup.py
+- research_tools/decisioning/models/build_configured_observation_action_contract.py
 caller_paths:
 - tests/unit/learning/test_hybrid_rollout_contracts.py
 - tests/unit/learning/test_action_schema_validation_contracts.py
@@ -100,6 +102,7 @@ caller_paths:
 - tests/unit/decisioning/test_candidate_geometry_contract.py
 - tests/unit/decisioning/test_candidate_geometry_schema_validation.py
 - tests/unit/decisioning/test_contracts.py
+- tests/unit/decisioning/test_tabular_adapter.py
 - tests/integration/parity/test_native_candidate_distance_fixture.py
 - tests/integration/parity/test_native_candidate_resolution_fixture.py
 - tests/integration/parity/test_native_decisioning_fixture.py
@@ -196,6 +199,8 @@ caller_paths:
 - tests/unit/training/test_survival_gate_remaining_runtime_contracts.py
 - tools/quality/local_checks/product_oracles.py
 - evaluation/rollout/technical_rule_setup.py
+- tests/unit/research_tools/test_configured_observation_action_contract_verifier.py
+- tests/integration/evaluation/test_supervised_candidate_controls.py
 source_scopes:
   - {path: decisioning/observations.py, study_ids: [decisioning.observation_contract]}
   - {path: decisioning/observation_state.py, study_ids: [decisioning.observation_contract]}
@@ -224,6 +229,6 @@ studies:
   - id: decisioning.provider_adapter_parity
     type: code_check
     question: Do rule-based and learned providers return the same typed decision contract without duplicate inference?
-    source_paths: [decisioning/contracts.py, decisioning/adapters/sb3.py, decisioning/adapters/rule_based.py]
-    checks: [tests/unit/evaluation/test_decision_provider_rollout.py]
+    source_paths: [decisioning/contracts.py, decisioning/adapters/sb3.py, decisioning/adapters/rule_based.py, decisioning/adapters/tabular.py]
+    checks: [tests/unit/evaluation/test_decision_provider_rollout.py, tests/unit/decisioning/test_tabular_adapter.py]
     outputs: [provider_contract_check]

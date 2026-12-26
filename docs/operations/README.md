@@ -11,6 +11,7 @@ their registered run configuration and artifacts.
 - [Triton environment and resource workflow](triton.md)
 - [Command reference](RUNNING_COMMANDS.md)
 - [Performance engineering](performance.md)
+- [Futures implementation specification](AGENT_IMPLEMENTATION_PLAN.md)
 
 ```{toctree}
 :maxdepth: 1
@@ -19,6 +20,7 @@ their registered run configuration and artifacts.
 triton
 RUNNING_COMMANDS
 performance
+AGENT_IMPLEMENTATION_PLAN
 ```
 
 ```{toctree}

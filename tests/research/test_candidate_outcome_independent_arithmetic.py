@@ -1,6 +1,12 @@
+import hashlib
+
 import numpy as np
 import pandas as pd
 import pytest
+from research_tools.simulation.evaluation import (
+    audit_candidate_outcome_replay_sample as audit_sample,
+)
+from research_tools.simulation.evaluation import verify_candidate_proposal_outcomes as verifier
 from scripts.research.analysis.evaluation.candidate_outcome_reference import (
     independently_replay_outcomes,
 )
@@ -8,6 +14,8 @@ from scripts.research.analysis.evaluation.verify_candidate_proposal_outcomes imp
     _independently_recompute_resolved_values,
     _limit_fill_price_bound_audit,
 )
+
+from evaluation.candidate_outcomes import CandidateOutcomeHorizonMapping
 
 
 def _outcome_id(proposal_id: str, stop: str, target: str) -> str:
@@ -18,12 +26,91 @@ def _outcome_id(proposal_id: str, stop: str, target: str) -> str:
         "proposal_id": proposal_id,
         "stop_choice": stop,
         "target_choice": target,
-        "schema_version": "candidate-conditional-outcome-v2",
+        "horizon_mapping_id": "synthetic-test-horizon-v1",
+        "horizon_cutoff_at": "2025-01-02T10:30:00+00:00",
+        "horizon_bar_grid_sha256": _test_grid_hash(),
+        "schema_version": "candidate-conditional-outcome-v3",
     }
     digest = hashlib.sha256(
         json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
-    return f"co2-{digest[:24]}"
+    return f"co3-{digest[:24]}"
+
+
+def _test_grid() -> pd.DatetimeIndex:
+    return pd.date_range("2025-01-02T09:00:00Z", "2025-01-02T10:30:00Z", freq="min")
+
+
+def _test_grid_hash() -> str:
+    grid = _test_grid()
+    return hashlib.sha256(grid.to_numpy(dtype="datetime64[ns]").view("i8").tobytes()).hexdigest()
+
+
+def _horizon_kwargs(
+    proposals: pd.DataFrame,
+    training_cutoff: pd.Timestamp,
+    *,
+    grid: pd.DatetimeIndex | None = None,
+):
+    grid = _test_grid() if grid is None else pd.DatetimeIndex(grid)
+    grid_utc = grid.tz_convert("UTC")
+    grid_hash = hashlib.sha256(
+        grid_utc.to_numpy(dtype="datetime64[ns]").view("i8").tobytes()
+    ).hexdigest()
+    mappings = {}
+    for row in proposals.to_dict(orient="records"):
+        proposal_id = str(row["proposal_id"])
+        anchor = row.get("eligible_action_fill_time") or row["valid_from"]
+        cutoff = grid[-1].isoformat()
+        if pd.Timestamp(cutoff) < pd.Timestamp(anchor):
+            cutoff = grid[-1].isoformat()
+        mappings[proposal_id] = CandidateOutcomeHorizonMapping(
+            "synthetic-test-horizon-v1", proposal_id, str(anchor), str(cutoff), grid_hash
+        )
+    return {"horizon_mapping_resolver": mappings.__getitem__, "bar_grid": grid}
+
+
+def test_audit_and_packet_verifier_fail_closed_without_registered_horizon_inputs(
+    tmp_path,
+) -> None:
+    with pytest.raises(ValueError, match="registered horizon mapping and complete M1 bar grid"):
+        audit_sample.audit_sample(
+            config_path=tmp_path / "config.yaml",
+            proposal_dir=tmp_path / "proposals",
+            coverage_dir=tmp_path / "coverage",
+            outcome_dir=tmp_path / "outcomes",
+        )
+    with pytest.raises(ValueError, match="registered horizon policy and complete M1 bar grid"):
+        verifier.verify_outcome_packet(
+            config_path=tmp_path / "config.yaml",
+            proposal_dir=tmp_path / "proposals",
+            coverage_dir=tmp_path / "coverage",
+            outcome_dir=tmp_path / "outcomes",
+        )
+    assert not (tmp_path / "outcomes").exists()
+
+
+def test_independent_reference_rejects_second_offset_bar_grid() -> None:
+    grid = _test_grid() + pd.Timedelta(seconds=1)
+    mapping_inputs = _horizon_kwargs(pd.DataFrame(), pd.Timestamp("2025-01-02T10:00:00Z"))
+    mapping_inputs["bar_grid"] = grid
+    with pytest.raises(ValueError, match="minute-open timestamps"):
+        independently_replay_outcomes(
+            pd.DataFrame(),
+            pd.DataFrame(),
+            np.array([], dtype=np.int64),
+            np.array([], dtype=np.float64),
+            np.array([], dtype=np.float64),
+            coverage_cutoffs={},
+            training_cutoff=pd.Timestamp("2025-01-02T10:00:00Z"),
+            **mapping_inputs,
+            slippage_points=0.0,
+            commission_per_lot=0.0,
+            contract_size=1.0,
+            max_quote_wait_ms=60_000,
+            randomized_fill_latency_ms=0.0,
+            limit_require_trade_through=False,
+        )
 
 
 def test_reference_replay_recomputes_market_exit_and_unfilled_limit() -> None:
@@ -87,7 +174,10 @@ def test_reference_replay_recomputes_market_exit_and_unfilled_limit() -> None:
                 "net_r": 1.0 / 1.1,
                 "unresolved_reason": None,
                 "outcome_id": _outcome_id("market", "s", "t"),
-                "schema_version": "candidate-conditional-outcome-v2",
+                "horizon_mapping_id": "synthetic-test-horizon-v1",
+                "horizon_cutoff_at": "2025-01-02T10:30:00+00:00",
+                "horizon_bar_grid_sha256": _test_grid_hash(),
+                "schema_version": "candidate-conditional-outcome-v3",
                 "estimand": "conditional_fixed_entry",
             },
             {
@@ -105,7 +195,10 @@ def test_reference_replay_recomputes_market_exit_and_unfilled_limit() -> None:
                 "net_r": None,
                 "unresolved_reason": None,
                 "outcome_id": _outcome_id("limit", "s", "t"),
-                "schema_version": "candidate-conditional-outcome-v2",
+                "horizon_mapping_id": "synthetic-test-horizon-v1",
+                "horizon_cutoff_at": "2025-01-02T10:30:00+00:00",
+                "horizon_bar_grid_sha256": _test_grid_hash(),
+                "schema_version": "candidate-conditional-outcome-v3",
                 "estimand": "conditional_fixed_entry",
             },
         ]
@@ -119,6 +212,11 @@ def test_reference_replay_recomputes_market_exit_and_unfilled_limit() -> None:
         np.array([100.1, 101.2, 100.2, 100.2]),
         coverage_cutoffs={"market": None, "limit": None},
         training_cutoff=times[3],
+        **_horizon_kwargs(
+            proposals,
+            times[3],
+            grid=_test_grid().tz_convert("America/New_York"),
+        ),
         slippage_points=0.0,
         commission_per_lot=0.0,
         contract_size=1.0,
@@ -144,6 +242,7 @@ def test_reference_replay_recomputes_market_exit_and_unfilled_limit() -> None:
         np.array([100.1, 101.2, 100.2, 100.2]),
         coverage_cutoffs={"market": None, "limit": None},
         training_cutoff=times[3],
+        **_horizon_kwargs(proposals, times[3]),
         slippage_points=0.0,
         commission_per_lot=0.0,
         contract_size=1.0,
@@ -194,7 +293,10 @@ def test_reference_replay_applies_limit_trade_through_contract() -> None:
                 "net_r": None,
                 "unresolved_reason": None,
                 "outcome_id": _outcome_id("limit", "s", "t"),
-                "schema_version": "candidate-conditional-outcome-v2",
+                "horizon_mapping_id": "synthetic-test-horizon-v1",
+                "horizon_cutoff_at": "2025-01-02T10:30:00+00:00",
+                "horizon_bar_grid_sha256": _test_grid_hash(),
+                "schema_version": "candidate-conditional-outcome-v3",
                 "estimand": "conditional_fixed_entry",
             }
         ]
@@ -208,6 +310,7 @@ def test_reference_replay_applies_limit_trade_through_contract() -> None:
         np.array([100.1, 100.1, 100.1]),
         coverage_cutoffs={"limit": None},
         training_cutoff=times[2],
+        **_horizon_kwargs(proposal, times[2]),
         slippage_points=0.0,
         commission_per_lot=0.0,
         contract_size=1.0,
@@ -258,7 +361,10 @@ def test_reference_replay_turns_coverage_censoring_into_unresolved_data() -> Non
                 "net_r": None,
                 "unresolved_reason": "local two-sided quote coverage is incomplete before order expiry",
                 "outcome_id": _outcome_id("limit", "s", "t"),
-                "schema_version": "candidate-conditional-outcome-v2",
+                "horizon_mapping_id": "synthetic-test-horizon-v1",
+                "horizon_cutoff_at": "2025-01-02T10:30:00+00:00",
+                "horizon_bar_grid_sha256": _test_grid_hash(),
+                "schema_version": "candidate-conditional-outcome-v3",
                 "estimand": "conditional_fixed_entry",
             }
         ]
@@ -272,6 +378,7 @@ def test_reference_replay_turns_coverage_censoring_into_unresolved_data() -> Non
         np.array([100.1, 100.1, 100.1]),
         coverage_cutoffs={"limit": times[1]},
         training_cutoff=times[2],
+        **_horizon_kwargs(proposal, times[2]),
         slippage_points=0.0,
         commission_per_lot=0.0,
         contract_size=1.0,
@@ -322,7 +429,10 @@ def test_reference_replay_recomputes_scheduled_session_close() -> None:
                 "net_r": -0.1 / 1.1,
                 "unresolved_reason": None,
                 "outcome_id": _outcome_id("market", "s", "t"),
-                "schema_version": "candidate-conditional-outcome-v2",
+                "horizon_mapping_id": "synthetic-test-horizon-v1",
+                "horizon_cutoff_at": "2025-01-02T10:30:00+00:00",
+                "horizon_bar_grid_sha256": _test_grid_hash(),
+                "schema_version": "candidate-conditional-outcome-v3",
                 "estimand": "conditional_fixed_entry",
             }
         ]
@@ -336,6 +446,7 @@ def test_reference_replay_recomputes_scheduled_session_close() -> None:
         np.array([100.1, 100.1, 100.3]),
         coverage_cutoffs={"market": None},
         training_cutoff=times[2],
+        **_horizon_kwargs(proposals, times[2]),
         slippage_points=0.0,
         commission_per_lot=0.0,
         contract_size=1.0,
@@ -386,7 +497,10 @@ def test_reference_replay_marks_session_close_quote_before_entry_unresolved() ->
                 "net_r": None,
                 "unresolved_reason": "session-close execution quote predates the entry fill",
                 "outcome_id": _outcome_id("market", "s", "t"),
-                "schema_version": "candidate-conditional-outcome-v2",
+                "horizon_mapping_id": "synthetic-test-horizon-v1",
+                "horizon_cutoff_at": "2025-01-02T10:30:00+00:00",
+                "horizon_bar_grid_sha256": _test_grid_hash(),
+                "schema_version": "candidate-conditional-outcome-v3",
                 "estimand": "conditional_fixed_entry",
             }
         ]
@@ -400,6 +514,7 @@ def test_reference_replay_marks_session_close_quote_before_entry_unresolved() ->
         np.array([100.1, 100.1, 100.1]),
         coverage_cutoffs={"market": None},
         training_cutoff=times[2],
+        **_horizon_kwargs(proposals, times[2]),
         slippage_points=0.0,
         commission_per_lot=0.0,
         contract_size=1.0,
@@ -422,6 +537,7 @@ def test_reference_replay_fails_closed_on_randomized_latency() -> None:
             np.array([], dtype=np.float64),
             coverage_cutoffs={},
             training_cutoff=pd.Timestamp("2025-01-02T10:00:00Z"),
+            **_horizon_kwargs(pd.DataFrame(), pd.Timestamp("2025-01-02T10:00:00Z")),
             slippage_points=0.0,
             commission_per_lot=0.0,
             contract_size=1.0,
@@ -605,7 +721,10 @@ def test_server_side_reference_uses_exact_triggering_source_row_on_timestamp_tie
                 "net_r": 1.0,
                 "unresolved_reason": None,
                 "outcome_id": _outcome_id("long", "s", "t"),
-                "schema_version": "candidate-conditional-outcome-v2",
+                "horizon_mapping_id": "synthetic-test-horizon-v1",
+                "horizon_cutoff_at": "2025-01-02T10:30:00+00:00",
+                "horizon_bar_grid_sha256": _test_grid_hash(),
+                "schema_version": "candidate-conditional-outcome-v3",
                 "estimand": "conditional_fixed_entry",
             }
         ]
@@ -621,6 +740,7 @@ def test_server_side_reference_uses_exact_triggering_source_row_on_timestamp_tie
         asks,
         coverage_cutoffs={"long": None},
         training_cutoff=times[3],
+        **_horizon_kwargs(proposal, times[3]),
         slippage_points=0.0,
         commission_per_lot=0.0,
         contract_size=1.0,

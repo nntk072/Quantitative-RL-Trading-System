@@ -8,23 +8,52 @@ This page contains 6 public callable records owned by `experiments.registry.reco
 
 **Purpose:** Two publications state different rows for the same key.
 
-**Exact API:** {py:obj}`experiments.registry.records.RegistryConflictError` · **Source:** [experiments/registry/records.py:42](../../../../experiments/registry/records.py#L42)
+**Exact API:** {py:obj}`experiments.registry.records.RegistryConflictError` · **Source:** [experiments/registry/records.py:47](../../../../experiments/registry/records.py#L47)
 
 **Observed usage:**
 
-1. [production caller: `_reconcile`](../../../../experiments/registry/projection.py#L112)
+1. [production caller: `_publish_baseline_promotion`](../../../../experiments/registry/baseline_promotion.py#L132)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-                if existing is None:
-                    bucket[key] = row
-                elif existing == row:
-                    duplicates[name] += 1
-                else:
-                    raise RegistryConflictError(f"{name} {key} is stated differently twice")
-    return tables, dict(duplicates)
+            row["run_id"] == source_run_id for row in publication.tables.get("run_specs", ())
+        )
+        for row in publication.tables.get("baseline_promotions", ()):
+            previous = existing_promotions.setdefault(row["promotion_id"], row)
+            if previous != row:
+                raise RegistryConflictError(
+                    f"baseline promotion {row['promotion_id']} has conflicting published rows"
+                )
+    if not source_found:
+        raise RegistryIntegrityError(
+            f"baseline promotion source run is not registered: {source_run_id}"
+        )
+    manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
+# … caller assertions omitted …
+```
+
+2. [production caller: `promote_and_publish_baseline`](../../../../experiments/registry/baseline_promotion.py#L236)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            or (
+                expected_source_sha256 is not None
+                and stored_promotion.get("source_sha256") != expected_source_sha256
+            )
+        ):
+            raise RegistryConflictError(
+                "existing baseline destination conflicts with requested promotion"
+            )
+        payload = promoted_path / "payload"
+        if not payload.exists() or payload_sha256(payload) != stored_promotion.get(
+            "payload_sha256"
+        ):
+            raise RegistryIntegrityError(
+# … caller assertions omitted …
 ```
 
 **Workflow context:**
@@ -38,51 +67,61 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** A publication, row, reference or reconciliation check failed; the projection is refused.
 
-**Exact API:** {py:obj}`experiments.registry.records.RegistryIntegrityError` · **Source:** [experiments/registry/records.py:38](../../../../experiments/registry/records.py#L38)
+**Exact API:** {py:obj}`experiments.registry.records.RegistryIntegrityError` · **Source:** [experiments/registry/records.py:43](../../../../experiments/registry/records.py#L43)
 
 **Observed usage:**
 
-1. [production caller: `record_checkpoint`](../../../../experiments/registry/checkpoint_completion.py#L103)
+1. [production caller: `publish_baseline_promotion`](../../../../experiments/registry/baseline_promotion.py#L71)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-    kind, declared_sha, steps = declared_checkpoint(manifest)
-    if not checkpoint_path.is_file():
-        raise ValueError(f"checkpoint file is missing: {checkpoint_path}")
-    actual_sha = _sha256_file(checkpoint_path)
-    if actual_sha != declared_sha:
+def publish_baseline_promotion(
+    layout: RegistryLayout,
+    *,
+    promotion_id: str,
+    source_run_id: str,
+    manifest_bytes: bytes,
+    validation_evidence_bytes: bytes,
+    status: str,
+    decided_at: str,
+    producer: str = "baseline-promotion",
+) -> Publication:
+    if status == "promoted":
         raise RegistryIntegrityError(
-            f"checkpoint SHA-256 {actual_sha} does not match the manifest's {declared_sha}"
+            "promoted status requires promote_and_publish_baseline validation"
         )
-    layout = RegistryLayout(root)
-    blobs = BlobStore(layout.blobs)
-    ref = blobs.put_file(checkpoint_path, media_type=CHECKPOINT_MEDIA_TYPE)
-    attempt = attempt_key(identity, attempt_number)
-    rows = {
-# … caller assertions omitted …
+    return _publish_baseline_promotion(
+        layout,
+        promotion_id=promotion_id,
+        source_run_id=source_run_id,
+        manifest_bytes=manifest_bytes,
+        validation_evidence_bytes=validation_evidence_bytes,
+        status=status,
+        decided_at=decided_at,
+        producer=producer,
+    )
 ```
 
-2. [production caller: `_check_arm_reconciliation`](../../../../experiments/registry/projection.py#L132)
+2. [production caller: `_publish_baseline_promotion`](../../../../experiments/registry/baseline_promotion.py#L136)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    for row in tables.get("comparison_memberships", {}).values():
-        by_study[row["study_id"]].append(row)
-    for (study_id,), study in tables.get("study_specs", {}).items():
-        members = by_study.get(study_id, [])
-        if len(members) != study["expected_arm_seed_pairs"]:
-            raise RegistryIntegrityError(
-                f"study {study_id}: {len(members)} arm-seed memberships, "
-                f"expected {study['expected_arm_seed_pairs']}"
-            )
-        distinct = {member["run_id"] for member in members}
-        if len(distinct) != study["expected_unique_runs"]:
-            raise RegistryIntegrityError(
-                f"study {study_id}: {len(distinct)} unique runs, "
-                f"expected {study['expected_unique_runs']}"
+            if previous != row:
+                raise RegistryConflictError(
+                    f"baseline promotion {row['promotion_id']} has conflicting published rows"
+                )
+    if not source_found:
+        raise RegistryIntegrityError(
+            f"baseline promotion source run is not registered: {source_run_id}"
+        )
+    manifest_digest = hashlib.sha256(manifest_bytes).hexdigest()
+    evidence_digest = hashlib.sha256(validation_evidence_bytes).hexdigest()
+    if manifest_digest == evidence_digest:
+        raise RegistryIntegrityError(
+            "baseline manifest and validation evidence must have distinct roles"
 # … caller assertions omitted …
 ```
 
@@ -97,45 +136,41 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Locations of the canonical publications, blob store and disposable read model.
 
-**Exact API:** {py:obj}`experiments.registry.records.RegistryLayout` · **Source:** [experiments/registry/records.py:47](../../../../experiments/registry/records.py#L47)
+**Exact API:** {py:obj}`experiments.registry.records.RegistryLayout` · **Source:** [experiments/registry/records.py:52](../../../../experiments/registry/records.py#L52)
 
 **Inputs and outputs:**
 
 **Observed usage:**
 
-1. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L27)
+1. [test fixture: `test_synthetic_run_publication_joins_each_dev_arm_model_and_ledger`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L303)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def _comparison_view(tmp_path: Path) -> Table:
+def test_synthetic_run_publication_joins_each_dev_arm_model_and_ledger(
+    tmp_path: Path,
+) -> None:
     layout = RegistryLayout(tmp_path / "registry")
-    support.publish_study(layout, tmp_path / "work")
-    rebuild_registry(layout, BlobStore(layout.blobs))
-    con = open_registry(layout, BlobStore(layout.blobs))
-    try:
-        return queries.compare_metrics(con, metric="avg_trade")
-    finally:
-        con.close()
+    work = tmp_path / "study-work"
+    work.mkdir()
+    plan, _ = registry_support.publish_study(layout, work)
+    blobs = BlobStore(layout.blobs)
+    identity = plan.runs[0].identity
+# … caller assertions omitted …
 ```
 
-2. [test fixture: `test_attempts_are_published_to_the_run_registry`](../../../../tests/integration/parity/test_experiment_run_resume_identity.py#L266)
+2. [test fixture: `test_process_exit_leaves_registered_attempt_unresolved_for_recovery`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L658)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-
-    assert (
-        _run_controller(monkeypatch, controller_root, resume=False, variant_effective=recorded) == 1
-    )
-
-    layout = RegistryLayout(out / "registry")
-    blobs = BlobStore(layout.blobs)
-    rebuild_registry(layout, blobs)
-    con = open_registry(layout, blobs)
-    try:
-        rows = con.execute(
+def test_process_exit_leaves_registered_attempt_unresolved_for_recovery(tmp_path: Path) -> None:
+    layout = RegistryLayout(tmp_path / "registry")
+    work = tmp_path / "study-work"
+    work.mkdir()
+    plan, _effective = registry_support.publish_study(layout, work)
+    identity = plan.runs[0].identity
+    config_path = tmp_path / "config.yaml"
 # … caller assertions omitted …
 ```
 
@@ -152,7 +187,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the blob store root used for content-addressed objects.
 
-**Exact API:** {py:obj}`experiments.registry.records.RegistryLayout.blobs` · **Source:** [experiments/registry/records.py:66](../../../../experiments/registry/records.py#L66)
+**Exact API:** {py:obj}`experiments.registry.records.RegistryLayout.blobs` · **Source:** [experiments/registry/records.py:71](../../../../experiments/registry/records.py#L71)
 
 **Inputs and outputs:**
 
@@ -164,35 +199,44 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `publish_study`](../../../../tests/integration/parity/result_registry_support.py#L302)
+1. [test fixture: `test_synthetic_run_publication_joins_each_dev_arm_model_and_ledger`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L307)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-    families, plan, effective = synthetic_effective()
+# … caller setup omitted …
+) -> None:
+    layout = RegistryLayout(tmp_path / "registry")
+    work = tmp_path / "study-work"
+    work.mkdir()
+    plan, _ = registry_support.publish_study(layout, work)
     blobs = BlobStore(layout.blobs)
-    publish_rows(
-        layout,
-        "planner",
-        merge_rows(
-            dataset_and_feature_rows(),
+    identity = plan.runs[0].identity
+    con = open_registry(layout, blobs)
+    try:
+        identity = registered_run_identity(
+            con, study_id=registry_support.STUDY, run_id=identity.run_id
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L29)
+2. [test fixture: `test_process_exit_leaves_registered_attempt_unresolved_for_recovery`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L704)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def _comparison_view(tmp_path: Path) -> Table:
-    layout = RegistryLayout(tmp_path / "registry")
-    support.publish_study(layout, tmp_path / "work")
-    rebuild_registry(layout, BlobStore(layout.blobs))
-    con = open_registry(layout, BlobStore(layout.blobs))
+# … caller setup omitted …
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode == 23, completed.stderr
+
+    blobs = BlobStore(layout.blobs)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
     try:
-        return queries.compare_metrics(con, metric="avg_trade")
+        unresolved = incomplete_attempts(con).rows
     finally:
-        con.close()
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -208,7 +252,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the disposable DuckDB read model path.
 
-**Exact API:** {py:obj}`experiments.registry.records.RegistryLayout.database` · **Source:** [experiments/registry/records.py:75](../../../../experiments/registry/records.py#L75)
+**Exact API:** {py:obj}`experiments.registry.records.RegistryLayout.database` · **Source:** [experiments/registry/records.py:80](../../../../experiments/registry/records.py#L80)
 
 **Inputs and outputs:**
 
@@ -220,7 +264,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_a_failed_rebuild_removes_its_staging_file_and_keeps_the_model`](../../../../tests/integration/parity/test_result_registry_guards.py#L160)
+1. [test fixture: `test_a_failed_rebuild_removes_its_staging_file_and_keeps_the_model`](../../../../tests/integration/parity/test_result_registry_guards.py#L164)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -240,7 +284,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_lineage_detects_a_read_model_that_disagrees_with_its_chunks`](../../../../tests/integration/parity/test_result_registry_guards.py#L423)
+2. [test fixture: `test_lineage_detects_a_read_model_that_disagrees_with_its_chunks`](../../../../tests/integration/parity/test_result_registry_guards.py#L654)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -271,7 +315,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the directory of canonical publication files.
 
-**Exact API:** {py:obj}`experiments.registry.records.RegistryLayout.publications` · **Source:** [experiments/registry/records.py:57](../../../../experiments/registry/records.py#L57)
+**Exact API:** {py:obj}`experiments.registry.records.RegistryLayout.publications` · **Source:** [experiments/registry/records.py:62](../../../../experiments/registry/records.py#L62)
 
 **Inputs and outputs:**
 
@@ -283,7 +327,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_republish_metrics_as_version_zero`](../../../../tests/integration/parity/test_result_registry_projection.py#L377)
+1. [test fixture: `_republish_metrics_as_version_zero`](../../../../tests/integration/parity/test_result_registry_projection.py#L617)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

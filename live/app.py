@@ -8,6 +8,7 @@ Commands:
 - ``halt``: Raise the operator emergency halt with a reason.
 - ``resume``: Clear the operator emergency halt file.
 - ``product-gate``: Check that every required artifact of the product gate is present.
+- ``watchdog``: Evaluate one timestamped health snapshot against an explicit policy file.
 
 Paper mode is the only mode in this application: it uses the mock broker and never connects to a
 broker. Live activation is a separate operator decision outside this program.
@@ -20,6 +21,7 @@ import csv
 import json
 import sys
 from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +34,13 @@ from live.operability.halt import EmergencyHalt
 from live.operability.logging import StructuredLogger
 from live.operability.metrics import Registry
 from live.operability.slo import Objective, evaluate
+from live.operability.watchdog import (
+    DriftStatus,
+    HealthSnapshot,
+    TimedEvidence,
+    WatchdogPolicy,
+    evaluate_watchdog,
+)
 
 REPO = Path(__file__).resolve().parents[1]
 REQUIRED_RUNBOOKS = (
@@ -153,7 +162,10 @@ def run_paper(args: argparse.Namespace) -> int:
             runtime.process(quote.receive_ns)
             for at_ns, intent in intents:
                 if at_ns == quote.receive_ns:
-                    result = runtime.submit(intent, quote.receive_ns)
+                    # The paper intent-file schema has no trusted action class or
+                    # timestamped OMS/drift health source. Keep it explicitly
+                    # unclassified so the runtime refuses it before broker dispatch.
+                    result = runtime.submit(intent, quote.receive_ns, dispatch_action=None)
                     if result.outcome == "sent":
                         sent.inc()
                     else:
@@ -258,6 +270,95 @@ def run_product_gate(args: argparse.Namespace) -> int:
     return 0 if not missing else 4
 
 
+def _parse_timed_evidence(raw: Any) -> TimedEvidence | None:
+    """Decode one optional timed health observation from a JSON mapping.
+
+    Args:
+        raw: JSON object with ``source_id``, ``value``, and ISO-8601 ``observed_at``, or ``None``.
+
+    Returns:
+        Decoded ``TimedEvidence``, or ``None`` when ``raw`` is ``None``.
+
+    Raises:
+        ValueError: If ``raw`` is not a valid mapping or contains invalid fields.
+    """
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("timed evidence entry must be a JSON object")
+    source_id = raw.get("source_id")
+    value = raw.get("value")
+    observed_at = raw.get("observed_at")
+    if (
+        not isinstance(source_id, str)
+        or not isinstance(value, bool)
+        or not isinstance(observed_at, str)
+    ):
+        raise ValueError("timed evidence requires string source_id, bool value, and observed_at")
+    return TimedEvidence(
+        source_id=source_id,
+        value=value,
+        observed_at=datetime.fromisoformat(observed_at),
+    )
+
+
+def run_watchdog(args: argparse.Namespace) -> int:
+    """Evaluate one timestamped health snapshot in a separate fail-closed process.
+
+    Never synthesizes timestamps or thresholds, never clears hard latches, and never
+    issues broker or risk-mutation actions.
+
+    Args:
+        args: Parsed command-line arguments containing ``policy`` and ``snapshot`` JSON paths.
+
+    Returns:
+        ``0`` only when ``entry_dispatch_allowed`` is ``True``; ``2`` otherwise.
+    """
+    try:
+        policy_raw = json.loads(Path(args.policy).read_text(encoding="utf-8"))
+        snapshot_raw = json.loads(Path(args.snapshot).read_text(encoding="utf-8"))
+        if not isinstance(policy_raw, dict) or not isinstance(snapshot_raw, dict):
+            raise ValueError("policy and snapshot files must contain JSON objects")
+        policy = WatchdogPolicy(
+            heartbeat_max_age_seconds=policy_raw["heartbeat_max_age_seconds"],
+            market_data_max_age_seconds=policy_raw["market_data_max_age_seconds"],
+            oms_max_age_seconds=policy_raw["oms_max_age_seconds"],
+        )
+        evaluated_at_raw = snapshot_raw.get("evaluated_at")
+        if not isinstance(evaluated_at_raw, str):
+            raise ValueError("snapshot requires an ISO-8601 evaluated_at string")
+        drift_raw = snapshot_raw.get("drift_status")
+        drift_status = None if drift_raw is None else DriftStatus(drift_raw)
+        hard_latch_raw = snapshot_raw.get("hard_latch_active")
+        if hard_latch_raw is not None and not isinstance(hard_latch_raw, bool):
+            raise ValueError("hard_latch_active must be boolean or null")
+        snapshot = HealthSnapshot(
+            evaluated_at=datetime.fromisoformat(evaluated_at_raw),
+            heartbeat=_parse_timed_evidence(snapshot_raw.get("heartbeat")),
+            market_data=_parse_timed_evidence(snapshot_raw.get("market_data")),
+            oms_ready=_parse_timed_evidence(snapshot_raw.get("oms_ready")),
+            hard_latch_active=hard_latch_raw,
+            drift_status=drift_status,
+        )
+        decision = evaluate_watchdog(snapshot, policy)
+    except (KeyError, OSError, TypeError, ValueError, json.JSONDecodeError):
+        print(
+            json.dumps(
+                {
+                    "entry_dispatch_allowed": False,
+                    "reasons": ["invalid_watchdog_input"],
+                    "heartbeat_age_seconds": None,
+                    "market_data_age_seconds": None,
+                    "oms_age_seconds": None,
+                },
+                sort_keys=True,
+            )
+        )
+        return 2
+    print(json.dumps(asdict(decision), sort_keys=True))
+    return 0 if decision.entry_dispatch_allowed else 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Return the argument parser for every command.
 
@@ -298,6 +399,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     gate = sub.add_parser("product-gate", help="check the required product artifacts")
     gate.set_defaults(func=run_product_gate)
+
+    watchdog = sub.add_parser(
+        "watchdog", help="evaluate one timestamped health snapshot against an explicit policy"
+    )
+    watchdog.add_argument("--policy", required=True)
+    watchdog.add_argument("--snapshot", required=True)
+    watchdog.set_defaults(func=run_watchdog)
     return parser
 
 

@@ -28,7 +28,10 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from evaluation.candidate_execution import replay_candidate_proposal
-from evaluation.candidate_outcomes import CandidateConditionalOutcome
+from evaluation.candidate_outcomes import (
+    CandidateConditionalOutcome,
+    CandidateOutcomeHorizonMapping,
+)
 from evaluation.candidate_proposals import CandidateProposal, CandidateProposalGeometry
 from market_data.loading.ticks import TickBook
 from trading.execution import adverse_tick_fill_quote
@@ -210,7 +213,8 @@ def replay_scenario(
     scenario: CostScenario,
     *,
     observed_until: pd.Timestamp,
-    exit_horizon: pd.Timestamp,
+    horizon_mapping: CandidateOutcomeHorizonMapping,
+    bar_grid: pd.DatetimeIndex,
     session_close: pd.Timestamp | None,
     slippage_points: float,
     commission_per_lot: float,
@@ -229,7 +233,8 @@ def replay_scenario(
         book: Recorded quotes.
         scenario: Cost multipliers.
         observed_until: Last timestamp with quote observations.
-        exit_horizon: Latest exit observation time.
+        horizon_mapping: Registry-resolved proposal horizon.
+        bar_grid: Complete M1 timestamp index used by the mapping.
         session_close: Forced-flat time, or ``None``.
         slippage_points: Configured adverse slippage at multiplier one.
         commission_per_lot: Configured commission at multiplier one.
@@ -241,6 +246,7 @@ def replay_scenario(
         Canonical conditional outcome.
     """
     start = pd.Timestamp(proposal.eligible_action_fill_time or proposal.valid_from)
+    exit_horizon = pd.Timestamp(horizon_mapping.cutoff_at)
     last = exit_horizon if session_close is None else max(exit_horizon, session_close)
     window = _window(book, start.value, last.value, scenario.spread_mult)
     slippage = slippage_points * scenario.slippage_mult
@@ -281,7 +287,8 @@ def replay_scenario(
         stop_choice=proposal.selected_stop_choice[0],
         target_choice=proposal.selected_target_choice[0],
         observed_until=observed_until,
-        exit_horizon=exit_horizon,
+        horizon_mapping=horizon_mapping,
+        bar_grid=bar_grid,
         session_close_time=session_close,
         max_quote_wait_ms=max_quote_wait_ms,
         tick_fill_slippage_points=slippage,

@@ -6,10 +6,14 @@ import pytest
 from evaluation import (
     CandidateBinaryLabel,
     CandidateConditionalOutcome,
+    CandidateLabelCriterion,
     candidate_supervised_label,
     partition_candidate_labels,
 )
-from evaluation.candidate_outcomes import candidate_interval_uniqueness_weights
+from evaluation.candidate_outcomes import (
+    CandidateOutcomeHorizonMapping,
+    candidate_interval_uniqueness_weights,
+)
 from evaluation.candidate_proposals import CandidateProposal
 
 
@@ -26,6 +30,9 @@ class _OutcomeValues(TypedDict):
     order_expires_at: str
     stop_choice: str
     target_choice: str
+    horizon_mapping_id: str
+    horizon_cutoff_at: str
+    horizon_bar_grid_sha256: str
     fill_time: NotRequired[str | None]
     fill_price: NotRequired[float | None]
     exit_time: NotRequired[str | None]
@@ -43,6 +50,9 @@ def _outcome(**overrides: Any) -> CandidateConditionalOutcome:
         "order_expires_at": "2025-01-02T10:02:00Z",
         "stop_choice": "swing_low",
         "target_choice": "tp1",
+        "horizon_mapping_id": "synthetic-test-horizon-v1",
+        "horizon_cutoff_at": "2025-01-02T11:00:00Z",
+        "horizon_bar_grid_sha256": "0" * 64,
         "fill_time": "2025-01-02T10:01:00Z",
         "fill_price": 100.5,
         "exit_time": "2025-01-02T10:02:00Z",
@@ -76,6 +86,44 @@ def _proposal(**overrides: Any) -> CandidateProposal:
     return CandidateProposal(**values)  # type: ignore[arg-type]
 
 
+def _criterion() -> CandidateLabelCriterion:
+    return CandidateLabelCriterion(
+        criterion_id="synthetic-nonnegative-net-return-v1",
+        input_unit="R",
+        evaluator=lambda value, unit: int(unit == "R" and value > 0.0),
+    )
+
+
+def test_registry_horizon_record_conversion_validates_proposal_and_grid() -> None:
+    import hashlib
+
+    import pandas as pd
+
+    proposal = _proposal()
+    grid = pd.date_range("2025-01-02T10:01:00Z", periods=4, freq="min")
+    digest = hashlib.sha256(grid.to_numpy(dtype="datetime64[ns]").view("i8").tobytes()).hexdigest()
+    record = {
+        "mapping_id": "registered-map-v1",
+        "proposal_id": proposal.proposal_id,
+        "anchor_at": "2025-01-02T10:01:00Z",
+        "cutoff_at": "2025-01-02T10:04:00Z",
+        "bar_grid_sha256": digest,
+    }
+    mapping = CandidateOutcomeHorizonMapping.from_registry_record(record, proposal, grid)
+    assert mapping.mapping_id == "registered-map-v1"
+    with pytest.raises(ValueError, match="belongs to another proposal"):
+        CandidateOutcomeHorizonMapping.from_registry_record(
+            {**record, "proposal_id": "other-proposal"}, proposal, grid
+        )
+
+
+def _label(**values: Any) -> CandidateBinaryLabel:
+    values.setdefault("criterion_id", "synthetic-test-criterion-v1")
+    values.setdefault("criterion_input_unit", "R")
+    values.setdefault("outcome_id", "co3-synthetic-test-outcome")
+    return CandidateBinaryLabel(**values)
+
+
 def test_outcome_identity_is_stable_and_bracket_specific() -> None:
     first = _outcome()
     same = _outcome()
@@ -83,7 +131,8 @@ def test_outcome_identity_is_stable_and_bracket_specific() -> None:
 
     assert first.outcome_id == same.outcome_id
     assert first.outcome_id != other_bracket.outcome_id
-    assert first.to_record()["schema_version"] == "candidate-conditional-outcome-v2"
+    assert first.outcome_id != _outcome(horizon_mapping_id="synthetic-other-v1").outcome_id
+    assert first.to_record()["schema_version"] == "candidate-conditional-outcome-v3"
 
 
 def test_unresolved_fill_preserves_fill_without_return_label() -> None:
@@ -184,7 +233,7 @@ def test_unresolved_fill_requires_both_timestamp_and_price() -> None:
 def test_resolved_outcome_requires_chronological_complete_execution() -> None:
     outcome = _outcome()
     assert outcome.estimand == "conditional_fixed_entry"
-    assert outcome.to_record()["schema_version"] == "candidate-conditional-outcome-v2"
+    assert outcome.to_record()["schema_version"] == "candidate-conditional-outcome-v3"
 
     with pytest.raises(ValueError, match="requires fill, exit, and net R"):
         replace(outcome, net_r=None)
@@ -212,8 +261,9 @@ def test_resolved_outcome_requires_one_supported_exit_reason(
 
 def test_candidate_supervised_label_uses_resolved_net_return_and_full_interval() -> None:
     proposal = _proposal(proposal_id="cp1-example")
-    positive = candidate_supervised_label(proposal, _outcome(net_r=0.25))
-    zero = candidate_supervised_label(proposal, _outcome(net_r=0.0))
+    criterion = _criterion()
+    positive = candidate_supervised_label(proposal, _outcome(net_r=0.25), criterion)
+    zero = candidate_supervised_label(proposal, _outcome(net_r=0.0), criterion)
     unresolved = candidate_supervised_label(
         proposal,
         _outcome(
@@ -224,6 +274,7 @@ def test_candidate_supervised_label_uses_resolved_net_return_and_full_interval()
             net_r=None,
             unresolved_reason="missing exit quote",
         ),
+        criterion,
     )
 
     assert positive is not None
@@ -234,11 +285,90 @@ def test_candidate_supervised_label_uses_resolved_net_return_and_full_interval()
     )
     assert zero is not None and zero.target == 0
     assert unresolved is None
+    assert positive.criterion_id == criterion.criterion_id
+    assert positive.criterion_input_unit == "R"
+    assert positive.outcome_id == _outcome(net_r=0.25).outcome_id
+    other_criterion = CandidateLabelCriterion(
+        "synthetic-other-v1", "R", lambda value, _unit: value > 0.0
+    )
+    other_label = candidate_supervised_label(proposal, _outcome(net_r=0.25), other_criterion)
+    assert other_label is not None
+    assert positive.label_id != other_label.label_id
+
+
+def test_candidate_label_criterion_rejects_units_not_owned_by_the_input_value() -> None:
+    with pytest.raises(ValueError, match="input_unit='R'"):
+        CandidateLabelCriterion("synthetic-usd-v1", "USD", lambda _value, _unit: True)
+
+
+def test_candidate_binary_label_rejects_non_r_input_unit() -> None:
+    with pytest.raises(ValueError, match="criterion_input_unit='R'"):
+        _label(
+            proposal_id="usd-label",
+            decision_at="2025-01-02T10:00:00Z",
+            outcome_end_at="2025-01-02T10:01:00Z",
+            target=1,
+            net_r=0.5,
+            criterion_input_unit="USD",
+        )
+
+
+def test_candidate_binary_label_requires_finite_realized_net_return() -> None:
+    with pytest.raises(ValueError, match="net_r is required"):
+        _label(
+            proposal_id="missing-net-return",
+            decision_at="2025-01-02T10:00:00Z",
+            outcome_end_at="2025-01-02T10:01:00Z",
+            target=0,
+            net_r=None,
+        )
+
+
+def test_candidate_binary_label_requires_source_outcome_identity() -> None:
+    with pytest.raises(ValueError, match="outcome_id is required"):
+        _label(
+            proposal_id="missing-outcome-link",
+            decision_at="2025-01-02T10:00:00Z",
+            outcome_end_at="2025-01-02T10:01:00Z",
+            target=0,
+            net_r=0.0,
+            outcome_id="",
+        )
+
+
+def test_candidate_label_partition_rejects_mixed_criterion_contracts() -> None:
+    labels = (
+        _label(
+            proposal_id="criterion-a",
+            decision_at="2025-01-02T10:00:00Z",
+            outcome_end_at="2025-01-02T10:01:00Z",
+            target=1,
+            net_r=0.5,
+            criterion_id="criterion-a-v1",
+        ),
+        _label(
+            proposal_id="criterion-b",
+            decision_at="2025-01-02T10:10:00Z",
+            outcome_end_at="2025-01-02T10:11:00Z",
+            target=1,
+            net_r=0.5,
+            criterion_id="criterion-b-v1",
+        ),
+    )
+    with pytest.raises(ValueError, match="one criterion ID and input unit"):
+        partition_candidate_labels(
+            labels,
+            training_start="2025-01-02T00:00:00Z",
+            training_end="2025-01-02T10:00:00Z",
+            validation_start="2025-01-02T10:10:00Z",
+            validation_end="2025-01-02T11:00:00Z",
+        )
 
 
 def test_candidate_label_split_purges_cross_boundary_and_censors_late_validation() -> None:
     proposal = _proposal(proposal_id="cp1-example")
-    in_fit = candidate_supervised_label(proposal, _outcome())
+    criterion = _criterion()
+    in_fit = candidate_supervised_label(proposal, _outcome(), criterion)
     crossing = candidate_supervised_label(
         _proposal(
             proposal_id="cp2-crossing",
@@ -252,6 +382,7 @@ def test_candidate_label_split_purges_cross_boundary_and_censors_late_validation
             evaluated_until="2025-01-02T10:05:00Z",
             exit_time="2025-01-02T10:05:00Z",
         ),
+        criterion,
     )
     validation = candidate_supervised_label(
         _proposal(
@@ -269,6 +400,7 @@ def test_candidate_label_split_purges_cross_boundary_and_censors_late_validation
             fill_time="2025-01-02T10:12:00Z",
             exit_time="2025-01-02T10:13:00Z",
         ),
+        criterion,
     )
     late_validation = candidate_supervised_label(
         _proposal(
@@ -286,6 +418,7 @@ def test_candidate_label_split_purges_cross_boundary_and_censors_late_validation
             fill_time="2025-01-02T10:16:00Z",
             exit_time="2025-01-02T10:17:00Z",
         ),
+        criterion,
     )
     assert in_fit is not None and crossing is not None
     assert validation is not None and late_validation is not None
@@ -325,21 +458,21 @@ def test_candidate_label_split_rejects_nonchronological_windows() -> None:
 def test_candidate_label_split_preserves_submicrosecond_boundaries() -> None:
     boundary = "2025-01-02T10:02:00.000000000Z"
     labels = (
-        CandidateBinaryLabel(
+        _label(
             proposal_id="ends-at-boundary",
             decision_at="2025-01-02T10:00:00Z",
             outcome_end_at=boundary,
             target=1,
             net_r=0.5,
         ),
-        CandidateBinaryLabel(
+        _label(
             proposal_id="ends-after-boundary",
             decision_at="2025-01-02T10:00:00Z",
             outcome_end_at="2025-01-02T10:02:00.000000001Z",
             target=0,
             net_r=-0.5,
         ),
-        CandidateBinaryLabel(
+        _label(
             proposal_id="decision-after-boundary",
             decision_at="2025-01-02T10:02:00.000000001Z",
             outcome_end_at="2025-01-02T10:02:00.000000001Z",
@@ -362,7 +495,7 @@ def test_candidate_label_split_preserves_submicrosecond_boundaries() -> None:
 
 
 def test_candidate_label_split_preserves_submicrosecond_role_start() -> None:
-    label = CandidateBinaryLabel(
+    label = _label(
         proposal_id="before-fit-start",
         decision_at="2025-01-02T00:00:00Z",
         outcome_end_at="2025-01-02T00:00:00Z",
@@ -383,7 +516,7 @@ def test_candidate_label_split_preserves_submicrosecond_role_start() -> None:
 
 def test_candidate_label_rejects_outcome_ending_before_decision_by_one_nanosecond() -> None:
     with pytest.raises(ValueError, match="outcome_end_at must not precede decision_at"):
-        CandidateBinaryLabel(
+        _label(
             proposal_id="crossing-nanosecond",
             decision_at="2025-01-02T10:00:00.000000001Z",
             outcome_end_at="2025-01-02T10:00:00Z",
@@ -394,14 +527,14 @@ def test_candidate_label_rejects_outcome_ending_before_decision_by_one_nanosecon
 
 def test_candidate_interval_uniqueness_preserves_nanosecond_overlap() -> None:
     labels = (
-        CandidateBinaryLabel(
+        _label(
             proposal_id="two-nanoseconds",
             decision_at="2025-01-02T10:00:00.000000000Z",
             outcome_end_at="2025-01-02T10:00:00.000000002Z",
             target=0,
             net_r=0.0,
         ),
-        CandidateBinaryLabel(
+        _label(
             proposal_id="one-nanosecond-overlap",
             decision_at="2025-01-02T10:00:00.000000001Z",
             outcome_end_at="2025-01-02T10:00:00.000000002Z",
@@ -419,14 +552,14 @@ def test_candidate_interval_uniqueness_weights_measure_overlap_duration() -> Non
     from evaluation.candidate_outcomes import candidate_interval_uniqueness_weights
 
     labels = (
-        CandidateBinaryLabel(
+        _label(
             proposal_id="first",
             decision_at="2025-01-02T10:00:00Z",
             outcome_end_at="2025-01-02T10:10:00Z",
             target=1,
             net_r=0.5,
         ),
-        CandidateBinaryLabel(
+        _label(
             proposal_id="second",
             decision_at="2025-01-02T10:05:00Z",
             outcome_end_at="2025-01-02T10:15:00Z",
@@ -444,14 +577,14 @@ def test_candidate_interval_uniqueness_weights_do_not_cross_strata() -> None:
     from evaluation.candidate_outcomes import candidate_interval_uniqueness_weights
 
     labels = (
-        CandidateBinaryLabel(
+        _label(
             proposal_id="first",
             decision_at="2025-01-02T10:00:00Z",
             outcome_end_at="2025-01-02T10:10:00Z",
             target=1,
             net_r=0.5,
         ),
-        CandidateBinaryLabel(
+        _label(
             proposal_id="second",
             decision_at="2025-01-02T10:05:00Z",
             outcome_end_at="2025-01-02T10:15:00Z",
@@ -468,7 +601,7 @@ def test_candidate_interval_uniqueness_weights_do_not_cross_strata() -> None:
 def test_candidate_interval_uniqueness_weights_validate_strata_and_empty_intervals() -> None:
     from evaluation.candidate_outcomes import candidate_interval_uniqueness_weights
 
-    zero_duration = CandidateBinaryLabel(
+    zero_duration = _label(
         proposal_id="instant",
         decision_at="2025-01-02T10:00:00Z",
         outcome_end_at="2025-01-02T10:00:00Z",
@@ -480,15 +613,99 @@ def test_candidate_interval_uniqueness_weights_validate_strata_and_empty_interva
         candidate_interval_uniqueness_weights((zero_duration,), strata=())
 
 
-def test_candidate_binary_label_rejects_target_that_disagrees_with_net_return() -> None:
-    with pytest.raises(ValueError, match="must match the resolved net return sign"):
-        CandidateBinaryLabel(
-            proposal_id="cp1-example",
-            decision_at="2025-01-02T10:01:00Z",
-            outcome_end_at="2025-01-02T10:02:00Z",
-            target=1,
-            net_r=0.0,
-        )
+def test_candidate_supervised_label_persists_criterion_owned_equality_result() -> None:
+    criterion = CandidateLabelCriterion(
+        criterion_id="synthetic-zero-is-positive-v1",
+        input_unit="R",
+        evaluator=lambda value, unit: int(unit == "R" and value >= 0.0),
+    )
+
+    label = candidate_supervised_label(
+        _proposal(proposal_id="cp1-example"), _outcome(net_r=0.0), criterion
+    )
+
+    assert label is not None
+    assert label.target == 1
+    assert label.net_r == 0.0
+    assert label.criterion_id == "synthetic-zero-is-positive-v1"
+    assert label.criterion_input_unit == "R"
+
+
+def test_candidate_supervised_label_leaves_unresolved_outcome_unlabeled() -> None:
+    outcome = _outcome(
+        status="unresolved_data",
+        exit_time=None,
+        exit_price=None,
+        exit_reason=None,
+        net_r=None,
+        unresolved_reason="missing exit quote",
+    )
+
+    assert (
+        candidate_supervised_label(_proposal(proposal_id="cp1-example"), outcome, _criterion())
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "overrides"),
+    [
+        (
+            "unfilled_expired",
+            {
+                "evaluated_until": "2025-01-02T10:02:00Z",
+                "fill_time": None,
+                "fill_price": None,
+                "exit_time": None,
+                "exit_price": None,
+                "exit_reason": None,
+                "net_r": None,
+            },
+        ),
+        (
+            "censored_order_horizon",
+            {
+                "evaluated_until": "2025-01-02T10:01:30Z",
+                "fill_time": None,
+                "fill_price": None,
+                "exit_time": None,
+                "exit_price": None,
+                "exit_reason": None,
+                "net_r": None,
+            },
+        ),
+        (
+            "censored_exit_horizon",
+            {
+                "exit_time": None,
+                "exit_price": None,
+                "exit_reason": None,
+                "net_r": None,
+            },
+        ),
+    ],
+)
+def test_candidate_supervised_label_leaves_nonresolved_execution_unlabeled(
+    status: str, overrides: dict[str, object]
+) -> None:
+    outcome = _outcome(status=status, **overrides)
+
+    assert (
+        candidate_supervised_label(_proposal(proposal_id="cp1-example"), outcome, _criterion())
+        is None
+    )
+
+
+def test_candidate_supervised_label_requires_explicit_criterion() -> None:
+    with pytest.raises(ValueError, match="criterion is required"):
+        candidate_supervised_label(_proposal(proposal_id="cp1-example"), _outcome(), None)
+
+
+def test_candidate_label_criterion_rejects_nonbinary_evaluator_result() -> None:
+    criterion = CandidateLabelCriterion("synthetic-invalid-v1", "R", lambda _value, _unit: 2)
+
+    with pytest.raises(ValueError, match="must return a binary result"):
+        candidate_supervised_label(_proposal(proposal_id="cp1-example"), _outcome(), criterion)
 
 
 def test_candidate_supervised_label_rejects_outcome_for_another_proposal() -> None:
@@ -496,6 +713,7 @@ def test_candidate_supervised_label_rejects_outcome_for_another_proposal() -> No
         candidate_supervised_label(
             _proposal(proposal_id="cp1-example"),
             _outcome(proposal_id="cp2-other"),
+            _criterion(),
         )
 
 

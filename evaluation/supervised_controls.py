@@ -1,13 +1,15 @@
 """Reusable weighted supervised classifiers, calibration, and replay controls.
 
-Implements deterministic, dependency-light weighted L2 Logistic Regression
-and weighted Gradient-Boosted Decision Trees (GBDT) in NumPy for candidate
-meta-labeling under chronological outcome-purged splits.
+Implements weighted L2 logistic regression and an upstream LightGBM binary
+classifier for candidate meta-labeling under chronological outcome-purged splits.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -15,8 +17,515 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from evaluation.metrics.classification import compute_binary_classification_metrics
+
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.int64]
+
+
+@dataclass(slots=True)
+class LightGBMBinaryClassifier:
+    """Fit a weighted upstream LightGBM classifier with native model persistence."""
+
+    n_estimators: int = 80
+    learning_rate: float = 0.05
+    max_depth: int = 3
+    num_leaves: int = 7
+    min_child_samples: int = 20
+    reg_lambda: float = 10.0
+    colsample_bytree: float = 0.8
+    seed: int = 42
+    booster_: Any = field(default=None, init=False, repr=False)
+    constant_prob_: float | None = field(default=None, init=False)
+    n_features_: int | None = field(default=None, init=False)
+
+    def fit(
+        self,
+        x: NDArray[Any],
+        y: NDArray[Any],
+        sample_weight: NDArray[Any] | None = None,
+    ) -> LightGBMBinaryClassifier:
+        """Fit the estimator using only the supplied training rows and weights.
+
+        Args:
+            x: Finite two-dimensional training feature matrix.
+            y: One binary training target for each row in ``x``.
+            sample_weight: Optional finite, nonnegative row weights with positive total mass.
+
+        Returns:
+            This estimator after fitting a LightGBM booster or a constant-probability model.
+
+        Raises:
+            ValueError: If the arrays, weights, or tree parameters violate the model contract.
+        """
+        x_array = np.asarray(x, dtype=np.float64)
+        y_array = np.asarray(y, dtype=np.float64).reshape(-1)
+        if x_array.ndim != 2 or x_array.shape[0] == 0 or x_array.shape[1] == 0:
+            raise ValueError("x must be a non-empty 2D array")
+        if y_array.shape != (x_array.shape[0],) or not np.all(np.isin(y_array, (0.0, 1.0))):
+            raise ValueError("y must contain one binary target per feature row")
+        weights = (
+            np.ones(x_array.shape[0], dtype=np.float64)
+            if sample_weight is None
+            else np.asarray(sample_weight, dtype=np.float64).reshape(-1)
+        )
+        if (
+            weights.shape != (x_array.shape[0],)
+            or not np.all(np.isfinite(weights))
+            or np.any(weights < 0.0)
+            or float(weights.sum()) <= 0.0
+        ):
+            raise ValueError("sample_weight must be finite, nonnegative, and have positive mass")
+        if not np.all(np.isfinite(x_array)):
+            raise ValueError("x must contain finite values")
+        if self.n_estimators < 1 or self.num_leaves < 2 or self.min_child_samples < 1:
+            raise ValueError("invalid LightGBM tree dimensions")
+        if self.max_depth < 1 or self.num_leaves > 2**self.max_depth:
+            raise ValueError("num_leaves must be between 2 and 2**max_depth")
+        if not 0.0 < self.learning_rate <= 1.0 or not 0.0 <= self.colsample_bytree <= 1.0:
+            raise ValueError("invalid LightGBM learning or column-sampling rate")
+        if not np.isfinite(self.reg_lambda) or self.reg_lambda < 0.0:
+            raise ValueError("reg_lambda must be finite and nonnegative")
+
+        self.n_features_ = int(x_array.shape[1])
+        positive_rate = float(np.dot(weights, y_array) / weights.sum())
+        self.booster_ = None
+        if positive_rate in (0.0, 1.0):
+            self.constant_prob_ = float(np.clip(positive_rate, 1e-6, 1.0 - 1e-6))
+            return self
+        import lightgbm
+
+        dataset = lightgbm.Dataset(
+            x_array,
+            label=y_array.astype(np.int32),
+            weight=weights,
+            free_raw_data=True,
+        )
+        self.booster_ = lightgbm.train(
+            {
+                "objective": "binary",
+                "learning_rate": self.learning_rate,
+                "max_depth": self.max_depth,
+                "num_leaves": self.num_leaves,
+                "min_data_in_leaf": self.min_child_samples,
+                "lambda_l2": self.reg_lambda,
+                "feature_fraction": self.colsample_bytree,
+                "num_threads": 1,
+                "verbosity": -1,
+                "deterministic": True,
+                "force_col_wise": True,
+                "seed": self.seed,
+                "feature_fraction_seed": self.seed,
+                "data_random_seed": self.seed,
+            },
+            dataset,
+            num_boost_round=self.n_estimators,
+        )
+        self.constant_prob_ = None
+        return self
+
+    def predict_proba(self, x: NDArray[Any]) -> NDArray[np.float64]:
+        """Return positive-class probabilities from the fitted estimator.
+
+        Args:
+            x: Finite two-dimensional feature matrix with the fitted feature count.
+
+        Returns:
+            One positive-class probability per input row.
+
+        Raises:
+            ValueError: If the feature matrix is malformed or the estimator is not fitted.
+        """
+        x_array = np.asarray(x, dtype=np.float64)
+        if x_array.ndim != 2 or not np.all(np.isfinite(x_array)):
+            raise ValueError("x must be a finite 2D feature matrix")
+        if self.constant_prob_ is not None:
+            return np.full(x_array.shape[0], self.constant_prob_, dtype=np.float64)
+        if self.booster_ is None:
+            raise ValueError("model must be fitted")
+        return np.asarray(self.booster_.predict(x_array), dtype=np.float64).reshape(-1)
+
+    def model_to_string(self) -> str | None:
+        """Return native LightGBM model text, or ``None`` for a constant fit.
+
+        Returns:
+            Booster text for a tree model, or ``None`` when fitting produced a constant model.
+
+        Raises:
+            ValueError: If the estimator has not been fitted.
+        """
+        if self.constant_prob_ is not None:
+            return None
+        if self.booster_ is None:
+            raise ValueError("model must be fitted")
+        return str(self.booster_.model_to_string())
+
+    @classmethod
+    def from_model_string(
+        cls, model_string: str | None, *, constant_prob: float | None = None
+    ) -> LightGBMBinaryClassifier:
+        """Reconstruct a model from native text or checked constant state.
+
+        Args:
+            model_string: Native LightGBM text, or ``None`` for a constant model.
+            constant_prob: Constant probability required when ``model_string`` is ``None``.
+
+        Returns:
+            An estimator restored from the supplied model state.
+
+        Raises:
+            ValueError: If native text and constant state conflict or are incomplete.
+        """
+        model = cls()
+        if model_string is None:
+            if (
+                constant_prob is None
+                or not np.isfinite(constant_prob)
+                or not 0.0 <= constant_prob <= 1.0
+            ):
+                raise ValueError("constant model requires a finite probability in [0, 1]")
+            model.constant_prob_ = float(constant_prob)
+            return model
+        if constant_prob is not None or not model_string.strip():
+            raise ValueError("native model string conflicts with constant model state")
+        import lightgbm
+
+        model.booster_ = lightgbm.Booster(model_str=model_string)
+        model.n_features_ = int(model.booster_.num_feature())
+        return model
+
+
+def export_logistic_inference_bundle(
+    model: WeightedLogisticRegression,
+    calibrator: PlattCalibrator,
+    threshold: float,
+    *,
+    feature_names: Sequence[str],
+    dataset_id: str,
+    dataset_sha256: str,
+    config_sha256: str,
+) -> bytes:
+    """Export a deterministic, JSON-only fitted logistic inference bundle.
+
+    The bundle intentionally supports the repository's native logistic model
+    only; arbitrary estimator objects are never pickled or executed on load.
+
+    Args:
+        model: Fitted native weighted logistic regression model.
+        calibrator: Frozen Platt calibrator fitted on development data.
+        threshold: Frozen decision threshold in the inclusive range [0, 1].
+        feature_names: Ordered names matching the fitted model's input columns.
+        dataset_id: Registered identity of the source dataset.
+        dataset_sha256: Lowercase SHA-256 digest of the dataset content.
+        config_sha256: Lowercase SHA-256 digest of the training configuration.
+
+    Returns:
+        Deterministic UTF-8 JSON bytes containing the inference state and its
+        content digest.
+
+    Raises:
+        ValueError: If model state, threshold, feature schema, or identities
+            are incomplete or invalid.
+    """
+    if model.standardizer_ is None or model.coef_ is None:
+        raise ValueError("model must be fitted")
+    names = tuple(feature_names)
+    if not names or len(names) != len(model.coef_) or any(not name for name in names):
+        raise ValueError("feature_names must be non-empty and match fitted feature count")
+    if (
+        len(set(names)) != len(names)
+        or any(not isinstance(n, str) or not n for n in names)
+        or not dataset_id
+        or not re.fullmatch(r"[0-9a-f]{64}", dataset_sha256)
+        or not re.fullmatch(r"[0-9a-f]{64}", config_sha256)
+    ):
+        raise ValueError("bundle identities must be complete and feature names unique")
+    if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
+        raise ValueError("threshold must be finite and in [0, 1]")
+    payload = {
+        "format": "qrl.supervised.logistic.v1",
+        "feature_names": names,
+        "dataset_id": dataset_id,
+        "dataset_sha256": dataset_sha256,
+        "config_sha256": config_sha256,
+        "mean": model.standardizer_.mean.tolist(),
+        "scale": model.standardizer_.scale.tolist(),
+        "coef": model.coef_.tolist(),
+        "intercept": model.intercept_,
+        "constant_prob": model.constant_prob_,
+        "calibrator": {
+            "slope": calibrator.slope,
+            "intercept": calibrator.intercept,
+            "fallback_identity": calibrator.fallback_identity,
+        },
+        "threshold": threshold,
+    }
+    body = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    envelope = {"payload": payload, "sha256": hashlib.sha256(body).hexdigest()}
+    return json.dumps(envelope, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def load_logistic_inference_bundle(
+    data: bytes,
+    *,
+    feature_names: Sequence[str],
+    dataset_id: str,
+    dataset_sha256: str,
+    config_sha256: str,
+) -> tuple[WeightedLogisticRegression, PlattCalibrator, float]:
+    """Validate and load an exported native logistic inference bundle.
+
+    Args:
+        data: UTF-8 JSON bytes produced by :func:`export_logistic_inference_bundle`.
+        feature_names: Expected ordered feature names for the caller's input.
+        dataset_id: Expected registered identity of the source dataset.
+        dataset_sha256: Expected lowercase SHA-256 digest of dataset content.
+        config_sha256: Expected lowercase SHA-256 digest of the training config.
+
+    Returns:
+        A tuple of the reconstructed fitted logistic model, Platt calibrator,
+        and frozen probability threshold.
+
+    Raises:
+        ValueError: If the digest, schema, feature order, dataset/config
+            identity, or fitted state is invalid.
+    """
+    try:
+        envelope = json.loads(data)
+        if set(envelope) != {"payload", "sha256"}:
+            raise ValueError("invalid bundle envelope fields")
+        payload = envelope["payload"]
+        expected = {
+            "format",
+            "feature_names",
+            "dataset_id",
+            "dataset_sha256",
+            "config_sha256",
+            "mean",
+            "scale",
+            "coef",
+            "intercept",
+            "constant_prob",
+            "calibrator",
+            "threshold",
+        }
+        if not isinstance(payload, dict) or set(payload) != expected:
+            raise ValueError("invalid bundle payload fields")
+        body = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        if envelope["sha256"] != hashlib.sha256(body).hexdigest():
+            raise ValueError("bundle content hash mismatch")
+        if payload["format"] != "qrl.supervised.logistic.v1":
+            raise ValueError("unsupported supervised bundle format")
+        if (
+            not isinstance(payload["feature_names"], list)
+            or any(not isinstance(n, str) or not n for n in payload["feature_names"])
+            or tuple(payload["feature_names"]) != tuple(feature_names)
+            or payload["dataset_id"] != dataset_id
+            or payload["dataset_sha256"] != dataset_sha256
+            or payload["config_sha256"] != config_sha256
+            or not re.fullmatch(r"[0-9a-f]{64}", payload["dataset_sha256"])
+            or not re.fullmatch(r"[0-9a-f]{64}", payload["config_sha256"])
+        ):
+            raise ValueError("supervised bundle identity or feature order mismatch")
+        mean = np.asarray(payload["mean"], dtype=np.float64)
+        scale = np.asarray(payload["scale"], dtype=np.float64)
+        coef = np.asarray(payload["coef"], dtype=np.float64)
+        if mean.ndim != 1 or scale.shape != mean.shape or coef.shape != mean.shape:
+            raise ValueError("invalid fitted feature dimensions")
+        if not np.all(np.isfinite(mean)) or not np.all(np.isfinite(scale)) or np.any(scale <= 0):
+            raise ValueError("invalid fitted standardizer")
+        if not np.all(np.isfinite(coef)) or not math.isfinite(payload["intercept"]):
+            raise ValueError("invalid fitted model values")
+        cal_data = payload["calibrator"]
+        if set(cal_data) != {"slope", "intercept", "fallback_identity"}:
+            raise ValueError("invalid calibrator fields")
+        if (
+            type(cal_data["fallback_identity"]) is not bool
+            or not math.isfinite(cal_data["slope"])
+            or not math.isfinite(cal_data["intercept"])
+        ):
+            raise ValueError("invalid calibrator values")
+        if cal_data["fallback_identity"]:
+            if cal_data["slope"] != 1.0 or cal_data["intercept"] != 0.0:
+                raise ValueError("identity fallback calibrator must use identity parameters")
+        elif cal_data["slope"] <= 0.0:
+            raise ValueError("non-fallback calibrator slope must be positive")
+        constant_prob = payload["constant_prob"]
+        if constant_prob is not None and (
+            not math.isfinite(constant_prob) or not 0.0 <= constant_prob <= 1.0
+        ):
+            raise ValueError("invalid constant probability")
+        cal = PlattCalibrator(
+            float(cal_data["slope"]), float(cal_data["intercept"]), cal_data["fallback_identity"]
+        )
+        threshold = float(payload["threshold"])
+        if not 0.0 <= threshold <= 1.0 or not math.isfinite(threshold):
+            raise ValueError("invalid frozen threshold")
+        model = WeightedLogisticRegression()
+        model.standardizer_ = TrainOnlyStandardizer(mean, scale)
+        model.coef_ = coef
+        model.intercept_ = float(payload["intercept"])
+        model.constant_prob_ = constant_prob
+        return model, cal, threshold
+    except (KeyError, TypeError, json.JSONDecodeError) as exc:
+        raise ValueError("invalid supervised inference bundle") from exc
+
+
+def export_lightgbm_inference_bundle(
+    model: LightGBMBinaryClassifier,
+    calibrator: PlattCalibrator,
+    threshold: float,
+    *,
+    feature_names: Sequence[str],
+    dataset_id: str,
+    dataset_sha256: str,
+    config_sha256: str,
+) -> bytes:
+    """Export native LightGBM model text and frozen inference metadata as JSON.
+
+    Args:
+        model: Fitted LightGBM classifier, including its constant-model state if applicable.
+        calibrator: Development-fitted probability calibrator.
+        threshold: Frozen development decision threshold in ``[0, 1]``.
+        feature_names: Unique ordered names corresponding to the model's training columns.
+        dataset_id: Registered dataset identity.
+        dataset_sha256: Content digest for the dataset used to fit the model.
+        config_sha256: Content digest for the resolved model configuration.
+
+    Returns:
+        Deterministically encoded JSON bytes with an envelope content digest.
+
+    Raises:
+        ValueError: If the model, feature list, identity digests, or threshold is invalid.
+    """
+    names = tuple(feature_names)
+    if model.n_features_ is None or len(names) != model.n_features_:
+        raise ValueError("feature_names must match fitted LightGBM feature count")
+    if (
+        not names
+        or len(set(names)) != len(names)
+        or any(not isinstance(name, str) or not name for name in names)
+        or not dataset_id
+        or not re.fullmatch(r"[0-9a-f]{64}", dataset_sha256)
+        or not re.fullmatch(r"[0-9a-f]{64}", config_sha256)
+    ):
+        raise ValueError("bundle identities must be complete and feature names unique")
+    if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
+        raise ValueError("threshold must be finite and in [0, 1]")
+    payload = {
+        "format": "qrl.supervised.lightgbm.v1",
+        "feature_names": names,
+        "dataset_id": dataset_id,
+        "dataset_sha256": dataset_sha256,
+        "config_sha256": config_sha256,
+        "model_string": model.model_to_string(),
+        "constant_prob": model.constant_prob_,
+        "calibrator": {
+            "slope": calibrator.slope,
+            "intercept": calibrator.intercept,
+            "fallback_identity": calibrator.fallback_identity,
+        },
+        "threshold": threshold,
+    }
+    body = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    envelope = {"payload": payload, "sha256": hashlib.sha256(body).hexdigest()}
+    return json.dumps(envelope, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def load_lightgbm_inference_bundle(
+    data: bytes,
+    *,
+    feature_names: Sequence[str],
+    dataset_id: str,
+    dataset_sha256: str,
+    config_sha256: str,
+) -> tuple[LightGBMBinaryClassifier, PlattCalibrator, float]:
+    """Validate and load a safe native-LightGBM inference bundle.
+
+    Args:
+        data: Serialized JSON bytes produced by ``export_lightgbm_inference_bundle``.
+        feature_names: Expected ordered feature names for this inference caller.
+        dataset_id: Expected registered dataset identity.
+        dataset_sha256: Expected dataset content digest.
+        config_sha256: Expected resolved model-configuration digest.
+
+    Returns:
+        The restored estimator, calibrator, and frozen decision threshold.
+
+    Raises:
+        ValueError: If the bundle is malformed, has a bad digest, or fails identity checks.
+    """
+    try:
+        envelope = json.loads(data)
+        if not isinstance(envelope, dict) or set(envelope) != {"payload", "sha256"}:
+            raise ValueError("invalid bundle envelope fields")
+        payload = envelope["payload"]
+        expected = {
+            "format",
+            "feature_names",
+            "dataset_id",
+            "dataset_sha256",
+            "config_sha256",
+            "model_string",
+            "constant_prob",
+            "calibrator",
+            "threshold",
+        }
+        if not isinstance(payload, dict) or set(payload) != expected:
+            raise ValueError("invalid bundle payload fields")
+        body = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        if envelope["sha256"] != hashlib.sha256(body).hexdigest():
+            raise ValueError("bundle content hash mismatch")
+        names = payload["feature_names"]
+        if (
+            payload["format"] != "qrl.supervised.lightgbm.v1"
+            or not isinstance(names, list)
+            or tuple(names) != tuple(feature_names)
+            or any(not isinstance(name, str) or not name for name in names)
+            or len(set(names)) != len(names)
+            or payload["dataset_id"] != dataset_id
+            or payload["dataset_sha256"] != dataset_sha256
+            or payload["config_sha256"] != config_sha256
+            or not re.fullmatch(r"[0-9a-f]{64}", payload["dataset_sha256"])
+            or not re.fullmatch(r"[0-9a-f]{64}", payload["config_sha256"])
+        ):
+            raise ValueError("supervised bundle identity or feature order mismatch")
+        cal_data = payload["calibrator"]
+        if not isinstance(cal_data, dict) or set(cal_data) != {
+            "slope",
+            "intercept",
+            "fallback_identity",
+        }:
+            raise ValueError("invalid calibrator fields")
+        slope = float(cal_data["slope"])
+        intercept = float(cal_data["intercept"])
+        if (
+            type(cal_data["fallback_identity"]) is not bool
+            or not math.isfinite(slope)
+            or not math.isfinite(intercept)
+            or (cal_data["fallback_identity"] and (slope != 1.0 or intercept != 0.0))
+            or (not cal_data["fallback_identity"] and slope <= 0.0)
+        ):
+            raise ValueError("invalid calibrator values")
+        threshold = float(payload["threshold"])
+        if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
+            raise ValueError("invalid frozen threshold")
+        model_string = payload["model_string"]
+        constant_prob = payload["constant_prob"]
+        if model_string is not None and not isinstance(model_string, str):
+            raise ValueError("invalid native model string")
+        model = LightGBMBinaryClassifier.from_model_string(
+            model_string,
+            constant_prob=None if constant_prob is None else float(constant_prob),
+        )
+        if model_string is None:
+            model.n_features_ = len(names)
+        if model.n_features_ != len(names):
+            raise ValueError("native model feature count mismatch")
+        calibrator = PlattCalibrator(slope, intercept, cal_data["fallback_identity"])
+        return model, calibrator, threshold
+    except (KeyError, TypeError, json.JSONDecodeError) as exc:
+        raise ValueError("invalid LightGBM inference bundle") from exc
 
 
 def _sigmoid(logits: FloatArray) -> FloatArray:
@@ -239,241 +748,6 @@ class WeightedLogisticRegression:
         return _sigmoid(logits)
 
 
-@dataclass(slots=True)
-class _TreeNode:
-    """Binary regression tree node for GBDT additive log-odds steps."""
-
-    value: float
-    feature_idx: int = -1
-    threshold: float = 0.0
-    left: _TreeNode | None = None
-    right: _TreeNode | None = None
-
-    def predict_row(self, row: FloatArray) -> float:
-        """Traverse tree for a single feature vector.
-
-        Args:
-            row: Feature vector for one sample.
-
-        Returns:
-            Leaf prediction value.
-        """
-        node: _TreeNode = self
-        while node.feature_idx >= 0 and node.left is not None and node.right is not None:
-            next_node = node.left if row[node.feature_idx] <= node.threshold else node.right
-            assert next_node is not None
-            node = next_node
-        return node.value
-
-    def predict_batch(self, x: FloatArray) -> FloatArray:
-        """Predict leaf values for a feature matrix.
-
-        Args:
-            x: Input feature matrix.
-
-        Returns:
-            Array of leaf prediction values.
-        """
-        if self.feature_idx < 0 or self.left is None or self.right is None:
-            return np.full(x.shape[0], self.value, dtype=np.float64)
-        mask = x[:, self.feature_idx] <= self.threshold
-        out = np.empty(x.shape[0], dtype=np.float64)
-        if np.any(mask):
-            out[mask] = self.left.predict_batch(x[mask])
-        if np.any(~mask):
-            out[~mask] = self.right.predict_batch(x[~mask])
-        return out
-
-
-@dataclass(slots=True)
-class WeightedGBDTClassifier:
-    """Weighted Gradient-Boosted Decision Trees for binary log-loss."""
-
-    n_estimators: int = 60
-    learning_rate: float = 0.08
-    max_depth: int = 3
-    min_samples_leaf: int = 20
-    l2_reg: float = 5.0
-    subsample: float = 0.8
-    colsample: float = 0.8
-    max_bins: int = 64
-    seed: int = 42
-    base_score_: float = field(default=0.0, init=False)
-    trees_: list[_TreeNode] = field(default_factory=list, init=False)
-    constant_prob_: float | None = field(default=None, init=False)
-
-    def _fit_tree(
-        self,
-        x: FloatArray,
-        grad: FloatArray,
-        hess: FloatArray,
-        thresholds: list[FloatArray],
-        feature_subset: IntArray,
-        indices: IntArray,
-        depth: int,
-    ) -> _TreeNode:
-        """Recursively fit a single gradient-boosted decision tree node.
-
-        Args:
-            x: Training feature matrix.
-            grad: First-order loss gradients.
-            hess: Second-order loss Hessians.
-            thresholds: Candidate split thresholds per feature.
-            feature_subset: Feature indices eligible for splitting.
-            indices: Row indices reaching this node.
-            depth: Current tree depth.
-
-        Returns:
-            Fitted ``_TreeNode``.
-        """
-        g_sum = float(np.sum(grad[indices]))
-        h_sum = float(np.sum(hess[indices]))
-        leaf_value = -g_sum / (h_sum + self.l2_reg) if h_sum + self.l2_reg > 0.0 else 0.0
-        if depth >= self.max_depth or len(indices) < 2 * self.min_samples_leaf:
-            return _TreeNode(value=leaf_value)
-
-        parent_gain = (g_sum * g_sum) / (h_sum + self.l2_reg) if h_sum + self.l2_reg > 0.0 else 0.0
-        best_gain = 1e-9
-        best_feat = -1
-        best_thresh = 0.0
-
-        for feat_idx in feature_subset:
-            cands = thresholds[int(feat_idx)]
-            if len(cands) == 0:
-                continue
-            vals = x[indices, int(feat_idx)]
-            g_vals = grad[indices]
-            h_vals = hess[indices]
-            bin_ids = np.searchsorted(cands, vals, side="right")
-            n_bins = len(cands) + 1
-            bin_g = np.bincount(bin_ids, weights=g_vals, minlength=n_bins)
-            bin_h = np.bincount(bin_ids, weights=h_vals, minlength=n_bins)
-            bin_c = np.bincount(bin_ids, minlength=n_bins)
-
-            cum_g = np.cumsum(bin_g[:-1])
-            cum_h = np.cumsum(bin_h[:-1])
-            cum_c = np.cumsum(bin_c[:-1])
-            right_g = g_sum - cum_g
-            right_h = h_sum - cum_h
-            right_c = len(indices) - cum_c
-
-            valid = (cum_c >= self.min_samples_leaf) & (right_c >= self.min_samples_leaf)
-            if not np.any(valid):
-                continue
-            gain = (
-                (cum_g**2) / (cum_h + self.l2_reg)
-                + (right_g**2) / (right_h + self.l2_reg)
-                - parent_gain
-            )
-            gain = np.where(valid, gain, -1.0)
-            local_best = int(np.argmax(gain))
-            if gain[local_best] > best_gain:
-                best_gain = float(gain[local_best])
-                best_feat = int(feat_idx)
-                best_thresh = float(cands[local_best])
-
-        if best_feat < 0:
-            return _TreeNode(value=leaf_value)
-
-        left_mask = x[indices, best_feat] <= best_thresh
-        left_idx = indices[left_mask]
-        right_idx = indices[~left_mask]
-        if len(left_idx) < self.min_samples_leaf or len(right_idx) < self.min_samples_leaf:
-            return _TreeNode(value=leaf_value)
-        return _TreeNode(
-            value=leaf_value,
-            feature_idx=best_feat,
-            threshold=best_thresh,
-            left=self._fit_tree(x, grad, hess, thresholds, feature_subset, left_idx, depth + 1),
-            right=self._fit_tree(x, grad, hess, thresholds, feature_subset, right_idx, depth + 1),
-        )
-
-    def fit(
-        self,
-        x: NDArray[Any],
-        y: NDArray[Any],
-        sample_weight: NDArray[Any] | None = None,
-    ) -> WeightedGBDTClassifier:
-        """Fit weighted GBDT trees strictly on training rows.
-
-        Args:
-            x: Training feature matrix.
-            y: Binary training target vector.
-            sample_weight: Optional nonnegative sample weights.
-
-        Returns:
-            Fitted ``WeightedGBDTClassifier`` instance.
-        """
-        x_arr, y_arr, w_arr = _validate_xyw(x, y, sample_weight)
-        n_samples, n_features = x_arr.shape
-        pos_rate = float(np.sum(w_arr * y_arr) / np.sum(w_arr))
-        if pos_rate <= 1e-9 or pos_rate >= 1.0 - 1e-9:
-            self.constant_prob_ = float(np.clip(pos_rate, 1e-6, 1.0 - 1e-6))
-            self.base_score_ = float(math.log(self.constant_prob_ / (1.0 - self.constant_prob_)))
-            self.trees_ = []
-            return self
-
-        self.constant_prob_ = None
-        self.base_score_ = float(math.log(pos_rate / (1.0 - pos_rate)))
-        self.trees_ = []
-
-        # Normalize average weight to 1.0 for stable regularization scale.
-        w_scaled = w_arr * (float(n_samples) / float(np.sum(w_arr)))
-        quantile_grid = np.linspace(0.02, 0.98, max(2, min(self.max_bins, n_samples)))
-        thresholds: list[FloatArray] = []
-        for j in range(n_features):
-            col = x_arr[:, j]
-            qs = np.unique(np.quantile(col, quantile_grid))
-            if len(qs) > 1:
-                mids = 0.5 * (qs[:-1] + qs[1:])
-                thresholds.append(np.asarray(np.unique(mids), dtype=np.float64))
-            else:
-                thresholds.append(np.asarray([], dtype=np.float64))
-
-        rng = np.random.default_rng(self.seed)
-        logits = np.full(n_samples, self.base_score_, dtype=np.float64)
-        row_count = max(1, min(n_samples, int(round(self.subsample * n_samples))))
-        col_count = max(1, min(n_features, int(round(self.colsample * n_features))))
-        all_indices = np.arange(n_samples, dtype=np.int64)
-        all_features = np.arange(n_features, dtype=np.int64)
-
-        for _ in range(self.n_estimators):
-            probs = _sigmoid(logits)
-            grad = w_scaled * (probs - y_arr)
-            hess = w_scaled * np.maximum(probs * (1.0 - probs), 1e-6)
-            sub_rows = (
-                all_indices
-                if row_count == n_samples
-                else np.sort(rng.choice(all_indices, size=row_count, replace=False))
-            )
-            sub_cols = (
-                all_features
-                if col_count == n_features
-                else np.sort(rng.choice(all_features, size=col_count, replace=False))
-            )
-            tree = self._fit_tree(x_arr, grad, hess, thresholds, sub_cols, sub_rows, depth=0)
-            self.trees_.append(tree)
-            logits += self.learning_rate * tree.predict_batch(x_arr)
-        return self
-
-    def predict_proba(self, x: NDArray[Any]) -> FloatArray:
-        """Predict positive-class probability for each row.
-
-        Args:
-            x: Input feature matrix.
-
-        Returns:
-            Predicted positive-class probabilities.
-        """
-        x_arr = np.nan_to_num(np.asarray(x, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
-        if self.constant_prob_ is not None:
-            return np.full(x_arr.shape[0], self.constant_prob_, dtype=np.float64)
-        logits = np.full(x_arr.shape[0], self.base_score_, dtype=np.float64)
-        for tree in self.trees_:
-            logits += self.learning_rate * tree.predict_batch(x_arr)
-        return _sigmoid(logits)
-
-
 @dataclass(frozen=True, slots=True)
 class PlattCalibrator:
     """Two-parameter sigmoid probability calibration fitted on development data only."""
@@ -489,15 +763,15 @@ class PlattCalibrator:
         y: NDArray[Any],
         sample_weight: NDArray[Any] | None = None,
     ) -> PlattCalibrator:
-        """Fit Platt sigmoid on logit(raw_probs) with identity fallback on small/single-class slices.
+        """Fit Platt sigmoid on development probabilities with safe identity fallback.
 
         Args:
-            raw_probs: Uncalibrated predicted probabilities.
-            y: Binary target vector.
-            sample_weight: Optional nonnegative sample weights.
+            raw_probs: Raw model probabilities for chronological development rows.
+            y: Binary development labels aligned with ``raw_probs``.
+            sample_weight: Optional nonnegative weights aligned with both arrays.
 
         Returns:
-            Fitted ``PlattCalibrator`` instance.
+            Fitted sigmoid parameters, or an identity calibrator when data are insufficient.
         """
         p = np.asarray(raw_probs, dtype=np.float64).reshape(-1)
         y_arr = np.asarray(y, dtype=np.float64).reshape(-1)
@@ -514,173 +788,18 @@ class PlattCalibrator:
         return cls(slope=slope, intercept=intercept, fallback_identity=False)
 
     def transform(self, raw_probs: NDArray[Any]) -> FloatArray:
-        """Map raw probabilities through calibrated Platt sigmoid.
+        """Map raw probabilities through the fitted Platt sigmoid.
 
         Args:
-            raw_probs: Uncalibrated predicted probabilities.
+            raw_probs: Raw positive-class probabilities to calibrate.
 
         Returns:
-            Calibrated probabilities.
+            Calibrated probabilities clipped away from the endpoints.
         """
         p = np.asarray(raw_probs, dtype=np.float64).reshape(-1)
         if self.fallback_identity:
             return np.asarray(np.clip(p, 1e-6, 1.0 - 1e-6), dtype=np.float64)
         return _sigmoid(self.slope * _logit(p) + self.intercept)
-
-
-def _weighted_roc_auc(y_true: FloatArray, y_prob: FloatArray, w: FloatArray) -> float | None:
-    """Compute exact weighted ROC-AUC with average rank for ties.
-
-    Args:
-        y_true: Binary target vector.
-        y_prob: Predicted probabilities.
-        w: Sample weights.
-
-    Returns:
-        Weighted ROC-AUC or ``None`` when one class has zero weight.
-    """
-    pos = y_true > 0.5
-    neg = ~pos
-    w_pos = float(np.sum(w[pos]))
-    w_neg = float(np.sum(w[neg]))
-    if w_pos <= 0.0 or w_neg <= 0.0:
-        return None
-    order = np.argsort(y_prob, kind="mergesort")
-    probs_sorted = y_prob[order]
-    y_sorted = y_true[order]
-    w_sorted = w[order]
-    cum_neg = 0.0
-    numerator = 0.0
-    i = 0
-    n = len(probs_sorted)
-    while i < n:
-        j = i + 1
-        while j < n and probs_sorted[j] == probs_sorted[i]:
-            j += 1
-        group_w_pos = float(np.sum(w_sorted[i:j][y_sorted[i:j] > 0.5]))
-        group_w_neg = float(np.sum(w_sorted[i:j][y_sorted[i:j] <= 0.5]))
-        numerator += group_w_pos * (cum_neg + 0.5 * group_w_neg)
-        cum_neg += group_w_neg
-        i = j
-    return float(numerator / (w_pos * w_neg))
-
-
-def _weighted_pr_auc(y_true: FloatArray, y_prob: FloatArray, w: FloatArray) -> float | None:
-    """Compute weighted average precision (stepwise PR-AUC).
-
-    Args:
-        y_true: Binary target vector.
-        y_prob: Predicted probabilities.
-        w: Sample weights.
-
-    Returns:
-        Weighted PR-AUC or ``None`` when one class has zero weight.
-    """
-    w_pos_total = float(np.sum(w[y_true > 0.5]))
-    if w_pos_total <= 0.0 or float(np.sum(w[y_true <= 0.5])) <= 0.0:
-        return None
-    order = np.argsort(-y_prob, kind="mergesort")
-    probs_sorted = y_prob[order]
-    y_sorted = y_true[order]
-    w_sorted = w[order]
-    tp = 0.0
-    fp = 0.0
-    prev_recall = 0.0
-    ap = 0.0
-    i = 0
-    n = len(probs_sorted)
-    while i < n:
-        j = i + 1
-        while j < n and probs_sorted[j] == probs_sorted[i]:
-            j += 1
-        tp += float(np.sum(w_sorted[i:j][y_sorted[i:j] > 0.5]))
-        fp += float(np.sum(w_sorted[i:j][y_sorted[i:j] <= 0.5]))
-        recall = tp / w_pos_total
-        precision = tp / max(tp + fp, 1e-12)
-        ap += (recall - prev_recall) * precision
-        prev_recall = recall
-        i = j
-    return float(ap)
-
-
-def compute_binary_classification_metrics(
-    y_true: NDArray[Any],
-    y_prob: NDArray[Any],
-    *,
-    sample_weight: NDArray[Any] | None = None,
-    n_bins: int = 10,
-) -> dict[str, Any]:
-    """Compute weighted log-loss, Brier, ROC-AUC, PR-AUC, and calibration ECE.
-
-    Args:
-        y_true: Binary target vector.
-        y_prob: Predicted positive-class probabilities.
-        sample_weight: Optional nonnegative sample weights.
-        n_bins: Number of calibration bins.
-
-    Returns:
-        Dictionary of weighted classification and calibration metrics.
-
-    Raises:
-        ValueError: If ``y_true`` and ``y_prob`` are empty or misaligned, or the sample weights sum
-            to zero or less.
-    """
-    y_arr = np.asarray(y_true, dtype=np.float64).reshape(-1)
-    p_arr = np.clip(np.asarray(y_prob, dtype=np.float64).reshape(-1), 1e-6, 1.0 - 1e-6)
-    if len(y_arr) != len(p_arr) or len(y_arr) == 0:
-        raise ValueError("y_true and y_prob must be non-empty and aligned")
-    w_arr = (
-        np.ones(len(y_arr), dtype=np.float64)
-        if sample_weight is None
-        else np.asarray(sample_weight, dtype=np.float64).reshape(-1)
-    )
-    w_sum = float(np.sum(w_arr))
-    if w_sum <= 0.0:
-        raise ValueError("sample_weight sum must be positive")
-    w_norm = w_arr / w_sum
-
-    brier = float(np.sum(w_norm * ((p_arr - y_arr) ** 2)))
-    log_loss = float(
-        -np.sum(w_norm * (y_arr * np.log(p_arr) + (1.0 - y_arr) * np.log(1.0 - p_arr)))
-    )
-    pos_rate = float(np.sum(w_norm * y_arr))
-
-    edges = np.linspace(0.0, 1.0, n_bins + 1)
-    ece = 0.0
-    bins: list[dict[str, Any]] = []
-    for idx in range(n_bins):
-        lo, hi = float(edges[idx]), float(edges[idx + 1])
-        mask = (p_arr >= lo) & (p_arr <= hi if idx == n_bins - 1 else p_arr < hi)
-        if not np.any(mask):
-            continue
-        w_bin = float(np.sum(w_norm[mask]))
-        if w_bin <= 0.0:
-            continue
-        mean_pred = float(np.sum(w_norm[mask] * p_arr[mask]) / w_bin)
-        mean_obs = float(np.sum(w_norm[mask] * y_arr[mask]) / w_bin)
-        ece += w_bin * abs(mean_pred - mean_obs)
-        bins.append(
-            {
-                "bin_low": lo,
-                "bin_high": hi,
-                "count": int(np.sum(mask)),
-                "weight_share": w_bin,
-                "mean_pred": mean_pred,
-                "mean_observed": mean_obs,
-            }
-        )
-
-    return {
-        "n_samples": int(len(y_arr)),
-        "effective_weight_sum": w_sum,
-        "positive_rate": pos_rate,
-        "brier_score": brier,
-        "log_loss": log_loss,
-        "roc_auc": _weighted_roc_auc(y_arr, p_arr, w_arr),
-        "pr_auc": _weighted_pr_auc(y_arr, p_arr, w_arr),
-        "ece": float(ece),
-        "calibration_bins": bins,
-    }
 
 
 def select_development_threshold(
@@ -691,58 +810,55 @@ def select_development_threshold(
     min_coverage_frac: float = 0.05,
     min_selected_count: int = 10,
 ) -> dict[str, Any]:
-    """Choose a decision threshold strictly on development outcomes.
-
-    Maximizes weighted mean net-R among selected rows minus baseline mean net-R
-    (or weighted total net-R improvement), subject to a minimum selection count
-    and coverage floor; falls back to 0.5 if no threshold satisfies the constraint.
+    """Choose a decision threshold using development outcomes only.
 
     Args:
-        y_prob: Predicted positive-class probabilities on development rows.
-        net_r: Realized net-R values on development rows.
-        sample_weight: Optional nonnegative sample weights.
-        min_coverage_frac: Minimum fraction of rows required for a candidate threshold.
-        min_selected_count: Minimum absolute selected count required.
+        y_prob: Development probabilities aligned to the candidate rows.
+        net_r: Realized net-R values for those rows.
+        sample_weight: Optional nonnegative row weights used in mean-return scoring.
+        min_coverage_frac: Minimum share of all rows eligible for threshold scoring.
+        min_selected_count: Minimum number of selected rows eligible for threshold scoring.
 
     Returns:
-        Dictionary containing the chosen threshold and selection metadata.
+        Frozen threshold, selection rule, feasibility flag, and required row count.
 
     Raises:
-        ValueError: If ``y_prob`` and ``net_r`` are empty or misaligned.
+        ValueError: If probabilities and returns are empty or have different lengths.
     """
-    p = np.asarray(y_prob, dtype=np.float64).reshape(-1)
-    r = np.asarray(net_r, dtype=np.float64).reshape(-1)
-    if len(p) != len(r) or len(p) == 0:
+    probabilities = np.asarray(y_prob, dtype=np.float64).reshape(-1)
+    returns = np.asarray(net_r, dtype=np.float64).reshape(-1)
+    if len(probabilities) != len(returns) or len(probabilities) == 0:
         raise ValueError("y_prob and net_r must be non-empty and aligned")
-    w = (
-        np.ones(len(p), dtype=np.float64)
+    weights = (
+        np.ones(len(probabilities), dtype=np.float64)
         if sample_weight is None
         else np.asarray(sample_weight, dtype=np.float64).reshape(-1)
     )
-    req_count = min(len(p), max(1, min_selected_count, int(math.ceil(min_coverage_frac * len(p)))))
-    candidates = sorted({round(float(val), 4) for val in np.linspace(0.35, 0.75, 41)})
-    best_thresh = 0.5
+    required = min(
+        len(probabilities),
+        max(1, min_selected_count, int(math.ceil(min_coverage_frac * len(probabilities)))),
+    )
+    candidates = sorted({round(float(value), 4) for value in np.linspace(0.35, 0.75, 41)})
+    best_threshold = 0.5
     best_score = -float("inf")
     found = False
-    for thresh in candidates:
-        sel = p >= thresh
-        count = int(np.sum(sel))
-        if count < req_count:
+    for threshold in candidates:
+        selected = probabilities >= threshold
+        count = int(np.sum(selected))
+        selected_weight = float(np.sum(weights[selected]))
+        if count < required or selected_weight <= 0.0:
             continue
-        w_sel = float(np.sum(w[sel]))
-        if w_sel <= 0.0:
-            continue
-        mean_sel = float(np.sum(w[sel] * r[sel]) / w_sel)
-        score = mean_sel * math.sqrt(float(count) / float(len(p)))
+        mean_return = float(np.sum(weights[selected] * returns[selected]) / selected_weight)
+        score = mean_return * math.sqrt(float(count) / float(len(probabilities)))
         if score > best_score:
             best_score = score
-            best_thresh = float(thresh)
+            best_threshold = float(threshold)
             found = True
     return {
-        "threshold": best_thresh,
+        "threshold": best_threshold,
         "selection_rule": "dev_weighted_mean_r_sqrt_coverage",
         "feasible_candidate_found": found,
-        "min_required_count": req_count,
+        "min_required_count": required,
     }
 
 
@@ -765,7 +881,7 @@ def fit_chronological_meta_model(
     Platt calibration parameters, and decision threshold are frozen before return.
 
     Args:
-        model_family: Classifier family (``"logistic"`` or ``"gbdt"``).
+        model_family: Classifier family (``"logistic"`` or upstream LightGBM ``"gbdt"``).
         x_train: Training feature matrix.
         y_train: Binary training targets.
         w_train: Training sample weights.
@@ -800,49 +916,55 @@ def fit_chronological_meta_model(
                 "n_estimators": 40,
                 "max_depth": 2,
                 "learning_rate": 0.08,
-                "l2_reg": 5.0,
-                "min_samples_leaf": 20,
+                "reg_lambda": 5.0,
+                "min_child_samples": 20,
+                "num_leaves": 4,
             },
             {
                 "n_estimators": 60,
                 "max_depth": 3,
                 "learning_rate": 0.06,
-                "l2_reg": 5.0,
-                "min_samples_leaf": 20,
+                "reg_lambda": 5.0,
+                "min_child_samples": 20,
+                "num_leaves": 7,
             },
             {
                 "n_estimators": 80,
                 "max_depth": 3,
                 "learning_rate": 0.05,
-                "l2_reg": 10.0,
-                "min_samples_leaf": 30,
+                "reg_lambda": 10.0,
+                "min_child_samples": 30,
+                "num_leaves": 7,
             },
             {
                 "n_estimators": 60,
                 "max_depth": 4,
                 "learning_rate": 0.05,
-                "l2_reg": 10.0,
-                "min_samples_leaf": 30,
+                "reg_lambda": 10.0,
+                "min_child_samples": 30,
+                "num_leaves": 15,
             },
             {
                 "n_estimators": 100,
                 "max_depth": 3,
                 "learning_rate": 0.04,
-                "l2_reg": 15.0,
-                "min_samples_leaf": 40,
+                "reg_lambda": 15.0,
+                "min_child_samples": 40,
+                "num_leaves": 7,
             },
             {
                 "n_estimators": 40,
                 "max_depth": 2,
                 "learning_rate": 0.10,
-                "l2_reg": 2.0,
-                "min_samples_leaf": 15,
+                "reg_lambda": 2.0,
+                "min_child_samples": 15,
+                "num_leaves": 4,
             },
         ]
     else:
         raise ValueError(f"unsupported model_family: {model_family}")
 
-    def _build(params: dict[str, Any]) -> WeightedLogisticRegression | WeightedGBDTClassifier:
+    def _build(params: dict[str, Any]) -> WeightedLogisticRegression | LightGBMBinaryClassifier:
         """Instantiate a supervised classifier from hyperparameter dictionary.
 
         Args:
@@ -853,12 +975,13 @@ def fit_chronological_meta_model(
         """
         if model_family == "logistic":
             return WeightedLogisticRegression(reg_lambda=float(params["reg_lambda"]))
-        return WeightedGBDTClassifier(
+        return LightGBMBinaryClassifier(
             n_estimators=int(params["n_estimators"]),
             max_depth=int(params["max_depth"]),
             learning_rate=float(params["learning_rate"]),
-            l2_reg=float(params["l2_reg"]),
-            min_samples_leaf=int(params["min_samples_leaf"]),
+            reg_lambda=float(params["reg_lambda"]),
+            min_child_samples=int(params["min_child_samples"]),
+            num_leaves=int(params["num_leaves"]),
             seed=seed,
         )
 
@@ -921,9 +1044,13 @@ def fit_chronological_meta_model(
 
 
 __all__ = [
+    "export_logistic_inference_bundle",
+    "export_lightgbm_inference_bundle",
+    "load_logistic_inference_bundle",
+    "load_lightgbm_inference_bundle",
+    "LightGBMBinaryClassifier",
     "PlattCalibrator",
     "TrainOnlyStandardizer",
-    "WeightedGBDTClassifier",
     "WeightedLogisticRegression",
     "compute_binary_classification_metrics",
     "fit_chronological_meta_model",

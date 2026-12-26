@@ -65,6 +65,7 @@ from compute.slurm.worker_resources import (
 from compute.slurm.worker_resources import (
     worker_node_resources as worker_node_resources,
 )
+from experiments.registry.records import RegistryLayout
 from experiments.registry.run_completion import record_run_completion
 from experiments.runs.artifact_validation import (
     hash_run_artifacts as hash_run_artifacts,
@@ -135,7 +136,9 @@ from experiments.runs.state_store import (
 from experiments.runs.state_store import (
     validate_inputs as validate_inputs,
 )
-from training.configuration.variant_registry import EffectiveVariant
+from experiments.tracking.errors import TrackingError
+from experiments.tracking.mlflow_adapter import MlflowProjectionClient, project_run
+from training.configuration.variant_registry import EffectiveVariant, attempt_key
 
 VARIANT_WORKER_MODULE = "experiments.runs.variant_worker"
 RESOURCE_SAMPLER_SCRIPT = ROOT / "compute" / "slurm" / "resources.py"
@@ -173,6 +176,7 @@ __all__ = [
     "runtime_metadata",
     "sample_resources",
     "plan_worker_capacity",
+    "project_run",
     "sha256_file",
     "STOP",
     "utc",
@@ -834,10 +838,14 @@ def _print_dry_run_summary(
     )
 
 
-def main() -> int:
+def main(*, tracking_client: MlflowProjectionClient | None = None) -> int:
     """Parse the experiment-run command line, validate the schedule, and run its worker jobs.
 
     With ``--dry-run``, the resolved plan is printed and the function returns before any worker starts.
+
+    Args:
+        tracking_client: Optional caller-provided metadata projection client. The canonical local registry is
+            published first; projection failures are logged without changing the run outcome.
 
     Returns:
         ``1`` when the run was stopped or any job did not succeed; otherwise ``0``.
@@ -1669,7 +1677,7 @@ def main() -> int:
             effective_variant = registry_variants.get(key)
             if effective_variant is not None:
                 try:
-                    record_run_completion(
+                    publication = record_run_completion(
                         out / "registry",
                         effective=effective_variant,
                         identity=effective_variant.run_identity(int(job["seed"])),
@@ -1696,6 +1704,38 @@ def main() -> int:
                             "reason": str(exc),
                         },
                     )
+                else:
+                    if tracking_client is not None:
+                        attempt_id = attempt_key(
+                            effective_variant.run_identity(int(job["seed"])),
+                            int(job["attempts"]),
+                        )
+                        try:
+                            project_run(
+                                tracking_client,
+                                RegistryLayout(out / "registry"),
+                                publication.digest(),
+                                attempt_id,
+                            )
+                        except (TrackingError, OSError, ValueError) as exc:
+                            tracking_error = f"{type(exc).__name__}: {exc}"
+                            job["tracking_error"] = tracking_error
+                            try:
+                                record(
+                                    events,
+                                    {
+                                        "event": "tracking_projection_failed",
+                                        "key": key,
+                                        "attempt": job["attempts"],
+                                        "reason": tracking_error,
+                                    },
+                                )
+                            except OSError as log_error:
+                                print(
+                                    "WARNING: tracking projection failed and its event could not be recorded: "
+                                    f"{log_error}",
+                                    flush=True,
+                                )
             if success:
                 experiment_run_artifacts.completion_marker(key).touch()
                 if dag_bridge is not None:

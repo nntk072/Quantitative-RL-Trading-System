@@ -2,6 +2,9 @@
 # All monetary values in account currency (USD).  Prices in points unless noted.
 
 data:
+  asset_class: non_futures
+  futures_dataset_path: null
+  futures_instrument_master_path: null
   raw_dir: "data"                      # relative to project root
   cache_dir: "cache/train_test_2025_2026" # independent per-window caches
   price_discretization:
@@ -317,6 +320,39 @@ ftmo:
   soft_max_loss_limit_initial_pct: 0.10 # equals hard max-loss threshold
   profit_target: 10000.0               # not enforced in env, only reported
 
+# An empty policy ID leaves the exact-cent futures admission path unavailable.
+# Populate each required field from the same dated, account- and instrument-scoped evidence.
+futures_account_policy:
+  schema_version: futures-account-policy-v1
+  policy_id: ""
+  provider: null
+  account_id: null
+  stage: null
+  jurisdiction: null
+  symbol: null
+  provenance: null
+  source_reference: null
+  source_sha256: null
+  retrieved_at_ns: null
+  effective_from_ns: null
+  effective_until_ns: null
+  review_due_ns: null
+  approved: false
+  automated_use_permitted: false
+  market_data_entitlement_verified: false
+  order_api_entitlement_verified: false
+  deployment_approved: false
+  max_account_state_age_ns: null
+  daily_loss_limit_cents: null
+  max_loss_limit_cents: null
+  max_trade_risk_cents: null
+  max_total_risk_cents: null
+  max_contracts: null
+  drawdown_mode: null
+  round_trip_fee_per_contract_cents: null
+  margin_per_contract_cents: null
+  daily_profit_lock_cents: null
+
 # LIVE/paper execution sizing for integrations.mt5's RiskManager (used by
 # live_trading_rl.py / integrations.mt5.robot.rl_robot). Percentage sizing is
 # additionally capped by `ftmo.risk_sizing_limit_usd` per symbol. Live sizing
@@ -345,6 +381,10 @@ features:
   vwap_session: false                  # VWAP is unreliable on this data; keep off
   return_horizons: [1, 5, 15, 30]
   realized_vol_period: 20
+  fixed_width_fractional_difference:
+    enabled: false
+    degree: 0.5
+    threshold: 0.1
   smt_swing_period: 5                  # bars for swing high/low detection
   smt_corr_window: 20
   zscore_window: 252                   # rolling train-only normalisation window
@@ -870,3 +910,45 @@ strategy:
     sweep_penalty: 0.02
     strategy_weight: 0.01
   batch_windows: 256     # supervised windows sampled per rollout
+
+# Broker profile configuration is intentionally account-specific. Credentials
+# are environment-variable references, never values in this file. Keep only
+# non-secret provider settings here: IBKR uses host/port/client_id/account_currency;
+# Rithmic uses system_name/app_name/app_version/url; Tradovate uses app_id,
+# app_version, cid, device_id, rest_url, ws_url, and account_spec; CQG uses url,
+# client_app_id, client_version, and its separately supplied generated SDK module.
+# Instrument routes may need provider_exchange (Rithmic) or provider_contract_id
+# (IBKR, Tradovate, and CQG). Profiles stay disabled until exact provider and
+# account evidence is reviewed; user authorization alone does not verify API or
+# market-data entitlement.
+broker_providers:
+  default_profile_id: null
+  profiles: {}
+  cfd_policy_profiles:
+    ftmo:
+      policy_id: "ftmo-unverified-v1"
+      firm_id: "ftmo"
+      version: 1
+      state: "draft"
+      program_id: null
+      jurisdiction: null
+      platform: null
+      daily_reset_time: null
+    the5ers:
+      policy_id: "the5ers-unverified-v1"
+      firm_id: "the5ers"
+      version: 1
+      state: "draft"
+      program_id: null
+      jurisdiction: null
+      platform: null
+      daily_reset_time: null
+    fundingpips:
+      policy_id: "fundingpips-unverified-v1"
+      firm_id: "fundingpips"
+      version: 1
+      state: "draft"
+      program_id: null
+      jurisdiction: null
+      platform: null
+      daily_reset_time: null

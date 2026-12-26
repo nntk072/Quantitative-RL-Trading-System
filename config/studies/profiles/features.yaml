@@ -14,6 +14,7 @@ api_paths:
 - features/context/trade_setup_candidates.py
 - features/contracts.py
 - features/input_view.py
+- features/microstructure/book.py
 - features/kernels/differential.py
 - features/kernels/polars_rolling.py
 - features/pipeline/__init__.py
@@ -23,6 +24,7 @@ api_paths:
 - features/pipeline/feature_matrix_builder.py
 - features/pipeline/feature_registry.py
 - features/pipeline/normalization.py
+- features/pipeline/walkforward_feature_fitting.py
 - features/pipeline/opt_in_nodes.py
 - features/pipeline/observation_audit.py
 - features/pipeline/po3_stage.py
@@ -50,6 +52,11 @@ api_paths:
 - features/technical/streaming_swings.py
 - features/technical/structure.py
 - features/technical/swings.py
+- research_tools/features/audits/audit_replacement_fold_fit.py
+- research_tools/features/evaluation/build_candidate_proposal_ledger.py
+- research_tools/features/features/audit_observation_warmup_validity_profiles.py
+- research_tools/features/features/build_feature_configuration_inventory.py
+- research_tools/features/features/verify_real_market_feature_prefix_invariance.py
 caller_paths:
 - evaluation/plotting/data/exploration.py
 - evaluation/plotting/data/po3.py
@@ -61,6 +68,8 @@ caller_paths:
 - evaluation/trade_ideas/outcomes.py
 - evaluation/trade_ideas/report.py
 - tests/unit/features/test_observation_audit.py
+- tests/unit/features/test_futures_feature_identity.py
+- tests/unit/market_data/test_partitioned_futures_events.py
 - trading/orders/stops.py
 - trading/orders/entries.py
 - tests/unit/simulation/test_policy_action_coverage.py
@@ -172,6 +181,7 @@ caller_paths:
 - tests/unit/features/test_feature_source_identity.py
 - tests/unit/features/test_fold_normalize.py
 - tests/unit/features/test_htf_alignment.py
+- tests/unit/features/test_walkforward_ffd.py
 - tests/unit/features/test_htf_leading_runs_long_fixture.py
 - tests/unit/features/test_htf_sweeps.py
 - tests/unit/features/test_kernels_coverage.py
@@ -247,8 +257,19 @@ caller_paths:
 - evaluation/plotting/orders/geometry.py
 - evaluation/plotting/orders/overlays.py
 - evaluation/plotting/shared/indicators.py
+- tests/unit/features/test_mbp10_microstructure.py
+- training/runner/setup_runtime.py
+- training/runner/stages.py
+- training/runner/training.py
+- tests/research/test_feature_configuration_inventory.py
+- tests/research/test_feature_prefix_invariance.py
+- tests/research/test_observation_warmup_validity_profiles.py
+- tests/research/test_replacement_fold_fit_audit.py
+- tests/unit/research_tools/test_candidate_proposal_ledger.py
+- tests/integration/evaluation/test_supervised_candidate_controls.py
+- tests/unit/training/test_feature_fit_scope.py
 source_scopes:
-  - {path: features/pipeline, study_ids: [features.family_schema_and_cache, features.causal_availability, features.fit_scope_and_missing_values, features.prefix_causality_and_fit_scope]}
+  - {path: features/pipeline, study_ids: [features.family_schema_and_cache, features.causal_availability, features.fit_scope_and_missing_values, features.prefix_causality_and_fit_scope, features.fixed_width_fractional_difference]}
   - {path: features/technical, study_ids: [features.causal_availability, features.technical_indicators_window_and_units, features.confirmed_swings_and_structure, features.higher_timeframe_sweep_confirmation]}
   - {path: features/context, study_ids: [features.causal_availability, features.context_candidates_and_session_masks, features.candidate_geometry_and_proposal_preflight, features.liquidity_sweep_events, features.order_block_event_identity, features.premium_discount_boundaries, features.session_level_rollovers, features.smt_symbol_time_alignment, features.entry_idea_eligibility_and_expiry, features.reachability_and_target_geometry]}
   - {path: features/po3, study_ids: [features.causal_availability, features.context_candidates_and_session_masks, features.fvg_ifvg_event_lifecycle, features.po3_setup_state_transitions]}
@@ -258,6 +279,7 @@ source_scopes:
   - {path: features/pipeline/opt_in_nodes.py, study_ids: [features.family_schema_and_cache]}
   - {path: features/source_identity.py, study_ids: [features.family_schema_and_cache]}
   - {path: features/input_view.py, study_ids: [features.family_schema_and_cache]}
+  - {path: features/microstructure, study_ids: [features.causal_availability, features.family_schema_and_cache]}
   - {path: features/__init__.py, study_ids: [features.family_schema_and_cache]}
   - {path: research_tools/studies/handlers/features.py, study_ids: [features.causal_availability, features.prefix_causality_and_fit_scope, features.candidate_geometry_and_proposal_preflight]}
   - {path: research_tools/features, study_ids: [features.family_schema_and_cache, features.causal_availability, features.fit_scope_and_missing_values, features.context_candidates_and_session_masks, features.prefix_causality_and_fit_scope, features.candidate_geometry_and_proposal_preflight]}
@@ -278,7 +300,7 @@ studies:
     question: Are feature values available only after their source information is observable, including higher-timeframe close boundaries?
     audit_tool: features.causal_availability
     source_paths: [features/pipeline/feature_build_inputs.py, market_data/transforms/align.py, scripts/research/analysis/features/build_feature_causality_matrix.py, research_tools/studies/handlers/features.py]
-    checks: [tests/unit/features/test_htf_alignment.py, tests/unit/features/test_htf_leading_runs_long_fixture.py, tests/research/test_feature_prefix_invariance.py]
+    checks: [tests/unit/features/test_htf_alignment.py, tests/unit/market_data/test_futures_calendar.py, tests/unit/features/test_htf_leading_runs_long_fixture.py, tests/research/test_feature_prefix_invariance.py]
     outputs: [feature_causality_matrix, prefix_invariance_results]
   - id: features.fit_scope_and_missing_values
     type: code_check
@@ -286,6 +308,12 @@ studies:
     source_paths: [features/pipeline/normalization.py]
     checks: [tests/unit/training/test_feature_fit_scope.py, tests/unit/features/test_feature_cache_and_fit_scope.py]
     outputs: [fit_scope_and_validity_check]
+  - id: features.fixed_width_fractional_difference
+    type: code_check
+    question: Does fixed-width fractional differentiation preserve frozen parameters, causal trailing alignment, and explicit warmup/missing behavior?
+    source_paths: [features/pipeline/walkforward_feature_fitting.py]
+    checks: [tests/unit/features/test_walkforward_ffd.py]
+    outputs: [fixed_width_fractional_difference_contract]
   - id: features.context_candidates_and_session_masks
     type: code_check
     question: Do context, structure, candidate identity, expiry, and session eligibility preserve their declared timing and mask semantics?

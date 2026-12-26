@@ -30,13 +30,23 @@ pub struct TickQuote {
 }
 
 impl TickBook {
-    /// Builds a book. The three arrays must have equal length and non-decreasing timestamps.
+    /// Builds a book. Arrays must have equal length, timestamps must be non-decreasing, and each quote must have a
+    /// positive bid with an ask at or above it.
     pub fn new(ts_ns: Vec<i64>, bid: Vec<i64>, ask: Vec<i64>) -> Result<Self, ExecError> {
         if ts_ns.len() != bid.len() || ts_ns.len() != ask.len() {
             return Err(ExecError::InvalidEvent("tick book arrays differ in length"));
         }
         if ts_ns.windows(2).any(|pair| pair[1] < pair[0]) {
             return Err(ExecError::InvalidEvent("tick book timestamps decrease"));
+        }
+        if bid
+            .iter()
+            .zip(&ask)
+            .any(|(&bid, &ask)| bid <= 0 || ask < bid)
+        {
+            return Err(ExecError::InvalidEvent(
+                "quote requires positive bid and ask >= bid",
+            ));
         }
         Ok(Self { ts_ns, bid, ask })
     }
@@ -74,13 +84,15 @@ impl TickBook {
         latency_ns: i64,
         max_quote_wait_ns: Option<i64>,
     ) -> Option<TickQuote> {
-        let arrival_ns = order_ns + latency_ns;
+        let arrival_ns = order_ns.checked_add(latency_ns)?;
         let index = self.lower_bound(arrival_ns);
         let quote = self.quote_at(index, order_ns, arrival_ns, latency_ns)?;
-        match max_quote_wait_ns {
-            Some(cap) if quote.tick_ns - arrival_ns > cap => None,
-            _ => Some(quote),
+        if let Some(cap) = max_quote_wait_ns {
+            if quote.tick_ns.checked_sub(arrival_ns)? > cap {
+                return None;
+            }
         }
+        Some(quote)
     }
 
     /// `nearest_tick_execution`: the first tick at or after the order, within the gap cap (no latency).
@@ -97,6 +109,7 @@ impl TickBook {
         latency_ns: i64,
         max_quote_wait_ns: Option<i64>,
     ) -> Option<TickQuote> {
+        order_ns.checked_add(latency_ns)?;
         self.resolve(order_ns, latency_ns, max_quote_wait_ns)
             .or_else(|| max_quote_wait_ns.and_then(|cap| self.nearest(order_ns, cap)))
     }
@@ -155,6 +168,18 @@ mod tests {
     }
 
     #[test]
+    fn an_overflowing_arrival_is_not_executable() {
+        let ticks = TickBook::new(vec![i64::MAX], vec![10], vec![15]).expect("valid book");
+        assert!(ticks.resolve(i64::MAX, 1, None).is_none());
+    }
+
+    #[test]
+    fn an_overflowing_quote_wait_is_not_executable() {
+        let ticks = TickBook::new(vec![i64::MAX], vec![10], vec![15]).expect("valid book");
+        assert!(ticks.resolve(i64::MIN, 0, Some(i64::MAX)).is_none());
+    }
+
+    #[test]
     fn a_tick_further_than_the_wait_is_not_executable() {
         let sparse = TickBook::new(vec![100, 900], vec![10, 20], vec![15, 25]).expect("valid book");
         assert!(sparse.resolve(150, 0, Some(500)).is_none());
@@ -178,6 +203,12 @@ mod tests {
             .expect("nearest fallback");
         assert_eq!(quote.tick_ns, 100);
         assert_eq!(quote.latency_ns, 0);
+    }
+
+    #[test]
+    fn an_overflowing_arrival_does_not_use_the_nearest_fallback() {
+        let ticks = TickBook::new(vec![i64::MAX], vec![10], vec![15]).expect("valid book");
+        assert!(ticks.resolve_randomized(i64::MAX, 1, Some(1)).is_none());
     }
 
     #[test]
@@ -217,5 +248,19 @@ mod tests {
     fn a_book_with_decreasing_time_or_mismatched_arrays_is_refused() {
         assert!(TickBook::new(vec![2, 1], vec![1, 1], vec![1, 1]).is_err());
         assert!(TickBook::new(vec![1, 2], vec![1], vec![1, 1]).is_err());
+    }
+
+    #[test]
+    fn a_book_refuses_non_positive_or_crossed_quotes() {
+        assert!(TickBook::new(vec![1], vec![0], vec![1]).is_err());
+        assert!(TickBook::new(vec![1], vec![-1], vec![1]).is_err());
+        assert!(TickBook::new(vec![1], vec![1], vec![-1]).is_err());
+        assert!(TickBook::new(vec![1], vec![2], vec![1]).is_err());
+    }
+
+    #[test]
+    fn a_book_accepts_locked_and_valid_quotes() {
+        assert!(TickBook::new(vec![1], vec![5], vec![5]).is_ok());
+        assert!(TickBook::new(vec![1, 2], vec![5, 6], vec![7, 8]).is_ok());
     }
 }

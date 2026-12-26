@@ -190,6 +190,32 @@ def _tick_arrays(tickbook: TickBook | None) -> dict[str, NDArray[Any]]:
     }
 
 
+def _bar_tick_arrays(bars: pd.DataFrame) -> dict[str, NDArray[Any]]:
+    """Return exact OHLC tick columns when the source frame provides the complete set.
+
+    Args:
+        bars: Frame to inspect for the four source tick columns.
+
+    Returns:
+        Mapping containing the int64 OHLC tick array, or an empty mapping when absent.
+
+    Raises:
+        ValueError: If tick columns are incomplete, non-integer, or outside int64 range.
+    """
+    names = ("open_ticks", "high_ticks", "low_ticks", "close_ticks")
+    present = [name in bars.columns for name in names]
+    if any(present) and not all(present):
+        raise ValueError("bar OHLC tick metadata must provide all four tick columns")
+    if not any(present):
+        return {}
+    values = bars.loc[:, list(names)].to_numpy(copy=True)
+    if values.dtype.kind not in "iu" or values.dtype.kind == "b":
+        raise ValueError("bar OHLC tick columns must contain exact integers")
+    if values.dtype.kind == "u" and values.size and int(values.max()) > np.iinfo(np.int64).max:
+        raise ValueError("bar OHLC tick values must fit in int64")
+    return {"bar_ohlc_ticks": values.astype(np.int64, copy=False)}
+
+
 def _bundle_source_fingerprints(cfg: DictConfig) -> dict[str, dict[str, Any]]:
     """Content-hash every configured split bar and tick source file.
 
@@ -379,6 +405,7 @@ def build_env_bundle(
         "pre_ny_seq": pre_ny_sequences,
     }
     arrays.update(_tick_arrays(tickbook))
+    arrays.update(_bar_tick_arrays(bars))
     if bool(cfg.env.get("strategy_actions", False)) and "atr_5" in features:
         from features.context.reachability import max_tp_distance
 
