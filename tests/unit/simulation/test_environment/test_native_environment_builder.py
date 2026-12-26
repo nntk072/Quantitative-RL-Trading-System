@@ -349,3 +349,22 @@ def test_facade_refuses_unsupported_main_features_by_name() -> None:
             guardrails=SimpleNamespace(max_room_risk_frac=0.0),
         )
         assert facade.refusals(clean) == []
+
+
+def test_build_native_environment_refuses_max_episode_steps_before_data_end() -> None:
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from simulation.environment import native_environment_builder as builder
+
+    env = _builder_env(
+        observation_schema=SimpleNamespace(version=builder.PORTED_ACCOUNT_SCHEMA),
+        fill_latency_bars=0,
+        obs_window=10,
+        _ny_indices=np.arange(40, dtype=np.int64),
+        _n_bars=40,
+        max_episode_steps=10,
+    )
+    with pytest.raises(NativeBuildRefused, match="max_episode_steps"):
+        builder.build_native_environment(env)
