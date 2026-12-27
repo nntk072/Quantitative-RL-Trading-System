@@ -7,15 +7,20 @@ import pytest
 from numpy.typing import NDArray
 
 from evaluation.supervised_controls import (
+    LinearCalibrator,
     PlattCalibrator,
     TrainOnlyStandardizer,
     WeightedGBDTClassifier,
+    WeightedGBDTRegressor,
     WeightedLogisticRegression,
     WeightedMLPClassifier,
+    WeightedRidgeRegression,
     compute_binary_classification_metrics,
     fit_chronological_meta_model,
+    fit_expected_r_model,
     fit_purged_cv_meta_model,
     purged_cv_out_of_fold,
+    rolling_share_threshold,
 )
 
 
@@ -156,7 +161,7 @@ def test_purged_cv_never_trains_on_rows_whose_outcome_reaches_the_test_block() -
         n_folds=5,
         embargo_ns=0,
         seed=0,
-        build=lambda _params: _Probe(),  # type: ignore[arg-type,return-value]
+        build=lambda _params: _Probe(),
     )
 
     # a 400 ns horizon spans 40 rows: fold 1 has 20 usable rows and is skipped, later folds lose 40
@@ -221,3 +226,50 @@ def test_mlp_learns_an_interaction_reproducibly_and_handles_one_class() -> None:
     np.testing.assert_allclose(probs, _fit())
     constant = WeightedMLPClassifier().fit(x, np.zeros(len(x)))
     np.testing.assert_array_equal(constant.predict_proba(x), np.zeros(len(x)))
+
+
+def test_gbdt_and_ridge_regressors_learn_a_linear_target() -> None:
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(600, 3))
+    y = 2.0 * x[:, 0] + rng.normal(scale=0.1, size=600)
+    w = np.ones(600)
+    for model in (WeightedRidgeRegression(reg_lambda=1.0), WeightedGBDTRegressor()):
+        pred = model.fit(x, y, sample_weight=w).predict(x)
+        assert np.corrcoef(pred, y)[0, 1] > 0.9
+
+
+def test_linear_calibrator_ignores_a_signal_that_points_the_wrong_way() -> None:
+    pred = np.linspace(0.0, 1.0, 50)
+    flat = LinearCalibrator.fit(pred, -pred, np.ones(50))
+    assert flat.slope == 0.0
+    assert flat.transform(pred) == pytest.approx(np.full(50, -0.5))
+
+
+def test_fit_expected_r_model_finds_positive_expectancy_only_where_it_exists() -> None:
+    rng = np.random.default_rng(1)
+    n_rows = 800
+    x = rng.normal(size=(n_rows, 2))
+    r = x[:, 0] - 0.3 + rng.normal(scale=0.2, size=n_rows)
+    decision, outcome = _timed_rows(n_rows, horizon=3)
+    bundle = fit_expected_r_model(
+        model_family="ridge",
+        x_train=x,
+        r_train=r,
+        w_train=np.ones(n_rows),
+        decision_at_ns=decision,
+        outcome_end_ns=outcome,
+    )
+    expected = bundle["calibrator"].transform(bundle["model"].predict(x))
+    assert r[expected > 0.0].mean() > 0.0
+    assert bundle["later_half"]["mse_skill"] > 0.5
+
+
+def test_rolling_share_threshold_uses_only_earlier_days() -> None:
+    days = np.repeat(np.arange(5), 10)
+    scores = np.arange(50, dtype=np.float64)
+    before = rolling_share_threshold(scores, days, share=0.1, window=2)
+    changed = scores.copy()
+    changed[30:] += 1000.0
+    after = rolling_share_threshold(changed, days, share=0.1, window=2)
+    assert before[0] == float("inf")
+    assert [after[d] for d in range(4)] == [before[d] for d in range(4)]

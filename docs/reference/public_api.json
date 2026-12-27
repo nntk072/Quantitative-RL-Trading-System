@@ -15949,10 +15949,22 @@
       "documented": true,
       "exported_from": "evaluation.supervised_controls",
       "kind": "class",
+      "name": "LinearCalibrator",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 778,
+      "source_module": "evaluation.supervised_controls",
+      "source_path": "evaluation/supervised_controls.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.supervised_controls",
+      "kind": "class",
       "name": "PlattCalibrator",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 574,
+      "source_line": 848,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -15964,7 +15976,7 @@
       "name": "TrainOnlyStandardizer",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 87,
+      "source_line": 88,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -15976,7 +15988,19 @@
       "name": "WeightedGBDTClassifier",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 289,
+      "source_line": 290,
+      "source_module": "evaluation.supervised_controls",
+      "source_path": "evaluation/supervised_controls.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.supervised_controls",
+      "kind": "class",
+      "name": "WeightedGBDTRegressor",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 678,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -15988,7 +16012,7 @@
       "name": "WeightedLogisticRegression",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 148,
+      "source_line": 149,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16000,7 +16024,31 @@
       "name": "WeightedMLPClassifier",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 478,
+      "source_line": 506,
+      "source_module": "evaluation.supervised_controls",
+      "source_path": "evaluation/supervised_controls.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.supervised_controls",
+      "kind": "class",
+      "name": "WeightedMLPRegressor",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 723,
+      "source_module": "evaluation.supervised_controls",
+      "source_path": "evaluation/supervised_controls.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.supervised_controls",
+      "kind": "class",
+      "name": "WeightedRidgeRegression",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 628,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16012,7 +16060,7 @@
       "name": "_TreeNode",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 243,
+      "source_line": 244,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16024,7 +16072,19 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 1228,
+      "source_line": 1628,
+      "source_module": "evaluation.supervised_controls",
+      "source_path": "evaluation/supervised_controls.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.supervised_controls",
+      "kind": "function",
+      "name": "_clipped_targets",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 613,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16036,7 +16096,7 @@
       "name": "_logit",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 35,
+      "source_line": 36,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16048,7 +16108,7 @@
       "name": "_search_hyperparameters",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 845,
+      "source_line": 1174,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16060,7 +16120,7 @@
       "name": "_sigmoid",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 22,
+      "source_line": 23,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16072,7 +16132,7 @@
       "name": "_validate_xyw",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 49,
+      "source_line": 50,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16084,7 +16144,7 @@
       "name": "_weighted_pr_auc",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 664,
+      "source_line": 938,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16096,7 +16156,7 @@
       "name": "_weighted_roc_auc",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 627,
+      "source_line": 901,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16108,7 +16168,7 @@
       "name": "compute_binary_classification_metrics",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 702,
+      "source_line": 976,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16120,7 +16180,19 @@
       "name": "fit_chronological_meta_model",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 989,
+      "source_line": 1270,
+      "source_module": "evaluation.supervised_controls",
+      "source_path": "evaluation/supervised_controls.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.supervised_controls",
+      "kind": "function",
+      "name": "fit_expected_r_model",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 1511,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16132,7 +16204,7 @@
       "name": "fit_purged_cv_meta_model",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 1134,
+      "source_line": 1417,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16144,7 +16216,19 @@
       "name": "purged_cv_out_of_fold",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 1071,
+      "source_line": 1352,
+      "source_module": "evaluation.supervised_controls",
+      "source_path": "evaluation/supervised_controls.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.supervised_controls",
+      "kind": "function",
+      "name": "rolling_share_threshold",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 823,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },
@@ -16156,7 +16240,7 @@
       "name": "select_development_threshold",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 782,
+      "source_line": 1056,
       "source_module": "evaluation.supervised_controls",
       "source_path": "evaluation/supervised_controls.py"
     },

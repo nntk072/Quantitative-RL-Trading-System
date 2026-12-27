@@ -2,7 +2,8 @@
 
 Implements deterministic, dependency-light weighted L2 Logistic Regression
 and weighted Gradient-Boosted Decision Trees (GBDT) in NumPy for candidate
-meta-labeling under chronological outcome-purged splits.
+meta-labeling under chronological outcome-purged splits, plus their net-R
+regression counterparts and a rolling top-share threshold.
 """
 
 from __future__ import annotations
@@ -417,6 +418,36 @@ class WeightedGBDTClassifier:
         self.base_score_ = float(math.log(pos_rate / (1.0 - pos_rate)))
         self.trees_ = []
 
+        def _log_loss_steps(scores: FloatArray, w_scaled: FloatArray) -> tuple[Any, Any]:
+            """Return the gradient and Hessian of the weighted log loss.
+
+            Args:
+                scores: Current logits.
+                w_scaled: Sample weights with mean 1.
+
+            Returns:
+                Gradient and Hessian of each row.
+            """
+            probs = _sigmoid(scores)
+            return w_scaled * (probs - y_arr), w_scaled * np.maximum(probs * (1.0 - probs), 1e-6)
+
+        self._boost(x_arr, w_arr, _log_loss_steps)
+        return self
+
+    def _boost(
+        self,
+        x_arr: FloatArray,
+        w_arr: FloatArray,
+        steps: Callable[[FloatArray, FloatArray], tuple[FloatArray, FloatArray]],
+    ) -> None:
+        """Add trees to ``base_score_``.
+
+        Args:
+            x_arr: Training feature matrix.
+            w_arr: Sample weights.
+            steps: Returns the gradient and Hessian for the current scores and scaled weights.
+        """
+        n_samples, n_features = x_arr.shape
         # Normalize average weight to 1.0 for stable regularization scale.
         w_scaled = w_arr * (float(n_samples) / float(np.sum(w_arr)))
         quantile_grid = np.linspace(0.02, 0.98, max(2, min(self.max_bins, n_samples)))
@@ -438,9 +469,7 @@ class WeightedGBDTClassifier:
         all_features = np.arange(n_features, dtype=np.int64)
 
         for _ in range(self.n_estimators):
-            probs = _sigmoid(logits)
-            grad = w_scaled * (probs - y_arr)
-            hess = w_scaled * np.maximum(probs * (1.0 - probs), 1e-6)
+            grad, hess = steps(logits, w_scaled)
             sub_rows = (
                 all_indices
                 if row_count == n_samples
@@ -454,7 +483,6 @@ class WeightedGBDTClassifier:
             tree = self._fit_tree(x_arr, grad, hess, thresholds, sub_cols, sub_rows, depth=0)
             self.trees_.append(tree)
             logits += self.learning_rate * tree.predict_batch(x_arr)
-        return self
 
     def predict_proba(self, x: NDArray[Any]) -> FloatArray:
         """Predict positive-class probability for each row.
@@ -520,6 +548,20 @@ class WeightedMLPClassifier:
         inputs = torch.as_tensor(self.standardizer_.transform(x), dtype=torch.float32)
         targets = torch.as_tensor(y_arr, dtype=torch.float32)
         weights = torch.as_tensor(w_arr / w_arr.mean(), dtype=torch.float32)
+        self._train(inputs, targets, weights, torch.nn.BCEWithLogitsLoss(reduction="none"))
+        return self
+
+    def _train(self, inputs: Any, targets: Any, weights: Any, loss_fn: Any) -> None:
+        """Train ``network_`` with AdamW on weighted mini-batches.
+
+        Args:
+            inputs: Standardized feature tensor.
+            targets: Target tensor.
+            weights: Sample weights with mean 1.
+            loss_fn: Unreduced torch loss.
+        """
+        import torch
+
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(self.seed)
             layers: list[Any] = []
@@ -531,7 +573,6 @@ class WeightedMLPClassifier:
             optimizer = torch.optim.AdamW(
                 network.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay
             )
-            loss_fn = torch.nn.BCEWithLogitsLoss(reduction="none")
             for _ in range(self.epochs):
                 order = torch.randperm(len(targets))
                 for start in range(0, len(targets), self.batch_size):
@@ -541,7 +582,6 @@ class WeightedMLPClassifier:
                     (loss * weights[batch]).mean().backward()
                     optimizer.step()
         self.network_ = network.eval()
-        return self
 
     def predict_proba(self, x: NDArray[Any]) -> FloatArray:
         """Return the probability of the positive class for each row.
@@ -568,6 +608,240 @@ class WeightedMLPClassifier:
 
 
 SupervisedClassifier = WeightedLogisticRegression | WeightedGBDTClassifier | WeightedMLPClassifier
+
+
+def _clipped_targets(y: NDArray[Any]) -> FloatArray:
+    """Clip a heavy-tailed target to its 1st and 99th percentile.
+
+    Args:
+        y: Continuous target values.
+
+    Returns:
+        The clipped values as a flat array.
+    """
+    y_arr = np.asarray(y, dtype=np.float64).reshape(-1)
+    low, high = np.quantile(y_arr, [0.01, 0.99])
+    return np.asarray(np.clip(y_arr, low, high), dtype=np.float64)
+
+
+@dataclass(slots=True)
+class WeightedRidgeRegression:
+    """Weighted L2-regularized least squares on train-only standardized features."""
+
+    reg_lambda: float = 1.0
+    standardizer_: TrainOnlyStandardizer | None = field(default=None, init=False)
+    coef_: FloatArray | None = field(default=None, init=False)
+    intercept_: float = field(default=0.0, init=False)
+
+    def fit(
+        self, x: NDArray[Any], y: NDArray[Any], sample_weight: NDArray[Any]
+    ) -> WeightedRidgeRegression:
+        """Solve the penalized normal equations on training rows only.
+
+        Args:
+            x: Training feature matrix.
+            y: Continuous target, clipped to its 1st and 99th percentile before fitting.
+            sample_weight: Nonnegative sample weights.
+
+        Returns:
+            The fitted regressor.
+        """
+        w = np.asarray(sample_weight, dtype=np.float64)
+        w = w / w.sum()
+        self.standardizer_ = TrainOnlyStandardizer.fit(x, w)
+        z = self.standardizer_.transform(x)
+        target = _clipped_targets(y)
+        # Standardized columns have weighted mean zero, so the intercept is the target mean.
+        self.intercept_ = float(w @ target)
+        gram = (z * w[:, None]).T @ z
+        gram[np.diag_indices_from(gram)] += self.reg_lambda / len(target)
+        self.coef_ = np.linalg.solve(gram, z.T @ (w * (target - self.intercept_)))
+        return self
+
+    def predict(self, x: NDArray[Any]) -> FloatArray:
+        """Predict the expected target for each row.
+
+        Args:
+            x: Feature matrix.
+
+        Returns:
+            One prediction per row.
+        """
+        if self.standardizer_ is None or self.coef_ is None:
+            raise ValueError("regressor is not fitted")
+        return np.asarray(
+            self.intercept_ + self.standardizer_.transform(x) @ self.coef_, dtype=np.float64
+        )
+
+
+@dataclass(slots=True)
+class WeightedGBDTRegressor(WeightedGBDTClassifier):
+    """Weighted gradient-boosted trees for squared error."""
+
+    def fit(
+        self, x: NDArray[Any], y: NDArray[Any], sample_weight: NDArray[Any] | None = None
+    ) -> WeightedGBDTRegressor:
+        """Fit trees to the clipped target on training rows only.
+
+        Args:
+            x: Training feature matrix.
+            y: Continuous target, clipped to its 1st and 99th percentile before fitting.
+            sample_weight: Nonnegative sample weights; ``None`` weights all rows equally.
+
+        Returns:
+            The fitted regressor.
+        """
+        x_arr = np.nan_to_num(np.asarray(x, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+        target = _clipped_targets(y)
+        w_arr = (
+            np.ones_like(target)
+            if sample_weight is None
+            else np.asarray(sample_weight, dtype=np.float64)
+        )
+        self.base_score_ = float(np.average(target, weights=w_arr))
+        self.trees_ = []
+        self._boost(x_arr, w_arr, lambda scores, w: (w * (scores - target), w))
+        return self
+
+    def predict(self, x: NDArray[Any]) -> FloatArray:
+        """Predict the expected target for each row.
+
+        Args:
+            x: Feature matrix.
+
+        Returns:
+            One prediction per row.
+        """
+        x_arr = np.nan_to_num(np.asarray(x, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+        out = np.full(x_arr.shape[0], self.base_score_, dtype=np.float64)
+        for tree in self.trees_:
+            out += self.learning_rate * tree.predict_batch(x_arr)
+        return out
+
+
+@dataclass(slots=True)
+class WeightedMLPRegressor(WeightedMLPClassifier):
+    """Weighted feed-forward regressor with squared error."""
+
+    def fit(
+        self, x: NDArray[Any], y: NDArray[Any], sample_weight: NDArray[Any] | None = None
+    ) -> WeightedMLPRegressor:
+        """Fit the network to the clipped target on training rows only.
+
+        Args:
+            x: Training feature matrix.
+            y: Continuous target, clipped to its 1st and 99th percentile before fitting.
+            sample_weight: Nonnegative sample weights; ``None`` weights all rows equally.
+
+        Returns:
+            The fitted regressor.
+        """
+        import torch
+
+        target = _clipped_targets(y)
+        w_arr = (
+            np.ones_like(target)
+            if sample_weight is None
+            else np.asarray(sample_weight, dtype=np.float64)
+        )
+        self.standardizer_ = TrainOnlyStandardizer.fit(x, sample_weight=w_arr)
+        self._train(
+            torch.as_tensor(self.standardizer_.transform(x), dtype=torch.float32),
+            torch.as_tensor(target, dtype=torch.float32),
+            torch.as_tensor(w_arr / w_arr.mean(), dtype=torch.float32),
+            torch.nn.MSELoss(reduction="none"),
+        )
+        return self
+
+    def predict(self, x: NDArray[Any]) -> FloatArray:
+        """Predict the expected target for each row.
+
+        Args:
+            x: Feature matrix.
+
+        Returns:
+            One prediction per row.
+        """
+        if self.standardizer_ is None:
+            raise ValueError("regressor is not fitted")
+        import torch
+
+        inputs = torch.as_tensor(self.standardizer_.transform(x), dtype=torch.float32)
+        with torch.no_grad():
+            return np.asarray(self.network_(inputs).squeeze(1).numpy(), dtype=np.float64)
+
+
+SupervisedRegressor = WeightedRidgeRegression | WeightedGBDTRegressor | WeightedMLPRegressor
+
+
+@dataclass(frozen=True, slots=True)
+class LinearCalibrator:
+    """Map a raw regression output to expected net R; slope zero means no usable signal."""
+
+    slope: float
+    intercept: float
+
+    @classmethod
+    def fit(
+        cls, pred: NDArray[Any], y: NDArray[Any], sample_weight: NDArray[Any]
+    ) -> LinearCalibrator:
+        """Weighted least squares of ``y`` on ``pred``, or the constant mean if not positive.
+
+        Args:
+            pred: Raw model predictions.
+            y: Realized target of each prediction.
+            sample_weight: Nonnegative sample weights.
+
+        Returns:
+            The fitted calibrator.
+        """
+        p = np.asarray(pred, dtype=np.float64)
+        y_arr = np.asarray(y, dtype=np.float64)
+        w = np.asarray(sample_weight, dtype=np.float64)
+        w = w / w.sum()
+        p_mean, y_mean = float(w @ p), float(w @ y_arr)
+        var = float(w @ (p - p_mean) ** 2)
+        slope = float(w @ ((p - p_mean) * (y_arr - y_mean))) / var if var > 1e-12 else 0.0
+        if not math.isfinite(slope) or slope <= 0.0:
+            return cls(slope=0.0, intercept=y_mean)
+        return cls(slope=slope, intercept=y_mean - slope * p_mean)
+
+    def transform(self, pred: NDArray[Any]) -> FloatArray:
+        """Return the expected net R for raw predictions.
+
+        Args:
+            pred: Raw model predictions.
+
+        Returns:
+            The calibrated expected net R.
+        """
+        return np.asarray(
+            self.intercept + self.slope * np.asarray(pred, dtype=np.float64), dtype=np.float64
+        )
+
+
+def rolling_share_threshold(
+    scores: NDArray[Any], days: NDArray[Any], share: float, window: int
+) -> dict[Any, float]:
+    """Give each day the score that the top ``share`` of the previous ``window`` days exceeded.
+
+    Args:
+        scores: One model score per candidate.
+        days: Sortable day key of each candidate.
+        share: Fraction of past candidates above the threshold.
+        window: Number of previous days that form the history.
+
+    Returns:
+        Threshold per day. The first day has no history and gets infinity, so nothing trades.
+    """
+    s = np.asarray(scores, dtype=np.float64)
+    d = np.asarray(days)
+    unique = np.unique(d)
+    out: dict[Any, float] = {}
+    for i, day in enumerate(unique):
+        past = s[np.isin(d, unique[max(0, i - window) : i])]
+        out[day.item()] = float(np.quantile(past, 1.0 - share)) if past.size else float("inf")
+    return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -842,6 +1116,61 @@ def select_development_threshold(
     }
 
 
+GBDT_GRID: tuple[dict[str, Any], ...] = (
+    {
+        "n_estimators": 40,
+        "max_depth": 2,
+        "learning_rate": 0.08,
+        "l2_reg": 5.0,
+        "min_samples_leaf": 20,
+    },
+    {
+        "n_estimators": 60,
+        "max_depth": 3,
+        "learning_rate": 0.06,
+        "l2_reg": 5.0,
+        "min_samples_leaf": 20,
+    },
+    {
+        "n_estimators": 80,
+        "max_depth": 3,
+        "learning_rate": 0.05,
+        "l2_reg": 10.0,
+        "min_samples_leaf": 30,
+    },
+    {
+        "n_estimators": 60,
+        "max_depth": 4,
+        "learning_rate": 0.05,
+        "l2_reg": 10.0,
+        "min_samples_leaf": 30,
+    },
+    {
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.04,
+        "l2_reg": 15.0,
+        "min_samples_leaf": 40,
+    },
+    {
+        "n_estimators": 40,
+        "max_depth": 2,
+        "learning_rate": 0.1,
+        "l2_reg": 2.0,
+        "min_samples_leaf": 15,
+    },
+)
+MLP_GRID: tuple[dict[str, Any], ...] = (
+    {"hidden": [32], "weight_decay": 1e-2},
+    {"hidden": [64, 64], "weight_decay": 1e-3},
+    {"hidden": [64, 64], "weight_decay": 1e-2},
+    {"hidden": [128, 64], "weight_decay": 1e-2},
+)
+RIDGE_GRID: tuple[dict[str, Any], ...] = tuple(
+    {"reg_lambda": val} for val in (1.0, 10.0, 100.0, 1e3, 1e4, 1e5)
+)
+
+
 def _search_hyperparameters(
     *,
     model_family: str,
@@ -884,57 +1213,9 @@ def _search_hyperparameters(
             {"reg_lambda": val} for val in (0.1, 0.5, 1.0, 5.0, 20.0, 50.0)
         ]
     elif model_family == "gbdt":
-        param_grid = [
-            {
-                "n_estimators": 40,
-                "max_depth": 2,
-                "learning_rate": 0.08,
-                "l2_reg": 5.0,
-                "min_samples_leaf": 20,
-            },
-            {
-                "n_estimators": 60,
-                "max_depth": 3,
-                "learning_rate": 0.06,
-                "l2_reg": 5.0,
-                "min_samples_leaf": 20,
-            },
-            {
-                "n_estimators": 80,
-                "max_depth": 3,
-                "learning_rate": 0.05,
-                "l2_reg": 10.0,
-                "min_samples_leaf": 30,
-            },
-            {
-                "n_estimators": 60,
-                "max_depth": 4,
-                "learning_rate": 0.05,
-                "l2_reg": 10.0,
-                "min_samples_leaf": 30,
-            },
-            {
-                "n_estimators": 100,
-                "max_depth": 3,
-                "learning_rate": 0.04,
-                "l2_reg": 15.0,
-                "min_samples_leaf": 40,
-            },
-            {
-                "n_estimators": 40,
-                "max_depth": 2,
-                "learning_rate": 0.10,
-                "l2_reg": 2.0,
-                "min_samples_leaf": 15,
-            },
-        ]
+        param_grid = GBDT_GRID
     elif model_family == "mlp":
-        param_grid = [
-            {"hidden": [32], "weight_decay": 1e-2},
-            {"hidden": [64, 64], "weight_decay": 1e-3},
-            {"hidden": [64, 64], "weight_decay": 1e-2},
-            {"hidden": [128, 64], "weight_decay": 1e-2},
-        ]
+        param_grid = MLP_GRID
     else:
         raise ValueError(f"unsupported model_family: {model_family}")
 
@@ -1080,7 +1361,8 @@ def purged_cv_out_of_fold(
     n_folds: int,
     embargo_ns: int,
     seed: int,
-    build: Callable[[dict[str, Any]], SupervisedClassifier],
+    build: Callable[[dict[str, Any]], Any],
+    method: str = "predict_proba",
 ) -> tuple[NDArray[Any], NDArray[Any]]:
     """Predict every row from a model fitted only on rows that ended before its fold began.
 
@@ -1100,7 +1382,8 @@ def purged_cv_out_of_fold(
         n_folds: Number of contiguous decision-time blocks, at least 3.
         embargo_ns: Extra gap before each block start, in nanoseconds.
         seed: Unused by the fit itself; builders receive it through ``build``.
-        build: Builder of an unfitted classifier from hyperparameters.
+        build: Builder of an unfitted model from hyperparameters.
+        method: Name of the model's prediction method.
 
     Returns:
         The out-of-fold probabilities and a boolean mask of the rows that were predicted.
@@ -1127,7 +1410,7 @@ def purged_cv_out_of_fold(
         clf = build(best_params).fit(
             x_train[train_mask], y_train[train_mask], sample_weight=w_train[train_mask]
         )
-        oof[lo:hi] = clf.predict_proba(x_train[lo:hi])
+        oof[lo:hi] = getattr(clf, method)(x_train[lo:hi])
     return oof, np.isfinite(oof)
 
 
@@ -1225,15 +1508,138 @@ def fit_purged_cv_meta_model(
     }
 
 
+def fit_expected_r_model(
+    *,
+    model_family: str,
+    x_train: NDArray[Any],
+    r_train: NDArray[Any],
+    w_train: NDArray[Any],
+    decision_at_ns: NDArray[Any],
+    outcome_end_ns: NDArray[Any],
+    n_folds: int = 5,
+    embargo_ns: int = 0,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Fit a net-R regressor using training rows only.
+
+    Every hyperparameter setting is predicted out of fold. The earlier half of those rows picks the
+    setting with the lowest weighted squared error and fits the linear calibration. The later half
+    only reports skill against the constant mean.
+
+    Args:
+        model_family: ``"ridge"``, ``"gbdt"`` or ``"mlp"``.
+        x_train: Training feature matrix sorted by decision time.
+        r_train: Realized net R of each training row.
+        w_train: Training sample weights.
+        decision_at_ns: Decision time of each row in nanoseconds.
+        outcome_end_ns: Outcome end time of each row in nanoseconds.
+        n_folds: Number of contiguous decision-time blocks.
+        embargo_ns: Extra gap before each block start, in nanoseconds.
+        seed: Random seed for model fitting.
+
+    Returns:
+        The final model, calibrator, chosen parameters, trial log, and later-half diagnostics.
+
+    Raises:
+        ValueError: If ``model_family`` is unsupported or fewer than 40 rows are predicted.
+    """
+    grids = {"ridge": RIDGE_GRID, "gbdt": GBDT_GRID, "mlp": MLP_GRID}
+    if model_family not in grids:
+        raise ValueError(f"unsupported model_family: {model_family}")
+
+    def _build(params: dict[str, Any]) -> SupervisedRegressor:
+        """Return an unfitted regressor of ``model_family``.
+
+        Args:
+            params: Hyperparameters of one grid setting.
+
+        Returns:
+            The unfitted regressor.
+        """
+        if model_family == "ridge":
+            return WeightedRidgeRegression(**params)
+        if model_family == "mlp":
+            return WeightedMLPRegressor(
+                hidden=tuple(params["hidden"]), weight_decay=params["weight_decay"], seed=seed
+            )
+        return WeightedGBDTRegressor(**params, seed=seed)
+
+    best: tuple[float, dict[str, Any], NDArray[Any], NDArray[Any]] | None = None
+    trials: list[dict[str, Any]] = []
+    for params in grids[model_family]:
+        oof, mask = purged_cv_out_of_fold(
+            model_family=model_family,
+            best_params=dict(params),
+            x_train=x_train,
+            y_train=r_train,
+            w_train=w_train,
+            decision_at_ns=decision_at_ns,
+            outcome_end_ns=outcome_end_ns,
+            n_folds=n_folds,
+            embargo_ns=embargo_ns,
+            seed=seed,
+            build=_build,
+            method="predict",
+        )
+        rows = np.flatnonzero(mask)
+        if len(rows) < 40:
+            raise ValueError("purged cross-validation produced fewer than 40 out-of-fold rows")
+        first = rows[: len(rows) // 2]
+        loss = float(
+            np.average((oof[first] - _clipped_targets(r_train[first])) ** 2, weights=w_train[first])
+        )
+        trials.append({"params": dict(params), "oof_first_half_mse": loss})
+        if best is None or loss < best[0]:
+            best = (loss, dict(params), oof, rows)
+    assert best is not None
+    _, best_params, oof, rows = best
+    first, later = rows[: len(rows) // 2], rows[len(rows) // 2 :]
+    calibrator = LinearCalibrator.fit(oof[first], r_train[first], w_train[first])
+    target, w = _clipped_targets(r_train[later]), w_train[later]
+    constant = float(np.average(r_train[first], weights=w_train[first]))
+    cov = np.cov(oof[first], r_train[first], aweights=w_train[first])
+    scale = float(np.sqrt(cov[0, 0] * cov[1, 1]))
+    first_half_corr = float(cov[0, 1] / scale) if scale > 0.0 else 0.0
+    expected = calibrator.transform(oof[later])
+    skill = 1.0 - float(
+        np.average((expected - target) ** 2, weights=w)
+        / np.average((constant - target) ** 2, weights=w)
+    )
+    positive = expected > 0.0
+    return {
+        "model_family": model_family,
+        "best_params": best_params,
+        "inner_trials": trials,
+        "model": _build(best_params).fit(x_train, r_train, sample_weight=w_train),
+        "calibrator": calibrator,
+        "first_half_corr": first_half_corr,
+        "later_half": {
+            "rows": int(len(later)),
+            "mse_skill": skill,
+            "share_expected_positive": float(positive.mean()),
+            "mean_r_expected_positive": float(r_train[later][positive].mean())
+            if positive.any()
+            else None,
+            "mean_r_all": float(r_train[later].mean()),
+        },
+    }
+
+
 __all__ = [
+    "LinearCalibrator",
     "PlattCalibrator",
     "TrainOnlyStandardizer",
     "WeightedGBDTClassifier",
+    "WeightedGBDTRegressor",
     "WeightedLogisticRegression",
     "WeightedMLPClassifier",
+    "WeightedMLPRegressor",
+    "WeightedRidgeRegression",
     "compute_binary_classification_metrics",
     "fit_chronological_meta_model",
+    "fit_expected_r_model",
     "fit_purged_cv_meta_model",
     "purged_cv_out_of_fold",
+    "rolling_share_threshold",
     "select_development_threshold",
 ]
