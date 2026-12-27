@@ -11,8 +11,10 @@ and exposed report-only splits through the shared ``TradingEnv`` rollout path.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -51,11 +53,12 @@ from evaluation.rollout.matched_setup_baselines import (
     evaluate_tier0_setup_baselines,
 )
 from evaluation.supervised_controls import (
+    LinearCalibrator,
     PlattCalibrator,
-    WeightedGBDTClassifier,
-    WeightedLogisticRegression,
     compute_binary_classification_metrics,
+    fit_expected_r_model,
     fit_purged_cv_meta_model,
+    rolling_share_threshold,
 )
 from features import feature_cache_path
 from features.context.policy_market import attach_policy_market_context
@@ -82,25 +85,46 @@ def _to_utc_iso(ts: pd.Timestamp) -> str:
     return stamp.isoformat()
 
 
+def _calibrated(
+    predict: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    calibrator: PlattCalibrator | LinearCalibrator,
+    x: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    return calibrator.transform(predict(x))
+
+
+def _constant_threshold(value: float, days: NDArray[Any]) -> NDArray[np.float64]:
+    return np.full(len(days), value, dtype=np.float64)
+
+
+def _daily_threshold(table: dict[Any, float], days: NDArray[Any]) -> NDArray[np.float64]:
+    return np.asarray([table.get(day.item(), np.inf) for day in days], dtype=np.float64)
+
+
+def _utc_days(values: Any) -> NDArray[Any]:
+    stamps = pd.DatetimeIndex(pd.to_datetime(values, utc=True, format="ISO8601"))
+    return np.asarray(stamps.tz_localize(None).values.astype("datetime64[D]"))
+
+
 class SupervisedCandidateRolloutPolicy:
-    """Deterministic policy selecting the highest-calibrated-probability candidate."""
+    """Deterministic policy selecting the highest-scoring candidate above the bar's threshold."""
 
     def __init__(
         self,
         *,
         action_schema: TradeSetupActionSchema,
-        model: WeightedLogisticRegression | WeightedGBDTClassifier,
-        calibrator: PlattCalibrator,
-        threshold: float,
+        score: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+        thresholds: NDArray[np.float64],
         feature_columns: tuple[str, ...],
         features_frame: pd.DataFrame,
         ny_bar_indices: NDArray[np.int64],
         normalized_risk: float = 0.5,
     ) -> None:
         self.action_schema = action_schema
-        self.model = model
-        self.calibrator = calibrator
-        self.threshold = float(threshold)
+        self.score = score
+        self.thresholds = np.asarray(thresholds, dtype=np.float64)
+        if len(self.thresholds) != len(features_frame):
+            raise ValueError("thresholds must give one value per bar")
         self.feature_columns = feature_columns
         self._bar_feature_matrix = (
             features_frame.reindex(columns=list(feature_columns))
@@ -148,7 +172,7 @@ class SupervisedCandidateRolloutPolicy:
     def predict(
         self, observation: dict[str, Any], *, deterministic: bool = True
     ) -> tuple[NDArray[np.float32], None]:
-        """Choose the eligible candidate with highest calibrated P(win) >= threshold.
+        """Choose the eligible candidate with the highest score at or above the threshold.
 
         Each call advances an internal cursor by one. The cursor selects the NY bar index
         used to encode the candidate features for that step.
@@ -158,12 +182,12 @@ class SupervisedCandidateRolloutPolicy:
                 candidate as eligible when the value is greater than zero. The no-trade
                 candidate is never eligible.
             deterministic: Accepted for the SB3 interface. It is not read; the choice is
-                always the argmax of calibrated probabilities.
+                always the argmax of the scores.
 
         Returns:
             A tuple of the action array and ``None``. The action is a copy of the base
             action with the trade-setup slot set to the selected candidate's center, or
-            to the no-trade center when no eligible candidate reaches ``threshold``. The
+            to the no-trade center when no eligible candidate reaches the threshold. The
             second element is ``None`` because the policy keeps no recurrent state.
         """
         del deterministic
@@ -175,10 +199,9 @@ class SupervisedCandidateRolloutPolicy:
         selected_id = NO_TRADE_ID
         if eligible:
             x_cand = np.vstack([self._encode_candidate_row(bar_idx, cid) for cid in eligible])
-            raw_p = self.model.predict_proba(x_cand)
-            cal_p = self.calibrator.transform(raw_p)
-            best_local = int(np.argmax(cal_p))
-            if float(cal_p[best_local]) >= self.threshold:
+            scores = self.score(x_cand)
+            best_local = int(np.argmax(scores))
+            if float(scores[best_local]) >= self.thresholds[bar_idx]:
                 selected_id = eligible[best_local]
         action = self._base_action.copy()
         action[self._setup_index] = np.float32(trade_setup_center(selected_id))
@@ -461,6 +484,19 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Override configured costs.slippage_points for market fills; use 0 for replay.",
     )
+    parser.add_argument(
+        "--objective",
+        choices=("win_probability", "expected_net_r"),
+        default="win_probability",
+        help="Classify profitable candidates, or regress net R (exploratory redesign).",
+    )
+    parser.add_argument(
+        "--top-share",
+        type=float,
+        default=0.1,
+        help="expected_net_r ranking rule: trade the top share of past candidate scores.",
+    )
+    parser.add_argument("--window-days", type=int, default=20, help="History of the ranking rule.")
     args = parser.parse_args(argv)
 
     resolved = resolve_variant(args.variant, config_overrides=list(args.overrides))
@@ -629,11 +665,15 @@ def main(argv: list[str] | None = None) -> int:
     dv_indices = [idx_by_pid[pid] for pid in dev_pids]
     rp_indices = [idx_by_pid[pid] for pid in report_pids]
 
+    expected_r = args.objective == "expected_net_r"
+    linear = "ridge" if expected_r else "logistic"
+    all_indices = [*tr_indices, *dv_indices, *rp_indices]
+    all_days = _utc_days([records[i]["decision_at"] for i in all_indices])
     arms_spec = [
-        ("b_logistic", "B", "logistic", b_mat, b_columns),
+        (f"b_{linear}", "B", linear, b_mat, b_columns),
         ("b_gbdt", "B", "gbdt", b_mat, b_columns),
         ("b_mlp", "B", "mlp", b_mat, b_columns),
-        ("c_logistic", "C", "logistic", c_mat, c_columns),
+        (f"c_{linear}", "C", linear, c_mat, c_columns),
         ("c_gbdt", "C", "gbdt", c_mat, c_columns),
         ("c_mlp", "C", "mlp", c_mat, c_columns),
     ]
@@ -674,119 +714,155 @@ def main(argv: list[str] | None = None) -> int:
     for arm_id, info_set, family, mat, cols in arms_spec:
         # Fit on every training row; calibration and threshold come from purged
         # cross-validation inside the training interval, so no later interval is read.
-        bundle = fit_purged_cv_meta_model(
-            model_family=family,
-            x_train=mat[tr_indices],
-            y_train=y_train,
-            r_train=r_train,
-            w_train=w_train,
-            decision_at_ns=train_decision_ns,
-            outcome_end_ns=train_outcome_end_ns,
-            seed=args.seed,
-        )
-        model = bundle["model"]
-        calibrator: PlattCalibrator = bundle["calibrator"]
-        threshold = float(bundle["threshold"])
-
-        model_meta = {
+        fit_args: dict[str, Any] = {
+            "model_family": family,
+            "x_train": mat[tr_indices],
+            "r_train": r_train,
+            "w_train": w_train,
+            "decision_at_ns": train_decision_ns,
+            "outcome_end_ns": train_outcome_end_ns,
+            "seed": args.seed,
+        }
+        model_meta: dict[str, Any] = {
             "arm_id": arm_id,
             "info_set": info_set,
             "model_family": family,
-            "best_params": bundle["best_params"],
-            "inner_trials": bundle["inner_trials"],
-            "threshold": threshold,
-            "threshold_info": bundle["threshold_info"],
-            "calibrator": asdict(calibrator),
-            "n_features": int(mat.shape[1]),
         }
+        # One rule per policy: name, score function, threshold per day, reported threshold.
+        rules: list[tuple[str, Any, Any, float]] = []
+        if expected_r:
+            bundle = fit_expected_r_model(**fit_args)
+            model, calibrator = bundle["model"], bundle["calibrator"]
+            table = rolling_share_threshold(
+                model.predict(mat[all_indices]), all_days, args.top_share, args.window_days
+            )
+            rules = [
+                (
+                    f"{arm_id}_ev",
+                    partial(_calibrated, model.predict, calibrator),
+                    partial(_constant_threshold, np.nextafter(0.0, 1.0)),
+                    0.0,
+                ),
+                (f"{arm_id}_top", model.predict, partial(_daily_threshold, table), np.nan),
+            ]
+            model_meta["later_half"] = bundle["later_half"]
+            model_meta["first_half_corr"] = bundle["first_half_corr"]
+            model_meta["ranking_rule"] = {
+                "top_share": args.top_share,
+                "window_days": args.window_days,
+            }
+        else:
+            bundle = fit_purged_cv_meta_model(y_train=y_train, **fit_args)
+            model, calibrator = bundle["model"], bundle["calibrator"]
+            threshold = float(bundle["threshold"])
+            rules = [
+                (
+                    arm_id,
+                    partial(_calibrated, model.predict_proba, calibrator),
+                    partial(_constant_threshold, threshold),
+                    threshold,
+                )
+            ]
+            model_meta["threshold"] = threshold
+            model_meta["threshold_info"] = bundle["threshold_info"]
+        model_meta.update(
+            {
+                "best_params": bundle["best_params"],
+                "inner_trials": bundle["inner_trials"],
+                "calibrator": asdict(calibrator),
+                "n_features": int(mat.shape[1]),
+            }
+        )
         model_path = model_dir / f"{arm_id}.json"
         write_json_atomic(model_path, model_meta)
         model_sha = file_sha256(model_path)
+        calibration_manifest["arms"][arm_id] = model_meta
 
-        for split_name, indices, y_vec, r_vec, w_vec, pids in (
-            ("validation", dv_indices, y_dev, r_dev, w_dev, dev_pids),
-            ("testing", rp_indices, y_rep, r_rep, w_rep, report_pids),
-        ):
-            raw_p = model.predict_proba(mat[indices])
-            cal_p = calibrator.transform(raw_p)
-            m = compute_binary_classification_metrics(y_vec, cal_p, sample_weight=w_vec)
-            cls_metric_rows.append(
-                {
-                    "arm_id": arm_id,
+        for rule_id, score, day_threshold, threshold in rules:
+            for split_name, indices, y_vec, r_vec, w_vec, pids in (
+                ("validation", dv_indices, y_dev, r_dev, w_dev, dev_pids),
+                ("testing", rp_indices, y_rep, r_rep, w_rep, report_pids),
+            ):
+                values = score(mat[indices])
+                days = _utc_days([records[i]["decision_at"] for i in indices])
+                selected = values >= day_threshold(days)
+                # Ranking metrics only need the order, so regression scores pass through a sigmoid.
+                probs = 1.0 / (1.0 + np.exp(-values)) if expected_r else values
+                m = compute_binary_classification_metrics(y_vec, probs, sample_weight=w_vec)
+                row = {
+                    "arm_id": rule_id,
                     "info_set": info_set,
                     "model_family": family,
                     "split": split_name,
                     "n_samples": m["n_samples"],
                     "positive_rate": m["positive_rate"],
-                    "brier_score": m["brier_score"],
-                    "log_loss": m["log_loss"],
                     "roc_auc": m["roc_auc"],
                     "pr_auc": m["pr_auc"],
-                    "ece": m["ece"],
                     "threshold": threshold,
                 }
-            )
-            ep_records = [
-                CandidateEpisodeSelectionRecord(
-                    symbol=primary_sym,
-                    setup_family=str(records[idx_by_pid[pid]]["setup_family"]),
-                    direction=int(records[idx_by_pid[pid]]["direction"]),
-                    source_timeframe=str(records[idx_by_pid[pid]]["source_timeframe"]),
-                    source_event_id=str(records[idx_by_pid[pid]]["source_event_id"]),
-                    decision_timestamp=str(records[idx_by_pid[pid]]["decision_at"]),
-                    disposition="selected" if float(p) >= threshold else "skipped_voluntary",
-                    outcome_status="filled_resolved",
-                    net_r=float(r),
-                    outcome_end_at=records[idx_by_pid[pid]]["outcome_end_at"],
+                if not expected_r:
+                    row.update({k: m[k] for k in ("brier_score", "log_loss", "ece")})
+                cls_metric_rows.append(row)
+                ep_records = [
+                    CandidateEpisodeSelectionRecord(
+                        symbol=primary_sym,
+                        setup_family=str(records[idx_by_pid[pid]]["setup_family"]),
+                        direction=int(records[idx_by_pid[pid]]["direction"]),
+                        source_timeframe=str(records[idx_by_pid[pid]]["source_timeframe"]),
+                        source_event_id=str(records[idx_by_pid[pid]]["source_event_id"]),
+                        decision_timestamp=str(records[idx_by_pid[pid]]["decision_at"]),
+                        disposition="selected" if keep else "skipped_voluntary",
+                        outcome_status="filled_resolved",
+                        net_r=float(r),
+                        outcome_end_at=records[idx_by_pid[pid]]["outcome_end_at"],
+                    )
+                    for pid, keep, r in zip(pids, selected, r_vec, strict=True)
+                ]
+                sel_summary = summarize_common_replay_selection(ep_records, deduplicate=False)
+                meta_result_rows.append(
+                    {
+                        "arm_id": rule_id,
+                        "info_set": info_set,
+                        "model_family": family,
+                        "split": split_name,
+                        "selection_rate": sel_summary["selection_rate"],
+                        "n_selected": sel_summary["selected"]["n_resolved"],
+                        "n_skipped": sel_summary["skipped_voluntary"]["n_resolved"],
+                        "mean_net_r_selected": sel_summary["selected"]["mean_net_r"],
+                        "mean_net_r_skipped": sel_summary["skipped_voluntary"]["mean_net_r"],
+                        "d_sel": sel_summary["d_sel"],
+                    }
                 )
-                for pid, p, r in zip(pids, cal_p, r_vec, strict=True)
-            ]
-            sel_summary = summarize_common_replay_selection(ep_records, deduplicate=False)
-            meta_result_rows.append(
-                {
-                    "arm_id": arm_id,
-                    "info_set": info_set,
-                    "model_family": family,
-                    "split": split_name,
-                    "selection_rate": sel_summary["selection_rate"],
-                    "n_selected": sel_summary["selected"]["n_resolved"],
-                    "n_skipped": sel_summary["skipped_voluntary"]["n_resolved"],
-                    "mean_net_r_selected": sel_summary["selected"]["mean_net_r"],
-                    "mean_net_r_skipped": sel_summary["skipped_voluntary"]["mean_net_r"],
-                    "d_sel": sel_summary["d_sel"],
-                }
-            )
 
-        calibration_manifest["arms"][arm_id] = model_meta
-        dev_pol = SupervisedCandidateRolloutPolicy(
-            action_schema=action_schema,
-            model=model,
-            calibrator=calibrator,
-            threshold=threshold,
-            feature_columns=cols,
-            features_frame=features.loc[dev_mask],
-            ny_bar_indices=dev_ny_indices,
-        )
-        rep_pol = SupervisedCandidateRolloutPolicy(
-            action_schema=action_schema,
-            model=model,
-            calibrator=calibrator,
-            threshold=threshold,
-            feature_columns=cols,
-            features_frame=features.loc[rep_mask],
-            ny_bar_indices=rep_ny_indices,
-        )
-        common_meta = {
-            "policy_id": f"supervised_{arm_id}",
-            "checkpoint_sha256": model_sha,
-            "checkpoint_source_key": f"e04_{arm_id}",
-            "training_seed": int(args.seed),
-            "training_total_steps": int(len(tr_indices)),
-            "policy_action_mode": "deterministic",
-            "action_schema": action_schema.to_dict(),
-        }
-        dev_additional_policies[arm_id] = ExistingPolicyArm(model=dev_pol, metadata=common_meta)
-        rep_additional_policies[arm_id] = ExistingPolicyArm(model=rep_pol, metadata=common_meta)
+            # A constant non-positive forecast never passes the expected-value rule, and each
+            # replayed policy holds a copy of the bar matrix, so its flat account is not replayed.
+            if rule_id.endswith("_ev") and calibrator.slope == 0.0 and calibrator.intercept <= 0.0:
+                model_meta["never_trades"] = True
+                write_json_atomic(model_path, model_meta)
+                continue
+            common_meta = {
+                "policy_id": f"supervised_{rule_id}",
+                "checkpoint_sha256": model_sha,
+                "checkpoint_source_key": f"e04_{rule_id}",
+                "training_seed": int(args.seed),
+                "training_total_steps": int(len(tr_indices)),
+                "policy_action_mode": "deterministic",
+                "action_schema": action_schema.to_dict(),
+            }
+            for mask, ny_indices, policies in (
+                (dev_mask, dev_ny_indices, dev_additional_policies),
+                (rep_mask, rep_ny_indices, rep_additional_policies),
+            ):
+                split_frame = features.loc[mask]
+                policy = SupervisedCandidateRolloutPolicy(
+                    action_schema=action_schema,
+                    score=score,
+                    thresholds=day_threshold(_utc_days(split_frame.index)),
+                    feature_columns=cols,
+                    features_frame=split_frame,
+                    ny_bar_indices=ny_indices,
+                )
+                policies[rule_id] = ExistingPolicyArm(model=policy, metadata=common_meta)
 
     pd.DataFrame(cls_metric_rows).to_csv(out_dir / "classifier_metrics.csv", index=False)
     pd.DataFrame(meta_result_rows).to_csv(out_dir / "meta_labeling_results.csv", index=False)
