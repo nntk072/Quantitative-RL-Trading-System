@@ -1,15 +1,15 @@
 """Trade cost in points from the tick quotes, not a fixed number per fill.
 
-Bars are bid prices. Longs buy at the ask and sell at the bid; shorts sell at the bid and buy at the ask.
-Costs per trade:
+Bars are bid prices. Longs buy at the ask and sell at the bid; shorts sell at the bid and buy at the ask,
+so every trade pays the spread once: a long at entry, a short at exit. Costs per trade:
 
-- entry: the spread at the first tick after the entry bar opens, plus the bid's adverse move from
-  the open (adverse part capped at ``max_slip``);
+- entry: the bid's adverse move from the open (capped at ``max_slip``), plus the spread for a long;
 - stop or breakeven exit (market): the adverse move from the stop level to the tick that triggers
-  it (capped at ``max_slip``), plus the spread for a short, which buys at the ask;
-- day-end exit (market): the adverse move from the last bar's close to the first tick after it
+  it (capped at ``max_slip``), plus the spread for a short;
+- day-end exit (market): the bid's adverse move from the last bar's close to the first tick after it
   (capped), plus the spread for a short;
-- target exit (limit): no slippage.
+- target exit (limit): no slippage; a short pays the spread at the first tick whose bid reaches the
+  target, or at the first tick from that minute on when the minute's ticks never print it.
 
 Net R uses the convention of the outcome stage: (gross R x stop - cost) / (stop + cost / 2).
 """
@@ -147,6 +147,13 @@ def tick_costs(
         out["refused"][i] = float(spread_in + adverse_in > max_slip)
         if won[i]:
             kind, exit_slip, exit_spread = "target", 0.0, 0.0
+            if d < 0:  # the target is read on bid bars, but a short covers at the ask
+                k0 = int(np.searchsorted(ts, bt[e], side="left"))
+                k1 = int(np.searchsorted(ts, bt[e] + MINUTE_NS, side="left"))
+                hit = np.flatnonzero(bid[k0:k1] <= open_a - gross[i] * s + 1e-9)
+                # shortcut: a minute whose ticks never print the level takes the next quote's spread
+                fill = k0 + int(hit[0]) if len(hit) else min(k0, len(ts) - 1)
+                exit_spread = ask[fill] - bid[fill]
         else:
             if np.isclose(gross[i], -1.0, atol=1e-6):
                 kind, level = "stop", (open_a - s if d > 0 else open_a + s)
@@ -166,7 +173,7 @@ def tick_costs(
                     exit_slip, exit_spread = min(max_slip, max(0.0, cl[e] - bid[j])), 0.0
                 else:
                     exit_slip, exit_spread = (
-                        min(max_slip, max(0.0, ask[j] - cl[e])),
+                        min(max_slip, max(0.0, bid[j] - cl[e])),
                         ask[j] - bid[j],
                     )
             else:
