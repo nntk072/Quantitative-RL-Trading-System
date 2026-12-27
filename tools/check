@@ -91,7 +91,7 @@ run_architecture() {
   sync_dev
   run_module pytest -q tests/architecture
 }
-run_docs() {
+run_docs_checks() {
   sync_docs
   run_module pytest -q \
     tests/architecture/test_documentation_contracts.py \
@@ -116,7 +116,14 @@ run_docs() {
   run_module tools.documentation.schematic_diagrams --check
   run_module tools.documentation.package_dependency_model --check
   run_module experiments.variants.catalog --check
-  run_module sphinx -W --keep-going -b html docs docs/_build/html
+}
+run_docs_build() {
+  sync_docs
+  run_module sphinx -W --keep-going -j auto -b html docs docs/_build/html
+}
+run_docs() {
+  run_docs_checks
+  run_docs_build
 }
 run_graph_quality() {
   sync_dev
@@ -307,6 +314,8 @@ case "$GATE" in
   quality) run_quality ;;
   architecture) run_architecture ;;
   docs) run_docs ;;
+  docs-checks) run_docs_checks ;;
+  docs-build) run_docs_build ;;
   coverage) run_coverage ;;
   coverage-report) run_coverage_report ;;
   graph-quality) run_graph_quality ;;
@@ -340,5 +349,5 @@ case "$GATE" in
     run_training_smoke
     ;;
   gpu|triton) run_gpu ;;
-  *) echo "usage: $0 {local-quality|ci-local|deps|security-deps|security-secrets|quality|architecture|docs|coverage|coverage-report|graph-quality|contracts|rust-quality|unit|unit-shard|build|integration|research|slow|parity|training-smoke|fast|full|gpu|triton}" >&2; exit 2 ;;
+  *) echo "usage: $0 {local-quality|ci-local|deps|security-deps|security-secrets|quality|architecture|docs|docs-checks|docs-build|coverage|coverage-report|graph-quality|contracts|rust-quality|unit|unit-shard|build|integration|research|slow|parity|training-smoke|fast|full|gpu|triton}" >&2; exit 2 ;;
 esac

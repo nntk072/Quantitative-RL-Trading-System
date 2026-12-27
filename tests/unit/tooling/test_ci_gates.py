@@ -38,6 +38,14 @@ def test_unit_shard_gates_match_the_ci_matrix_paths() -> None:
     assert actual == expected
 
 
+def test_only_the_sphinx_half_of_the_docs_job_runs_alone() -> None:
+    docs = {gate.name: gate.exclusive for gate in ci_gates.REQUIRED_GATES if gate.job == "docs"}
+    check_text = (REPOSITORY_ROOT / "tools/check").read_text(encoding="utf-8")
+
+    assert docs == {"docs-checks": False, "docs-build": True}
+    assert "run_docs() {\n  run_docs_checks\n  run_docs_build\n}" in check_text
+
+
 def test_every_gate_target_is_a_tools_check_case() -> None:
     check_text = (REPOSITORY_ROOT / "tools/check").read_text(encoding="utf-8")
 
