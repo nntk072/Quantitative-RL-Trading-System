@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 
 from evaluation.reporting.stage_summary import (
@@ -16,10 +18,12 @@ from evaluation.reporting.stage_summary import (
     best_seed_rows,
     final_checkpoint_rows,
     main,
+    metric_file_rows,
     paired_seed_contrasts,
     plot_seed_outcomes,
     read_stage_records,
     stage_outcome_rows,
+    summarise_selector_runs,
     summarise_stage,
     write_stage_summary,
 )
@@ -239,3 +243,145 @@ def test_paired_contrasts_skip_pairs_without_two_shared_seeds() -> None:
     ]
 
     assert paired_seed_contrasts(rows, [("setup_m1", "price_only_m1")]) == []
+
+
+def _metrics(path: Path, ret: float, breaches: int = 0) -> None:
+    path.parent.mkdir(parents=True)
+    payload = {
+        "total_return_pct": ret,
+        "n_trades": 2,
+        "max_drawdown": 0.01,
+        "profit_factor": 1.2,
+        "breach_count": breaches,
+    }
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _ledger(run_dir: Path, decided_at: str) -> None:
+    pd.DataFrame(
+        [
+            {
+                "type": "open",
+                "primary_idea": "po3",
+                "primary_setup_timeframe": "M30",
+                "primary_direction": 1,
+                "trade_setup_decision_time": decided_at,
+            }
+        ]
+    ).to_csv(run_dir / "trade_fill_event_ledger.csv", index=False)
+
+
+def _pool() -> pd.DataFrame:
+    base = {
+        "split_tag": "testing",
+        "setup_family": "po3",
+        "source_timeframe": "M30",
+        "direction": 1,
+        "outcome_status": "filled_resolved",
+    }
+    return pd.DataFrame(
+        [
+            {**base, "decision_at": "2026-01-05T14:00:00.500000+00:00", "net_r": 1.0},
+            {**base, "decision_at": "2026-01-05T15:00:00+00:00", "net_r": -1.0},
+        ]
+    )
+
+
+def test_metric_files_take_the_seed_from_the_key_folder_or_number_the_runs(tmp_path: Path) -> None:
+    keyed = tmp_path / "setup_m1__seed44" / "testing" / "stage_metrics.json"
+    _metrics(keyed, 1.0)
+    first = tmp_path / "a" / "random_eligible_setup" / "metrics.json"
+    second = tmp_path / "b" / "random_eligible_setup" / "metrics.json"
+    _metrics(first, -1.0, breaches=1)
+    _metrics(second, 3.0)
+
+    rows = metric_file_rows([second, keyed, first], "testing")
+
+    assert [(row["arm"], row["seed"]) for row in rows] == [
+        ("random_eligible_setup", 0),
+        ("random_eligible_setup", 1),
+        ("setup_m1", 44),
+    ]
+    reference = summarise_stage(rows, "testing")[0]
+    assert reference["mean_return_pct"] == pytest.approx(1.0)
+    assert reference["breached_seeds"] == 1
+
+
+def test_run_rows_compare_entered_and_skipped_candidates(tmp_path: Path) -> None:
+    path = tmp_path / "policy" / "metrics.json"
+    _metrics(path, 1.0)
+    _ledger(path.parent, "2026-01-05T14:03:00+00:00")
+
+    row = metric_file_rows([path], "testing", candidate_pool=_pool())[0]
+
+    assert (row["entries"], row["unmatched_entries"], row["selected_share"]) == (1, 0, 0.5)
+    assert (row["mean_net_r_selected"], row["mean_net_r_skipped"]) == (1.0, -1.0)
+
+
+def test_selector_runs_are_averaged_over_seeds(tmp_path: Path) -> None:
+    for seed, selected in ((42, 0.5), (43, None)):
+        run = tmp_path / f"seed{seed}"
+        (run / "account_paths" / "testing").mkdir(parents=True)
+        pd.DataFrame(
+            [
+                {
+                    "arm_id": "b_gbdt",
+                    "split": "testing",
+                    "selection_rate": 0.2,
+                    "mean_net_r_selected": selected,
+                    "mean_net_r_skipped": -0.4,
+                    "d_sel": None,
+                }
+            ]
+        ).to_csv(run / "meta_labeling_results.csv", index=False)
+        pd.DataFrame([{"arm_id": "b_gbdt", "split": "testing", "roc_auc": 0.5}]).to_csv(
+            run / "classifier_metrics.csv", index=False
+        )
+        pd.DataFrame(
+            [
+                {
+                    "arm_id": "b_gbdt",
+                    "split": "testing",
+                    "total_return_pct": float(seed - 42),
+                    "n_trades": 3,
+                    "max_drawdown": 0.02,
+                    "profit_factor": None,
+                    "breach_count": 0,
+                    "ruin_event_observed": False,
+                }
+            ]
+        ).to_csv(run / "account_paths" / "testing" / "supervised_account_summary.csv", index=False)
+
+    selection, account = summarise_selector_runs([tmp_path / "seed42", tmp_path / "seed43"])
+
+    assert selection[0]["seeds"] == 2
+    assert selection[0]["selecting_seeds"] == 1
+    assert selection[0]["mean_net_r_selected"] == pytest.approx(0.5)
+    assert selection[0]["d_sel"] is None
+    assert account[0]["mean_return_pct"] == pytest.approx(0.5)
+    assert account[0]["breached_seeds"] == 0
+
+
+def test_command_line_writes_run_summaries_and_rejects_an_empty_glob(tmp_path: Path) -> None:
+    path = tmp_path / "runs" / "policy" / "metrics.json"
+    _metrics(path, 1.0)
+    _ledger(path.parent, "2026-01-05T14:03:00+00:00")
+    _pool().to_csv(tmp_path / "candidate_pool.csv", index=False)
+    out = tmp_path / "out"
+
+    assert (
+        main(
+            [
+                str(out),
+                "--runs",
+                f"testing={tmp_path}/runs/*/metrics.json",
+                "--candidate-pool",
+                str(tmp_path / "candidate_pool.csv"),
+            ]
+        )
+        == 0
+    )
+    summary = pd.read_csv(out / "run_summary.csv")
+    assert summary.loc[0, "selected_share"] == 0.5
+    with pytest.raises(SystemExit):
+        main([str(out), "--runs", f"testing={tmp_path}/none/*.json"])

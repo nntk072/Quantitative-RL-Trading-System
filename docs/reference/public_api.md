@@ -13,8 +13,8 @@ Compatibility names and experimental exports remain labeled explicitly.
 | stable | 865 |
 | experimental | 0 |
 | compatibility-only | 10 |
-| cross-package internal | 762 |
-| private implementation | 1372 |
+| cross-package internal | 763 |
+| private implementation | 1374 |
 
 ## Public package exports
 
@@ -181,9 +181,9 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `AlwaysNoTradeRolloutModel` | class | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L260) | stable |
 | `CI` | class | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L62) | stable |
 | `CalibrationReport` | class | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L22) | stable |
-| `CandidateBinaryLabel` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L246) | stable |
-| `CandidateConditionalOutcome` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L119) | stable |
-| `CandidateLabelSplit` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L277) | stable |
+| `CandidateBinaryLabel` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L247) | stable |
+| `CandidateConditionalOutcome` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L120) | stable |
+| `CandidateLabelSplit` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L278) | stable |
 | `DEFAULT_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L19) | stable |
 | `DistributionMetrics` | class | [evaluation.metrics.distributions](../../evaluation/metrics/distributions.py#L31) | stable |
 | `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L880) | compatibility-only |
@@ -199,8 +199,8 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `build_summary_table` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L374) | stable |
 | `calculate_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L941) | stable |
 | `calibration_report` | function | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L48) | stable |
-| `candidate_interval_uniqueness_weights` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L404) | stable |
-| `candidate_supervised_label` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L288) | stable |
+| `candidate_interval_uniqueness_weights` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L405) | stable |
+| `candidate_supervised_label` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L289) | stable |
 | `compute_distribution_metrics` | function | [evaluation.metrics.distributions](../../evaluation/metrics/distributions.py#L56) | stable |
 | `compute_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L641) | stable |
 | `conditional_pnl_distributions` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L157) | stable |
@@ -212,7 +212,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `evaluation_periods_per_year` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L883) | stable |
 | `holding_time_distribution` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L63) | stable |
 | `max_drawdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L470) | stable |
-| `partition_candidate_labels` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L327) | stable |
+| `partition_candidate_labels` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L328) | stable |
 | `plot_reliability_diagram` | function | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L105) | stable |
 | `print_report` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L91) | stable |
 | `purged_walk_forward` | function | [market_data.splits.walkforward](../../market_data/splits/walkforward.py#L36) | stable |
@@ -221,7 +221,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `sharpe_stat` | function | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L192) | stable |
 | `sweep_delay_breakdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L227) | stable |
 | `sweep_delay_distribution` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L88) | stable |
-| `CandidateConditionalOutcome.to_record` | method | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L236) | stable |
+| `CandidateConditionalOutcome.to_record` | method | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L237) | stable |
 | `DEFAULT_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L19) | stable |
 | `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L880) | compatibility-only |
 | `LIMIT_EXECUTION_SENSITIVITY_SCHEMA` | value | [evaluation.metrics.limit_execution_sensitivity](../../evaluation/metrics/limit_execution_sensitivity.py#L11) | stable |

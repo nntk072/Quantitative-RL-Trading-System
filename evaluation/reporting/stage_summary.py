@@ -1,14 +1,17 @@
-"""Summarise per-stage outcomes of an experiment run across arms and seeds.
+"""Summarise per-stage outcomes of experiment, replay and selector runs across arms and seeds.
 
 Each key of an experiment run writes ``evaluations/stages.json`` with one record per configured
 stage. This module turns those records into one row per arm and stage, so the validation and
-testing outcomes of every learned model are reported from the same artifacts.
+testing outcomes of every learned model are reported from the same artifacts. The same summary
+reads the metrics files of replays and reference policies, and the outputs of supervised selector
+runs.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import glob
 import hashlib
 import itertools
 import json
@@ -19,12 +22,23 @@ from pathlib import Path
 from statistics import median, stdev
 from typing import Any
 
+import pandas as pd
+
+from evaluation.candidate_outcomes import match_entries_to_candidates
+
 ARM_DISPLAY_NAMES: dict[str, str] = {
     "price_only_m1": "P · Price only",
     "setup_m1": "A · Single stream",
     "setup_mtf_masked_history": "B · Cross-timeframe, masked",
     "setup_mtf_completed_history": "C · Cross-timeframe, complete",
 }
+
+SELECTION_FIELDS = (
+    "unmatched_entries",
+    "selected_share",
+    "mean_net_r_selected",
+    "mean_net_r_skipped",
+)
 
 
 def arm_display_name(arm: str) -> str:
@@ -138,7 +152,157 @@ def summarise_stage(rows: Sequence[Mapping[str, Any]], stage: str) -> list[dict[
                 "profit_factor_missing_or_undefined_seeds": len(arm_rows) - len(finite_pf),
             }
         )
+        if all("breached" in row for row in arm_rows):
+            summaries[-1]["breached_seeds"] = sum(bool(row["breached"]) for row in arm_rows)
+        for field in SELECTION_FIELDS:
+            if all(field in row for row in arm_rows):
+                defined = [float(row[field]) for row in arm_rows if row[field] is not None]
+                summaries[-1][field] = _mean(defined) if defined else None
     return summaries
+
+
+def metric_file_rows(
+    files: Sequence[Path], stage: str, *, candidate_pool: pd.DataFrame | None = None
+) -> list[dict[str, Any]]:
+    """Return one outcome row per metrics JSON file, for :func:`summarise_stage`.
+
+    A parent folder named ``<arm>__seed<N>`` gives the arm and seed. Otherwise the file's own
+    folder names the arm and the seed numbers the runs of that arm in path order.
+
+    Args:
+        files: Metrics files of replays or reference policies.
+        stage: Stage label of these runs, such as ``testing``.
+        candidate_pool: Candidate pool rows of this stage. When given, each row also reports the
+            net R of the candidates its trade ledger entered and of those it skipped.
+
+    Returns:
+        One row per file.
+    """
+    rows: list[dict[str, Any]] = []
+    run_index: dict[str, int] = {}
+    for path in sorted(files):
+        for part in reversed(path.parts[:-1]):
+            try:
+                arm, seed = arm_and_seed(part)
+                break
+            except ValueError:
+                continue
+        else:
+            arm = path.parent.name
+            seed = run_index[arm] = run_index.get(arm, -1) + 1
+        metrics = json.loads(path.read_text(encoding="utf-8"))
+        row = _outcome_row(arm, seed, stage, metrics, str(path.parent))
+        if candidate_pool is not None:
+            row.update(_selection_fields(path.parent, candidate_pool))
+        rows.append(row)
+    return rows
+
+
+def _outcome_row(
+    arm: str, seed: int, stage: str, metrics: Mapping[str, Any], run: str
+) -> dict[str, Any]:
+    """Return one outcome row from a performance-metrics mapping.
+
+    Args:
+        arm: Policy or arm name.
+        seed: Seed or run index.
+        stage: Stage label.
+        metrics: Performance metrics with ``total_return_pct``, ``n_trades`` and ``max_drawdown``.
+        run: Folder or label the metrics came from.
+
+    Returns:
+        The row, with ``breached`` true after a limit breach or a ruin event.
+    """
+    breaches = _optional_float(metrics.get("breach_count")) or 0.0
+    ruined = str(metrics.get("ruin_event_observed")) == "True"
+    return {
+        "key": run,
+        "arm": arm,
+        "seed": seed,
+        "stage": stage,
+        "total_return_pct": float(metrics["total_return_pct"]),
+        "n_trades": int(metrics["n_trades"]),
+        "max_drawdown_pct": 100.0 * float(metrics["max_drawdown"]),
+        "profit_factor": _optional_float(metrics.get("profit_factor")),
+        "breached": breaches > 0 or ruined,
+    }
+
+
+def _selection_fields(run_dir: Path, pool: pd.DataFrame) -> dict[str, Any]:
+    """Compare the candidates a replay entered with those it skipped.
+
+    Args:
+        run_dir: Folder holding the replay's ``trade_fill_event_ledger.csv``.
+        pool: Candidate pool rows with ``outcome_status`` and ``net_r`` columns.
+
+    Returns:
+        Entry counts, the entered share of the pool and the mean net R of resolved candidates
+        that were entered and skipped. A mean over no candidate is ``None``.
+    """
+    ledger = pd.read_csv(run_dir / "trade_fill_event_ledger.csv", low_memory=False)
+    opens = ledger[ledger["type"] == "open"] if "type" in ledger else ledger.iloc[:0]
+    selected, unmatched = match_entries_to_candidates(pool, opens)
+    resolved = pool["outcome_status"] == "filled_resolved"
+    means = [pool.loc[resolved & side, "net_r"].mean() for side in (selected, ~selected)]
+    return {
+        "entries": len(opens),
+        "unmatched_entries": unmatched,
+        "selected_share": float(selected.mean()),
+        "mean_net_r_selected": None if pd.isna(means[0]) else float(means[0]),
+        "mean_net_r_skipped": None if pd.isna(means[1]) else float(means[1]),
+    }
+
+
+def summarise_selector_runs(
+    run_dirs: Sequence[Path],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Average the outputs of supervised selector runs, one run per seed.
+
+    Args:
+        run_dirs: Folders written by the supervised candidate control runner.
+
+    Returns:
+        Selection rows per arm and split, and account rows per arm and split from
+        :func:`summarise_stage`. The account rows are empty when no run replayed its policies.
+        ``selecting_seeds`` counts the runs that selected at least one candidate, which are the
+        runs behind ``mean_net_r_selected``.
+    """
+    frames = []
+    accounts: list[dict[str, Any]] = []
+    for index, run_dir in enumerate(sorted(run_dirs)):
+        selection = pd.read_csv(run_dir / "meta_labeling_results.csv")
+        classifier = pd.read_csv(run_dir / "classifier_metrics.csv")
+        frames.append(
+            selection.merge(classifier[["arm_id", "split", "roc_auc"]], on=["arm_id", "split"])
+        )
+        for path in sorted(run_dir.glob("account_paths/*/supervised_account_summary.csv")):
+            for record in pd.read_csv(path).to_dict("records"):
+                metrics = {str(name): value for name, value in record.items()}
+                accounts.append(
+                    _outcome_row(
+                        str(record["arm_id"]), index, str(record["split"]), metrics, str(run_dir)
+                    )
+                )
+    rows: list[dict[str, Any]] = []
+    for (split, arm), group in pd.concat(frames).groupby(["split", "arm_id"]):
+        means = group[
+            ["selection_rate", "mean_net_r_selected", "mean_net_r_skipped", "d_sel", "roc_auc"]
+        ].mean()
+        rows.append(
+            {
+                "split": split,
+                "arm": arm,
+                "seeds": len(group),
+                "selecting_seeds": int(group["mean_net_r_selected"].notna().sum()),
+                **{str(k): None if pd.isna(v) else float(v) for k, v in means.items()},
+            }
+        )
+    account_rows = [
+        row
+        for stage in sorted({row["stage"] for row in accounts})
+        for row in summarise_stage(accounts, stage)
+    ]
+    return rows, account_rows
 
 
 PAIRED_CONTRASTS: tuple[tuple[str, str], ...] = (
@@ -444,7 +608,7 @@ def _write_csv(path: Path, rows: Sequence[Mapping[str, Any]]) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Command-line entry point: summarise one experiment run's stage artifacts.
+    """Command-line entry point: summarise stage, replay or selector artifacts.
 
     Args:
         argv: Command-line arguments without the program name; ``None`` reads ``sys.argv``.
@@ -454,11 +618,75 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "run_roots", type=Path, nargs="+", help="experiment run output directory or directories"
+        "run_roots", type=Path, nargs="*", help="experiment run output directory or directories"
     )
     parser.add_argument("out_dir", type=Path, help="directory that receives the CSV files")
+    parser.add_argument(
+        "--runs",
+        action="append",
+        default=[],
+        metavar="STAGE=GLOB",
+        help="metrics JSON files to summarise by arm under one stage label; repeatable",
+    )
+    parser.add_argument(
+        "--candidate-pool",
+        type=Path,
+        help="candidate_pool.csv; adds entered and skipped net R to --runs rows whose stage label "
+        "is one of its split tags",
+    )
+    parser.add_argument(
+        "--selector-runs",
+        action="append",
+        default=[],
+        metavar="GLOB",
+        help="supervised selector run directories, one per seed; repeatable",
+    )
     arguments = parser.parse_args(argv)
-    for path in write_stage_summary(arguments.run_roots, arguments.out_dir):
+    if not (arguments.run_roots or arguments.runs or arguments.selector_runs):
+        parser.error("give run roots, --runs or --selector-runs")
+    written: list[Path] = []
+    if arguments.run_roots:
+        written += write_stage_summary(arguments.run_roots, arguments.out_dir)
+    arguments.out_dir.mkdir(parents=True, exist_ok=True)
+
+    def _write(name: str, rows: Sequence[Mapping[str, Any]]) -> None:
+        """Write one table into the output directory and record its path.
+
+        Args:
+            name: File name.
+            rows: Table rows.
+        """
+        written.append(arguments.out_dir / name)
+        _write_csv(written[-1], rows)
+
+    if arguments.runs:
+        pool = None if arguments.candidate_pool is None else pd.read_csv(arguments.candidate_pool)
+        outcomes: list[dict[str, Any]] = []
+        summaries: list[dict[str, Any]] = []
+        for item in arguments.runs:
+            stage, separator, pattern = item.partition("=")
+            files = [Path(match) for match in glob.glob(pattern, recursive=True)]
+            if not separator or not files:
+                parser.error(f"--runs needs STAGE=GLOB matching at least one file: {item!r}")
+            split = (
+                None if pool is None else pool[pool["split_tag"] == stage].reset_index(drop=True)
+            )
+            rows = metric_file_rows(
+                files, stage, candidate_pool=None if split is None or split.empty else split
+            )
+            outcomes += rows
+            summaries += summarise_stage(rows, stage)
+        for name, table in (("run_outcomes.csv", outcomes), ("run_summary.csv", summaries)):
+            columns = list(dict.fromkeys(column for row in table for column in row))
+            _write(name, [{column: row.get(column) for column in columns} for row in table])
+    if arguments.selector_runs:
+        run_dirs = [Path(match) for p in arguments.selector_runs for match in glob.glob(p)]
+        if not run_dirs:
+            parser.error("--selector-runs matched no directory")
+        selection, account = summarise_selector_runs(run_dirs)
+        _write("selector_summary.csv", selection)
+        _write("selector_account_summary.csv", account)
+    for path in written:
         print(path)
     return 0
 

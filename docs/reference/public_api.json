@@ -3400,7 +3400,7 @@
       "name": "CandidateBinaryLabel",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 246,
+      "source_line": 247,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -3412,7 +3412,7 @@
       "name": "CandidateConditionalOutcome",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 119,
+      "source_line": 120,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -3424,7 +3424,7 @@
       "name": "CandidateLabelSplit",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 277,
+      "source_line": 278,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -3628,7 +3628,7 @@
       "name": "candidate_interval_uniqueness_weights",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 404,
+      "source_line": 405,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -3640,7 +3640,7 @@
       "name": "candidate_supervised_label",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 288,
+      "source_line": 289,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -3784,7 +3784,7 @@
       "name": "partition_candidate_labels",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 327,
+      "source_line": 328,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4276,7 +4276,7 @@
       "name": "CandidateBinaryLabel",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 246,
+      "source_line": 247,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4288,7 +4288,7 @@
       "name": "CandidateConditionalOutcome",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 119,
+      "source_line": 120,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4300,7 +4300,7 @@
       "name": "CandidateConditionalOutcome.to_record",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 236,
+      "source_line": 237,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4312,7 +4312,7 @@
       "name": "CandidateEpisodeSelectionRecord",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 500,
+      "source_line": 501,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4324,7 +4324,7 @@
       "name": "CandidateLabelSplit",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 277,
+      "source_line": 278,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4336,7 +4336,7 @@
       "name": "OutcomeStatus",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 22,
+      "source_line": 23,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4348,7 +4348,7 @@
       "name": "SelectionDisposition",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 496,
+      "source_line": 497,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4360,7 +4360,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 837,
+      "source_line": 896,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4372,7 +4372,7 @@
       "name": "_finite",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 73,
+      "source_line": 74,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4384,7 +4384,7 @@
       "name": "_integrated_interval_uniqueness",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 91,
+      "source_line": 92,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4396,7 +4396,7 @@
       "name": "_timestamp",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 31,
+      "source_line": 32,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4408,7 +4408,7 @@
       "name": "_timestamp_ns",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 52,
+      "source_line": 53,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4420,7 +4420,7 @@
       "name": "candidate_interval_uniqueness_weights",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 404,
+      "source_line": 405,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4432,7 +4432,7 @@
       "name": "candidate_supervised_label",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 288,
+      "source_line": 289,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4444,7 +4444,19 @@
       "name": "deduplicate_first_eligible_episodes",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 556,
+      "source_line": 557,
+      "source_module": "evaluation.candidate_outcomes",
+      "source_path": "evaluation/candidate_outcomes.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "evaluation.candidate_outcomes",
+      "kind": "function",
+      "name": "match_entries_to_candidates",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 592,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4456,7 +4468,7 @@
       "name": "partition_candidate_labels",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 327,
+      "source_line": 328,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4468,7 +4480,7 @@
       "name": "policy_selection_records",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 746,
+      "source_line": 805,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4480,7 +4492,7 @@
       "name": "summarize_common_replay_by_stratum",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 713,
+      "source_line": 772,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -4492,7 +4504,7 @@
       "name": "summarize_common_replay_selection",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 591,
+      "source_line": 650,
       "source_module": "evaluation.candidate_outcomes",
       "source_path": "evaluation/candidate_outcomes.py"
     },
@@ -14908,7 +14920,7 @@
       "name": "_mean",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 213,
+      "source_line": 377,
       "source_module": "evaluation.reporting.stage_summary",
       "source_path": "evaluation/reporting/stage_summary.py"
     },
@@ -14920,7 +14932,31 @@
       "name": "_optional_float",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 225,
+      "source_line": 389,
+      "source_module": "evaluation.reporting.stage_summary",
+      "source_path": "evaluation/reporting/stage_summary.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_summary",
+      "kind": "function",
+      "name": "_outcome_row",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 201,
+      "source_module": "evaluation.reporting.stage_summary",
+      "source_path": "evaluation/reporting/stage_summary.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.reporting.stage_summary",
+      "kind": "function",
+      "name": "_selection_fields",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 231,
       "source_module": "evaluation.reporting.stage_summary",
       "source_path": "evaluation/reporting/stage_summary.py"
     },
@@ -14932,7 +14968,7 @@
       "name": "_write_csv",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 431,
+      "source_line": 595,
       "source_module": "evaluation.reporting.stage_summary",
       "source_path": "evaluation/reporting/stage_summary.py"
     },

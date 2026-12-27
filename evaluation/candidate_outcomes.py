@@ -18,6 +18,7 @@ from evaluation.candidate_proposals import CandidateProposal
 from market_data.splits import ChronologicalRole, split_chronological_intervals
 
 CONDITIONAL_OUTCOME_SCHEMA_VERSION = "candidate-conditional-outcome-v2"
+ENTRY_MATCH_LAG = pd.Timedelta(minutes=5)
 
 OutcomeStatus = Literal[
     "filled_resolved",
@@ -588,6 +589,64 @@ def deduplicate_first_eligible_episodes(
     return tuple(kept), collapsed
 
 
+def match_entries_to_candidates(
+    pool: pd.DataFrame,
+    opens: pd.DataFrame,
+    *,
+    max_lag: pd.Timedelta = ENTRY_MATCH_LAG,
+) -> tuple[pd.Series, int]:
+    """Mark the pool candidate behind each entry of a replayed policy.
+
+    An entry takes the latest unused candidate of the same setup family, source timeframe and
+    direction whose decision minute is at most ``max_lag`` before the entry's decision minute.
+
+    Args:
+        pool: Candidate pool with ``setup_family``, ``source_timeframe``, ``direction`` and
+            ``decision_at`` columns.
+        opens: Opening fills with ``primary_idea``, ``primary_setup_timeframe``,
+            ``primary_direction`` and ``trade_setup_decision_time`` columns, in fill order.
+        max_lag: Longest delay between the candidate and the entry decision.
+
+    Returns:
+        A boolean mask over ``pool`` rows that were entered, and the number of unmatched entries.
+    """
+    selected = pd.Series(False, index=pool.index)
+    if opens.empty:
+        return selected, 0
+    minutes = pd.to_datetime(pool["decision_at"], utc=True, format="ISO8601").dt.floor("min")
+    by_setup: dict[tuple[str, str, int], list[tuple[pd.Timestamp, int]]] = defaultdict(list)
+    for position, (family, timeframe, direction) in enumerate(
+        zip(pool["setup_family"], pool["source_timeframe"], pool["direction"], strict=True)
+    ):
+        by_setup[(str(family), str(timeframe).upper(), int(direction))].append(
+            (minutes.iloc[position], position)
+        )
+    for candidates in by_setup.values():
+        candidates.sort()
+    used: set[int] = set()
+    unmatched = 0
+    for family, timeframe, direction, decided_at in zip(
+        opens["primary_idea"],
+        opens["primary_setup_timeframe"],
+        opens["primary_direction"],
+        opens["trade_setup_decision_time"],
+        strict=True,
+    ):
+        decided = pd.Timestamp(decided_at).tz_convert("UTC").floor("min")
+        group = by_setup.get((str(family), str(timeframe).upper(), int(direction)), [])
+        eligible = [
+            position
+            for minute, position in group
+            if minute <= decided and decided - minute <= max_lag and position not in used
+        ]
+        if eligible:
+            used.add(eligible[-1])
+        else:
+            unmatched += 1
+    selected.iloc[sorted(used)] = True
+    return selected, unmatched
+
+
 def summarize_common_replay_selection(
     records: Sequence[CandidateEpisodeSelectionRecord],
     *,
@@ -849,4 +908,5 @@ __all__ = [
     "summarize_common_replay_by_stratum",
     "summarize_common_replay_selection",
     "OutcomeStatus",
+    "match_entries_to_candidates",
 ]
