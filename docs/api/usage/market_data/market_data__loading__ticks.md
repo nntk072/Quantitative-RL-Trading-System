@@ -1150,6 +1150,24 @@ def test_spread_multiplier_moves_only_the_ask() -> None:
             book.with_spread_multiplier(bad)
 ```
 
+2. [test fixture: `test_bundle_key_separates_changed_tick_quotes`](../../../../tests/unit/simulation/test_environment/test_env_bundle_builder.py#L77)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            raw_columns=BaselineStrategy().raw_columns,
+            feature_config_hash="tick-key-v1",
+            tickbook=quotes,
+            pre_ny_by_date=None,
+        )
+        for quotes in (book, book.with_spread_multiplier(2.0))
+    ]
+
+    assert paths[0] != paths[1]
+    assert load_bundle(paths[1]).arrays["tick_ask"][0] == 102.0
+```
+
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**

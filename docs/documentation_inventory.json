@@ -2445,7 +2445,8 @@
         "../../../../market_data/loading/tick_book_pipeline.py#L198",
         "../../../../market_data/loading/ticks.py#L1195",
         "../../../../market_data/loading/ticks.py#L1150",
-        "../../../../tests/unit/market_data/test_ticks.py#L94"
+        "../../../../tests/unit/market_data/test_ticks.py#L94",
+        "../../../../tests/unit/simulation/test_environment/test_env_bundle_builder.py#L77"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/market_data/market_data__loading__ticks.md",

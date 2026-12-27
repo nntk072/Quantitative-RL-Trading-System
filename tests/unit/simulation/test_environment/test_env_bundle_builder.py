@@ -48,6 +48,39 @@ def test_bundle_key_separates_different_input_slices(tmp_path: Path) -> None:
     assert full != prefix
 
 
+def test_bundle_key_separates_changed_tick_quotes(tmp_path: Path) -> None:
+    """Quotes scaled after loading cannot reuse the bundle of the recorded quotes."""
+    from market_data.loading.ticks import TickBook
+    from simulation.environment.bundles import build_env_bundle
+    from simulation.environment.shared_bundle import load_bundle
+    from trading.strategies import BaselineStrategy
+
+    bars = _make_deterministic_bars(n=64)
+    features = _make_features(bars)
+    config = OmegaConf.create(
+        {"env": {"strategy_actions": False, "obs_window": 10}, "data": {"raw_dir": str(tmp_path)}}
+    )
+    ticks = pd.DatetimeIndex(bars.index).to_numpy(dtype="datetime64[ns]").astype(np.int64)
+    bid = np.full(len(ticks), 100.0, dtype=np.float32)
+    book = TickBook(ticks, bid, bid + 1.0)
+    paths = [
+        build_env_bundle(
+            tmp_path,
+            bars,
+            features,
+            config,
+            raw_columns=BaselineStrategy().raw_columns,
+            feature_config_hash="tick-key-v1",
+            tickbook=quotes,
+            pre_ny_by_date=None,
+        )
+        for quotes in (book, book.with_spread_multiplier(2.0))
+    ]
+
+    assert paths[0] != paths[1]
+    assert load_bundle(paths[1]).arrays["tick_ask"][0] == 102.0
+
+
 def test_bundle_materializes_and_keys_the_exact_observation_allowlist(tmp_path: Path) -> None:
     from simulation.environment.bundles import build_env_bundle
     from simulation.environment.shared_bundle import load_bundle
