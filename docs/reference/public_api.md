@@ -10,7 +10,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 864 |
+| stable | 865 |
 | experimental | 0 |
 | compatibility-only | 10 |
 | cross-package internal | 762 |
@@ -577,7 +577,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `write_tick_cache` | function | [market_data.cache.ticks](../../market_data/cache/ticks.py#L134) | stable |
 | `BAR_CACHE_VERSION` | value | [market_data.loading.market_data_ingestion](../../market_data/loading/market_data_ingestion.py#L46) | stable |
 | `TickBook` | class | [market_data.loading.ticks](../../market_data/loading/ticks.py#L717) | stable |
-| `build_tick_book` | function | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1266) | stable |
+| `build_tick_book` | function | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1283) | stable |
 | `build_tick_books` | function | [market_data.loading.tick_book_pipeline](../../market_data/loading/tick_book_pipeline.py#L23) | stable |
 | `iter_ticks_chunks` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L204) | stable |
 | `load_bars` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L78) | stable |
@@ -596,6 +596,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `TickBook.quote_at` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L745) | stable |
 | `TickBook.quote_event_at` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L766) | stable |
 | `TickBook.slice` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1132) | stable |
+| `TickBook.with_spread_multiplier` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1150) | stable |
 | `CalendarEvent` | class | [market_data.news.calendar](../../market_data/news/calendar.py#L60) | stable |
 | `NewsGuardConfig` | class | [market_data.news.guard](../../market_data/news/guard.py#L36) | stable |
 | `blackout_mask` | function | [market_data.news.calendar](../../market_data/news/calendar.py#L255) | stable |

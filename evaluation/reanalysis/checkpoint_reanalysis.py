@@ -29,6 +29,7 @@ from decisioning.actions import (
 from decisioning.adapters.sb3 import SB3DecisionProvider
 from decisioning.observations import OBSERVATION_SCHEMA_REPEATED_PAYOUT, build_observation_schema
 from evaluation import account_path_metric_inputs, calculate_metrics, evaluation_periods_per_year
+from evaluation.metrics import PerformanceMetrics
 from evaluation.reanalysis.behaviour_identity import (
     compare_behaviour,
     recorded_outcomes,
@@ -613,6 +614,8 @@ def main() -> None:
             override is invalid.
     """
     args = build_reanalysis_parser().parse_args()
+    if args.skip_train_replay and args.train_only_screen:
+        raise SystemExit("--skip-train-replay cannot be combined with --train-only-screen")
     if args.export_replay_ledger and not args.train_only_screen:
         raise SystemExit("--export-replay-ledger requires --train-only-screen")
     if args.use_recorded_sequence_schema and args.allow_legacy_sequence_schema:
@@ -833,6 +836,10 @@ def main() -> None:
         source_manifest=source_manifest,
     )
     primary_ticks = datasets.primary_ticks
+    if args.spread_multiplier != 1.0:
+        if primary_ticks is None:
+            raise ValueError("--spread-multiplier requires tick quotes")
+        primary_ticks = primary_ticks.with_spread_multiplier(args.spread_multiplier)
     features = datasets.features
     train_bars = datasets.train_bars
     test_bars = datasets.test_bars
@@ -1175,38 +1182,40 @@ def main() -> None:
     else:
         log.info("Behaviour identity %s (reference: %s)", behaviour_check.status, reference_label)
     seed_action_rng()
-    train_env = None
-    if cfg.evaluation.get("development_only", False) is not True:
-        train_env = build_split_bundle_env(
-            cfg,
+    replayed: tuple[dict[str, Any], PerformanceMetrics] | None = None
+    if not args.skip_train_replay:
+        train_env = None
+        if cfg.evaluation.get("development_only", False) is not True:
+            train_env = build_split_bundle_env(
+                cfg,
+                bars=train_bars,
+                feat=train_feat,
+                primary_ticks=primary_ticks,
+                cache_dir=Path(str(cfg.data.cache_dir)),
+                feature_config_hash=Path(str(source_manifest["feature_cache"]["identity"])).stem,
+                arch=str(source_manifest["training_architecture"]["arch"]),
+            )
+        replayed = evaluate_train_split(
+            provider,
+            stochastic=stochastic,
             bars=train_bars,
-            feat=train_feat,
-            primary_ticks=primary_ticks,
-            cache_dir=Path(str(cfg.data.cache_dir)),
-            feature_config_hash=Path(str(source_manifest["feature_cache"]["identity"])).stem,
-            arch=str(source_manifest["training_architecture"]["arch"]),
+            features=train_feat,
+            tickbook=train_tickbook,
+            legacy_sequence_columns=use_legacy_sequence_columns,
+            eval_common=eval_common,
+            initial_balance=float(cfg.account.initial_balance),
+            periods_per_year=evaluation_periods_per_year(cfg),
+            sequence_columns_override=None,
+            env=train_env,
         )
-    train_result, train_m = evaluate_train_split(
-        provider,
-        stochastic=stochastic,
-        bars=train_bars,
-        features=train_feat,
-        tickbook=train_tickbook,
-        legacy_sequence_columns=use_legacy_sequence_columns,
-        eval_common=eval_common,
-        initial_balance=float(cfg.account.initial_balance),
-        periods_per_year=evaluation_periods_per_year(cfg),
-        sequence_columns_override=None,
-        env=train_env,
-    )
-    log.info(
-        "[train] Sharpe=%s  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%  fail_time=%s",
-        ratio_metric_display(train_m, "sharpe"),
-        train_m.max_drawdown * 100,
-        train_m.n_trades,
-        train_m.total_return_pct,
-        train_result.get("fail_time"),
-    )
+        log.info(
+            "[train] Sharpe=%s  MaxDD=%.2f%%  Trades=%d  Return=%.2f%%  fail_time=%s",
+            ratio_metric_display(replayed[1], "sharpe"),
+            replayed[1].max_drawdown * 100,
+            replayed[1].n_trades,
+            replayed[1].total_return_pct,
+            replayed[0].get("fail_time"),
+        )
     if test_m.n_trades == 0:
         log.error(
             "INACTIVE: evaluation produced zero completed trades; "
@@ -1220,8 +1229,8 @@ def main() -> None:
         test_episodes.to_csv(output_dir / "episodes_test.csv", index=False)
     save_run(
         run_dir=output_dir,
-        train_result=train_result,
-        train_metrics=train_m,
+        train_result=replayed[0] if replayed else None,
+        train_metrics=replayed[1] if replayed else None,
         train_bars=train_bars,
         train_secondary=train_sec,
         train_features=train_feat,
@@ -1267,6 +1276,8 @@ def main() -> None:
             "eval_seed": action_rng_seed,
             "eval_execution_seed": execution_seed,
             "eval_tick_fill_slippage_points": args.tick_fill_slippage_points,
+            "eval_spread_multiplier": args.spread_multiplier,
+            "eval_train_replay_skipped": args.skip_train_replay,
             "sequence_feature_schema": expected_sequence_schema,
             "sequence_feature_schema_disposition": sequence_schema_disposition,
         }
@@ -1343,9 +1354,10 @@ def main() -> None:
             ),
             "effective_tick_fill_slippage_points": float(args.tick_fill_slippage_points),
             "applies_to": "executed_tick_side_only",
+            "spread_multiplier": float(args.spread_multiplier),
             "position_sizing_cost_model_unchanged": True,
-            "trigger_quote_unchanged": True,
-            "opposite_quote_side_unchanged": True,
+            "trigger_quote_unchanged": args.spread_multiplier == 1.0,
+            "opposite_quote_side_unchanged": args.spread_multiplier == 1.0,
         },
         "evaluation_risk_overrides": {
             "peak_eod_drawdown_policy_disabled": bool(args.disable_peak_eod_dd_policy),

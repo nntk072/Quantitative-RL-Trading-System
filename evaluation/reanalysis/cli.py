@@ -178,6 +178,17 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
         help="Evaluation-only adverse price adjustment on the executed tick side.",
     )
     parser.add_argument(
+        "--spread-multiplier",
+        type=float,
+        default=1.0,
+        help="Evaluation-only factor on the quoted spread of every tick; the bid is kept.",
+    )
+    parser.add_argument(
+        "--skip-train-replay",
+        action="store_true",
+        help="Replay the test window only and write no training split.",
+    )
+    parser.add_argument(
         "--disable-peak-eod-dd-policy",
         action="store_true",
         help=(

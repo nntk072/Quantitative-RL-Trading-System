@@ -12532,7 +12532,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 104,
+      "source_line": 105,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12544,7 +12544,7 @@
       "name": "_reconciliation_is_clean",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 434,
+      "source_line": 435,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12556,7 +12556,7 @@
       "name": "_replay_ledger_frame",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 414,
+      "source_line": 415,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12568,7 +12568,7 @@
       "name": "_round_to_tf32",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 120,
+      "source_line": 121,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12580,7 +12580,7 @@
       "name": "_source_final_evaluation_metadata",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 177,
+      "source_line": 178,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12592,7 +12592,7 @@
       "name": "_write_train_only_replay_ledger",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 454,
+      "source_line": 455,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12616,7 +12616,7 @@
       "name": "evaluate_checkpoint_split",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 321,
+      "source_line": 322,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12628,7 +12628,7 @@
       "name": "evaluate_train_split",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 355,
+      "source_line": 356,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12640,7 +12640,7 @@
       "name": "load_checkpoint",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 163,
+      "source_line": 164,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12652,7 +12652,7 @@
       "name": "main",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 606,
+      "source_line": 607,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -12736,7 +12736,7 @@
       "name": "write_train_only_screen_report",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 581,
+      "source_line": 582,
       "source_module": "evaluation.reanalysis.checkpoint_reanalysis",
       "source_path": "evaluation/reanalysis/checkpoint_reanalysis.py"
     },
@@ -23848,7 +23848,7 @@
       "name": "build_tick_book",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 1266,
+      "source_line": 1283,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },
@@ -24161,6 +24161,18 @@
       "numpy_style": false,
       "package": "market_data",
       "source_line": 1132,
+      "source_module": "market_data.loading.ticks",
+      "source_path": "market_data/loading/ticks.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "market_data.loading.ticks",
+      "kind": "method",
+      "name": "TickBook.with_spread_multiplier",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 1150,
       "source_module": "market_data.loading.ticks",
       "source_path": "market_data/loading/ticks.py"
     },

@@ -1481,6 +1481,7 @@ def _reanalysis_args(run: Path, output: Path, **overrides: object) -> SimpleName
     values: dict[str, object] = {
         "export_replay_ledger": False,
         "train_only_screen": False,
+        "skip_train_replay": False,
         "use_recorded_sequence_schema": False,
         "allow_legacy_sequence_schema": False,
         "source_feature_cache": None,
@@ -1499,6 +1500,7 @@ def _reanalysis_args(run: Path, output: Path, **overrides: object) -> SimpleName
     "overrides,match",
     [
         ({"export_replay_ledger": True}, "requires --train-only-screen"),
+        ({"skip_train_replay": True, "train_only_screen": True}, "cannot be combined"),
         (
             {"use_recorded_sequence_schema": True, "allow_legacy_sequence_schema": True},
             "cannot be combined",

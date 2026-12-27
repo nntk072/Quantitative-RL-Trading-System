@@ -19,12 +19,21 @@ from evaluation.reporting import evaluation_manifest
 
 
 @pytest.mark.parametrize(
-    ("train_only_screen", "stochastic", "seed", "use_current_stop_menu", "episode_eval"),
+    (
+        "train_only_screen",
+        "stochastic",
+        "seed",
+        "use_current_stop_menu",
+        "episode_eval",
+        "skip_train",
+        "spread",
+    ),
     [
-        (True, False, None, False, False),
-        (False, False, None, False, False),
-        (True, True, 42, True, False),
-        (False, False, None, False, True),
+        (True, False, None, False, False, False, 1.0),
+        (False, False, None, False, False, False, 1.0),
+        (True, True, 42, True, False, False, 1.0),
+        (False, False, None, False, True, False, 1.0),
+        (False, False, None, False, False, True, 2.0),
     ],
 )
 def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
@@ -35,6 +44,8 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
     seed: int | None,
     use_current_stop_menu: bool,
     episode_eval: bool,
+    skip_train: bool,
+    spread: float,
 ) -> None:
     source = tmp_path / "source"
     source.mkdir()
@@ -79,6 +90,8 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         source_feature_cache=False,
         stochastic=stochastic,
         tick_fill_slippage_points=0.0,
+        spread_multiplier=spread,
+        skip_train_replay=skip_train,
         train_only_feature_snapshot=None,
         train_only_screen=train_only_screen,
         use_current_stop_menu=use_current_stop_menu,
@@ -167,8 +180,9 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
     train_features = pd.DataFrame({"atr": [1.0, 1.1]}, index=train_index)
     test_features = pd.DataFrame({"atr": [2.0]}, index=test_index)
     feature_cache = tmp_path / "cache" / "features.parquet"
+    scaled_by: list[float] = []
     datasets = SimpleNamespace(
-        primary_ticks=object(),
+        primary_ticks=SimpleNamespace(with_spread_multiplier=scaled_by.append),
         features=pd.concat([train_features, test_features]),
         train_bars=train_bars,
         test_bars=test_bars,
@@ -340,11 +354,13 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
 
     checkpoint_reanalysis.main()
 
-    assert len(evaluations) == 1
-    assert evaluations[0]["bars"] is train_bars
-    assert evaluations[0]["features"] is train_features
-    assert evaluations[0]["tickbook"] == "ticks:2"
-    assert evaluations[0]["stochastic"] is stochastic
+    assert scaled_by == ([] if spread == 1.0 else [spread])
+    assert len(evaluations) == (0 if skip_train else 1)
+    if evaluations:
+        assert evaluations[0]["bars"] is train_bars
+        assert evaluations[0]["features"] is train_features
+        assert evaluations[0]["tickbook"] == "ticks:2"
+        assert evaluations[0]["stochastic"] is stochastic
     assert seeded_values == ([42, 42, 42] * (1 if train_only_screen else 2) if seed else [])
     if use_current_stop_menu:
         assert list(cfg.risk.target_timeframes) == current_stop_menu
@@ -390,6 +406,7 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
             assert split_evaluations[0]["tickbook"] == "ticks:1"
         assert len(save_calls) == 1
         assert save_calls[0]["train_bars"] is train_bars
+        assert (save_calls[0]["train_result"] is None) is skip_train
         assert save_calls[0]["test_bars"] is test_bars
         assert save_calls[0]["max_order_charts"] == 0
         training_log = json.loads((output / "training_log.json").read_text(encoding="utf-8"))
@@ -408,6 +425,8 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         assert training_log["test_ratio_denominators"]["sharpe"] == 0.0
         assert training_log["test_ratio_sample_counts"]["sharpe"] == 10
         assert training_log["eval_checkpoint"] == checkpoint.name
+        assert training_log["eval_spread_multiplier"] == spread
+        assert training_log["eval_train_replay_skipped"] is skip_train
         if episode_eval:
             assert [call["spec"] for call in episode_calls] == ["spec"]
             assert episode_calls[0]["n_episodes"] == 5
@@ -425,6 +444,8 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         assert manifest["source_datasets"] == {"primary_ticks": {"sha256": "source-ticks"}}
         assert manifest["trading_policy"] == {"policy": "fixture-policy"}
         assert manifest["execution_cost_override"]["configured_cost_model_slippage_points"] == 0.25
+        assert manifest["execution_cost_override"]["spread_multiplier"] == spread
+        assert manifest["execution_cost_override"]["trigger_quote_unchanged"] is (spread == 1.0)
         assert manifest["evaluation_risk_overrides"]["daily_loss_limit_usd"] == 500.0
         assert (output / "config.yaml").is_file()
         assert manifest_lineage == [
