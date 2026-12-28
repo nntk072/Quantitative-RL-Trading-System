@@ -204,6 +204,18 @@ def refusals(env: Any) -> list[str]:
     reward_mode = str(getattr(env, "reward_mode", "dsr"))
     if reward_mode not in _SUPPORTED_REWARDS_NATIVE + ("survival", "rr"):
         names.append(f"reward_{reward_mode}")
+    elif reward_mode == "equity_log_growth":
+        fn = getattr(env, "reward_fn", None)
+        if fn is not None and any(
+            float(getattr(fn, attr, 0.0) or 0.0) != 0.0
+            for attr in (
+                "daily_room_weight",
+                "max_loss_room_weight",
+                "entry_friction_weight",
+                "realized_r_weight",
+            )
+        ):
+            names.append("reward_equity_log_growth_shaping")
     return names
 
 
@@ -274,16 +286,18 @@ def variant_refusals(
 
 
 def news_mask_from_env(env: Any) -> list[bool]:
-    """Per-bar news and spike guard mask of a Python environment, for the native kernel.
+    """Per-bar entry block mask of a Python environment, for the native kernel.
 
-    Each flag is the reference query ``_news_spike_blocked`` at that bar, so the native gate refuses exactly the
-    entries the Python environment refuses. Without a news guard every flag is false.
+    Combines the news/spike guard (``_news_spike_blocked``) with warmup entry
+    blocking (``index < entry_not_before_index``) so the native gate refuses
+    exactly the entries the Python environment refuses.
 
     Args:
-        env: Live environment whose news guard is read.
+        env: Live environment whose news guard and warmup cutoff are read.
 
     Returns:
         One flag per bar; true blocks an entry at that bar.
     """
     count = int(env._n_bars)
-    return [bool(env._news_spike_blocked(index)) for index in range(count)]
+    not_before = max(0, int(getattr(env, "entry_not_before_index", 0) or 0))
+    return [index < not_before or bool(env._news_spike_blocked(index)) for index in range(count)]

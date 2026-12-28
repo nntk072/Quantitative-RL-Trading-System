@@ -336,3 +336,14 @@ def test_max_episode_steps_before_data_end_is_refused_by_native_builder() -> Non
             max_episode_steps=10,
             native_environment=True,
         )
+
+
+def test_entry_not_before_index_matches_production_step_by_step() -> None:
+    bars = _bars(13)
+    features = _discrete_features(bars)
+    reference = _env(False, bars, features, entry_not_before_index=15)
+    native = _env(True, bars, features, entry_not_before_index=15)
+    reference.reset(seed=13)
+    native.reset(seed=13)
+    actions = [1] * 12 + [0] * 10
+    assert _equity_mismatches(reference, native, actions) == []
