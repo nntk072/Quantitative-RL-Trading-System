@@ -1,6 +1,6 @@
 # Market data function usage
 
-This guide contains 151 public callable records across 23 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 152 public callable records across 23 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1

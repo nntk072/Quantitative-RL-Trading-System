@@ -199,3 +199,8 @@ zscaler.crt
 
 # Local-only developer notes and contributor runbooks.
 /dev-docs/
+
+# Research results stay local (keep them under outputs/); only source identity records are tracked.
+/evidence/research/*/
+!/evidence/research/data_identity/
+!/evidence/research/data_quality/

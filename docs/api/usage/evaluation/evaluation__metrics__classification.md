@@ -36,7 +36,7 @@ This page contains 1 public callable records owned by `evaluation.metrics.classi
 
 **Observed usage:**
 
-1. [production caller: `fit_chronological_meta_model`](../../../../evaluation/supervised_controls.py#L997)
+1. [production caller: `_search_hyperparameters`](../../../../evaluation/supervised_controls.py#L1678)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -54,6 +54,26 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
                 best_loss = trial_loss
                 best_params = dict(params)
 # … caller assertions omitted …
+```
+
+2. [production caller: `fit_chronological_meta_model`](../../../../evaluation/supervised_controls.py#L1765)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        "inner_trials": inner_trials,
+        "model": final_model,
+        "calibrator": calibrator,
+        "threshold": float(thresh_info["threshold"]),
+        "threshold_info": thresh_info,
+        "dev_metrics_uncalibrated": compute_binary_classification_metrics(
+            y_dev, dev_raw_probs, sample_weight=w_dev
+        ),
+        "dev_metrics_calibrated": compute_binary_classification_metrics(
+            y_dev, dev_cal_probs, sample_weight=w_dev
+        ),
+    }
 ```
 
 **Workflow context:**

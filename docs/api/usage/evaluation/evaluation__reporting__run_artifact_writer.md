@@ -30,6 +30,10 @@ This page contains 1 public callable records owned by `evaluation.reporting.run_
   test_bars: Out-of-sample primary market bars.
   test_secondary: Optional out-of-sample correlated-symbol bars.
   test_features: Optional out-of-sample feature frame for chart overlays.
+  validation_result: Development-validation stage result written to ``validation/``.
+  validation_metrics: Metrics of ``validation_result``.
+  validation_bars: Bars of the validation window for the trade charts.
+  validation_secondary: Optional correlated-symbol bars of the validation window.
   cfg: Optional resolved configuration saved with the run.
   save_plots: Whether to write static evaluation plots.
   save_html: Whether to write interactive per-trade charts.

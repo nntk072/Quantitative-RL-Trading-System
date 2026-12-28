@@ -51,6 +51,19 @@ Rules:
 14. When the user has authorized taking a free GPU, submit at once, confirm `RUNNING`
     after the 60-second check, and report the inventory numbers and job ids used.
 15. Report times in the cluster's timezone (EET) and label estimates as estimates.
+16. Hold a GPU for as long as the partition allows (the maximum time limit) in a
+    named, persistent tmux session on the login node, and run all work on that
+    allocation. Do not take a short GPU job or a single-use GPU run that cannot be
+    reused afterwards; one GPU for one short evaluation wastes a queue place.
+17. If a GPU request gives no `RUNNING` state or result within 1 minute, read the
+    pending reason and the queue ahead of it (rules 8–10), state the reason in the
+    reply, and retake the GPU with the corrected request. Do not repeat the same
+    request silently.
+18. Do not state that a GPU is free unless the node record shows it
+    (`scontrol show node <node>` with `AllocTRES`); the `node_inventory.py` free count
+    alone is not enough.
+19. When a GPU is lost to other accounts, say so and keep the pending request queued
+    until the user decides; do not cancel it without the user's approval (rule 11).
 
 Slurm allocation rules, caps, and the tmux and `srun` workflow remain in
 [triton-slurm.md](../triton-slurm.md).

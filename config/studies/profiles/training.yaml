@@ -37,6 +37,7 @@ api_paths:
 - training/runner/run_assets_stage.py
 - training/runner/seed.py
 - training/runner/seed_runtime.py
+- training/runner/stage_evaluation.py
 - training/runner/stages.py
 - training/runner/survival_campaign.py
 - training/runner/training.py
@@ -59,7 +60,10 @@ caller_paths:
 - experiments/registry/resource_completion.py
 - experiments/registry/run_completion.py
 - tests/unit/training/test_legacy_base_identity.py
+- tests/unit/training/test_seed_runtime_validation_folder.py
+- tests/unit/training/test_report_receipt_identity.py
 - tests/unit/training/test_arm_training_comparison.py
+- tests/unit/training/test_stage_evaluation.py
 - tests/unit/training/test_mode_means_schema.py
 - tests/unit/training/test_seed_runtime_development_lifecycle.py
 - tests/unit/training/test_seed_runtime_bundle_export_contract.py
@@ -160,6 +164,7 @@ caller_paths:
 - tests/unit/training/test_data_stage_feature_identity.py
 - tests/unit/research/test_survival_correctness_smoke.py
 - tests/unit/training/test_survival_smoke_checkpoint.py
+- tests/unit/training/test_seed_runner_evaluate_stages.py
 source_scopes:
   - {path: training/configuration/variant_registry.py, study_ids: [training.variant_component_registry]}
   - {path: training/configuration, study_ids: [training.survival_admission_and_locked_data, training.full_path_survival_qualification]}

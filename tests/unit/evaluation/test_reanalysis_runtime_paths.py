@@ -10,6 +10,7 @@ from typing import Any
 
 import pandas as pd
 import pytest
+from omegaconf import OmegaConf
 
 from evaluation.reanalysis import checkpoint_reanalysis
 
@@ -214,9 +215,12 @@ def test_reanalysis_rejects_unsupported_manifest_algorithm_before_loading_checkp
     monkeypatch.setattr(
         checkpoint_reanalysis,
         "_load_run_config",
-        lambda _run: SimpleNamespace(
-            risk={"target_timeframes": ["M5"]},
-            output=SimpleNamespace(save_html=False, max_order_charts=0),
+        lambda _run: OmegaConf.create(
+            {
+                "risk": {"target_timeframes": ["M5"]},
+                "evaluation": {},
+                "output": {"save_html": False, "max_order_charts": 0},
+            }
         ),
     )
     monkeypatch.setattr(checkpoint_reanalysis, "resolve_checkpoint", lambda *_args: checkpoint)
@@ -273,9 +277,12 @@ def test_reanalysis_rejects_invalid_source_manifest_before_loading_checkpoint(
     monkeypatch.setattr(
         checkpoint_reanalysis,
         "_load_run_config",
-        lambda _run: SimpleNamespace(
-            risk={"target_timeframes": ["M5"]},
-            output=SimpleNamespace(save_html=False, max_order_charts=0),
+        lambda _run: OmegaConf.create(
+            {
+                "risk": {"target_timeframes": ["M5"]},
+                "evaluation": {},
+                "output": {"save_html": False, "max_order_charts": 0},
+            }
         ),
     )
     monkeypatch.setattr(

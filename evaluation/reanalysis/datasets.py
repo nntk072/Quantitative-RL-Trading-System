@@ -24,6 +24,7 @@ from evaluation.reanalysis.provenance import (
 from evaluation.reanalysis.validation import validate_train_only_feature_snapshot_request
 from features import build_features
 from features.context.policy_market import attach_policy_market_context
+from features.pipeline.feature_cache_identity import feature_cache_content_hash
 from market_data.loading import build_tick_books, run_pipeline
 from market_data.splits.definitions import (
     get_split_config,
@@ -126,6 +127,9 @@ def reconstruct_reanalysis_datasets(
     )
     selected_datasets = ["training"] if args.train_only_screen else None
     input_end = evaluation_input_end(cfg, testing_dataset_requested=not args.train_only_screen)
+    if input_end is None and getattr(args, "test_window", None) is not None:
+        # Final-report role loads to the end of the data; a test-window override must cut there.
+        input_end = str(cfg.data.split.test_end)
     data = run_pipeline(
         cfg,
         force=args.force,
@@ -190,7 +194,17 @@ def reconstruct_reanalysis_datasets(
             evaluated_feature_cache_hash,
             evaluated_feature_cache_file_sha256,
         ) = _load_exact_source_feature_cache(source_feature_cache, source_cache_replay_path)
-        feature_cache_disposition = "source_cache_replay_verified"
+        recorded_cache: dict[str, Any] = (
+            source_feature_cache if isinstance(source_feature_cache, dict) else {}
+        )
+        cache_recorded_identical = evaluated_feature_cache_hash == recorded_cache.get(
+            "sha256"
+        ) and evaluated_feature_cache_file_sha256 == recorded_cache.get("file_sha256")
+        feature_cache_disposition = (
+            "source_cache_replay_verified"
+            if cache_recorded_identical
+            else "source_cache_replay_unverified"
+        )
     else:
         train_mask, feature_cache = _feature_build_scope(
             primary_m1,
@@ -226,6 +240,15 @@ def reconstruct_reanalysis_datasets(
                 source_feature_cache,
                 feature_cache,
                 allow_legacy=bool(args.allow_legacy_data_provenance),
+                test_window_override=getattr(args, "test_window", None) is not None,
+                recomputed_content_hash=feature_cache_content_hash(
+                    cfg,
+                    primary_m1,
+                    train_mask=train_mask,
+                    secondary=secondary_m1,
+                    timeframe_bars=primary_timeframe_bars,
+                    secondary_timeframe_bars=secondary_timeframe_bars,
+                ),
             )
 
     schedule_path = Path(str(cfg.data.session_schedule_file))
@@ -265,6 +288,7 @@ def reconstruct_reanalysis_datasets(
         evaluated_datasets,
         allow_legacy=bool(args.allow_legacy_data_provenance),
         train_only=bool(args.train_only_screen),
+        test_window_override=getattr(args, "test_window", None) is not None,
     )
     if train_feature_snapshot_path is not None:
         feature_cache_disposition = "train_only_feature_snapshot_verified_by_frame_sha256"

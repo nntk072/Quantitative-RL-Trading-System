@@ -400,3 +400,19 @@ def test_cuda_policy_finalization_returns_early_without_cuda_policy() -> None:
 
     assert _finalize_cuda_policy(cpu_model, "cpu") is cpu_model
     assert _finalize_cuda_policy(no_policy_model, torch.device("cuda")) is no_policy_model
+
+
+@pytest.mark.parametrize("bound", [True, False])
+def test_bound_action_mean_limits_continuous_means_of_both_hybrid_layouts(bound: bool) -> None:
+    flat = HybridActorHeads(4, ("exit", "risk"), {})
+    conditioned = TradeSetupConditionedActorHeads(4, ("trade_setup", "risk"), {})
+    flat.bound_mean = conditioned.bound_mean = bound
+    with torch.no_grad():
+        flat.continuous_mean.bias.fill_(3.0)
+        conditioned.continuous_mean.bias.fill_(3.0)
+    flat_means, _ = flat(torch.zeros((2, 4)))
+    conditioned_means, _ = conditioned.execution(
+        torch.zeros((2, 4)), torch.zeros(2, dtype=torch.long)
+    )
+    for means in (flat_means, conditioned_means):
+        assert bool((means.abs() <= 1.0).all()) is bound

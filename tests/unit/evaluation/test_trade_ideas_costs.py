@@ -27,13 +27,13 @@ def _quotes(ticks: list[tuple[str, float, float]]) -> TickQuotes:
 
 
 def _trade(
-    *, won: int, gross: float, exit_bar: int, stop_points: float = 10.0
+    *, won: int, gross: float, exit_bar: int, stop_points: float = 10.0, direction: int = 1
 ) -> dict[str, object]:
     return {
         "dec": BAR0 + pd.Timedelta(seconds=30),
         "setup_family": "fvg_retest",
         "source_timeframe": "M5",
-        "direction": 1,
+        "direction": direction,
         "any_level": True,
         "stop_points": stop_points,
         "near_exit": exit_bar,
@@ -98,3 +98,35 @@ def test_missing_entry_quote_is_flagged_and_left_unpriced() -> None:
     assert row["missing"] == 1.0
     assert np.isnan(row["cost"])
     assert np.isnan(row["net_tick"])
+
+
+def test_short_target_exit_pays_the_spread_at_the_target() -> None:
+    bars = _bars([100.0, 100.0, 100.0, 100.0])
+    # Short, target 20 points under the open of bar 1: the bid reaches 80.0 on the second tick of bar 2.
+    quotes = _quotes(
+        [
+            ("2026-01-05 10:01:00", 100.0, 100.2),
+            ("2026-01-05 10:02:10", 90.0, 90.9),
+            ("2026-01-05 10:02:30", 80.0, 80.4),
+        ]
+    )
+    row = _costs(_trade(won=1, gross=2.0, exit_bar=2, direction=-1), bars, quotes)
+    assert row["entry_cost"] == pytest.approx(0.0)
+    assert row["exit_spread"] == pytest.approx(0.4)
+    assert row["cost"] == pytest.approx(0.4)
+
+
+def test_short_day_end_exit_pays_the_spread_once() -> None:
+    bars = _bars([100.0, 100.0, 100.0, 100.0])
+    # Short closed at the last bar's close of 100.0; the next tick's bid is 1.0 higher.
+    quotes = _quotes(
+        [
+            ("2026-01-05 10:01:00", 100.0, 100.2),
+            ("2026-01-05 10:03:00", 101.0, 101.3),
+        ]
+    )
+    row = _costs(_trade(won=0, gross=0.5, exit_bar=2, direction=-1), bars, quotes)
+    assert row["kind"] == "day_end"
+    assert row["exit_slip"] == pytest.approx(1.0)
+    assert row["exit_spread"] == pytest.approx(0.3)
+    assert row["cost"] == pytest.approx(1.3)

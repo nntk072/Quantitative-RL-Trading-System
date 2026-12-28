@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `simulation.environment.tr
 
 **Purpose:** Construct a configured trading environment and its feature/observation adapters.
 
-**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.make_env` · **Source:** [simulation/environment/trading_environment_factory.py:667](../../../../simulation/environment/trading_environment_factory.py#L667)
+**Exact API:** {py:obj}`simulation.environment.trading_environment_factory.make_env` · **Source:** [simulation/environment/trading_environment_factory.py:695](../../../../simulation/environment/trading_environment_factory.py#L695)
 
 **Inputs and outputs:**
 

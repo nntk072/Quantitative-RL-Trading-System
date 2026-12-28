@@ -99,12 +99,12 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
     flag_rows = [row for row in rows if row["record_type"] == "setup_entry_idea_flag"]
 
     assert summary["schema_version"] == 2
-    assert summary["public_feature_function_count"] == 162
-    assert summary["upstream_time_session_function_count"] == 12
+    assert summary["public_feature_function_count"] == 165
+    assert summary["upstream_time_session_function_count"] == 16
     assert summary["setup_entry_idea_flag_count"] == 108
     assert summary["supported_setup_entry_idea_flag_count"] == 24
-    assert len(function_rows) == 162
-    assert len(upstream_rows) == 12
+    assert len(function_rows) == 165
+    assert len(upstream_rows) == 16
     assert any(
         row["source_path"] == "market_data/transforms/sessions.py"
         and row["function"] == "session_reference_index"
@@ -122,6 +122,9 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("features/context/entry_ideas.py", "build_entry_idea_features"),
         ("features/context/entry_ideas.py", "entry_idea_context"),
         ("features/context/entry_ideas.py", "setup_zone_bounds"),
+        ("features/context/entry_ideas.py", "zone_contexts"),
+        ("features/pipeline/observation_audit.py", "evaluate_observation_gates"),
+        ("features/pipeline/observation_audit.py", "observation_scale_table"),
         ("features/context/liquidity.py", "detect_bos"),
         ("features/context/liquidity.py", "detect_liquidity_sweeps"),
         ("features/context/liquidity.py", "detect_liquidity_sweeps_retained"),
@@ -287,8 +290,8 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("market_data/transforms/sessions.py", "ny_session_mask"),
         ("market_data/transforms/sessions.py", "session_reference_index"),
     }
-    assert summary["reviewed_function_metadata_count"] == 167
-    assert summary["unassessed_function_metadata_count"] == 7
+    assert summary["reviewed_function_metadata_count"] == 170
+    assert summary["unassessed_function_metadata_count"] == 11
     reachability_adapter = reviewed[("features/context/reachability.py", "attach_reachable_r")]
     assert "optional reachable_r_valid" in reachability_adapter["output_features"]
     assert "opt_in_validity_mask_tested" in reachability_adapter["evidence_status"]

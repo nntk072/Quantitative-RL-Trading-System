@@ -106,4 +106,3 @@ items:
     kind: raw_source_inventory
     status: inventory_not_quality_approval
     study_ids: [market_data.raw_data_quality_and_coverage]
-

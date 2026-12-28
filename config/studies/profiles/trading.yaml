@@ -78,6 +78,8 @@ caller_paths:
 - tests/unit/native_environment/test_step_parity_production_discrete_decisions.py
 - tests/unit/native_environment/test_tick_execution_parity.py
 - tests/integration/parity/tick_exit_f64_fixture.py
+- evaluation/trade_ideas/stop_geometry.py
+- tests/unit/simulation/test_environment/test_train_eval_env_parity.py
 - evaluation/trade_ideas/outcomes.py
 - tests/unit/trading/test_tick_adverse_reference.py
 - tests/unit/trading/test_trade_patterns.py

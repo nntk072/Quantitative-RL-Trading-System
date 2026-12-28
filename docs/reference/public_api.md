@@ -10,11 +10,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 1360 |
+| stable | 1363 |
 | experimental | 0 |
 | compatibility-only | 12 |
-| cross-package internal | 1124 |
-| private implementation | 2032 |
+| cross-package internal | 1152 |
+| private implementation | 2113 |
 
 ## Public package exports
 
@@ -200,10 +200,10 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `AlwaysNoTradeRolloutModel` | class | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L260) | stable |
 | `CI` | class | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L62) | stable |
 | `CalibrationReport` | class | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L22) | stable |
-| `CandidateBinaryLabel` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L404) | stable |
-| `CandidateConditionalOutcome` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L119) | stable |
-| `CandidateLabelCriterion` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L359) | stable |
-| `CandidateLabelSplit` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L480) | stable |
+| `CandidateBinaryLabel` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L405) | stable |
+| `CandidateConditionalOutcome` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L120) | stable |
+| `CandidateLabelCriterion` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L360) | stable |
+| `CandidateLabelSplit` | class | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L481) | stable |
 | `DEFAULT_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L19) | stable |
 | `DistributionMetrics` | class | [evaluation.metrics.distributions](../../evaluation/metrics/distributions.py#L31) | stable |
 | `LEGACY_M1_PERIODS_PER_YEAR` | value | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L881) | compatibility-only |
@@ -220,20 +220,20 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `build_summary_table` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L374) | stable |
 | `calculate_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L942) | stable |
 | `calibration_report` | function | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L48) | stable |
-| `candidate_interval_uniqueness_weights` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L619) | stable |
-| `candidate_supervised_label` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L491) | stable |
+| `candidate_interval_uniqueness_weights` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L620) | stable |
+| `candidate_supervised_label` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L492) | stable |
 | `compute_distribution_metrics` | function | [evaluation.metrics.distributions](../../evaluation/metrics/distributions.py#L56) | stable |
 | `compute_metrics` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L642) | stable |
 | `conditional_pnl_distributions` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L157) | stable |
 | `conditional_pnl_groups` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L136) | stable |
-| `evaluate_provider` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L958) | stable |
-| `evaluation_input_end` | function | [evaluation.period_role](../../evaluation/period_role.py#L104) | stable |
-| `evaluation_period_role` | function | [evaluation.period_role](../../evaluation/period_role.py#L26) | stable |
-| `evaluation_period_start` | function | [evaluation.period_role](../../evaluation/period_role.py#L47) | stable |
+| `evaluate_provider` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L996) | stable |
+| `evaluation_input_end` | function | [evaluation.period_role](../../evaluation/period_role.py#L110) | stable |
+| `evaluation_period_role` | function | [evaluation.period_role](../../evaluation/period_role.py#L29) | stable |
+| `evaluation_period_start` | function | [evaluation.period_role](../../evaluation/period_role.py#L50) | stable |
 | `evaluation_periods_per_year` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L884) | stable |
 | `holding_time_distribution` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L63) | stable |
 | `max_drawdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L470) | stable |
-| `partition_candidate_labels` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L538) | stable |
+| `partition_candidate_labels` | function | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L539) | stable |
 | `plot_reliability_diagram` | function | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L105) | stable |
 | `print_report` | function | [evaluation.reporting.run_summary](../../evaluation/reporting/run_summary.py#L91) | stable |
 | `purged_walk_forward` | function | [market_data.splits.walkforward](../../market_data/splits/walkforward.py#L36) | stable |
@@ -243,8 +243,8 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `sweep_delay_breakdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L227) | stable |
 | `sweep_delay_distribution` | function | [evaluation.metrics.temporal](../../evaluation/metrics/temporal.py#L88) | stable |
 | `RegisteredHorizonMapping.resolve` | method | [evaluation.candidate_execution](../../evaluation/candidate_execution.py#L115) | stable |
-| `CandidateConditionalOutcome.to_record` | method | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L249) | stable |
-| `CandidateLabelCriterion.evaluate` | method | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L383) | stable |
+| `CandidateConditionalOutcome.to_record` | method | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L250) | stable |
+| `CandidateLabelCriterion.evaluate` | method | [evaluation.candidate_outcomes](../../evaluation/candidate_outcomes.py#L384) | stable |
 | `BlobChunk` | class | [evaluation.ledger.blobs](../../evaluation/ledger/blobs.py#L37) | stable |
 | `CompactionReport` | class | [evaluation.ledger.compaction](../../evaluation/ledger/compaction.py#L23) | stable |
 | `ENGINE_VERSION` | value | [evaluation.ledger.record](../../evaluation/ledger/record.py#L20) | stable |
@@ -299,7 +299,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `sweep_delay_breakdown` | function | [evaluation.metrics.performance](../../evaluation/metrics/performance.py#L227) | stable |
 | `CI.as_tuple` | method | [evaluation.metrics.bootstrap](../../evaluation/metrics/bootstrap.py#L70) | stable |
 | `CalibrationReport.summary` | method | [evaluation.metrics.calibration](../../evaluation/metrics/calibration.py#L36) | stable |
-| `plot_drawdown` | function | [evaluation.plotting.performance.equity](../../evaluation/plotting/performance/equity.py#L248) | stable |
+| `plot_drawdown` | function | [evaluation.plotting.performance.equity](../../evaluation/plotting/performance/equity.py#L304) | stable |
 | `plot_equity_curve` | function | [evaluation.plotting.performance.equity](../../evaluation/plotting/performance/equity.py#L43) | stable |
 | `plot_per_trade_orders` | external | [None](../../evaluation/plotting/__init__.py) | stable |
 | `plot_per_trade_orders_html (alias for plot_per_trade_orders)` | function | [evaluation.plotting.interactive.orders](../../evaluation/plotting/interactive/orders.py#L217) | stable |
@@ -408,9 +408,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `TechnicalRuleSetupRolloutModel` | class | [evaluation.rollout.technical_rule_setup](../../evaluation/rollout/technical_rule_setup.py#L158) | stable |
 | `discrete_actions_for_position_targets` | function | [evaluation.rollout.baseline_signal_actions](../../evaluation/rollout/baseline_signal_actions.py#L11) | stable |
 | `evaluate_model` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L74) | stable |
-| `evaluate_provider` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L958) | stable |
+| `evaluate_provider` | function | [evaluation.rollout.trained_policy_rollout](../../evaluation/rollout/trained_policy_rollout.py#L996) | stable |
+| `evaluate_sampled_episodes` | function | [evaluation.rollout.sampled_episodes](../../evaluation/rollout/sampled_episodes.py#L58) | stable |
 | `make_action_fn` | function | [evaluation.rollout.trained_policy_decisions](../../evaluation/rollout/trained_policy_decisions.py#L256) | stable |
 | `run_episode` | function | [evaluation.rollout.episode_rollout](../../evaluation/rollout/episode_rollout.py#L84) | stable |
+| `summarize_episodes` | function | [evaluation.rollout.sampled_episodes](../../evaluation/rollout/sampled_episodes.py#L144) | stable |
 | `AlwaysNoTradePolicy.metadata` | method | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L240) | stable |
 | `RandomEligibleSetupPolicy.metadata` | method | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L117) | stable |
 | `RandomEligibleSetupRolloutModel.hybrid_action_coordinates` | method | [evaluation.rollout.random_eligible_setup](../../evaluation/rollout/random_eligible_setup.py#L176) | stable |
@@ -910,9 +912,9 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `BAR_CACHE_VERSION` | value | [market_data.loading.market_data_ingestion](../../market_data/loading/market_data_ingestion.py#L46) | stable |
 | `TickBook` | class | [market_data.loading.ticks](../../market_data/loading/ticks.py#L717) | stable |
 | `build_tick_books` | function | [market_data.loading.tick_book_pipeline](../../market_data/loading/tick_book_pipeline.py#L23) | stable |
-| `get_split_config` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L370) | stable |
+| `get_split_config` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L394) | stable |
 | `load_bars` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L78) | stable |
-| `make_train_mask` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L407) | stable |
+| `make_train_mask` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L431) | stable |
 | `run_pipeline` | function | [market_data.loading.market_data_ingestion](../../market_data/loading/market_data_ingestion.py#L156) | stable |
 | `split_train_test` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L262) | stable |
 | `BAR_CACHE_MANIFEST_SCHEMA_VERSION` | value | [market_data.cache.bars](../../market_data/cache/bars.py#L19) | stable |
@@ -999,7 +1001,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `BAR_CACHE_VERSION` | value | [market_data.loading.market_data_ingestion](../../market_data/loading/market_data_ingestion.py#L46) | stable |
 | `TickBook` | class | [market_data.loading.ticks](../../market_data/loading/ticks.py#L717) | stable |
 | `VerifiedFuturesMinuteBars` | class | [market_data.loading.futures_bars](../../market_data/loading/futures_bars.py#L21) | stable |
-| `build_tick_book` | function | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1272) | stable |
+| `build_tick_book` | function | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1289) | stable |
 | `build_tick_books` | function | [market_data.loading.tick_book_pipeline](../../market_data/loading/tick_book_pipeline.py#L23) | stable |
 | `iter_ticks_chunks` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L204) | stable |
 | `load_bars` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L78) | stable |
@@ -1019,6 +1021,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `TickBook.quote_at` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L745) | stable |
 | `TickBook.quote_event_at` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L766) | stable |
 | `TickBook.slice` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1138) | stable |
+| `TickBook.with_spread_multiplier` | method | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1156) | stable |
 | `CalendarEvent` | class | [market_data.news.calendar](../../market_data/news/calendar.py#L66) | stable |
 | `FUTURES_RELEASE_CALENDAR_SCHEMA` | value | [market_data.news.calendar](../../market_data/news/calendar.py#L61) | stable |
 | `MacroReleaseCalendar` | class | [market_data.news.calendar](../../market_data/news/calendar.py#L141) | stable |
@@ -1044,9 +1047,9 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `IntervalAssignment` | class | [market_data.splits.definitions](../../market_data/splits/definitions.py#L38) | stable |
 | `ResolvedChronologicalRole` | class | [market_data.splits.definitions](../../market_data/splits/definitions.py#L27) | stable |
 | `RoleSplitCounts` | class | [market_data.splits.definitions](../../market_data/splits/definitions.py#L49) | stable |
-| `get_split_config` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L370) | stable |
-| `get_train_start_config` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L391) | stable |
-| `make_train_mask` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L407) | stable |
+| `get_split_config` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L394) | stable |
+| `get_train_start_config` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L415) | stable |
+| `make_train_mask` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L431) | stable |
 | `split_bars` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L321) | stable |
 | `split_chronological_intervals` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L163) | stable |
 | `split_train_test` | function | [market_data.splits.definitions](../../market_data/splits/definitions.py#L262) | stable |
@@ -1153,32 +1156,32 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `FuturesVerifiedOrderInput` | class | [simulation.environment.futures_execution](../../simulation/environment/futures_execution.py#L322) | stable |
 | `TradingEnv` | class | [simulation.environment.env](../../simulation/environment/env.py#L46) | stable |
 | `build_eval_common` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L275) | stable |
-| `configured_min_sl_points` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L644) | stable |
-| `cost_model` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L605) | stable |
+| `configured_min_sl_points` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L672) | stable |
+| `cost_model` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L633) | stable |
 | `eval_guardrail_kwargs` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L139) | stable |
-| `fill_delay_ms` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L436) | stable |
+| `fill_delay_ms` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L464) | stable |
 | `guardrail_kwargs` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L93) | stable |
-| `make_env` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L667) | stable |
+| `make_env` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L695) | stable |
 | `max_episode_steps` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L156) | stable |
 | `max_loss_per_trade` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L72) | stable |
-| `max_tick_quote_wait_ms` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L539) | stable |
-| `mtf_settings` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L557) | stable |
-| `randomized_fill_latency_ms` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L481) | stable |
-| `regime_observation_enabled` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L512) | stable |
-| `scheduled_session_closes` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L591) | stable |
+| `max_tick_quote_wait_ms` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L567) | stable |
+| `mtf_settings` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L585) | stable |
+| `randomized_fill_latency_ms` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L509) | stable |
+| `regime_observation_enabled` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L540) | stable |
+| `scheduled_session_closes` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L619) | stable |
 | `strategy_from_cfg` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L192) | stable |
 | `strategy_risk_ranges` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L33) | stable |
-| `tick_execution_required` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L499) | stable |
+| `tick_execution_required` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L527) | stable |
 | `DebugStepError` | class | [simulation.environment.diagnostics.errors](../../simulation/environment/diagnostics/errors.py#L18) | stable |
 | `jsonable` | function | [simulation.environment.diagnostics.errors](../../simulation/environment/diagnostics/errors.py#L234) | stable |
 | `new_debug_window` | function | [simulation.environment.diagnostics.errors](../../simulation/environment/diagnostics/errors.py#L40) | stable |
 | `note_debug_step` | function | [simulation.environment.diagnostics.errors](../../simulation/environment/diagnostics/errors.py#L68) | stable |
 | `summarize_window` | function | [simulation.environment.diagnostics.errors](../../simulation/environment/diagnostics/errors.py#L148) | stable |
 | `wiring_from_env` | function | [simulation.environment.diagnostics.errors](../../simulation/environment/diagnostics/errors.py#L182) | stable |
-| `TradingEnv.from_bundle` | method | [simulation.environment.env](../../simulation/environment/env.py#L608) | stable |
-| `TradingEnv.reset` | method | [simulation.environment.env](../../simulation/environment/env.py#L588) | stable |
-| `TradingEnv.step` | method | [simulation.environment.env](../../simulation/environment/env.py#L644) | stable |
-| `TradingEnv.transition` | method | [simulation.environment.env](../../simulation/environment/env.py#L663) | stable |
+| `TradingEnv.from_bundle` | method | [simulation.environment.env](../../simulation/environment/env.py#L639) | stable |
+| `TradingEnv.reset` | method | [simulation.environment.env](../../simulation/environment/env.py#L619) | stable |
+| `TradingEnv.step` | method | [simulation.environment.env](../../simulation/environment/env.py#L675) | stable |
+| `TradingEnv.transition` | method | [simulation.environment.env](../../simulation/environment/env.py#L694) | stable |
 | `FuturesDepthBook.sweep_market_order` | method | [simulation.environment.futures_execution](../../simulation/environment/futures_execution.py#L175) | stable |
 | `FuturesDepthSweep.cancelled_contracts` | method | [simulation.environment.futures_execution](../../simulation/environment/futures_execution.py#L98) | stable |
 | `FuturesDepthSweep.filled_contracts` | method | [simulation.environment.futures_execution](../../simulation/environment/futures_execution.py#L89) | stable |
@@ -1443,27 +1446,27 @@ Compatibility names and experimental exports remain labeled explicitly.
 | Exported name | Kind | Source | Status |
 |---|---|---|---|
 | `RUN_LOG_FILENAME` | value | [training.artifacts.logging](../../training/artifacts/logging.py#L8) | stable |
-| `action_schema_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L232) | stable |
-| `action_space_width` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L212) | stable |
+| `action_schema_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L259) | stable |
+| `action_space_width` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L239) | stable |
 | `aggregate_seed_results` | function | [training.artifacts.aggregation](../../training/artifacts/aggregation.py#L82) | stable |
 | `attach_run_log` | function | [training.artifacts.logging](../../training/artifacts/logging.py#L11) | stable |
 | `build_training_log` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L44) | stable |
 | `entry_funnel_by_split` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L19) | stable |
-| `observation_account_dim` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L564) | stable |
-| `observation_schema_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L249) | stable |
-| `observation_space_shapes` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L582) | stable |
+| `observation_account_dim` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L618) | stable |
+| `observation_schema_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L276) | stable |
+| `observation_space_shapes` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L636) | stable |
 | `save_seed_artifacts` | function | [training.artifacts.aggregation](../../training/artifacts/aggregation.py#L30) | stable |
-| `sequence_feature_schema_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L382) | stable |
-| `training_protocol_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L407) | stable |
+| `sequence_feature_schema_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L409) | stable |
+| `training_protocol_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L434) | stable |
 | `write_evaluation_artifacts` | function | [training.artifacts.evaluation_result_writer](../../training/artifacts/evaluation_result_writer.py#L16) | stable |
 | `write_run_config_snapshot` | function | [training.artifacts.snapshots](../../training/artifacts/snapshots.py#L9) | stable |
-| `resolve_variant` | function | [training.configuration.variant_resolution](../../training/configuration/variant_resolution.py#L169) | stable |
-| `train_args` | function | [training.configuration.variant_resolution](../../training/configuration/variant_resolution.py#L561) | stable |
+| `resolve_variant` | function | [training.configuration.variant_resolution](../../training/configuration/variant_resolution.py#L178) | stable |
+| `train_args` | function | [training.configuration.variant_resolution](../../training/configuration/variant_resolution.py#L570) | stable |
 | `legacy_facts` | function | [training.configuration.variant_registry](../../training/configuration/variant_registry.py#L1203) | compatibility-only |
-| `save_dashboard_plots` | function | [training.reporting.training_curves](../../training/reporting/training_curves.py#L767) | stable |
+| `save_dashboard_plots` | function | [training.reporting.training_curves](../../training/reporting/training_curves.py#L771) | stable |
 | `save_training_plots` | function | [training.reporting.training_curves](../../training/reporting/training_curves.py#L536) | stable |
 | `main` | function | [training.runner](../../training/runner/__init__.py#L1) | stable |
-| `make_env` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L667) | stable |
+| `make_env` | function | [simulation.environment.trading_environment_factory](../../simulation/environment/trading_environment_factory.py#L695) | stable |
 
 ## Installed commands
 

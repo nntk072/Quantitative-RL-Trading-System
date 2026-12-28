@@ -109,7 +109,6 @@ api_paths:
 - tools/documentation/package_dependency_model.py
 - tools/documentation/public_api_inventory.py
 - tools/quality/coverage_report.py
-- tools/quality/module_size.py
 - tools/quality/repository_audit.py
 - tools/quality/research_script_migration.py
 - tools/quality/test_overlap.py
@@ -135,7 +134,6 @@ api_paths:
 - tools/quality/__init__.py
 caller_paths:
 - tests/architecture/test_documentation_contracts.py
-- tests/architecture/test_module_size_gate.py
 - tests/integration/backtest/test_local_tick_action_trace.py
 - tests/integration/evaluation/test_matched_setup_baselines.py
 - tests/integration/test_ablation_oos_smoke.py

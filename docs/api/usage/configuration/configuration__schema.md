@@ -29,7 +29,7 @@ def _matches_nullable_kind(value: Any, kind: str) -> bool:
     raise ConfigSchemaError(f"unsupported nullable schema kind: {kind}")
 ```
 
-2. [production caller: `reject_unknown_keys`](../../../../configuration/schema.py#L112)
+2. [production caller: `reject_unknown_keys`](../../../../configuration/schema.py#L138)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

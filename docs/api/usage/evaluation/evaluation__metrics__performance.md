@@ -12,7 +12,7 @@ This page contains 14 public callable records owned by `evaluation.metrics.perfo
 
 **Observed usage:**
 
-1. [test fixture: `test_dashboard_eval_uses_training_prefix_and_reports_metrics`](../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L372)
+1. [test fixture: `test_dashboard_eval_uses_training_prefix_and_reports_metrics`](../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L408)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -50,14 +50,14 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L179)
+2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L181)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        },
-    )
+
+    monkeypatch.setattr(module, "_evaluate_final_split", fake_evaluate)
     monkeypatch.setattr(
         module,
         "calculate_metrics",
@@ -122,6 +122,26 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         initial_balance=fixture.spec.initial_balance,
         **account_path_metric_inputs(result),
     )
+```
+
+2. [production caller: `evaluate_sampled_episodes`](../../../../evaluation/rollout/sampled_episodes.py#L109)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            result["equity"],
+            trades=result["trades"],
+            n_sessions=result.get("n_sessions", 1),
+            n_breach_sessions=result.get("n_breach_sessions", 0),
+            periods_per_year=periods_per_year,
+            **account_path_metric_inputs(result),
+        )
+        n_steps = int(len(result["equity"]))
+        n_breaches = len(result.get("breach_events") or [])
+        if n_breaches:
+            ended_by = "breach"
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -527,7 +547,7 @@ def build_run_report(
 
 **Observed usage:**
 
-1. [test fixture: `test_dashboard_eval_uses_training_prefix_and_reports_metrics`](../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L372)
+1. [test fixture: `test_dashboard_eval_uses_training_prefix_and_reports_metrics`](../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L408)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -565,14 +585,14 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L179)
+2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L181)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        },
-    )
+
+    monkeypatch.setattr(module, "_evaluate_final_split", fake_evaluate)
     monkeypatch.setattr(
         module,
         "calculate_metrics",
@@ -637,6 +657,26 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         initial_balance=fixture.spec.initial_balance,
         **account_path_metric_inputs(result),
     )
+```
+
+2. [production caller: `evaluate_sampled_episodes`](../../../../evaluation/rollout/sampled_episodes.py#L109)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            result["equity"],
+            trades=result["trades"],
+            n_sessions=result.get("n_sessions", 1),
+            n_breach_sessions=result.get("n_breach_sessions", 0),
+            periods_per_year=periods_per_year,
+            **account_path_metric_inputs(result),
+        )
+        n_steps = int(len(result["equity"]))
+        n_breaches = len(result.get("breach_events") or [])
+        if n_breaches:
+            ended_by = "breach"
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

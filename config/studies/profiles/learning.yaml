@@ -1,6 +1,7 @@
 module_id: learning
 source_roots: [learning, research_tools/learning]
 api_paths:
+- learning/rl/policy_architecture.py
 - learning/__init__.py
 - learning/contracts.py
 - learning/rl/__init__.py
@@ -33,6 +34,7 @@ api_paths:
 - research_tools/learning/benchmarks/measure_ppo_throughput.py
 - research_tools/learning/benchmarks/profile_env_step.py
 caller_paths:
+- tests/unit/learning/test_policy_architecture.py
 - tests/unit/learning/test_update_guards.py
 - tests/unit/learning/test_hybrid_rollout_contracts.py
 - tests/unit/learning/test_vector_environment_factory_contracts.py
@@ -40,6 +42,7 @@ caller_paths:
 - tests/unit/learning/test_hybrid_distribution_contracts.py
 - tests/unit/learning/test_lagrangian_callback_config_boundaries.py
 - tests/unit/learning/test_environment_adapter_coverage.py
+- training/runner/seed.py
 - evaluation/reanalysis/sb3_checkpoint_backend.py
 - experiments/runs/checkpoint_lineage.py
 - tests/architecture/test_public_imports.py
@@ -65,6 +68,7 @@ caller_paths:
 - tests/unit/learning/test_learning_callbacks_coverage.py
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/learning/test_learning_callbacks_coverage.py
+- tests/unit/learning/test_reapply_run_device_policy.py
 - tests/unit/learning/test_rl_edge_contracts.py
 - tests/unit/learning/test_rl_agent_additional_runtime_contracts.py
 - tests/unit/learning/test_learning_supervised_reference.py

@@ -36,6 +36,8 @@ from training.artifacts.manifests import build_effective_policy_input_schema
 from training.artifacts.walk_forward import build_walk_forward_identity, fold_identity_sha256
 
 MIN_SURVIVAL_SEEDS = 6
+# Rewards admitted for direct optimization when no survival gate is required; the drawdown variant adds only risk penalties.
+DIRECT_OPTIMIZATION_REWARD_MODES = frozenset({"equity_log_growth", "equity_log_growth_drawdown"})
 MIN_SURVIVAL_WF_SPLITS = 5
 SURVIVAL_OBSERVATION_SCHEMA = OBSERVATION_SCHEMA_V2
 SURVIVAL_DATA_TIMEFRAMES = (
@@ -786,7 +788,7 @@ def validate_portfolio_gate(*, cfg: Any, args: Any) -> dict[str, Any] | None:
             is not PPO or SAC, or fewer than the minimum number of unique seeds is requested.
         SystemExit: For direct optimization without a survival gate, when
             ``require_survival_gate_for_portfolio`` is False, if the reward is not
-            ``equity_log_growth``, strict research eligibility is not ``True``, locked report data
+            one of ``DIRECT_OPTIMIZATION_REWARD_MODES``, strict research eligibility is not ``True``, locked report data
             is allowed for selection, or the algorithm is not PPO or SAC.
         SystemExit: For portfolio reward training with no gate path, if strict research eligibility
             is not ``True``, early aborts are enabled, the algorithm is not PPO or SAC, no resume
@@ -861,10 +863,10 @@ def validate_portfolio_gate(*, cfg: Any, args: Any) -> dict[str, Any] | None:
             raise SystemExit(f"survival qualification requires {MIN_SURVIVAL_SEEDS} unique seeds")
         return None
     if not raw_path and cfg.training.get("require_survival_gate_for_portfolio", True) is False:
-        if reward_mode != "equity_log_growth":
+        if reward_mode not in DIRECT_OPTIMIZATION_REWARD_MODES:
             raise SystemExit(
                 "direct optimization without a survival gate is restricted to "
-                "the registered equity_log_growth reward"
+                "the registered equity_log_growth rewards"
             )
         if cfg.env.get("strict_research_eligibility", False) is not True:
             raise SystemExit("direct portfolio optimization requires strict research eligibility")

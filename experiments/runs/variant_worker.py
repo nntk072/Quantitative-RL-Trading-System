@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from artifacts.atomic import write_json_atomic
+from artifacts.executed_code import EXECUTED_CODE_ENV
 from training.configuration.variant_resolution import resolve_variant, train_args
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -77,6 +78,14 @@ def _worker_command(seed: int, output: Path, resolved: dict[str, Any]) -> list[s
         if data_source not in {"frames", "bundle"}:
             raise ValueError(f"invalid QUANT_RL_DATA_SOURCE: {data_source}")
         command.append(f"env.data_source={data_source}")
+
+    wf_splits = os.getenv("QUANT_RL_WALK_FORWARD_SPLITS")
+    if wf_splits:
+        # Purged folds sit inside the training split, so they never read the 2026 stages.
+        command.extend(["--walk-forward", "--wf-splits", str(int(wf_splits))])
+        wf_steps = os.getenv("QUANT_RL_WALK_FORWARD_STEPS")
+        if wf_steps:
+            command.extend(["--wf-steps", str(int(wf_steps))])
 
     selection = os.getenv("QUANT_RL_ALLOW_OOS_SELECTION", "0")
     if selection == "1":
@@ -162,6 +171,7 @@ def main() -> int:
         environment["CUDA_VISIBLE_DEVICES"] = os.getenv("GPU_ID", "0")
         environment.setdefault("QUANT_RL_MAX_N_ENVS", "64")
         environment["PYTHONUNBUFFERED"] = "1"
+        environment[EXECUTED_CODE_ENV] = str(run_output / "executed_code.json")
         with log_path.open("a", encoding="utf-8") as log:
             process = subprocess.run(
                 command,

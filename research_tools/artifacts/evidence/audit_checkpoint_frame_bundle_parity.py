@@ -499,7 +499,13 @@ def main() -> int:
         evaluated_datasets,
         allow_legacy=False,
     )
-    eval_common, _, _, _, _ = build_eval_common(cfg, args=None, env_vae=None, pre_ny_by_date=None)
+    eval_common, _, _, _, _ = build_eval_common(
+        cfg,
+        args=None,
+        env_vae=None,
+        pre_ny_by_date=None,
+        arch=str(manifest["training_architecture"]["arch"]),
+    )
     execution_seed = eval_run.resolve_execution_seed(None, manifest)
     if eval_common["randomized_fill_latency_ms"] > 0 and execution_seed is None:
         raise ValueError("randomized tick-fill parity requires a seed in the source run manifest")
@@ -519,7 +525,14 @@ def main() -> int:
         sequence_schema,
         allow_legacy=use_legacy_sequence_columns,
     )
-    eval_run.validate_sequence_input_width(model, sequence_schema["width"])
+    eval_run.validate_sequence_input_width(
+        model,
+        eval_run.policy_sequence_width(
+            sequence_schema["columns"],
+            mtf=bool(eval_common.get("mtf", False)),
+            validity_channels=False,
+        ),
+    )
     arch = "mtf" if bool(eval_common.get("mtf", False)) else "tcn"
     current_head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     working_tree_dirty = bool(

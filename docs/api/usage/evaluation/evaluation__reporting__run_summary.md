@@ -105,7 +105,7 @@ def test_build_comparison_table(metrics):
     assert "Sharpe" in table
 ```
 
-2. [test fixture: `test_comparison_table_train_and_test_columns`](../../../../tests/unit/evaluation/test_run_summary.py#L95)
+2. [test fixture: `test_comparison_table_train_and_test_columns`](../../../../tests/unit/evaluation/test_run_summary.py#L97)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -153,7 +153,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_zero_trade_metrics_are_labeled_inactive`](../../../../tests/unit/evaluation/test_run_summary.py#L153)
+1. [test fixture: `test_zero_trade_metrics_are_labeled_inactive`](../../../../tests/unit/evaluation/test_run_summary.py#L155)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -172,7 +172,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_unbounded_profit_factor_uses_json_null_and_reason`](../../../../tests/unit/evaluation/test_run_summary.py#L231)
+2. [test fixture: `test_unbounded_profit_factor_uses_json_null_and_reason`](../../../../tests/unit/evaluation/test_run_summary.py#L233)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -334,7 +334,7 @@ def test_save_metrics_json(metrics, tmp_path):
     assert "total_pnl" in data
 ```
 
-2. [test fixture: `test_save_metrics_json_roundtrip`](../../../../tests/unit/evaluation/test_run_summary.py#L107)
+2. [test fixture: `test_save_metrics_json_roundtrip`](../../../../tests/unit/evaluation/test_run_summary.py#L109)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -468,7 +468,7 @@ def test_build_comparison_table(metrics):
     assert "Sharpe" in table
 ```
 
-2. [test fixture: `test_comparison_table_train_and_test_columns`](../../../../tests/unit/evaluation/test_run_summary.py#L95)
+2. [test fixture: `test_comparison_table_train_and_test_columns`](../../../../tests/unit/evaluation/test_run_summary.py#L97)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -516,7 +516,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_zero_trade_metrics_are_labeled_inactive`](../../../../tests/unit/evaluation/test_run_summary.py#L153)
+1. [test fixture: `test_zero_trade_metrics_are_labeled_inactive`](../../../../tests/unit/evaluation/test_run_summary.py#L155)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -535,7 +535,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_unbounded_profit_factor_uses_json_null_and_reason`](../../../../tests/unit/evaluation/test_run_summary.py#L231)
+2. [test fixture: `test_unbounded_profit_factor_uses_json_null_and_reason`](../../../../tests/unit/evaluation/test_run_summary.py#L233)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -697,7 +697,7 @@ def test_save_metrics_json(metrics, tmp_path):
     assert "total_pnl" in data
 ```
 
-2. [test fixture: `test_save_metrics_json_roundtrip`](../../../../tests/unit/evaluation/test_run_summary.py#L107)
+2. [test fixture: `test_save_metrics_json_roundtrip`](../../../../tests/unit/evaluation/test_run_summary.py#L109)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -11,6 +11,26 @@ run record or imply that an altered replay was part of the original training
 attempt. Historical checkpoint compatibility is handled explicitly at the
 loading boundary.
 
+## Behaviour identity
+
+A replay is judged by what it does. After the replay runs, its metrics for the
+scored window are compared with the metrics the source run recorded for the same
+window (`evaluations/stages.json` or `evaluations/test_report_only.json`). The
+verdict is written to `reanalysis_manifest.json` under `behaviour_identity`:
+
+- `unchanged`: trade counts match exactly and each float metric is within 0.1%
+  relative tolerance (replays on other hardware or feature builds drift slightly).
+- `changed`: at least one metric differs; the differing values are recorded and
+  a warning is logged. The replay is still written.
+- `no_reference`: the source run recorded no outcome for that exact window.
+
+Commit identity, config text, and file hashes are recorded facts, not gates.
+A checkpoint SHA-256, feature-cache hash, or exact-cache byte mismatch is logged
+and the replay continues. The config difference from current defaults is
+informational, because the replay uses the source run's own snapshot. Structural
+checks still stop a replay: missing files, unsupported schemas, and the
+historical-holdout opt-in `--allow-historical`.
+
 Focused coverage is under `tests/unit/evaluation/`; the CLI-level path is
 exercised by evaluation integration tests. See
 [checkpoint compatibility](../../docs/reference/checkpoint_compatibility.md)

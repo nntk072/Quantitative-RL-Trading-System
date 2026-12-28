@@ -340,6 +340,30 @@ def split_bars(
     return train, test
 
 
+def slice_window(frame: pd.DataFrame, start: str, end: str) -> pd.DataFrame:
+    """Return the rows of ``frame`` whose local calendar date lies in ``[start, end]``.
+
+    Uses the same time-zone and exclusive-midnight conventions as ``split_train_test``, so a
+    stage window and the split that feeds it agree on boundary rows.
+
+    Args:
+        frame: Bars or features indexed by timestamp.
+        start: First included calendar date, ``YYYY-MM-DD``.
+        end: Last included calendar date, ``YYYY-MM-DD``.
+
+    Returns:
+        The rows inside the window, in their original order.
+    """
+    tz = cast(pd.DatetimeIndex, frame.index).tz
+    start_ts = pd.Timestamp(start)
+    end_ts = pd.Timestamp(end)
+    if tz is not None:
+        start_ts = start_ts.tz_localize(tz) if start_ts.tzinfo is None else start_ts.tz_convert(tz)
+        end_ts = end_ts.tz_localize(tz) if end_ts.tzinfo is None else end_ts.tz_convert(tz)
+    end_exclusive = end_ts.normalize() + pd.DateOffset(days=1)
+    return frame[(frame.index >= start_ts) & (frame.index < end_exclusive)]
+
+
 def inclusive_date_exclusive_end(
     end_date: str, timezone: str | None, source_clock_model: str = "native"
 ) -> pd.Timestamp:
