@@ -1,8 +1,9 @@
-# Four-arm matrix: session entry rules (cap 3, cooldown 15, open blackout) on every arm, plus a learned stop-before-the-limit incentive:
-# convex penalties as the daily loss grows past 0.25% (full weight at 0.75%) and the static max-loss room past 30% (full weight at 60%), all before the hard breaches; weights 1.0 (daily) and 5.0 (max loss); the linear drawdown penalties are off.
-# Trains on 2025; the final checkpoint is replayed once on 2026 as report-only; nothing is selected on 2026.
-experiment_run_id: thesis_four_arm_day_risk_report
-variant_file: config/experiments/thesis/four_arm_matrix_variants.txt
+# Four-arm matrix, 2026-Q1 validation design (2026-12-16).
+# Split: training 2025-01-13..2025-12-31; validation 2026-01-01..2026-03-31 (checkpoint selection, exposed);
+# testing 2026-04-01..2026-10-16 (report role, exposed). Bars and ticks load only through evaluation.development_end.
+# The 2025 validation design is archived under logs/agents/architect/20261216_config_archive/.
+experiment_run_id: four_arm_validation2026q1_report
+variant_file: config/experiments/report_runs/four_arm_matrix_variants.txt
 variants:
 - price_only_m1
 - setup_m1
@@ -15,12 +16,12 @@ seeds:
 - 45
 - 46
 - 47
-timesteps: 2000000
+timesteps: 1500000
 data_source: bundle
 split:
   train_start: '2025-01-13'
   train_end: '2025-12-31'
-  test_start: '2026-01-02'
+  test_start: '2026-04-01'
   test_end: '2026-10-16'
 evaluation:
   locked_oos_role: final_report_only
@@ -34,7 +35,7 @@ config_overrides:
   env.max_entries_per_session: 3
   env.entry_cooldown_bars: 15
   env.entry_budget_observation: true
-  env.uncapped_session_fraction: 0.5
+  env.uncapped_session_fraction: 0.0
   ftmo.risk_sizing_limit_usd: 300.0
   ftmo.max_room_risk_frac: 0.05
   strategy.risk.rr_range:
@@ -53,6 +54,7 @@ config_overrides:
   features.vwap_session: false
   account.initial_balance: 100000.0
   data.datasets.training.start_date: '2024-12-30'
+  data.datasets.testing.start_date: '2026-01-01'
   env.data_source: bundle
   env.n_envs: 16
   env.vector_backend: subproc
@@ -66,21 +68,27 @@ config_overrides:
   env.equity_log_growth_daily_room_end: 0.15
   env.equity_log_growth_max_loss_room_start: 0.3
   env.equity_log_growth_max_loss_room_end: 0.6
+  env.equity_log_growth_entry_friction_weight: 0.0
+  env.equity_log_growth_entry_friction_free: 2
   env.strict_research_eligibility: true
   execution.max_tick_quote_wait_ms: 5000
-  evaluation.period_role: final_report_only
+  evaluation.period_role: development_validation
   evaluation.development_only: false
   ppo.n_steps: 16384
   ppo.batch_size: 512
-  ppo.n_epochs: 6
+  ppo.n_epochs: 4
   ppo.target_kl: 0.02
   ppo.learning_rate: 0.0001
-  ppo.gamma: 0.995
+  ppo.gamma: 0.99
   ppo.gae_lambda: 0.95
   ppo.clip_range: 0.2
   ppo.ent_coef: 0.01
-  ppo.ent_coef_continuous: 0.002
-  ppo.checkpoint_freq: 500000
+  ppo.ent_coef_continuous: 0.0
+  ppo.bound_action_mean: true
+  ppo.log_std_init: -0.7
+  ppo.log_std_min: -1.4
+  ppo.log_std_max: -0.3
+  ppo.checkpoint_freq: 250000
   execution.approved_no_fill_quote_anchors:
     US100.cash:
     - '2025-02-07T15:00:00+00:00'
@@ -142,3 +150,5 @@ config_overrides:
     - '2026-09-07T17:00:00+00:00'
   quality_execution.exact_n_envs: true
   training.require_survival_gate_for_portfolio: false
+  evaluation.development_start: '2026-01-01'
+  evaluation.development_end: '2026-03-31'

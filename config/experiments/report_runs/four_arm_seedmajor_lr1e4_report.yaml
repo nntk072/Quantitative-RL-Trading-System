@@ -1,4 +1,4 @@
-# Report run of thesis_four_arm_matrix: same design, with the 2026 report-only replay enabled.
+# Report run of four_arm_matrix: same design, with the 2026 report-only replay enabled.
 # Only experiment_run_id, evaluation.development_only and the replay comment differ from the parent.
 # All four arms are reported whatever their 2026 result; the final checkpoint is replayed once.
 # Four-arm matrix on the trade-idea rules: price_only_m1 (control, no setup actions), setup_m1 (M1 setup agent),
@@ -9,8 +9,8 @@
 # Exposure and observation fixes, a no-breach size cap and the 2025 trade patterns.
 # Trains on 2025 up to 19 December (the rest warms up the test); the final checkpoint is replayed on 2026 once, with nothing selected on it.
 # 2026 was already reported by earlier studies, so its numbers are descriptive.
-experiment_run_id: thesis_four_arm_seedmajor_lr1e4_report
-variant_file: config/experiments/thesis/four_arm_matrix_variants.txt
+experiment_run_id: four_arm_seedmajor_lr1e4_report
+variant_file: config/experiments/report_runs/four_arm_matrix_variants.txt
 variants: [price_only_m1, setup_m1, setup_mtf_masked_history, setup_mtf_completed_history]
 seeds: [42, 43, 44, 45, 46, 47]
 timesteps: 2000000

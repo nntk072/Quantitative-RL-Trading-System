@@ -1,4 +1,4 @@
-# Report run of thesis_four_arm_matrix: same design, with the 2026 report-only replay enabled.
+# Report run of four_arm_matrix: same design, with the 2026 report-only replay enabled.
 # Only experiment_run_id, evaluation.development_only and the replay comment differ from the parent.
 # All four arms are reported whatever their 2026 result; the final checkpoint is replayed once.
 # Four-arm matrix on the trade-idea rules: price_only_m1 (control, no setup actions), setup_m1 (M1 setup agent),
@@ -7,24 +7,30 @@
 # Shared rules: stop 1 to 3 ATR of the setup's timeframe; target at least 1R from the stop with no upper limit
 # (the setup menu applies no maximum); NO breakeven. One seed for the first evaluation; more seeds later.
 # Exposure and observation fixes, a no-breach size cap and the 2025 trade patterns.
-# Trains on 2025 up to 19 December (the rest warms up the test); the final checkpoint is replayed on 2026 once, with nothing selected on it.
+# Inner-validation variant: trains on 2025 January to 30 September, validates on 1 October to 19 December 2025 (out of
+# sample, inside 2025, no 2026 data), and replays the final checkpoint on 2026 once for the report. Selects nothing on 2026.
 # 2026 was already reported by earlier studies, so its numbers are descriptive.
-experiment_run_id: thesis_four_arm_report
-variant_file: config/experiments/thesis/four_arm_matrix_variants.txt
+experiment_run_id: four_arm_inner_validation_testing
+variant_file: config/experiments/report_runs/four_arm_matrix_variants.txt
 variants: [price_only_m1, setup_m1, setup_mtf_masked_history, setup_mtf_completed_history]
-seeds: [42]
+seeds: [42, 43, 44, 45, 46, 47]
 timesteps: 2000000
 data_source: bundle
 split:
   train_start: "2025-01-02"
-  train_end: "2025-12-19"
-  test_start: "2026-01-02"
+  train_end: "2025-09-30"
+  test_start: "2026-04-01"
+  validation_start: "2025-10-01"
+  validation_end: "2025-12-19"
   test_end: "2026-10-16"
 evaluation:
   locked_oos_role: final_report_only
   deterministic: true
   selection_allowed: false
 config_overrides:
+  # Validation section: Oct to Dec 2025 is a development-validation stage (inside 2025). Testing: Apr to Oct 2026.
+  # Testing dataset starts before the validation start so the validation bars and their warm-up are loaded.
+  data.datasets.testing.start_date: "2025-09-29"
   # fixes: random episode start, breach ends the episode, no steps on dead rollouts
   training.episode_mode: risk_terminated
   env.reset_start_mode: random_session
@@ -65,7 +71,6 @@ config_overrides:
   features.vwap_session: false
   account.initial_balance: 100000.0
   data.datasets.training.start_date: "2024-12-30"
-  data.datasets.testing.start_date: "2025-12-20"
   env.data_source: bundle
   env.n_envs: 16
   # the arm default is serial, which also pins the learner to one CPU thread

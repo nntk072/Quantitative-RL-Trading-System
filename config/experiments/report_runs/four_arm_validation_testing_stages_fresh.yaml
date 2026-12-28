@@ -1,14 +1,19 @@
-# The three setup arms of four_arm_single_seed_independent.yaml, run alone: price_only_m1_tuned is already trained and scored.
-# Single-seed four-arm run with independent per-arm settings (training 2025, validation 2026 Q1, testing Apr to Oct 2026).
-# This spec holds only the shared rules: data stages, risk envelope, trade rules, PPO schedule and checkpoint rule.
-# Each arm's own settings (reward, entry cost, realised-R term, entropy, KL limit, target window, candidate mask)
-# live in its *_tuned variant in config/experiments.yaml, so one arm can change without moving the others.
-# The final checkpoint is replayed once and nothing is selected on 2026. More seeds only after validation and testing improve.
-experiment_run_id: setup_arms_single_seed_tuned
-variant_file: config/experiments/thesis/setup_arms_tuned_variants.txt
-variants: [setup_m1_tuned, setup_mtf_masked_history_tuned, setup_mtf_completed_history_tuned]
-seeds: [42]
-timesteps: 1000000
+# Report run of four_arm_matrix: same design, with the 2026 report-only replay enabled.
+# Only experiment_run_id, evaluation.development_only and the replay comment differ from the parent.
+# All four arms are reported whatever their 2026 result; the final checkpoint is replayed once.
+# Four-arm matrix on the trade-idea rules: price_only_m1 (control, no setup actions), setup_m1 (M1 setup agent),
+# setup_mtf_masked_history and setup_mtf_completed_history (multi-timeframe setup agents). Each arm keeps its own
+# action and timeframe settings from config/experiments.yaml; this spec sets only the shared rules below.
+# Shared rules: stop 1 to 3 ATR of the setup's timeframe; target at least 1R from the stop with no upper limit
+# (the setup menu applies no maximum); NO breakeven. One seed for the first evaluation; more seeds later.
+# Exposure and observation fixes, a no-breach size cap and the 2025 trade patterns.
+# Trains on 2025 up to 19 December (the rest warms up the test); the final checkpoint is replayed on 2026 once, with nothing selected on it.
+# 2026 was already reported by earlier studies, so its numbers are descriptive.
+experiment_run_id: four_arm_q1_validation_apr_oct_testing
+variant_file: config/experiments/report_runs/four_arm_matrix_variants.txt
+variants: [price_only_m1, setup_m1, setup_mtf_masked_history, setup_mtf_completed_history]
+seeds: [42, 43, 44, 45, 46, 47]
+timesteps: 2000000
 data_source: bundle
 split:
   train_start: "2025-01-02"
@@ -36,11 +41,12 @@ config_overrides:
   env.max_entries_per_session: 3
   env.entry_cooldown_bars: 15
   env.entry_budget_observation: true
-  env.uncapped_session_fraction: 0.0
+  env.uncapped_session_fraction: 0.5
   ftmo.risk_sizing_limit_usd: 300.0
   ftmo.max_room_risk_frac: 0.05
   # stop: nearest swing. target: a real level 1R or more away, no upper limit (the upper
   # bound of rr_range is not applied to this menu); user decision, 2026-12-11
+  strategy.risk.rr_range: [1.0, 5.0]
   strategy.risk.structural_exits: true
   # the stop is 1 to 3 ATR of the setup's timeframe (user decision)
   strategy.risk.min_stop_setup_atr_mult: 1.0
@@ -55,6 +61,7 @@ config_overrides:
   # Pass rule, fixed 2026-12-11 before any result: (a) no hard breach in any of the 6 seeds;
   # (b) median 2026 expectancy after cost above 0; (c) at least 5 of 6 seeds above the mean
   # random_eligible_setup baseline; (d) no RL red flag. A pass is a lead, not proof (2026 is exposed).
+  env.trade_pattern_filter: false
   # no breakeven: the stop stays at its structural level until exit (study decision, 2026-12-11)
   env.eod_risk.breakeven_trigger_r: 0.0
   # the strategy variant sets 0, so state the first-10-minutes block here
@@ -74,6 +81,7 @@ config_overrides:
   # registered direct-optimisation reward (training/configuration/survival_gate.py refuses any other
   # reward while require_survival_gate_for_portfolio is false). Breaches end the episode (risk_terminated).
   # the plan's equity_log_growth_drawdown is refused without a survival gate (survival_gate.py:822)
+  env.reward_mode: equity_log_growth
   env.strict_research_eligibility: true
   execution.max_tick_quote_wait_ms: 5000
   evaluation.period_role: final_report_only
@@ -83,11 +91,13 @@ config_overrides:
   ppo.n_steps: 16384
   ppo.batch_size: 512
   ppo.n_epochs: 6
-  ppo.checkpoint_freq: 250000
+  ppo.target_kl: 0.02
   ppo.learning_rate: 0.0003
   ppo.gamma: 0.995
   ppo.gae_lambda: 0.95
   ppo.clip_range: 0.2
+  ppo.ent_coef: 0.01
+  ppo.ent_coef_continuous: 0.002
   execution.approved_no_fill_quote_anchors:
     US100.cash:
       - "2025-02-07T15:00:00+00:00"

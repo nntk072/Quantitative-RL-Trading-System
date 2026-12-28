@@ -1,11 +1,11 @@
-# Thesis run specs
+# Report run specs
 
-Run specs and variant lists of the thesis experiments. Variant settings come
+Run specs and variant lists behind the reported results. Variant settings come
 from `config/experiments.yaml`. Results are not stored here.
 
 ```bash
 python -m experiments.runs.execution \
-  --experiment-run-spec config/experiments/thesis/<spec>.yaml --dry-run
+  --experiment-run-spec config/experiments/report_runs/<spec>.yaml --dry-run
 ```
 
 ## Reported runs
@@ -34,4 +34,4 @@ refuses, so they are a record only:
 - `four_arm_warmup_lr1e4_report.yaml`
 
 Run identifiers here are shorter than the folder names of the original local
-runs, which also carry a version tag. The settings are unchanged.
+runs. The settings are unchanged.

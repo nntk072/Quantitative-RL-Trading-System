@@ -1,18 +1,11 @@
-# Report run of thesis_four_arm_matrix: same design, with the 2026 report-only replay enabled.
-# Only experiment_run_id, evaluation.development_only and the replay comment differ from the parent.
-# All four arms are reported whatever their 2026 result; the final checkpoint is replayed once.
-# Four-arm matrix on the trade-idea rules: price_only_m1 (control, no setup actions), setup_m1 (M1 setup agent),
-# setup_mtf_masked_history and setup_mtf_completed_history (multi-timeframe setup agents). Each arm keeps its own
-# action and timeframe settings from config/experiments.yaml; this spec sets only the shared rules below.
-# Shared rules: stop 1 to 3 ATR of the setup's timeframe; target at least 1R from the stop with no upper limit
-# (the setup menu applies no maximum); NO breakeven. One seed for the first evaluation; more seeds later.
-# Exposure and observation fixes, a no-breach size cap and the 2025 trade patterns.
-# Trains on 2025 up to 19 December (the rest warms up the test); the final checkpoint is replayed on 2026 once, with nothing selected on it.
-# 2026 was already reported by earlier studies, so its numbers are descriptive.
-experiment_run_id: thesis_four_arm_q1_validation_apr_oct_testing
-variant_file: config/experiments/thesis/four_arm_matrix_variants.txt
-variants: [price_only_m1, setup_m1, setup_mtf_masked_history, setup_mtf_completed_history]
-seeds: [42, 43, 44, 45, 46, 47]
+# Policy-ladder run: the six control rungs (A0 flat reference to A4a hidden entry state machine) under the same
+# stages, risk envelope and PPO settings as the four-arm validation and testing run. Only the run id, the variant
+# list and the seeds differ from that spec. Descriptive diagnostic of what each added control changes; 2026 is
+# exposed, so nothing is selected on it, and the final checkpoint of every key is evaluated unchanged.
+experiment_run_id: policy_ladder_q1_validation_apr_oct_testing_retry_c
+variant_file: config/experiments/report_runs/policy_ladder_retry_variants_c.txt
+variants: [ladder_a2_tp]
+seeds: [42]
 timesteps: 2000000
 data_source: bundle
 split:
