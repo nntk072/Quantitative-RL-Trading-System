@@ -103,17 +103,21 @@ def test_sample_resources_writes_blank_gpu_fields_when_nvidia_smi_fails(
     worker_resources.sample_resources(sample)
 
     with sample.open(newline="", encoding="utf-8") as handle:
-        row = next(csv.reader(handle))
-    assert len(row) == 8
-    assert row[6] == ""
-    assert row[7] == ""
+        rows = list(csv.reader(handle))
+    assert rows[0] == worker_resources.RESOURCE_SAMPLE_HEADER
+    row = rows[1]
+    assert len(row) == len(worker_resources.RESOURCE_SAMPLE_HEADER)
+    assert row[10] == ""
+    assert row[11] == ""
 
 
 def test_sample_resources_records_gpu_utilisation_when_nvidia_smi_succeeds(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def succeeding_run(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(argv, returncode=0, stdout="37, 1024\n", stderr="")
+        return subprocess.CompletedProcess(
+            argv, returncode=0, stdout="0, Tesla V100, 37, 1024, 32768\n", stderr=""
+        )
 
     monkeypatch.setattr(
         worker_resources,
@@ -126,6 +130,7 @@ def test_sample_resources_records_gpu_utilisation_when_nvidia_smi_succeeds(
     worker_resources.sample_resources(sample)
 
     with sample.open(newline="", encoding="utf-8") as handle:
-        row = next(csv.reader(handle))
-    assert row[6] == "37"
-    assert row[7] == "1024"
+        rows = list(csv.reader(handle))
+    row = rows[1]
+    assert row[10] == "37"
+    assert row[11] == "1024"

@@ -85,6 +85,8 @@ class _Gate(ActionIntentRuntimeMixin, DiagnosticsRuntimeMixin):
         self.entry_cooldown_bars = case["cooldown_bars"]
         self._cooldown_until_bar = case["cooldown_until"]
         self.step_idx = case["step_idx"]
+        self.entry_not_before_index = 0
+        self.entry_rules_active = bool(case["strategy_actions"])
         self._ny_indices = np.asarray(NY_INDICES, dtype=np.int64)
         self._session_ids_arr = (
             np.asarray(SESSION_IDS, dtype=np.int64) if case["session_ids_present"] else None
