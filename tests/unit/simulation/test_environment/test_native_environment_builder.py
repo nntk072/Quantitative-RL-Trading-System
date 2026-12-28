@@ -351,20 +351,34 @@ def test_facade_refuses_unsupported_main_features_by_name() -> None:
         assert facade.refusals(clean) == []
 
 
-def test_build_native_environment_refuses_max_episode_steps_before_data_end() -> None:
+def test_reward_spec_maps_equity_log_growth_drawdown() -> None:
     from types import SimpleNamespace
-
-    import numpy as np
 
     from simulation.environment import native_environment_builder as builder
 
-    env = _builder_env(
-        observation_schema=SimpleNamespace(version=builder.PORTED_ACCOUNT_SCHEMA),
-        fill_latency_bars=0,
-        obs_window=10,
-        _ny_indices=np.arange(40, dtype=np.int64),
-        _n_bars=40,
-        max_episode_steps=10,
+    fn = SimpleNamespace(
+        scale=100.0,
+        peak_drawdown_weight=0.5,
+        daily_drawdown_weight=1.0,
+        breach_penalty=-10.0,
+        daily_room_weight=0.2,
+        max_loss_room_weight=0.3,
+        daily_room_start=0.5,
+        daily_room_end=0.8,
+        max_loss_room_start=0.5,
+        max_loss_room_end=0.8,
+        entry_friction_weight=0.05,
+        entry_friction_free=1,
+        realized_r_weight=0.25,
     )
-    with pytest.raises(NativeBuildRefused, match="max_episode_steps"):
-        builder.build_native_environment(env)
+    spec = builder._reward_spec(
+        _builder_env(
+            reward_mode="equity_log_growth_drawdown",
+            reward_fn=fn,
+            entry_rules_active=True,
+        )
+    )
+    assert spec["kind"] == "equity_log_growth_drawdown"
+    assert spec["entry_friction_weight"] == 0.05
+    assert spec["entry_friction_free"] == 1
+    assert spec["realized_r_weight"] == 0.25

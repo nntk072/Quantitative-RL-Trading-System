@@ -160,7 +160,13 @@ TRADE_PATTERN_FILTER = "trade_pattern_filter"
 MAX_ROOM_RISK_FRAC = "max_room_risk_frac"
 
 # The default configuration of the environment and of the production config.
-_SUPPORTED_REWARDS_NATIVE = ("dsr", "pnl", "equity_log_growth", "equity_delta_r")
+_SUPPORTED_REWARDS_NATIVE = (
+    "dsr",
+    "pnl",
+    "equity_log_growth",
+    "equity_log_growth_drawdown",
+    "equity_delta_r",
+)
 
 
 def refusals(env: Any) -> list[str]:

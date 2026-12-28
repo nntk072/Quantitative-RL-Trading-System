@@ -258,6 +258,14 @@ pub struct TradingEnvironment {
     pub(crate) current: usize,
     /// The first decision bar of an episode (Python `step_idx` at reset: the first NY bar from the observation window).
     pub(crate) start_index: usize,
+    /// Optional cap on episode length (`max_episode_steps`); reaching it liquidates and truncates.
+    pub(crate) max_episode_steps: Option<usize>,
+    /// Number of steps taken in the current episode since reset.
+    pub(crate) episode_steps: usize,
+    /// Current session id for reward-level session entry counts.
+    pub(crate) reward_session_id: Option<i64>,
+    /// Number of entries opened in the current reward session.
+    pub(crate) reward_session_entries: usize,
     pub(crate) actions: Vec<Action>,
     pub(crate) peak_cents: i64,
     /// Highest equity at a completed day (end-of-day anchor of the `EndOfDay` floor).
@@ -363,6 +371,10 @@ impl TradingEnvironment {
             engine,
             current: 0,
             start_index: 0,
+            max_episode_steps: None,
+            episode_steps: 0,
+            reward_session_id: None,
+            reward_session_entries: 0,
             actions: Vec::new(),
             peak_cents: initial,
             peak_eod_cents: initial,
@@ -410,6 +422,17 @@ impl TradingEnvironment {
         self.diagnostics
     }
 
+    /// Sets the optional episode step cap (`max_episode_steps`). Reaching it liquidates and truncates.
+    pub fn set_max_episode_steps(&mut self, max_steps: Option<usize>) -> Result<(), EnvError> {
+        if max_steps == Some(0) {
+            return Err(EnvError::InvalidSpec(
+                "max_episode_steps must be positive when set",
+            ));
+        }
+        self.max_episode_steps = max_steps;
+        Ok(())
+    }
+
     /// Starts an episode at bar 0 with the given episode seed. Discards any previous episode.
     pub fn reset(&mut self, seed: u64) -> Result<Observation, EnvError> {
         if self.phase == Phase::Closed {
@@ -426,6 +449,9 @@ impl TradingEnvironment {
         self.seed = seed;
         self.phase = Phase::Ready;
         self.current = self.start_index;
+        self.episode_steps = 0;
+        self.reward_session_id = None;
+        self.reward_session_entries = 0;
         self.actions.clear();
         let initial = self.spec.execution.starting_cash_cents;
         self.peak_cents = initial;
@@ -2690,7 +2716,11 @@ impl TradingEnvironment {
             next = decision;
         }
 
-        let last = next + 1 == self.dataset.len();
+        self.episode_steps = self.episode_steps.saturating_add(1);
+        let step_cap = self
+            .max_episode_steps
+            .is_some_and(|cap| self.episode_steps >= cap);
+        let last = next + 1 == self.dataset.len() || step_cap;
         if last {
             self.engine.finish()?;
         }
@@ -2790,6 +2820,17 @@ impl TradingEnvironment {
         // A terminal repeated payout ends the episode, so production's `done and not truncated` flags it as a breach for
         // the PnL reward (the survival reward reads only the breach log).
         let payout_breach = payout_terminal && !last;
+        let step_session_id = Some(self.dataset.session_id(current).unwrap_or(0));
+        if step_session_id != self.reward_session_id {
+            self.reward_session_id = step_session_id;
+            self.reward_session_entries = 0;
+        }
+        let opened_count = self.engine.ledger()[ledger_start..]
+            .iter()
+            .filter(|row| row.kind == EntryKind::Fill && row.reason == Reason::EntryFill)
+            .count();
+        self.reward_session_entries = self.reward_session_entries.saturating_add(opened_count);
+
         let (mut reward, mut reward_parts) = match terminal_breach {
             Some(_) if survival => (-1.0, vec![("survival", -1.0)]),
             None if survival => {
@@ -2797,16 +2838,28 @@ impl TradingEnvironment {
                 (outcome, vec![("survival", outcome)])
             }
             Some(_) => {
-                let penalty = self.spec.breach.map_or(0.0, |breach| breach.breach_penalty);
-                if let RewardSpec::Sweep(composite) = self.spec.reward {
-                    if self.sweep_inputs.is_some() {
-                        let inputs = self.reward_inputs(before, after, None, current);
-                        sweep_breach_reward(&composite, &mut self.reward_state, &inputs, penalty)
+                if matches!(self.spec.reward, RewardSpec::EquityLogGrowthDrawdown(_)) {
+                    let realized = self.realized_close_cents(ledger_start)?;
+                    let mut inputs = self.reward_inputs(before, after, realized, current);
+                    inputs.hard_breach = true;
+                    transition_reward(&self.spec.reward, &mut self.reward_state, &inputs)
+                } else {
+                    let penalty = self.spec.breach.map_or(0.0, |breach| breach.breach_penalty);
+                    if let RewardSpec::Sweep(composite) = self.spec.reward {
+                        if self.sweep_inputs.is_some() {
+                            let inputs = self.reward_inputs(before, after, None, current);
+                            sweep_breach_reward(
+                                &composite,
+                                &mut self.reward_state,
+                                &inputs,
+                                penalty,
+                            )
+                        } else {
+                            breach_reward(penalty)
+                        }
                     } else {
                         breach_reward(penalty)
                     }
-                } else {
-                    breach_reward(penalty)
                 }
             }
             None if payout_breach => {

@@ -304,6 +304,27 @@ def _reward_spec(env: Any) -> dict[str, Any]:
         return {"kind": "equity_delta_r", "fixed_risk_usd": float(env.fixed_risk_usd)}
     if mode == "equity_log_growth":
         return {"kind": "equity_log_growth", "scale": float(fn.scale)}
+    if mode == "equity_log_growth_drawdown":
+        return {
+            "kind": "equity_log_growth_drawdown",
+            "scale": float(fn.scale),
+            "peak_drawdown_weight": float(fn.peak_drawdown_weight),
+            "daily_drawdown_weight": float(fn.daily_drawdown_weight),
+            "breach_penalty": float(fn.breach_penalty),
+            "daily_room_weight": float(fn.daily_room_weight),
+            "max_loss_room_weight": float(fn.max_loss_room_weight),
+            "daily_room_start": float(fn.daily_room_start),
+            "daily_room_end": float(fn.daily_room_end),
+            "max_loss_room_start": float(fn.max_loss_room_start),
+            "max_loss_room_end": float(fn.max_loss_room_end),
+            "entry_friction_weight": (
+                float(fn.entry_friction_weight)
+                if bool(getattr(env, "entry_rules_active", False))
+                else 0.0
+            ),
+            "entry_friction_free": int(fn.entry_friction_free),
+            "realized_r_weight": float(fn.realized_r_weight),
+        }
     if mode == "dsr":
         return {"kind": "dsr", "eta": float(fn.eta), **_band_fields(env)}
     if mode == "pnl":
@@ -633,14 +654,6 @@ def build_native_environment(env: Any) -> Any:
     schema = env.observation_schema
     if int(getattr(env, "fill_latency_bars", 0) or 0) > 0:
         raise NativeBuildRefused(facade.FILL_LATENCY_BARS, "bar fill latency is not ported")
-    max_steps = getattr(env, "max_episode_steps", None)
-    start_idx = _start_index(env)
-    remaining_bars = max(0, int(env._n_bars) - start_idx - 1)
-    if max_steps is not None and int(max_steps) < remaining_bars:
-        raise NativeBuildRefused(
-            MAX_EPISODE_STEPS,
-            "max_episode_steps truncation before data end is not ported to the native kernel",
-        )
     if schema.version not in (PORTED_ACCOUNT_SCHEMA, PORTED_ACCOUNT_SCHEMA_V2):
         raise NativeBuildRefused(
             ACCOUNT_SCHEMA, f"observation schema {schema.version!r} is not ported"
@@ -663,6 +676,9 @@ def build_native_environment(env: Any) -> Any:
     )
     native.set_risk_policy(_risk_policy(env))
     native.set_start_index(_start_index(env))
+    max_steps = getattr(env, "max_episode_steps", None)
+    if max_steps is not None and hasattr(native, "set_max_episode_steps"):
+        native.set_max_episode_steps(int(max_steps))
     if bool(getattr(env, "tick_execution_required", False)):
         ts_ns, bid, ask = env._tickbook.arrays()
         tick = float(env.cost_model.point_size)

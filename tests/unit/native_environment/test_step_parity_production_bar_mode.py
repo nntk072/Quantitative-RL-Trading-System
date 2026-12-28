@@ -317,25 +317,76 @@ def test_nonzero_bar_spread_with_fractional_point_size_matches_production() -> N
             assert np.allclose(nat_obs[key], py_obs[key], atol=1e-5)
 
 
-def test_max_episode_steps_before_data_end_is_refused_by_native_builder() -> None:
+def test_max_episode_steps_truncation_and_liquidation_match_production() -> None:
     bars = _bars(11)
     features = _discrete_features(bars)
-    with pytest.raises(NotImplementedError, match="max_episode_steps"):
-        TradingEnv(
-            bars=bars,
-            features=features,
-            obs_window=10,
-            initial_balance=100_000.0,
-            episodic=True,
-            use_sweep_reward=False,
-            cost_model=COST,
-            tick_execution_required=False,
-            allow_ema_exit=False,
-            open_manipulation_bars=0,
-            block_overnight=False,
-            max_episode_steps=10,
-            native_environment=True,
-        )
+    reference = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=10,
+        initial_balance=100_000.0,
+        episodic=True,
+        use_sweep_reward=False,
+        cost_model=COST,
+        tick_execution_required=False,
+        allow_ema_exit=False,
+        open_manipulation_bars=0,
+        block_overnight=False,
+        max_episode_steps=8,
+        native_environment=False,
+    )
+    native = TradingEnv(
+        bars=bars,
+        features=features,
+        obs_window=10,
+        initial_balance=100_000.0,
+        episodic=True,
+        use_sweep_reward=False,
+        cost_model=COST,
+        tick_execution_required=False,
+        allow_ema_exit=False,
+        open_manipulation_bars=0,
+        block_overnight=False,
+        max_episode_steps=8,
+        native_environment=True,
+    )
+    reference.reset(seed=11)
+    native.reset(seed=11)
+    for step in range(8):
+        act = 1 if step == 1 else 0
+        _, py_r, py_done, py_trunc, py_info = reference.step(act)
+        _, nat_r, nat_done, nat_trunc, nat_info = native.step(act)
+        assert py_done == nat_done
+        assert py_trunc == nat_trunc
+        assert np.isclose(py_r, nat_r, atol=1e-6)
+        assert np.isclose(py_info["equity"], nat_info["equity_cents"] / 100.0, atol=1e-2)
+    assert py_trunc and nat_trunc
+
+
+def test_equity_log_growth_drawdown_shaping_matches_production() -> None:
+    bars = _bars(17)
+    features = _discrete_features(bars)
+    kwargs: dict[str, Any] = {
+        "reward_mode": "equity_log_growth_drawdown",
+        "equity_log_growth_scale": 100.0,
+        "equity_log_growth_peak_dd_weight": 0.5,
+        "equity_log_growth_daily_dd_weight": 1.0,
+        "equity_log_growth_daily_room_weight": 0.5,
+        "equity_log_growth_max_loss_room_weight": 0.5,
+        "equity_log_growth_entry_friction_weight": 0.05,
+        "equity_log_growth_entry_friction_free": 1,
+        "equity_log_growth_realized_r_weight": 0.25,
+    }
+    reference = _env(False, bars, features, **kwargs)
+    native = _env(True, bars, features, **kwargs)
+    reference.reset(seed=17)
+    native.reset(seed=17)
+    for act in [0, 1, 0, 2, 0, 1, 0, 0, 2, 0, 1, 0]:
+        _, py_r, py_done, py_trunc, py_info = reference.step(act)
+        _, nat_r, nat_done, nat_trunc, nat_info = native.step(act)
+        assert py_done == nat_done and py_trunc == nat_trunc
+        assert np.isclose(py_r, nat_r, atol=1e-6), f"py={py_r} nat={nat_r}"
+        assert np.isclose(py_info["equity"], nat_info["equity_cents"] / 100.0, atol=1e-2)
 
 
 def test_entry_not_before_index_matches_production_step_by_step() -> None:

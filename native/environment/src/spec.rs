@@ -16,6 +16,9 @@ pub const MAX_FEATURE_WIDTH: usize = 256;
 pub enum RewardSpec {
     /// `scale * (ln(equity_after) - ln(equity_before))`, in account currency.
     EquityLogGrowth { scale: f64 },
+    /// Log equity growth with incremental drawdown, loss-room, entry-friction, and realized-R shaping
+    /// (`EquityLogGrowthDrawdownReward`, `reward_mode = "equity_log_growth_drawdown"`).
+    EquityLogGrowthDrawdown(EquityLogGrowthDrawdownSpec),
     /// `(equity_after - equity_before) / fixed_risk_usd`, in account currency.
     EquityDeltaR { fixed_risk_usd: f64 },
     /// Online differential Sharpe ratio with once-per-band soft penalties (`DSRReward`).
@@ -71,6 +74,78 @@ pub struct PnlSpec {
     pub soft_trailing_dd: Option<f64>,
     /// Hard trailing-drawdown threshold as a fraction. Zero disables the ramp.
     pub trailing_dd_limit: f64,
+}
+
+/// Parameters of `EquityLogGrowthDrawdownReward` (`reward_mode = "equity_log_growth_drawdown"`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EquityLogGrowthDrawdownSpec {
+    pub scale: f64,
+    pub peak_drawdown_weight: f64,
+    pub daily_drawdown_weight: f64,
+    pub breach_penalty: f64,
+    pub daily_room_weight: f64,
+    pub max_loss_room_weight: f64,
+    pub daily_room_start: f64,
+    pub daily_room_end: f64,
+    pub max_loss_room_start: f64,
+    pub max_loss_room_end: f64,
+    pub entry_friction_weight: f64,
+    pub entry_friction_free: usize,
+    pub realized_r_weight: f64,
+}
+
+impl EquityLogGrowthDrawdownSpec {
+    /// Validates parameters against the exact rules of `EquityLogGrowthDrawdownReward`.
+    pub fn validate(&self) -> Result<(), EnvError> {
+        let values = [
+            self.scale,
+            self.peak_drawdown_weight,
+            self.daily_drawdown_weight,
+            self.breach_penalty,
+            self.daily_room_weight,
+            self.max_loss_room_weight,
+            self.daily_room_start,
+            self.daily_room_end,
+            self.max_loss_room_start,
+            self.max_loss_room_end,
+            self.entry_friction_weight,
+            self.realized_r_weight,
+        ];
+        if values.iter().any(|v| !v.is_finite()) {
+            return Err(EnvError::InvalidSpec(
+                "equity_log_growth_drawdown parameters must be finite",
+            ));
+        }
+        if self.scale <= 0.0
+            || self.peak_drawdown_weight < 0.0
+            || self.daily_drawdown_weight < 0.0
+            || self.daily_room_weight < 0.0
+            || self.max_loss_room_weight < 0.0
+            || self.entry_friction_weight < 0.0
+            || self.realized_r_weight < 0.0
+        {
+            return Err(EnvError::InvalidSpec(
+                "equity_log_growth_drawdown scale must be positive and weights non-negative",
+            ));
+        }
+        if self.breach_penalty >= 0.0 {
+            return Err(EnvError::InvalidSpec(
+                "equity_log_growth_drawdown breach_penalty must be negative",
+            ));
+        }
+        if !(0.0 <= self.daily_room_start
+            && self.daily_room_start < self.daily_room_end
+            && self.daily_room_end <= 1.0)
+            || !(0.0 <= self.max_loss_room_start
+                && self.max_loss_room_start < self.max_loss_room_end
+                && self.max_loss_room_end <= 1.0)
+        {
+            return Err(EnvError::InvalidSpec(
+                "equity_log_growth_drawdown room start/end must satisfy 0 <= start < end <= 1",
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// Parameters of the differential Sharpe reward. Thresholds are in account currency or as a
@@ -364,6 +439,7 @@ impl EnvSpec {
                     ));
                 }
             }
+            RewardSpec::EquityLogGrowthDrawdown(spec) => spec.validate()?,
             RewardSpec::EquityDeltaR { fixed_risk_usd } => {
                 if !fixed_risk_usd.is_finite() || fixed_risk_usd <= 0.0 {
                     return Err(EnvError::InvalidSpec(

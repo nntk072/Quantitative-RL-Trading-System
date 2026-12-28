@@ -120,6 +120,19 @@ impl TradingEnvironment {
         let peak = self.peak_cents as f64 / MONEY_UNITS_PER_USD as f64;
         let day = self.spec.day_accounting;
         let anchor = self.daily_anchor_cents(day);
+        let daily_loss = ((anchor - after_cents) as f64 / MONEY_UNITS_PER_USD as f64).max(0.0);
+        let session_anchor = self.session_start_equity_cents as f64 / MONEY_UNITS_PER_USD as f64;
+        let daily_drawdown_pct = if session_anchor > 0.0 {
+            daily_loss / session_anchor * 100.0
+        } else {
+            0.0
+        };
+        let max_loss_limit = self
+            .spec
+            .breach
+            .and_then(|b| b.max_loss_allowance_cents)
+            .filter(|&c| c > 0)
+            .map(|c| c as f64 / MONEY_UNITS_PER_USD as f64);
         RewardInputs {
             sweep: self
                 .sweep_inputs
@@ -138,13 +151,18 @@ impl TradingEnvironment {
             } else {
                 ((peak - equity) / peak).max(0.0)
             },
-            daily_loss: ((anchor - after_cents) as f64 / MONEY_UNITS_PER_USD as f64).max(0.0),
+            daily_loss,
             daily_loss_limit: day
                 .and_then(|day| day.daily_loss_limit_cents)
                 .map(|cents| cents as f64 / MONEY_UNITS_PER_USD as f64),
             soft_daily_loss_limit: day
                 .and_then(|day| day.soft_daily_loss_limit_cents)
                 .map(|cents| cents as f64 / MONEY_UNITS_PER_USD as f64),
+            max_loss_limit,
+            daily_drawdown_pct,
+            session_id: self.reward_session_id,
+            session_entry_count: self.reward_session_entries,
+            hard_breach: false,
         }
     }
 

@@ -46912,7 +46912,7 @@
       "name": "MultiSymbolNativeEpisode",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 942,
+      "source_line": 958,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -46936,7 +46936,7 @@
       "name": "NativeEpisode",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 711,
+      "source_line": 727,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -46960,7 +46960,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 986,
+      "source_line": 1002,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -46972,7 +46972,7 @@
       "name": "_account_v2_spec",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 359,
+      "source_line": 380,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -47020,7 +47020,7 @@
       "name": "_breach_spec",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 321,
+      "source_line": 342,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -47068,7 +47068,7 @@
       "name": "_day_spec",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 389,
+      "source_line": 410,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -47080,7 +47080,7 @@
       "name": "_exit_layer",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 469,
+      "source_line": 490,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -47128,7 +47128,7 @@
       "name": "_risk_policy",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 420,
+      "source_line": 441,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -47140,7 +47140,7 @@
       "name": "_start_index",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 453,
+      "source_line": 474,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -47176,7 +47176,7 @@
       "name": "build_native_environment",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 621,
+      "source_line": 642,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },
@@ -47212,7 +47212,7 @@
       "name": "native_spec",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 519,
+      "source_line": 540,
       "source_module": "simulation.environment.native_environment_builder",
       "source_path": "simulation/environment/native_environment_builder.py"
     },

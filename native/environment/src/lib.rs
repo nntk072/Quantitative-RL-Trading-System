@@ -76,7 +76,8 @@ pub use reward::Parts;
 pub use rng::Stream;
 pub use spec::{
     AccountV2Spec, BreachSpec, DailyBasis, DayAccounting, DrawdownAnchor, DsrSpec, EnvSpec,
-    PayoutSpec, PnlSpec, RewardSpec, SweepBase, SweepComposite, MAX_FEATURE_WIDTH, MAX_OBS_WINDOW,
+    EquityLogGrowthDrawdownSpec, PayoutSpec, PnlSpec, RewardSpec, SweepBase, SweepComposite,
+    MAX_FEATURE_WIDTH, MAX_OBS_WINDOW,
 };
 
 use qrl_execution::ExecError;
