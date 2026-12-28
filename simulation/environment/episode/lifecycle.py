@@ -652,6 +652,7 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
             reward_kwargs["previous_equity"] = float(self.equity_curve[-2])
         elif self.reward_mode == "equity_log_growth_drawdown":
             daily_anchor = float(self.account.session_start_equity)
+            reward_session_id = int(self._current_session_id())
             reward_kwargs.update(
                 {
                     "previous_equity": float(self.equity_curve[-2]),
@@ -660,6 +661,10 @@ class EpisodeRuntimeMixin(RuntimeMixinBase):
                         daily_loss / daily_anchor * 100.0 if daily_anchor > 0.0 else 0.0
                     ),
                     "hard_breach": bool(hard_breach),
+                    "session_id": reward_session_id,
+                    "session_entry_count": int(
+                        self._session_entry_counts.get(reward_session_id, 0)
+                    ),
                 }
             )
 

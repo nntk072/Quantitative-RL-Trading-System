@@ -99,11 +99,11 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
     flag_rows = [row for row in rows if row["record_type"] == "setup_entry_idea_flag"]
 
     assert summary["schema_version"] == 2
-    assert summary["public_feature_function_count"] == 101
+    assert summary["public_feature_function_count"] == 104
     assert summary["upstream_time_session_function_count"] == 12
     assert summary["setup_entry_idea_flag_count"] == 108
     assert summary["supported_setup_entry_idea_flag_count"] == 24
-    assert len(function_rows) == 101
+    assert len(function_rows) == 104
     assert len(upstream_rows) == 12
     assert any(
         row["source_path"] == "market_data/transforms/sessions.py"
@@ -120,6 +120,9 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
     }
     assert set(reviewed) == {
         ("features/technical/structure.py", "detect_session_levels"),
+        ("features/context/entry_ideas.py", "zone_contexts"),
+        ("features/pipeline/observation_audit.py", "observation_scale_table"),
+        ("features/pipeline/observation_audit.py", "evaluate_observation_gates"),
         ("features/technical/indicators.py", "volume_spike"),
         ("features/technical/indicators.py", "vwap_level"),
         ("features/technical/indicators.py", "vwap_from_session"),
@@ -242,7 +245,7 @@ def test_generated_matrix_lists_public_functions_and_all_setup_flags(tmp_path: P
         ("market_data/transforms/resample.py", "resample"),
         ("market_data/transforms/resample.py", "build_all_timeframes"),
     }
-    assert summary["reviewed_function_metadata_count"] == 113
+    assert summary["reviewed_function_metadata_count"] == 116
     assert summary["unassessed_function_metadata_count"] == 0
     reachability_adapter = reviewed[("features/context/reachability.py", "attach_reachable_r")]
     assert "optional reachable_r_valid" in reachability_adapter["output_features"]

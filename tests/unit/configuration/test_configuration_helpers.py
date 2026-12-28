@@ -71,3 +71,27 @@ def test_schema_validation_rejects_broken_references_and_container_shapes() -> N
         reject_unknown_keys({"value": {"nested": 1}}, {"value": 1})
     with pytest.raises(ConfigSchemaError, match="expected a mapping"):
         reject_unknown_keys({"value": 1}, {"value": {"nested": 1}})
+
+
+def test_schema_reference_to_a_declared_null_default_is_accepted() -> None:
+    schema = {
+        "split": {"validation_start": None},
+        "dataset": {"start": "${split.validation_start}"},
+    }
+
+    reject_unknown_keys({"dataset": {"start": None}}, schema)
+    reject_unknown_keys({"dataset": {"start": "2026-01-02"}}, schema)
+    with pytest.raises(ConfigSchemaError, match="has no declared target"):
+        reject_unknown_keys({"dataset": {"start": None}}, {"dataset": {"start": "${split.absent}"}})
+
+
+def test_reference_declaration_check_separates_null_defaults_from_missing_and_cyclic_paths() -> (
+    None
+):
+    from configuration.schema import _reference_is_declared
+
+    schema = {"a": None, "b": "${a}", "loop1": "${loop2}", "loop2": "${loop1}"}
+    assert _reference_is_declared(schema, "${a}") is True
+    assert _reference_is_declared(schema, "${b}") is True
+    assert _reference_is_declared(schema, "${missing}") is False
+    assert _reference_is_declared(schema, "${loop1}") is False

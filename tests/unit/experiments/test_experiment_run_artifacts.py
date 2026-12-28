@@ -1510,8 +1510,8 @@ def test_state_store_validates_and_expands_explicit_variants(tmp_path: Path) -> 
 
     assert [job["key"] for job in jobs] == [
         "baseline__seed42",
-        "baseline__seed7",
         "candidate_1__seed42",
+        "baseline__seed7",
         "candidate_1__seed7",
     ]
     with pytest.raises(ValueError, match="unsafe variant"):

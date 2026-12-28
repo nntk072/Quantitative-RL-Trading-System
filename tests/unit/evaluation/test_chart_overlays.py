@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import builtins
 from importlib import import_module
+from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
+
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -425,3 +428,51 @@ def test_structure_levels_available_for_overlay() -> None:
     levels = structure_levels(bars, swing_period=3)
     assert "last_swing_high" in levels.columns
     assert "last_swing_low_time" in levels.columns
+
+
+def test_split_equity_curves_keep_training_and_testing_apart_with_years(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from evaluation.plotting.performance import equity as equity_module
+
+    def fake_pairs(trades: pd.DataFrame) -> list[int]:
+        return list(range(len(trades)))
+
+    def fake_per_trade_equity(
+        pairs: list[int], equity: pd.Series
+    ) -> tuple[pd.DatetimeIndex, np.ndarray[Any, Any]]:
+        return pd.DatetimeIndex(equity.index), np.asarray(equity.values, dtype=float)
+
+    monkeypatch.setattr(equity_module, "_pair_trades", fake_pairs)
+    monkeypatch.setattr(equity_module, "_per_trade_equity", fake_per_trade_equity)
+    train_eq = pd.Series(
+        [100_000.0, 103_000.0, 101_000.0],
+        index=pd.to_datetime(["2025-06-02 10:00", "2025-06-03 10:00", "2025-06-04 10:00"]),
+    )
+    test_eq = pd.Series(
+        [100_000.0, 97_000.0], index=pd.to_datetime(["2026-01-02 15:31", "2026-01-05 16:00"])
+    )
+    trades_train = pd.DataFrame({"time": train_eq.index})
+    trades_test = pd.DataFrame({"time": test_eq.index})
+
+    fig = equity_module.plot_split_equity_curves(
+        [
+            ("Training equity (2025, in-sample)", trades_train, train_eq),
+            ("Testing equity (2026, locked report replay)", trades_test, test_eq),
+        ],
+        initial_balance=100_000.0,
+        out_path=tmp_path / "split_equity.png",
+        dpi=72,
+    )
+    axes = fig.axes
+    assert len(axes) == 2
+    assert axes[0].get_title(loc="left").startswith("Training equity (2025")
+    assert axes[1].get_title(loc="left").startswith("Testing equity (2026")
+    assert all(
+        "2025" in t.get_text() or "2026" in t.get_text()
+        for t in axes[0].get_xticklabels()
+        if t.get_text()
+    )
+    assert any("2026" in t.get_text() for t in axes[1].get_xticklabels() if t.get_text())
+    assert axes[0].get_ylim() == axes[1].get_ylim()
+    assert (tmp_path / "split_equity.png").exists()

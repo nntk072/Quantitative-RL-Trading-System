@@ -120,6 +120,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
             _last_realized_close_r=None,
             _pending_realized_r=None,
             strategy_actions=False,
+            entry_rules_active=False,
             trade_log=[],
             sessions_with_trades=set(),
             _current_session_id=lambda: 0,

@@ -586,3 +586,77 @@ def test_rq1_common_replay_dedup_lift_and_unresolved_bounds() -> None:
         ("order_block", "M15"),
     ]
     assert strata[1]["d_sel"] is None
+
+
+def _pool_row(family: str, timeframe: str, decision_at: str, net_r: float) -> dict[str, Any]:
+    return {
+        "setup_family": family,
+        "source_timeframe": timeframe,
+        "direction": 1,
+        "source_event_id": f"{family}:{timeframe}:{decision_at}",
+        "decision_at": decision_at,
+        "outcome_status": "filled_resolved",
+        "net_r": net_r,
+        "outcome_end_at": None,
+    }
+
+
+def test_policy_selection_marks_the_latest_pooled_candidate_inside_the_lag_window() -> None:
+    from evaluation.candidate_outcomes import (
+        policy_selection_records,
+        summarize_common_replay_selection,
+    )
+
+    pool = [
+        _pool_row("po3", "M5", "2026-01-02T10:00:00+00:00", 1.0),
+        _pool_row("po3", "M5", "2026-01-02T10:02:00+00:00", -1.0),
+        _pool_row("po3", "M5", "2026-01-02T11:00:00.080000+00:00", -1.0),
+        _pool_row("fvg_retest", "M1", "2026-01-02T10:00:00+00:00", 3.0),
+    ]
+    chosen = [
+        {
+            "setup_family": "po3",
+            "source_timeframe": "m5",
+            "direction": 1,
+            "decision_at": "2026-01-02T10:04:00+00:00",
+        },
+        {
+            "setup_family": "po3",
+            "source_timeframe": "M5",
+            "direction": 1,
+            "decision_at": "2026-01-02T11:00:00+00:00",
+        },
+        {
+            "setup_family": "po3",
+            "source_timeframe": "M5",
+            "direction": 1,
+            "decision_at": "2026-01-02T12:00:00+00:00",
+        },
+    ]
+
+    records, unmatched = policy_selection_records(pool, chosen, symbol="US100.cash")
+
+    assert unmatched == 1
+    assert [r.disposition for r in records] == [
+        "skipped_voluntary",
+        "selected",
+        "selected",
+        "skipped_voluntary",
+    ]
+    summary = summarize_common_replay_selection(records, deduplicate=False)
+    assert summary["selected"]["mean_net_r"] == pytest.approx(-1.0)
+    assert summary["skipped_voluntary"]["mean_net_r"] == pytest.approx(2.0)
+
+
+def test_policy_selection_restricts_the_pool_to_the_policy_menu() -> None:
+    from evaluation.candidate_outcomes import policy_selection_records
+
+    pool = [
+        _pool_row("po3", "M5", "2026-01-02T10:00:00+00:00", 1.0),
+        _pool_row("po3", "M1", "2026-01-02T10:00:00+00:00", 2.0),
+    ]
+
+    records, unmatched = policy_selection_records(pool, [], symbol="US100.cash", timeframes=["M1"])
+
+    assert unmatched == 0
+    assert [r.source_timeframe for r in records] == ["M1"]

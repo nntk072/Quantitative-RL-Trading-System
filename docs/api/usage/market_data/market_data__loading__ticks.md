@@ -1,6 +1,6 @@
 # Market data · `loading.ticks`
 
-This page contains 17 public callable records owned by `market_data.loading.ticks`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 18 public callable records owned by `market_data.loading.ticks`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `TickBook`
 
@@ -144,7 +144,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Load an MT5 tick CSV, optionally session-filter, forward-fill, build a TickBook.
 
-**Exact API:** {py:obj}`market_data.loading.ticks.build_tick_book` · **Source:** [market_data/loading/ticks.py:1266](../../../../market_data/loading/ticks.py#L1266)
+**Exact API:** {py:obj}`market_data.loading.ticks.build_tick_book` · **Source:** [market_data/loading/ticks.py:1283](../../../../market_data/loading/ticks.py#L1283)
 
 **Inputs and outputs:**
 
@@ -184,7 +184,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_equal_timestamp_quote_uses_first_source_row_across_chunks`](../../../../tests/unit/market_data/test_ticks.py#L140)
+1. [test fixture: `test_equal_timestamp_quote_uses_first_source_row_across_chunks`](../../../../tests/unit/market_data/test_ticks.py#L152)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -204,7 +204,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_build_tick_book_quantizes_executable_bid_ask`](../../../../tests/unit/market_data/test_ticks.py#L795)
+2. [test fixture: `test_build_tick_book_quantizes_executable_bid_ask`](../../../../tests/unit/market_data/test_ticks.py#L807)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -252,7 +252,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tickbook_arrays_exposes_owned_source_order_buffers`](../../../../tests/unit/market_data/test_ticks.py#L1946)
+1. [test fixture: `test_tickbook_arrays_exposes_owned_source_order_buffers`](../../../../tests/unit/market_data/test_ticks.py#L1958)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -307,7 +307,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1931)
+1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1943)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -359,7 +359,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1930)
+1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1942)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -411,7 +411,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_build_tick_book_filters_nonfinite_nonpositive_and_crossed_quotes`](../../../../tests/unit/market_data/test_ticks.py#L1643)
+1. [test fixture: `test_build_tick_book_filters_nonfinite_nonpositive_and_crossed_quotes`](../../../../tests/unit/market_data/test_ticks.py#L1655)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -469,7 +469,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert sliced.content_sha256() == book.content_sha256()
 ```
 
-2. [test fixture: `test_tickbook_content_hash_includes_stable_quote_order`](../../../../tests/unit/market_data/test_ticks.py#L98)
+2. [test fixture: `test_tickbook_content_hash_includes_stable_quote_order`](../../../../tests/unit/market_data/test_ticks.py#L110)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -526,7 +526,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1966)
+1. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1978)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -548,7 +548,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_delayed_exit_selects_take_profit_trigger_when_no_stop_precedes_it`](../../../../tests/unit/market_data/test_ticks.py#L2002)
+2. [test fixture: `test_delayed_exit_selects_take_profit_trigger_when_no_stop_precedes_it`](../../../../tests/unit/market_data/test_ticks.py#L2014)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -608,7 +608,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1971)
+1. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1983)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -682,7 +682,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1978)
+2. [test fixture: `test_delayed_exit_uses_trigger_then_delayed_observed_quote`](../../../../tests/unit/market_data/test_ticks.py#L1990)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -745,7 +745,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_first_limit_execution_event_rejects_invalid_side_price_and_time_order`](../../../../tests/unit/market_data/test_ticks.py#L2087)
+1. [test fixture: `test_first_limit_execution_event_rejects_invalid_side_price_and_time_order`](../../../../tests/unit/market_data/test_ticks.py#L2099)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -764,7 +764,7 @@ def test_first_limit_execution_event_rejects_invalid_side_price_and_time_order()
         book.first_limit_execution_event(1, 100.0, start, start - pd.Timedelta(seconds=1))
 ```
 
-2. [test fixture: `test_first_limit_execution_event_uses_inclusive_expiry_and_trade_through`](../../../../tests/unit/market_data/test_ticks.py#L2101)
+2. [test fixture: `test_first_limit_execution_event_uses_inclusive_expiry_and_trade_through`](../../../../tests/unit/market_data/test_ticks.py#L2113)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -817,7 +817,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1924)
+1. [test fixture: `test_tickbook_interval_helpers_use_half_open_bar_windows`](../../../../tests/unit/market_data/test_ticks.py#L1936)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -938,7 +938,7 @@ def test_quote_at_exact_tick():
     assert ask == pytest.approx(101.1)
 ```
 
-2. [test fixture: `test_quote_at_before_first_tick_returns_none`](../../../../tests/unit/market_data/test_ticks.py#L161)
+2. [test fixture: `test_quote_at_before_first_tick_returns_none`](../../../../tests/unit/market_data/test_ticks.py#L173)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1002,7 +1002,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_equal_timestamp_quote_uses_first_source_row_across_chunks`](../../../../tests/unit/market_data/test_ticks.py#L143)
+2. [test fixture: `test_equal_timestamp_quote_uses_first_source_row_across_chunks`](../../../../tests/unit/market_data/test_ticks.py#L155)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1074,7 +1074,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `ticks_covering`](../../../../market_data/loading/ticks.py#L1178)
+2. [production caller: `ticks_covering`](../../../../market_data/loading/ticks.py#L1195)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1097,6 +1097,78 @@ def ticks_covering(
         return None
     return sliced
 ```
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/data`
+- Generated package reference: {doc}`../../generated/market_data/index`
+
+## `TickBook.with_spread_multiplier`
+
+**Kind:** method · **Status:** stable · **Owner:** `market_data.loading.ticks`
+
+**Purpose:** Return a book with the same times and bids and the quoted spread scaled.
+
+**Exact API:** {py:obj}`market_data.loading.ticks.TickBook.with_spread_multiplier` · **Source:** [market_data/loading/ticks.py:1150](../../../../market_data/loading/ticks.py#L1150)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  multiplier: Factor on ``ask - bid``; 1 keeps the recorded asks.
+  ```
+
+- **Returns:**
+
+  ```text
+  New ``TickBook`` that shares the timestamp and bid arrays.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``multiplier`` is negative or not finite.
+  ```
+
+**Observed usage:**
+
+1. [test fixture: `test_spread_multiplier_moves_only_the_ask`](../../../../tests/unit/market_data/test_ticks.py#L94)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_spread_multiplier_moves_only_the_ask() -> None:
+    book = _make_book()
+    scaled = book.with_spread_multiplier(2.0)
+
+    assert scaled._bid is book._bid
+    assert scaled._ask - scaled._bid == pytest.approx(2.0 * (book._ask - book._bid))
+    assert book.with_spread_multiplier(0.0)._ask == pytest.approx(book._bid)
+    for bad in (-1.0, float("nan")):
+        with pytest.raises(ValueError, match="spread multiplier"):
+            book.with_spread_multiplier(bad)
+```
+
+2. [test fixture: `test_bundle_key_separates_changed_tick_quotes`](../../../../tests/unit/simulation/test_environment/test_env_bundle_builder.py#L77)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+            raw_columns=BaselineStrategy().raw_columns,
+            feature_config_hash="tick-key-v1",
+            tickbook=quotes,
+            pre_ny_by_date=None,
+        )
+        for quotes in (book, book.with_spread_multiplier(2.0))
+    ]
+
+    assert paths[0] != paths[1]
+    assert load_bundle(paths[1]).arrays["tick_ask"][0] == 102.0
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

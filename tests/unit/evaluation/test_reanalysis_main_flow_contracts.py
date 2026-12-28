@@ -19,11 +19,21 @@ from evaluation.reporting import evaluation_manifest
 
 
 @pytest.mark.parametrize(
-    ("train_only_screen", "stochastic", "seed", "use_current_stop_menu"),
+    (
+        "train_only_screen",
+        "stochastic",
+        "seed",
+        "use_current_stop_menu",
+        "episode_eval",
+        "skip_train",
+        "spread",
+    ),
     [
-        (True, False, None, False),
-        (False, False, None, False),
-        (True, True, 42, True),
+        (True, False, None, False, False, False, 1.0),
+        (False, False, None, False, False, False, 1.0),
+        (True, True, 42, True, False, False, 1.0),
+        (False, False, None, False, True, False, 1.0),
+        (False, False, None, False, False, True, 2.0),
     ],
 )
 def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
@@ -33,6 +43,9 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
     stochastic: bool,
     seed: int | None,
     use_current_stop_menu: bool,
+    episode_eval: bool,
+    skip_train: bool,
+    spread: float,
 ) -> None:
     source = tmp_path / "source"
     source.mkdir()
@@ -44,6 +57,8 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
             {
                 "feature_cache": {"identity": "feature-cache-fixture"},
                 "datasets": {"primary_ticks": {"sha256": "source-ticks"}},
+                "seed": 17,
+                "training_architecture": {"arch": "tcn"},
                 "training_protocol": {"algorithm": "ppo", "seed": 17},
             }
         ),
@@ -62,6 +77,9 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         allow_legacy_stop_schema=False,
         checkpoint=None,
         disable_peak_eod_dd_policy=False,
+        emulate_cuda_tf32=False,
+        test_window=None,
+        episode_eval=5 if episode_eval else 0,
         export_replay_ledger=False,
         legacy_action_layout=None,
         max_charts=None,
@@ -72,6 +90,8 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         source_feature_cache=False,
         stochastic=stochastic,
         tick_fill_slippage_points=0.0,
+        spread_multiplier=spread,
+        skip_train_replay=skip_train,
         train_only_feature_snapshot=None,
         train_only_screen=train_only_screen,
         use_current_stop_menu=use_current_stop_menu,
@@ -96,7 +116,8 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
                 "feature_validity_channels": False,
             },
             "account": {"initial_balance": 100_000.0},
-            "evaluation": {},
+            "data": {"cache_dir": str(tmp_path / "cache")},
+            "evaluation": {"development_only": not episode_eval},
         }
     )
     monkeypatch.setattr(checkpoint_reanalysis, "_load_run_config", lambda _run: cfg)
@@ -104,10 +125,12 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
     monkeypatch.setattr(
         checkpoint_reanalysis,
         "load_config",
-        lambda: SimpleNamespace(risk=SimpleNamespace(target_timeframes=current_stop_menu)),
+        lambda: OmegaConf.create({"risk": {"target_timeframes": current_stop_menu}}),
     )
     seeded_values: list[int] = []
     monkeypatch.setattr(random, "seed", seeded_values.append)
+    # The run-wide reseed is a separate contract; this test counts only the action-sampler seeds.
+    monkeypatch.setattr(checkpoint_reanalysis, "seed_global_rngs", lambda _seed: None)
     monkeypatch.setattr(np.random, "seed", seeded_values.append)
     monkeypatch.setattr(checkpoint_reanalysis, "seed_sb3", seeded_values.append)
     monkeypatch.setattr(checkpoint_reanalysis, "resolve_checkpoint", lambda *_args: checkpoint)
@@ -157,8 +180,9 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
     train_features = pd.DataFrame({"atr": [1.0, 1.1]}, index=train_index)
     test_features = pd.DataFrame({"atr": [2.0]}, index=test_index)
     feature_cache = tmp_path / "cache" / "features.parquet"
+    scaled_by: list[float] = []
     datasets = SimpleNamespace(
-        primary_ticks=object(),
+        primary_ticks=SimpleNamespace(with_spread_multiplier=scaled_by.append),
         features=pd.concat([train_features, test_features]),
         train_bars=train_bars,
         test_bars=test_bars,
@@ -183,15 +207,25 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
     monkeypatch.setattr(
         checkpoint_reanalysis, "reconstruct_reanalysis_datasets", lambda **_kwargs: datasets
     )
-    monkeypatch.setattr(
-        checkpoint_reanalysis, "ticks_covering", lambda _ticks, bars: f"ticks:{len(bars)}"
+    tick_stub = lambda _ticks, bars, **_kwargs: (  # noqa: E731
+        f"ticks:{len(bars)}" if isinstance(bars, pd.DataFrame) else "ticks:train"
     )
+    monkeypatch.setattr(checkpoint_reanalysis, "ticks_covering", tick_stub)
+    # The bundle writer needs full OHLC frames; this test checks the entry point, not the bundle.
+    monkeypatch.setattr(checkpoint_reanalysis, "build_split_bundle_env", lambda *_a, **_k: None)
+    # build_split_bundle_env imports ticks_covering from its source module at call time.
+    monkeypatch.setattr("market_data.loading.ticks.ticks_covering", tick_stub)
     eval_common = {
         "eod_risk": {"peak_trailing_dd_limit_usd": 900.0},
         "tick_execution_required": False,
         "randomized_fill_latency_ms": 0,
         "cost_model": SimpleNamespace(slippage_points=0.25),
-        "guardrail_kwargs": {"daily_loss_limit": 500.0, "max_loss_limit": 1_000.0},
+        "guardrail_kwargs": {
+            "daily_loss_limit": 500.0,
+            "max_loss_limit": 1_000.0,
+            "daily_loss_limit_pct": 0.005,
+            "max_loss_limit_initial_pct": 0.01,
+        },
     }
     strategy = SimpleNamespace(raw_columns=())
     monkeypatch.setattr(
@@ -288,6 +322,22 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         lambda _root: {"source_revision": "fixture-revision"},
     )
 
+    episode_calls: list[dict[str, Any]] = []
+
+    def fake_episodes(_provider: Any, spec: Any, **kwargs: Any) -> pd.DataFrame:
+        episode_calls.append({"spec": spec, **kwargs})
+        return pd.DataFrame(
+            {
+                "total_return_pct": [1.0, -1.0],
+                "n_trades": [2, 0],
+                "n_steps": [5, 5],
+                "ended_by": ["data_end", "breach"],
+            }
+        )
+
+    monkeypatch.setattr(checkpoint_reanalysis, "build_split_bundle_spec", lambda *_a, **_k: "spec")
+    monkeypatch.setattr(checkpoint_reanalysis, "evaluate_sampled_episodes", fake_episodes)
+
     save_calls: list[dict[str, Any]] = []
 
     def save_run(**kwargs: Any) -> None:
@@ -304,11 +354,13 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
 
     checkpoint_reanalysis.main()
 
-    assert len(evaluations) == 1
-    assert evaluations[0]["bars"] is train_bars
-    assert evaluations[0]["features"] is train_features
-    assert evaluations[0]["tickbook"] == "ticks:2"
-    assert evaluations[0]["stochastic"] is stochastic
+    assert scaled_by == ([] if spread == 1.0 else [spread])
+    assert len(evaluations) == (0 if skip_train else 1)
+    if evaluations:
+        assert evaluations[0]["bars"] is train_bars
+        assert evaluations[0]["features"] is train_features
+        assert evaluations[0]["tickbook"] == "ticks:2"
+        assert evaluations[0]["stochastic"] is stochastic
     assert seeded_values == ([42, 42, 42] * (1 if train_only_screen else 2) if seed else [])
     if use_current_stop_menu:
         assert list(cfg.risk.target_timeframes) == current_stop_menu
@@ -345,11 +397,16 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         assert not (output / "reanalysis_manifest.json").exists()
     else:
         assert len(split_evaluations) == 1
-        assert split_evaluations[0]["bars"] is test_bars
-        assert split_evaluations[0]["features"] is test_features
-        assert split_evaluations[0]["tickbook"] == "ticks:1"
+        if episode_eval:
+            assert split_evaluations[0]["bars"].empty
+            assert split_evaluations[0]["tickbook"] is None
+        else:
+            assert split_evaluations[0]["bars"] is test_bars
+            assert split_evaluations[0]["features"] is test_features
+            assert split_evaluations[0]["tickbook"] == "ticks:1"
         assert len(save_calls) == 1
         assert save_calls[0]["train_bars"] is train_bars
+        assert (save_calls[0]["train_result"] is None) is skip_train
         assert save_calls[0]["test_bars"] is test_bars
         assert save_calls[0]["max_order_charts"] == 0
         training_log = json.loads((output / "training_log.json").read_text(encoding="utf-8"))
@@ -368,6 +425,18 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         assert training_log["test_ratio_denominators"]["sharpe"] == 0.0
         assert training_log["test_ratio_sample_counts"]["sharpe"] == 10
         assert training_log["eval_checkpoint"] == checkpoint.name
+        assert training_log["eval_spread_multiplier"] == spread
+        assert training_log["eval_train_replay_skipped"] is skip_train
+        if episode_eval:
+            assert [call["spec"] for call in episode_calls] == ["spec"]
+            assert episode_calls[0]["n_episodes"] == 5
+            assert episode_calls[0]["deterministic"] is True
+            assert training_log["test_episodes"]["share_breached"] == 0.5
+            assert (output / "episodes_test.csv").is_file()
+        else:
+            assert episode_calls == []
+            assert training_log["test_episodes"] is None
+            assert not (output / "episodes_test.csv").exists()
         manifest = json.loads((output / "reanalysis_manifest.json").read_text(encoding="utf-8"))
         assert manifest["artifact_role"] == "historical_reanalysis"
         assert manifest["historical_holdout_inspected"] is True
@@ -375,6 +444,8 @@ def test_main_reanalysis_writes_the_requested_split_scope_and_artifacts(
         assert manifest["source_datasets"] == {"primary_ticks": {"sha256": "source-ticks"}}
         assert manifest["trading_policy"] == {"policy": "fixture-policy"}
         assert manifest["execution_cost_override"]["configured_cost_model_slippage_points"] == 0.25
+        assert manifest["execution_cost_override"]["spread_multiplier"] == spread
+        assert manifest["execution_cost_override"]["trigger_quote_unchanged"] is (spread == 1.0)
         assert manifest["evaluation_risk_overrides"]["daily_loss_limit_usd"] == 500.0
         assert (output / "config.yaml").is_file()
         assert manifest_lineage == [

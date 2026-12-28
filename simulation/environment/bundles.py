@@ -409,6 +409,8 @@ def build_env_bundle(
         "last_bar_ns": int(bar_time_ns[-1]) if len(bar_time_ns) else None,
         # Content digest: endpoints alone miss corrected bars in the middle.
         "bars_sha256": _bars_digest(bars),
+        # Source-file hashes miss quotes changed after loading, such as a scaled spread.
+        "ticks_sha256": None if tickbook is None else tickbook.content_sha256(),
     }
     fingerprints = _bundle_source_fingerprints(cfg)
     fingerprints["bundle_input"] = input_signature

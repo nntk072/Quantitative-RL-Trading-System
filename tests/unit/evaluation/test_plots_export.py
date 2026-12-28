@@ -1017,6 +1017,26 @@ def test_save_run_creates_files(synthetic_result, metrics, tmp_path):
     assert (run_dir / "testing" / "metrics.json").stat().st_size > 0
 
 
+def test_save_run_writes_validation_folder_separately_from_testing(
+    synthetic_result, metrics, tmp_path
+):
+    run_dir = save_run(
+        out_dir=tmp_path,
+        name="validation_run",
+        train_result=synthetic_result,
+        train_metrics=metrics,
+        validation_result=synthetic_result,
+        validation_metrics=metrics,
+        save_plots=False,
+        save_html=False,
+        save_csv=True,
+    )
+    assert (run_dir / "validation" / "metrics.json").stat().st_size > 0
+    assert not (run_dir / "testing").exists()
+    evaluation_manifest = json.loads((run_dir / "evaluation_manifest.json").read_text())
+    assert evaluation_manifest["partitions"] == ["training", "validation"]
+
+
 def test_save_run_records_development_only_scope_without_test_artifacts(
     synthetic_result, metrics, tmp_path
 ):

@@ -37,16 +37,10 @@ from training.runner.seed import _setup_rngs
 from training.setup.callbacks import _periodic_checkpoint_callback
 from training.setup.environments import (
     _evaluate_final_split,
+    build_eval_common,
     build_eval_provider,
-    configured_min_sl_points,
-    eval_guardrail_kwargs,
-    fill_delay_ms,
     final_evaluation_deterministic,
     make_env,
-    max_episode_steps,
-    max_loss_per_trade,
-    strategy_from_cfg,
-    strategy_risk_ranges,
 )
 from training.setup.observation_memmap import publish_observation_memmap
 
@@ -376,74 +370,20 @@ def run_walk_forward_validation(
         )
 
         _setup_rngs(int(seed))
+        # The shared builder keeps the fold replay on the same action, observation and risk contract as the main run.
+        eval_common, *_ = build_eval_common(cfg, args, env_vae, pre_ny_by_date, arch=args.arch)
         fold_result = _evaluate_final_split(
             provider,
             bars=fold_test_bars,
             features=fold_test_feat,
-            obs_window=cfg.env.obs_window,
-            initial_balance=cfg.account.initial_balance,
-            guardrail_kwargs=eval_guardrail_kwargs(cfg),
-            risk_frac_range=strategy_risk_ranges(cfg)[0],
-            rr_ratio_range=strategy_risk_ranges(cfg)[1],
-            swing_buffer_pts=cfg.risk.swing_buffer_pts,
-            sl_mode=str(cfg.risk.get("sl_mode", "fixed")),
-            contract_size=cfg.account.contract_size,
-            max_loss_per_trade_usd=max_loss_per_trade(cfg),
-            dsr_eta=cfg.env.reward_dsr_eta,
-            max_episode_steps=max_episode_steps(cfg),
-            continuous_actions=(args.algo == "sac"),
-            use_sweep_reward=(args.reward == "sweep"),
-            block_overnight=bool(cfg.env.get("block_overnight", True)),
-            eod_risk=dict(cfg.env.get("eod_risk", {})),
-            strategy=strategy_from_cfg(cfg)[0],
-            strategy_actions=bool(cfg.env.get("strategy_actions", False)),
-            trade_setup_actions=bool(cfg.env.get("trade_setup_actions", False)),
-            candidate_geometry_actions=bool(cfg.env.get("candidate_geometry_actions", False)),
-            agent_entry_execution=bool(cfg.env.get("agent_entry_execution", False)),
-            entry_state_machine=bool(cfg.env.get("entry_state_machine", False)),
-            candidate_max_age_bars=int(cfg.env.get("candidate_max_age_bars", 5)),
-            arm_requires_retest=bool(cfg.env.get("arm_requires_retest", False)),
-            entry_state_observation=bool(cfg.env.get("entry_state_observation", True)),
-            entry_budget_observation=bool(cfg.env.get("entry_budget_observation", False)),
-            feature_validity_channels=bool(cfg.env.get("feature_validity_channels", False)),
-            strict_research_eligibility=bool(cfg.env.get("strict_research_eligibility", False)),
-            use_vae=args.use_vae,
-            vae=env_vae,
-            pre_ny_by_date=pre_ny_by_date,
-            min_sl_atr_mult=float(cfg.risk.get("min_sl_atr_mult", 0.5)),
-            min_sl_points=configured_min_sl_points(cfg),
-            max_entries_per_session=int(cfg.env.get("max_entries_per_session", 0)),
-            entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),
-            reward_mode=str(cfg.env.get("reward_mode", "dsr")),
-            equity_log_growth_scale=float(cfg.env.get("equity_log_growth_scale", 100.0)),
-            equity_log_growth_peak_dd_weight=float(
-                cfg.env.get("equity_log_growth_peak_dd_weight", 0.5)
-            ),
-            equity_log_growth_daily_dd_weight=float(
-                cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
-            ),
-            equity_log_growth_breach_penalty=float(
-                cfg.env.get("equity_log_growth_breach_penalty", -10.0)
-            ),
-            entry_intensity_threshold=float(cfg.env.get("entry_intensity_threshold", 0.0)),
-            agent_direction_control=bool(cfg.env.get("agent_direction_control", False)),
-            direction_override_threshold=float(cfg.env.get("direction_override_threshold", 0.0)),
-            allow_agent_sl_mode=bool(cfg.env.get("allow_agent_sl_mode", True)),
-            sl_mode_defer_threshold=float(cfg.env.get("sl_mode_defer_threshold", 0.1)),
-            allow_agent_tp_mode=bool(cfg.env.get("allow_agent_tp_mode", False)),
-            tp_mode_defer_threshold=float(cfg.env.get("tp_mode_defer_threshold", 0.1)),
-            allow_multi_tp=bool(cfg.env.get("allow_multi_tp", False)),
-            allow_ema_exit=bool(cfg.env.get("allow_ema_exit", True)),
-            ema_runner_fraction=float(cfg.env.get("ema_runner_fraction", 0.0)),
-            allow_simplex=bool(cfg.env.get("allow_simplex", True)),
-            tp_breakeven_alpha=float(cfg.env.get("tp_breakeven_alpha", 0.5)),
+            max_episode_steps=None,
             tickbook=ticks_covering(
                 primary_ticks,
                 fold_test_bars,
                 source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
             ),
-            fill_delay_ms=fill_delay_ms(cfg),
             deterministic=deterministic_eval,
+            **eval_common,
         )
         fold_result["policy_action_mode"] = "deterministic" if deterministic_eval else "stochastic"
         fold_result["action_rng_seed"] = int(seed) if not deterministic_eval else None

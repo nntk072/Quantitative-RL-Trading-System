@@ -1,6 +1,7 @@
 module_id: evaluation
 source_roots: [evaluation, research_tools/evaluation]
 api_paths:
+- evaluation/reporting/stage_equity_figure.py
 - evaluation/period_role.py
 - evaluation/metrics/calibration.py
 - evaluation/metrics/candle_quality.py
@@ -20,6 +21,7 @@ api_paths:
 - evaluation/plotting/shared/labels.py
 - evaluation/plotting/shared/review_pdf.py
 - evaluation/plotting/shared/schematic.py
+- evaluation/reanalysis/behaviour_identity.py
 - evaluation/reanalysis/checkpoint.py
 - evaluation/__init__.py
 - evaluation/candidate_eligibility.py
@@ -30,6 +32,8 @@ api_paths:
 - evaluation/candidate_quote_coverage.py
 - evaluation/cli.py
 - evaluation/contracts.py
+- evaluation/reporting/learning_diagnostics.py
+- evaluation/reporting/stage_summary.py
 - evaluation/supervised_controls.py
 - evaluation/metrics/__init__.py
 - evaluation/metrics/bootstrap.py
@@ -96,6 +100,7 @@ api_paths:
 - evaluation/reporting/trade_setup_plots.py
 - evaluation/rollout/baseline_signal_actions.py
 - evaluation/rollout/episode_rollout.py
+- evaluation/rollout/sampled_episodes.py
 - evaluation/rollout/matched_setup_baselines.py
 - evaluation/rollout/provider.py
 - evaluation/rollout/random_eligible_setup.py
@@ -103,7 +108,9 @@ api_paths:
 - evaluation/rollout/trained_policy_rollout.py
 - evaluation/plotting/interactive_performance.py
 - evaluation/rollout/technical_rule_setup.py
+- evaluation/trade_ideas/__init__.py
 - evaluation/trade_ideas/costs.py
+- evaluation/trade_ideas/stop_geometry.py
 - evaluation/trade_ideas/descriptions.py
 - evaluation/trade_ideas/gate.py
 - evaluation/trade_ideas/outcomes.py
@@ -111,7 +118,18 @@ api_paths:
 - evaluation/trade_ideas/settings.py
 - evaluation/trade_ideas/statistics.py
 caller_paths:
+- tests/unit/evaluation/test_stage_equity_figure.py
+- tests/unit/training/test_seed_runtime_validation_folder.py
+- tests/unit/evaluation/test_learning_diagnostics.py
+- tests/unit/evaluation/test_reanalysis_behaviour_identity.py
+- tests/unit/evaluation/test_reanalysis_tf32_emulation.py
+- tests/unit/evaluation/test_stage_summary.py
+- tests/unit/training/test_stage_evaluation.py
+- training/runner/run_assets_stage.py
+- training/runner/stage_evaluation.py
 - tests/integration/evaluation/test_figure_set_manifest.py
+- tests/integration/evaluation/test_reanalysis_recorded_outcomes.py
+- tests/integration/evaluation/test_stage_summary_run_artifacts.py
 - tests/unit/evaluation/test_arm_diagnostics.py
 - tests/unit/evaluation/test_dataset_profile.py
 - tests/unit/evaluation/test_figure_manifest.py
@@ -128,7 +146,9 @@ caller_paths:
 - tests/unit/evaluation/test_review_pdf.py
 - tests/unit/evaluation/test_publication_figures.py
 - tests/unit/evaluation/test_trade_idea_summary.py
+- tests/unit/evaluation/test_trade_idea_figures.py
 - tests/unit/evaluation/test_trade_ideas_costs.py
+- tests/unit/evaluation/test_trade_ideas_stop_geometry.py
 - tests/unit/evaluation/test_trade_ideas_gate.py
 - tests/unit/evaluation/test_trade_ideas_report.py
 - tests/unit/evaluation/test_trade_ideas_settings.py
@@ -169,6 +189,7 @@ caller_paths:
 - tests/unit/evaluation/test_overlay_events_remaining_contracts.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation_remaining_contracts.py
 - tests/unit/evaluation/test_episode_rollout_contracts.py
+- tests/unit/evaluation/test_sampled_episodes.py
 - experiments/variants/variant_ablation_runner.py
 - tests/integration/backtest/test_account_transition_parity.py
 - tests/integration/backtest/test_agent_selected_entry_execution.py
@@ -266,6 +287,8 @@ caller_paths:
 - training/setup/environments.py
 - tests/unit/evaluation/test_performance_metric_remaining_contracts.py
 - tools/quality/local_checks/product_oracles.py
+- tests/unit/configuration/test_data_split_sections.py
+- tests/unit/training/test_seed_runner_evaluate_stages.py
 source_scopes:
   - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
   - {path: evaluation/rollout, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
@@ -298,8 +321,8 @@ studies:
   - id: evaluation.cohorts_and_baseline_matching
     type: code_check
     question: Do baselines and treatments use the same timestamps, candidate cohort, execution model, and account limits?
-    source_paths: [evaluation/rollout/episode_rollout.py, evaluation/rollout/trained_policy_rollout.py]
-    checks: [tests/unit/evaluation/test_rollout.py, tests/unit/evaluation/test_baseline_eval_strategy_catalog.py]
+    source_paths: [evaluation/rollout/episode_rollout.py, evaluation/rollout/sampled_episodes.py, evaluation/rollout/trained_policy_rollout.py]
+    checks: [tests/unit/evaluation/test_rollout.py, tests/unit/evaluation/test_sampled_episodes.py, tests/unit/evaluation/test_baseline_eval_strategy_catalog.py]
     outputs: [cohort_and_baseline_check]
   - id: evaluation.provenance_and_checkpoint_reanalysis
     type: code_check

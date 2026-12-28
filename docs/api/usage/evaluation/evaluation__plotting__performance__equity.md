@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `evaluation.plotting.perfo
 
 **Purpose:** Two-panel chart: peak-to-trough DD (%) and daily DD (USD).
 
-**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_drawdown` · **Source:** [evaluation/plotting/performance/equity.py:248](../../../../evaluation/plotting/performance/equity.py#L248)
+**Exact API:** {py:obj}`evaluation.plotting.performance.equity.plot_drawdown` · **Source:** [evaluation/plotting/performance/equity.py:304](../../../../evaluation/plotting/performance/equity.py#L304)
 
 **Inputs and outputs:**
 

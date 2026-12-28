@@ -473,3 +473,52 @@ families:
         role: treatment
         description: SAC with log-equity-growth reward.
         changed_factors: [policy algorithm]
+
+  - id: tuned_arms
+    domain: trading
+    title: Independently tuned P/A/B/C arms
+    question: How does each arm behave when its own setup, action and reward settings are tuned without moving the other arms?
+    comparison_type: descriptive
+    entries:
+      - variant: price_only_m1_tuned
+        label: P
+        role: reference
+        description: Price-only arm with its own tuned settings.
+        changed_factors: []
+      - variant: setup_m1_tuned
+        label: A
+        role: candidate
+        description: M1 setup arm with its own tuned settings.
+        changed_factors: [arm-specific tuned settings]
+      - variant: setup_mtf_masked_history_tuned
+        label: B
+        role: candidate
+        description: MTF setup arm with masked HTF history and its own tuned settings.
+        changed_factors: [arm-specific tuned settings]
+      - variant: setup_mtf_completed_history_tuned
+        label: C
+        role: candidate
+        description: MTF setup arm with completed HTF history and its own tuned settings.
+        changed_factors: [arm-specific tuned settings]
+
+  - id: orderable_mask_arms
+    domain: environment
+    title: Setup arms with an orderable-setup mask
+    question: Does masking setups that cannot be ordered reduce rejected decisions for the setup arms?
+    comparison_type: descriptive
+    entries:
+      - variant: setup_m1_orderable_mask
+        label: A
+        role: candidate
+        description: M1 setup arm with setups that cannot be ordered masked out.
+        changed_factors: [orderable-setup mask]
+      - variant: setup_mtf_masked_history_orderable_mask
+        label: B
+        role: candidate
+        description: MTF setup arm with masked HTF history and the orderable-setup mask.
+        changed_factors: [orderable-setup mask]
+      - variant: setup_mtf_completed_history_orderable_mask
+        label: C
+        role: candidate
+        description: MTF setup arm with completed HTF history and the orderable-setup mask.
+        changed_factors: [orderable-setup mask]

@@ -4,6 +4,7 @@ import json
 from argparse import Namespace
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -155,24 +156,25 @@ def test_walk_forward_validation_trains_evaluates_and_persists_one_fold(
     monkeypatch.setattr(module, "build_agent", lambda *_args, **_kwargs: Model())
     monkeypatch.setattr(module, "build_eval_provider", lambda *_args, **_kwargs: object())
     monkeypatch.setattr(module, "_setup_rngs", lambda _seed: None)
-    monkeypatch.setattr(module, "eval_guardrail_kwargs", lambda _cfg: {})
-    monkeypatch.setattr(module, "strategy_risk_ranges", lambda _cfg: ((0.01, 0.02), (1.0, 2.0)))
-    monkeypatch.setattr(module, "max_loss_per_trade", lambda _cfg: 25.0)
-    monkeypatch.setattr(module, "max_episode_steps", lambda _cfg: 100)
-    monkeypatch.setattr(module, "strategy_from_cfg", lambda _cfg: ("strategy", None))
-    monkeypatch.setattr(module, "fill_delay_ms", lambda _cfg: 0)
     monkeypatch.setattr(
         module,
-        "_evaluate_final_split",
-        lambda *_args, **kwargs: {
+        "build_eval_common",
+        lambda *_args, **_kwargs: ({"shared_eval_marker": 7}, None, None, None, False),
+    )
+    evaluation_kwargs: list[dict[str, Any]] = []
+
+    def fake_evaluate(*_args: Any, **kwargs: Any) -> dict[str, Any]:
+        evaluation_kwargs.append(kwargs)
+        return {
             "equity": [1000.0, 1010.0],
             "trades": [],
             "n_sessions": 1,
             "n_breach_sessions": 0,
             "completed_data_split": True,
             "survived_full_year": False,
-        },
-    )
+        }
+
+    monkeypatch.setattr(module, "_evaluate_final_split", fake_evaluate)
     monkeypatch.setattr(
         module,
         "calculate_metrics",
@@ -230,5 +232,7 @@ def test_walk_forward_validation_trains_evaluates_and_persists_one_fold(
     assert len(saved_progress["folds"]) == 1
 
     assert len(fold_receipts) == 1
+    assert evaluation_kwargs[0]["shared_eval_marker"] == 7
+    assert evaluation_kwargs[0]["max_episode_steps"] is None
     assert fold_receipts[0]["fold_identity_sha256"] == "fold-hash"
     assert fold_receipts[0]["policy_action_mode"] == "deterministic"

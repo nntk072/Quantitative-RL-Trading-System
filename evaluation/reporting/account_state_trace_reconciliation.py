@@ -1210,16 +1210,25 @@ def reconcile_account_state_trace(
             )
             first_breach_time = pd.Timestamp(first_breach["detection_time"])
             if hard_breaches:
-                decision_times = pd.to_datetime(trace["decision_time"], utc=True, errors="coerce")
-                valuation_times = pd.to_datetime(trace["valuation_time"], utc=True, errors="coerce")
+                decision_times = pd.to_datetime(
+                    trace["decision_time"], utc=True, errors="coerce", format="ISO8601"
+                )
+                valuation_times = pd.to_datetime(
+                    trace["valuation_time"], utc=True, errors="coerce", format="ISO8601"
+                )
                 if decision_times.isna().any():
                     result["incomplete_reasons"].append(
                         "hard_breach_account_snapshot_time_is_invalid"
+                    )
+                if (valuation_times.isna() & decision_times.notna()).any():
+                    result["incomplete_reasons"].append(
+                        "hard_breach_trace_valuation_time_is_invalid"
                     )
                 if first_breach["schema_version"] == RISK_BREACH_EVENT_SCHEMA_V2:
                     if "breach_reason" not in trace.columns:
                         result["incomplete_reasons"].append("hard_breach_trace_reason_is_missing")
                     candidates = []
+                    precedes_detection_rows = []
                     for index, trace_record in enumerate(trace.to_dict("records")):
                         decision_time = decision_times.iloc[index]
                         valuation_time = valuation_times.iloc[index]
@@ -1236,11 +1245,27 @@ def reconcile_account_state_trace(
                             and decision_time <= detection_time <= valuation_time
                         ):
                             candidates.append(index)
+                        elif (
+                            not pd.isna(decision_time)
+                            and not pd.isna(valuation_time)
+                            and decision_time == first_breach["time"]
+                            and row_session is not None
+                            and row_session.is_integer()
+                            and int(row_session) == first_breach["session_id"]
+                            and trace_record.get("breach_reason") == first_breach["reason"]
+                            and decision_time <= detection_time
+                            and valuation_time < detection_time
+                        ):
+                            precedes_detection_rows.append(index)
                     rows_after_breach = candidates
                     if len(rows_after_breach) != 1:
                         result["incomplete_reasons"].append(
                             "hard_breach_trace_match_missing_or_ambiguous"
                         )
+                        if precedes_detection_rows:
+                            result["incomplete_reasons"].append(
+                                "hard_breach_trace_valuation_precedes_detection"
+                            )
                     else:
                         breach_row_index = rows_after_breach[0]
                         event_prefix = int(first_breach["trade_event_count"])

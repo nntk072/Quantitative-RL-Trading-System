@@ -324,7 +324,23 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_news_guard_config_is_optional_and_resolves_relative_calendar_path`](../../../../tests/unit/market_data/test_news_guard.py#L266)
+1. [test fixture: `test_evaluate_model_forwards_trade_setup_mode_to_the_environment`](../../../../tests/unit/evaluation/test_rollout.py#L357)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+
+    assert received["trade_setup_actions"] is True
+    assert received["trade_setup_candidate_timeframes"] == ("M1", "M5")
+    assert received["completed_htf_history_enabled"] is False
+    # Without the guard, reference policies trade minutes the learned policies may not.
+    guard = news_guard_config(config.execution.news_spike_guard)
+    assert guard is not None
+    assert received["news_guard"] == guard
+```
+
+2. [test fixture: `test_news_guard_config_is_optional_and_resolves_relative_calendar_path`](../../../../tests/unit/market_data/test_news_guard.py#L266)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -336,26 +352,6 @@ def test_news_guard_config_is_optional_and_resolves_relative_calendar_path() -> 
     config = news_guard_config(
         {
             "enabled": True,
-# … caller assertions omitted …
-```
-
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L790)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        tickbook=configured_tickbook,
-        tick_execution_required=tick_execution_required(cfg),
-        fill_delay_ms=fill_delay_ms(cfg),
-        randomized_fill_latency_ms=randomized_fill_latency_ms(cfg),
-        max_tick_quote_wait_ms=max_tick_quote_wait_ms(cfg),
-        news_guard=news_guard_config(cfg.execution.get("news_spike_guard")),
-        server_side_protective_orders=bool(
-            cfg.execution.get("server_side_protective_orders", False)
-        ),
-        tick_fill_slippage_points=cost_model(cfg).slippage_points,
-        use_vae=use_vae,
 # … caller assertions omitted …
 ```
 

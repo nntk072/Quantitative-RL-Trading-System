@@ -20,11 +20,16 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from omegaconf import OmegaConf
+
 from artifacts.checkpoint_resume import (
     build_checkpoint_identity,
+    checkpoint_identity_differences,
+    checkpoint_receipt_path,
     select_latest_verified_checkpoint,
     validate_checkpoint_receipt,
 )
+from artifacts.executed_code import write_executed_code_record_from_environment
 from configuration import load_config
 from evaluation.reporting.run_manifest import file_sha256
 from training.configuration.survival_gate import build_survival_gate
@@ -37,6 +42,50 @@ from training.runner.walk_forward_validation import run_walk_forward_validation
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
+
+
+def _identity_problem(accept: bool, message: str) -> None:
+    """Stop the preflight, or log the problem and continue when the operator accepted it.
+
+    Args:
+        accept: Whether ``training.accept_checkpoint_identity_mismatch`` is set.
+        message: Specific difference or refusal reason, naming the values involved.
+
+    Raises:
+        SystemExit: When ``accept`` is false.
+    """
+    if not accept:
+        raise SystemExit(
+            f"{message} (set training.accept_checkpoint_identity_mismatch: true to proceed)"
+        )
+    log.warning(
+        "%s; proceeding because training.accept_checkpoint_identity_mismatch is true", message
+    )
+
+
+def _report_receipt_identity(checkpoint: Path, identity: dict[str, Any], accept: bool) -> None:
+    """Log the identity fields that differ between a checkpoint receipt and the current fit.
+
+    Args:
+        checkpoint: Checkpoint archive whose receipt is read.
+        identity: Identity the current fit requires.
+        accept: Whether the mismatch was explicitly accepted; only then is it logged.
+    """
+    if not accept:
+        return
+    try:
+        recorded = json.loads(checkpoint_receipt_path(checkpoint).read_text(encoding="utf-8")).get(
+            "identity"
+        )
+    except (OSError, json.JSONDecodeError, AttributeError):
+        recorded = None
+    differences = checkpoint_identity_differences(recorded, identity)
+    if differences:
+        log.warning(
+            "checkpoint %s identity differs from this fit; resuming because it was accepted:\n  %s",
+            checkpoint,
+            "\n  ".join(differences),
+        )
 
 
 def _preflight_campaign_checkpoint(args: Any) -> None:
@@ -54,14 +103,20 @@ def _preflight_campaign_checkpoint(args: Any) -> None:
         return
     config_path = Path(args.config).expanduser().resolve(strict=True)
     config_hash = file_sha256(config_path)
-    if config_hash != str(args.expected_config_sha256):
-        raise SystemExit("campaign config changed before checkpoint preflight")
     cfg = load_config(config_path=config_path)
+    accept = bool(
+        OmegaConf.select(cfg, "training.accept_checkpoint_identity_mismatch", default=False)
+    )
+    if config_hash != str(args.expected_config_sha256):
+        _identity_problem(
+            accept,
+            "campaign config changed before checkpoint preflight: launched with sha256 "
+            f"{args.expected_config_sha256}, file is now {config_hash}",
+        )
     campaign_dir = Path(args.survival_campaign_dir).expanduser().resolve()
     campaign_id = str(args.survival_campaign_id)
     arm = str(args.confirmatory_arm)
-    if campaign_dir.parents[1].name != campaign_id or campaign_dir.name != arm:
-        raise SystemExit("campaign ID or arm does not match the campaign artifact path")
+    # Campaign ID and arm are bound by each checkpoint receipt's identity, not by the directory name.
     seed = int(args.survival_campaign_seed)
     fold = int(args.survival_campaign_fold) if phase == "walk_forward_fold" else None
     requested_steps = (
@@ -80,7 +135,6 @@ def _preflight_campaign_checkpoint(args: Any) -> None:
         fold=fold,
         requested_transitions=requested_steps,
     )
-    campaign_dir = Path(args.survival_campaign_dir).expanduser().resolve()
     seed_dir = campaign_dir / "seeds" / f"seed{seed}"
     checkpoint_dir = (
         seed_dir / "model"
@@ -91,20 +145,27 @@ def _preflight_campaign_checkpoint(args: Any) -> None:
     if args.resume_checkpoint:
         selected = Path(args.resume_checkpoint).expanduser().resolve()
         if selected.parent != checkpoint_dir.resolve():
-            raise SystemExit("campaign resume checkpoint belongs to a different fit")
+            _identity_problem(
+                accept,
+                f"campaign resume checkpoint belongs to a different fit: {selected} is not under "
+                f"{checkpoint_dir.resolve()}",
+            )
         try:
             validate_checkpoint_receipt(
                 selected,
                 expected_identity=identity,
                 maximum_timesteps=requested_steps,
+                accept_identity_mismatch=accept,
             )
         except ValueError as exc:
             raise SystemExit(f"campaign resume checkpoint is invalid: {exc}") from exc
+        _report_receipt_identity(selected, identity, accept)
     else:
         selected = select_latest_verified_checkpoint(
             checkpoint_dir,
             expected_identity=identity,
             maximum_timesteps=requested_steps,
+            accept_identity_mismatch=accept,
         )
         has_checkpoint_artifacts = (
             any(checkpoint_dir.glob("*.zip"))
@@ -112,10 +173,17 @@ def _preflight_campaign_checkpoint(args: Any) -> None:
             or any(checkpoint_dir.glob("*.zip.runtime"))
         )
         if selected is None and has_checkpoint_artifacts:
-            raise SystemExit(
+            _identity_problem(
+                accept,
                 "campaign fit has checkpoint artifacts but none are intact and "
-                "identity-matched; refusing to restart from zero"
+                f"identity-matched in {checkpoint_dir}; refusing to restart from zero",
             )
+            log.warning(
+                "restarting from zero in %s; existing checkpoint files are left in place",
+                checkpoint_dir,
+            )
+        if selected is not None:
+            _report_receipt_identity(selected, identity, accept)
     args.resume_checkpoint = str(selected) if selected is not None else None
 
 
@@ -148,6 +216,7 @@ def main() -> None:
         SystemExit: When the survival campaign phase, seed, checkpoint, or walk-forward request is inconsistent with the
             campaign contract.
     """
+    write_executed_code_record_from_environment(Path(__file__).resolve().parents[2])
     args = None
     if any(arg.startswith("--survival-campaign-") for arg in sys.argv[1:]):
         from training.configuration.cli import parse_train_args

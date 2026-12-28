@@ -45,7 +45,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert getattr(encoder, "_amp_wrapped", False) is False
 ```
 
-2. [production caller: `_finalize_cuda_policy`](../../../../learning/rl/agent.py#L886)
+2. [production caller: `_finalize_cuda_policy`](../../../../learning/rl/agent.py#L911)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

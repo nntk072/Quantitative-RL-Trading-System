@@ -447,7 +447,7 @@ def test_sigterm_marks_active_job_interrupted_without_completion_marker(
         "available_resources",
         lambda: {"cpu_affinity": 4, "memory_limit_bytes": 128 * 1024**3},
     )
-    monkeypatch.setattr(execution, "sample_resources", lambda *_args: None)
+    monkeypatch.setattr(execution, "sample_resources", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(execution, "resolve_worker_nodes", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(execution.__dict__["signal"], "signal", lambda *_args: None)
     monkeypatch.setattr(

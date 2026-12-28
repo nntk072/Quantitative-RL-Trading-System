@@ -42,7 +42,7 @@ class TradeAccountingRuntimeMixin(RuntimeMixinBase):
         if self._last_realized_close_r is None and realized_r is not None:
             self._last_realized_close_r = float(realized_r)
         self._pending_realized_r = None
-        if self.strategy_actions and self.entry_cooldown_bars > 0:
+        if self.entry_rules_active and self.entry_cooldown_bars > 0:
             self._cooldown_until_bar = self.step_idx + self.entry_cooldown_bars
 
     def _stamp_exit(self, record: dict[str, Any], fill_price: float) -> None:

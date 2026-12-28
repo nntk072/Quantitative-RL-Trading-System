@@ -94,6 +94,33 @@ def finalize_training_run(
             equity_log_growth_daily_dd_weight=float(
                 cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
             ),
+            equity_log_growth_daily_room_weight=float(
+                cfg.env.get("equity_log_growth_daily_room_weight", 0.0)
+            ),
+            equity_log_growth_max_loss_room_weight=float(
+                cfg.env.get("equity_log_growth_max_loss_room_weight", 0.0)
+            ),
+            equity_log_growth_daily_room_start=float(
+                cfg.env.get("equity_log_growth_daily_room_start", 0.5)
+            ),
+            equity_log_growth_daily_room_end=float(
+                cfg.env.get("equity_log_growth_daily_room_end", 0.8)
+            ),
+            equity_log_growth_max_loss_room_start=float(
+                cfg.env.get("equity_log_growth_max_loss_room_start", 0.5)
+            ),
+            equity_log_growth_max_loss_room_end=float(
+                cfg.env.get("equity_log_growth_max_loss_room_end", 0.8)
+            ),
+            equity_log_growth_entry_friction_weight=float(
+                cfg.env.get("equity_log_growth_entry_friction_weight", 0.0)
+            ),
+            equity_log_growth_entry_friction_free=int(
+                cfg.env.get("equity_log_growth_entry_friction_free", 2)
+            ),
+            equity_log_growth_realized_r_weight=float(
+                cfg.env.get("equity_log_growth_realized_r_weight", 0.0)
+            ),
             equity_log_growth_breach_penalty=float(
                 cfg.env.get("equity_log_growth_breach_penalty", -10.0)
             ),

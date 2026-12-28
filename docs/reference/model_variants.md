@@ -18,14 +18,14 @@ A registered encoder with no listed pair currently has no matrix variant.
 
 | Encoder ID | Architecture | Description | Configured algorithms | Selectable variant count |
 |---|---|---|---|---|
-| `tcn` | Temporal Convolutional Network | Convolutional encoder for a single ordered market sequence. | ppo, sac | 40 |
+| `tcn` | Temporal Convolutional Network | Convolutional encoder for a single ordered market sequence. | ppo, sac | 43 |
 | `tcn_regime` | Regime-conditioned TCN | TCN encoder with explicit market-regime context. | ppo | 1 |
 | `lite_tcn` | Lightweight TCN | Compact temporal convolutional encoder. | — | 0 |
 | `gru` | Gated Recurrent Unit | Recurrent encoder for ordered market observations. | ppo, sac | 3 |
 | `transformer` | Transformer encoder | Attention-based encoder for ordered market observations. | ppo | 1 |
 | `mtf` | Multi-timeframe encoder | Encodes correlated observations from multiple timeframes. | ppo | 1 |
 | `mtf_empty_stream_masked_v1` | Empty-stream-masked multi-timeframe encoder | Preserves MTF weights while excluding timeframes with no valid rows. | — | 0 |
-| `mtf_reasoning` | Multi-timeframe reasoning encoder | Multi-timeframe encoder with cross-timeframe reasoning. | ppo | 3 |
+| `mtf_reasoning` | Multi-timeframe reasoning encoder | Multi-timeframe encoder with cross-timeframe reasoning. | ppo | 7 |
 | `mtf_shared_tcn_reasoning` | Shared-TCN multi-timeframe reasoning | Shares temporal convolutional processing across timeframes. | — | 0 |
 | `mtf_m1_tcn_htf_lite_reasoning` | M1 TCN with lightweight higher-timeframe reasoning | Uses a dedicated M1 TCN and a compact higher-timeframe path. | — | 0 |
 | `mtf_m1_tcn_htf_snapshot_reasoning` | M1 TCN with higher-timeframe snapshots | Combines M1 temporal features with higher-timeframe snapshots. | — | 0 |
@@ -347,6 +347,39 @@ A registered encoder with no listed pair currently has no matrix variant.
 |---|---|---|---|---|---|---|---|---|---|---|
 | A | `sustainable_growth_ppo_log` | Selectable | control | `ppo` | `tcn` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | PPO with log-equity-growth reward. Changes: None declared. | — |
 | B | `sustainable_growth_sac_log` | Selectable | treatment | `sac` | `tcn` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | SAC with log-equity-growth reward. Changes: policy algorithm. | — |
+
+## Independently tuned P/A/B/C arms
+
+**Family:** `tuned_arms`
+
+**Research domain:** `trading`
+
+**Research question:** How does each arm behave when its own setup, action and reward settings are tuned without moving the other arms?
+
+**Comparison type:** `descriptive`
+
+| Arm | Variant | Status | Role | Algorithm | Encoder | Reward | Strategy | Risk policy | Description / changed factors | Sources |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P | `price_only_m1_tuned` | Selectable | reference | `ppo` | `tcn` | `equity_log_growth_drawdown` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | Price-only arm with its own tuned settings. Changes: None declared. | — |
+| A | `setup_m1_tuned` | Selectable | candidate | `ppo` | `tcn` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | M1 setup arm with its own tuned settings. Changes: arm-specific tuned settings. | — |
+| B | `setup_mtf_masked_history_tuned` | Selectable | candidate | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | MTF setup arm with masked HTF history and its own tuned settings. Changes: arm-specific tuned settings. | — |
+| C | `setup_mtf_completed_history_tuned` | Selectable | candidate | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | MTF setup arm with completed HTF history and its own tuned settings. Changes: arm-specific tuned settings. | — |
+
+## Setup arms with an orderable-setup mask
+
+**Family:** `orderable_mask_arms`
+
+**Research domain:** `environment`
+
+**Research question:** Does masking setups that cannot be ordered reduce rejected decisions for the setup arms?
+
+**Comparison type:** `descriptive`
+
+| Arm | Variant | Status | Role | Algorithm | Encoder | Reward | Strategy | Risk policy | Description / changed factors | Sources |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | `setup_m1_orderable_mask` | Selectable | candidate | `ppo` | `tcn` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | M1 setup arm with setups that cannot be ordered masked out. Changes: orderable-setup mask. | — |
+| B | `setup_mtf_masked_history_orderable_mask` | Selectable | candidate | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | MTF setup arm with masked HTF history and the orderable-setup mask. Changes: orderable-setup mask. | — |
+| C | `setup_mtf_completed_history_orderable_mask` | Selectable | candidate | `ppo` | `mtf_reasoning` | `equity_log_growth` | `baseline` | percent_equity; trade $1,000; daily 5.0% of initial balance from session-open equity; max 10.0% of initial balance (static); size cap $900 | MTF setup arm with completed HTF history and the orderable-setup mask. Changes: orderable-setup mask. | — |
 
 No retired variant IDs were found in the preserved frozen run configurations.
 Retired rows require a non-selectable variant and a verifiable source record.

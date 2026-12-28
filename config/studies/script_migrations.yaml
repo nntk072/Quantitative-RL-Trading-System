@@ -1051,3 +1051,115 @@ scripts:
   entrypoint: cli
   tests: *id005
   migration_state: complete
+- path: scripts/research/analysis/evaluation/export_reference_policy_summary.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evaluation.export_reference_policy_summary
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_matched_setup_baseline_cli.py
+  migration_state: complete
+- path: scripts/research/analysis/evaluation/export_setup_menu_summary.py
+  owner_module: evaluation
+  target: research_tools.evaluation.evaluation.export_setup_menu_summary
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_matched_setup_baseline_cli.py
+  migration_state: complete
+- path: scripts/research/analysis/market_data/build_training_tick_cache.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.build_training_tick_cache
+  entrypoint: cli
+  tests:
+  - tests/unit/market_data/test_ticks.py
+  migration_state: complete
+- path: scripts/research/analysis/market_data/export_passive_benchmark.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.export_passive_benchmark
+  entrypoint: cli
+  tests:
+  - tests/unit/market_data/test_research_export_helpers.py
+  migration_state: complete
+- path: scripts/research/analysis/market_data/export_training_data_artifacts.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.export_training_data_artifacts
+  entrypoint: cli
+  tests:
+  - tests/unit/market_data/test_ticks.py
+  migration_state: complete
+- path: scripts/research/analysis/market_data/export_training_quote_spread.py
+  owner_module: market_data
+  target: research_tools.market_data.market_data.export_training_quote_spread
+  entrypoint: cli
+  tests:
+  - tests/unit/market_data/test_research_export_helpers.py
+  migration_state: complete
+- path: scripts/research/analysis/models/export_policy_architecture.py
+  owner_module: models
+  target: research_tools.models.models.export_policy_architecture
+  entrypoint: cli
+  tests:
+  - tests/unit/learning/test_policy_architecture.py
+  migration_state: complete
+- path: scripts/research/analysis/models/policy_architecture_figure.py
+  owner_module: models
+  target: research_tools.models.models.policy_architecture_figure
+  entrypoint: module
+  tests:
+  - tests/unit/learning/test_policy_architecture.py
+  migration_state: complete
+- path: scripts/research/analysis/trade_ideas/export_stop_geometry.py
+  owner_module: evaluation
+  target: research_tools.evaluation.trade_ideas.export_stop_geometry
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_trade_ideas_statistics.py
+  - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
+  migration_state: complete
+- path: scripts/research/analysis/trade_ideas/export_stop_geometry_figures.py
+  owner_module: evaluation
+  target: research_tools.evaluation.trade_ideas.export_stop_geometry_figures
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_trade_ideas_statistics.py
+  - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
+  migration_state: complete
+- path: scripts/research/analysis/trade_ideas/export_trade_idea_equity_periods.py
+  owner_module: evaluation
+  target: research_tools.evaluation.trade_ideas.export_trade_idea_equity_periods
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_trade_ideas_statistics.py
+  - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
+  migration_state: complete
+- path: scripts/research/analysis/trade_ideas/export_trade_idea_figures_test2026.py
+  owner_module: evaluation
+  target: research_tools.evaluation.trade_ideas.export_trade_idea_figures_test2026
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_trade_ideas_statistics.py
+  - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
+  migration_state: complete
+- path: scripts/research/analysis/trade_ideas/export_trade_idea_figures_train2025.py
+  owner_module: evaluation
+  target: research_tools.evaluation.trade_ideas.export_trade_idea_figures_train2025
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_trade_ideas_statistics.py
+  - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
+  migration_state: complete
+- path: scripts/research/analysis/trade_ideas/export_trade_idea_test2026.py
+  owner_module: evaluation
+  target: research_tools.evaluation.trade_ideas.export_trade_idea_test2026
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_trade_ideas_statistics.py
+  - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
+  migration_state: complete
+- path: scripts/research/analysis/trade_ideas/export_trade_idea_train2025.py
+  owner_module: evaluation
+  target: research_tools.evaluation.trade_ideas.export_trade_idea_train2025
+  entrypoint: cli
+  tests:
+  - tests/unit/evaluation/test_trade_ideas_statistics.py
+  - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
+  migration_state: complete

@@ -8,11 +8,11 @@ This page contains 7 public callable records owned by `evaluation.candidate_outc
 
 **Purpose:** Resolved binary label with its decision and outcome-end timestamps.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateBinaryLabel` · **Source:** [evaluation/candidate_outcomes.py:246](../../../../evaluation/candidate_outcomes.py#L246)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateBinaryLabel` · **Source:** [evaluation/candidate_outcomes.py:247](../../../../evaluation/candidate_outcomes.py#L247)
 
 **Observed usage:**
 
-1. [production caller: `candidate_supervised_label`](../../../../evaluation/candidate_outcomes.py#L318)
+1. [production caller: `candidate_supervised_label`](../../../../evaluation/candidate_outcomes.py#L319)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -43,7 +43,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** One fixed-proposal, fixed-bracket outcome with explicit missingness.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateConditionalOutcome` · **Source:** [evaluation/candidate_outcomes.py:119](../../../../evaluation/candidate_outcomes.py#L119)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateConditionalOutcome` · **Source:** [evaluation/candidate_outcomes.py:120](../../../../evaluation/candidate_outcomes.py#L120)
 
 **Observed usage:**
 
@@ -100,11 +100,11 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Chronological candidate labels, retaining rows excluded by outcome timing.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateLabelSplit` · **Source:** [evaluation/candidate_outcomes.py:277](../../../../evaluation/candidate_outcomes.py#L277)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateLabelSplit` · **Source:** [evaluation/candidate_outcomes.py:278](../../../../evaluation/candidate_outcomes.py#L278)
 
 **Observed usage:**
 
-1. [production caller: `partition_candidate_labels`](../../../../evaluation/candidate_outcomes.py#L392)
+1. [production caller: `partition_candidate_labels`](../../../../evaluation/candidate_outcomes.py#L393)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -138,7 +138,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Measure each label's inverse-concurrency share within caller-frozen strata.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_interval_uniqueness_weights` · **Source:** [evaluation/candidate_outcomes.py:404](../../../../evaluation/candidate_outcomes.py#L404)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_interval_uniqueness_weights` · **Source:** [evaluation/candidate_outcomes.py:405](../../../../evaluation/candidate_outcomes.py#L405)
 
 **Inputs and outputs:**
 
@@ -209,7 +209,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Create a label only when the fixed replay outcome is fully resolved.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_supervised_label` · **Source:** [evaluation/candidate_outcomes.py:288](../../../../evaluation/candidate_outcomes.py#L288)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.candidate_supervised_label` · **Source:** [evaluation/candidate_outcomes.py:289](../../../../evaluation/candidate_outcomes.py#L289)
 
 **Inputs and outputs:**
 
@@ -258,7 +258,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Split resolved labels by decision time and purge any label ending past its horizon.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.partition_candidate_labels` · **Source:** [evaluation/candidate_outcomes.py:327](../../../../evaluation/candidate_outcomes.py#L327)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.partition_candidate_labels` · **Source:** [evaluation/candidate_outcomes.py:328](../../../../evaluation/candidate_outcomes.py#L328)
 
 **Inputs and outputs:**
 
@@ -310,7 +310,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Purpose:** Return a JSON-compatible, versioned outcome record.
 
-**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateConditionalOutcome.to_record` · **Source:** [evaluation/candidate_outcomes.py:236](../../../../evaluation/candidate_outcomes.py#L236)
+**Exact API:** {py:obj}`evaluation.candidate_outcomes.CandidateConditionalOutcome.to_record` · **Source:** [evaluation/candidate_outcomes.py:237](../../../../evaluation/candidate_outcomes.py#L237)
 
 **Inputs and outputs:**
 

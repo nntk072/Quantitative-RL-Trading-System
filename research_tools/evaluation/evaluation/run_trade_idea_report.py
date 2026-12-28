@@ -36,6 +36,7 @@ from evaluation.trade_ideas.statistics import (
     overlap,
     prepare_signals,
     results_by_idea_timeframe,
+    simulate,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -140,6 +141,95 @@ def _costs(args: argparse.Namespace) -> int:
     return 0
 
 
+def _write_taken_trades(taken_by: dict[tuple[str, str], pd.DataFrame], path: Path) -> None:
+    """Write the portfolio trades of every idea and timeframe, one row per trade.
+
+    Args:
+        taken_by: Taken trades keyed by idea and timeframe, as returned by the statistics step.
+        path: Destination parquet file.
+    """
+    columns = [
+        "setup_family",
+        "source_timeframe",
+        "year",
+        "wall",
+        "side",
+        "real_rr",
+        "near_gross",
+        "near_won",
+        "near_net",
+        "near_exit",
+    ]
+    frames = [frame[columns] for frame in taken_by.values() if len(frame)]
+    table = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=columns)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_parquet(path, index=False)
+
+
+JOINT_COLUMNS = [
+    "scope",
+    "setup_family",
+    "source_timeframe",
+    "year",
+    "wall",
+    "side",
+    "real_rr",
+    "near_gross",
+    "near_won",
+    "near_net",
+    "near_exit",
+]
+
+
+def _write_joint_portfolio(
+    live: pd.DataFrame,
+    settings: TradeIdeaSettings,
+    trades_path: Path | None,
+    summary_path: Path | None,
+) -> None:
+    """Simulate the signals of several idea-timeframe groups together, one trade open at a time.
+
+    The scope ``all`` takes every idea and timeframe as one system: one trade open at a time, the
+    daily cap and the pause after each trade. Each idea on its own is then run across its timeframes
+    in the same way. Signals are kept in decision-time order, as the statistics step requires.
+
+    Args:
+        live: Live signals in decision-time order, as returned by the statistics step.
+        settings: Trade-idea settings, including the daily cap and the pause.
+        trades_path: Optional destination parquet for the taken trades of every scope.
+        summary_path: Optional destination CSV with the signal counts by status for every scope.
+    """
+    scopes = [("all", live)] + [(idea, live[live.setup_family == idea]) for idea in settings.ideas]
+    trade_frames, summary_rows = [], []
+    for scope, sub in scopes:
+        if not len(sub):
+            continue
+        status = simulate(sub, settings, after_any=settings.pause_minutes_after_trade, after_loss=0)
+        taken = sub[status == "taken"].assign(scope=scope)
+        trade_frames.append(taken[JOINT_COLUMNS])
+        summary_rows.append(
+            {
+                "scope": scope,
+                "signals": len(sub),
+                "taken": int((status == "taken").sum()),
+                "in_trade": int((status == "in_trade").sum()),
+                "pause": int((status == "pause").sum()),
+                "day_cap": int((status == "day_cap").sum()),
+            }
+        )
+    if trades_path is not None:
+        trades_path.parent.mkdir(parents=True, exist_ok=True)
+        table = (
+            pd.concat(trade_frames, ignore_index=True)
+            if trade_frames
+            else pd.DataFrame(columns=JOINT_COLUMNS)
+        )
+        table.to_parquet(trades_path, index=False)
+    if summary_path is not None:
+        summary_path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(summary_rows).to_csv(summary_path, index=False)
+
+
 def _report(args: argparse.Namespace) -> int:
     cfg = load_config(args.resolved_configs, args.variant)
     settings = TradeIdeaSettings.from_config(cfg)
@@ -149,6 +239,10 @@ def _report(args: argparse.Namespace) -> int:
     live = prepare_signals(rule, costs_table, bars, settings)
     results, taken_by = results_by_idea_timeframe(live, settings)
     results.to_csv(args.statistics, index=False)
+    if args.taken_trades is not None:
+        _write_taken_trades(taken_by, args.taken_trades)
+    if args.joint_trades is not None or args.joint_summary is not None:
+        _write_joint_portfolio(live, settings, args.joint_trades, args.joint_summary)
     inputs = ReportInputs(
         settings=settings,
         live=live,
@@ -270,6 +364,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     report.add_argument(
         "--work-dir", type=Path, required=True, help="folder for the sample-order chart images"
+    )
+    report.add_argument(
+        "--taken-trades",
+        type=Path,
+        default=None,
+        help="optional output parquet of the taken trades of every idea and timeframe",
+    )
+    report.add_argument(
+        "--joint-trades",
+        type=Path,
+        default=None,
+        help="optional output parquet of the joint portfolio trades: all ideas and timeframes, and each idea alone",
+    )
+    report.add_argument(
+        "--joint-summary",
+        type=Path,
+        default=None,
+        help="optional output CSV counting the joint signals by status",
     )
     report.set_defaults(run=_report)
 

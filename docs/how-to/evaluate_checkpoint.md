@@ -7,7 +7,9 @@ or update the checkpoint.
 ## Procedure
 
 1. Identify the exact checkpoint and its run manifest. Verify the algorithm,
-   encoder, schema versions, feature-cache identity, and source revision.
+   encoder, and schema versions. Feature-cache identity and source revision are
+   recorded for the report; a mismatch there is logged and does not stop the
+   replay.
 2. Resolve the evaluation period and its scientific role. A period already used
    to select settings is exploratory, even if it is named “test”.
 3. Confirm that evaluation costs, quote source, fill timing, and risk limits
@@ -25,6 +27,11 @@ default. Consult [checkpoint compatibility](../reference/checkpoint_compatibilit
 before replaying a legacy artifact.
 
 ## Review before interpreting
+
+Check the `behaviour_identity` verdict in `reanalysis_manifest.json`. `changed`
+means the replayed outcomes differ from the recorded window and must be
+explained before the result is interpreted. `no_reference` means the source run
+recorded no outcome for that window, so the replay has nothing to compare with.
 
 Check that the replay covers the declared interval, does not stop at a training
 constraint unless the evaluation policy requires that behavior, and reports
