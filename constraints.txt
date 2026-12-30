@@ -85,7 +85,7 @@ platformdirs==4.4.0
 plotly==5.18.0
 pluggy==1.6.0
 protobuf==6.33.6
-pyarrow==25.0.0
+pyarrow==26.0.1
 pycparser==2.23 ; implementation_name != 'PyPy'
 pygments==2.20.0
 pyparsing==3.2.5
