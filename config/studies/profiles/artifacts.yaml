@@ -208,6 +208,9 @@ caller_paths:
 - tests/unit/qrl/test_studio_training_plan.py
 - tests/unit/qrl/test_studio_v5_platform.py
 - training/configuration/studio_checkpoint.py
+- tests/unit/artifacts/test_atomic_checkpoint_locks.py
+- tests/unit/evaluation/test_promoted_feature_admission.py
+- tests/unit/features/test_promoted_expressions.py
 source_scopes:
   - {path: artifacts/integrity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}

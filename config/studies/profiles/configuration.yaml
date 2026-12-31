@@ -108,6 +108,9 @@ caller_paths:
 - tests/unit/qrl/test_studio_training_plan.py
 - training/configuration/studio_checkpoint.py
 - training/runner/feature_preparation.py
+- tests/unit/configuration/test_configuration_hashing.py
+- tests/unit/evaluation/test_promoted_feature_admission.py
+- tests/unit/features/test_promoted_expressions.py
 source_scopes:
   - {path: configuration/schema.py, study_ids: [configuration.schema_and_domain_validation]}
   - {path: configuration/configuration_loader.py, study_ids: [configuration.schema_and_domain_validation, configuration.merge_precedence_and_overrides]}

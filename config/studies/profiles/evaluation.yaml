@@ -371,6 +371,8 @@ caller_paths:
 - training/configuration/promoted_features.py
 - training/configuration/studio_checkpoint.py
 - training/runner/feature_preparation.py
+- tests/unit/evaluation/test_promoted_feature_admission.py
+- tests/unit/evaluation/test_trade_idea_outcomes.py
 source_scopes:
   - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons, evaluation.research_statistics_preregistration]}
   - {path: evaluation/rollout, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}

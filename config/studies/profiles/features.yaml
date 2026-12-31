@@ -58,6 +58,7 @@ api_paths:
 - research_tools/features/features/build_feature_configuration_inventory.py
 - research_tools/features/features/verify_real_market_feature_prefix_invariance.py
 - features/promoted.py
+- features/expressions.py
 caller_paths:
 - evaluation/plotting/data/exploration.py
 - evaluation/plotting/data/po3.py
@@ -270,6 +271,10 @@ caller_paths:
 - tests/integration/evaluation/test_supervised_candidate_controls.py
 - tests/unit/training/test_feature_fit_scope.py
 - evaluation/promoted_feature_admission.py
+- tests/unit/evaluation/test_promoted_feature_admission.py
+- tests/unit/features/test_normalization_state_availability.py
+- tests/unit/features/test_promoted_expressions.py
+- tests/unit/features/test_snapshot_group_contract.py
 source_scopes:
   - {path: features/pipeline, study_ids: [features.family_schema_and_cache, features.causal_availability, features.fit_scope_and_missing_values, features.prefix_causality_and_fit_scope, features.fixed_width_fractional_difference]}
   - {path: features/technical, study_ids: [features.causal_availability, features.technical_indicators_window_and_units, features.confirmed_swings_and_structure, features.higher_timeframe_sweep_confirmation]}

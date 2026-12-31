@@ -58,6 +58,7 @@ api_paths:
 - research_tools/market_data/market_data/query_partitioned_bars.py
 - market_data/loading/verified_sources.py
 - market_data/transforms/live_bar_calendar.py
+- market_data/vendor_reconciliation.py
 caller_paths:
 - training/runner/stages.py
 - integrations/databento/stream.py
@@ -360,6 +361,11 @@ caller_paths:
 - experiments/hpo/walkforward_hpo.py
 - features/promoted.py
 - tests/unit/qrl/test_studio_research_contracts.py
+- tests/unit/evaluation/test_promoted_feature_admission.py
+- tests/unit/market_data/test_depth_validation_contract.py
+- tests/unit/market_data/test_live_bar_calendar.py
+- tests/unit/market_data/test_sequence_metadata_validation.py
+- tests/unit/market_data/test_vendor_reconciliation.py
 source_scopes:
 - path: market_data/futures
   study_ids:

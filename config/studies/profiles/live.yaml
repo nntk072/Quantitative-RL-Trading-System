@@ -24,6 +24,8 @@ api_paths:
 - live/runtime/contracts.py
 - live/runtime/strategy.py
 - live/control_plane/api.py
+- live/operability/alerts.py
+- live/operability/drift.py
 caller_paths:
 - tests/integration/live/test_control_plane_postgres_restore.py
 - tests/unit/live/test_runtime_watchdog_dispatch.py
@@ -68,6 +70,7 @@ caller_paths:
 - tests/unit/integrations/cqg_webapi/test_cqg_native_client.py
 - tests/unit/integrations/test_provider_factories.py
 - tests/unit/qrl/test_studio_v5_platform.py
+- tests/unit/live/test_webhook_alerts.py
 source_scopes:
   - {path: live/runtime, study_ids: [live.provider_and_execution_boundary, live.risk_authorization_and_state]}
   - {path: live/paper, study_ids: [live.risk_authorization_and_state]}
