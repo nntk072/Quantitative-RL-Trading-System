@@ -535,8 +535,8 @@
     {
       "links": [
         "../../../../configuration/hashing.py#L37",
-        "../../../../tests/unit/configuration/test_configuration_helpers.py#L19",
-        "../../../../tests/unit/qrl/test_studio_admission.py#L139"
+        "../../../../tests/unit/configuration/test_configuration_hashing.py#L20",
+        "../../../../tests/unit/configuration/test_configuration_helpers.py#L19"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/configuration/configuration__hashing.md",
@@ -5545,9 +5545,14 @@
         "../../../../trading/portfolio/allocator.py#L61",
         "../../../../trading/portfolio/allocator.py#L184",
         "../../../../trading/portfolio/allocator.py#L37",
+        "../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L100",
         "../../../../trading/portfolio/allocator.py#L13",
+        "../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L83",
+        "../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L124",
         "../../../../trading/portfolio/allocator.py#L74",
-        "../../../../trading/portfolio/allocator.py#L149"
+        "../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L87",
+        "../../../../trading/portfolio/allocator.py#L149",
+        "../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L101"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/trading/trading__portfolio__allocator.md",

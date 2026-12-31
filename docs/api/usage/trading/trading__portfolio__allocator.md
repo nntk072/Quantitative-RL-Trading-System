@@ -48,19 +48,27 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Exact API:** {py:obj}`trading.portfolio.allocator.PositionMarginSpec` · **Source:** [trading/portfolio/allocator.py:37](../../../../trading/portfolio/allocator.py#L37)
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_cross_margin_financing_can_trigger_liquidation`](../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L100)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-instance = PositionMarginSpec(...)
+def test_cross_margin_financing_can_trigger_liquidation() -> None:
+    position = PositionMarginSpec("A", 1000, 0.1, 0.05, 0.01)
+    report = evaluate_cross_margin(65, [position], overnight_days=2)
+    assert report.equity_usd == 45
+    assert report.free_margin_usd == -55
+    assert report.financing_cost_usd == 20
+    assert report.margin_ratio == pytest.approx(0.9)
+    assert report.liquidation_triggered
+    assert math.isinf(evaluate_cross_margin(100, []).margin_ratio)
+    with pytest.raises(ValueError, match="overnight_days"):
+        evaluate_cross_margin(100, [], overnight_days=-1)
 ```
 
-**Lifecycle context:** Margin and overnight financing parameters for one open position.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -75,19 +83,35 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Exact API:** {py:obj}`trading.portfolio.allocator.StrategyVolatilityProfile` · **Source:** [trading/portfolio/allocator.py:13](../../../../trading/portfolio/allocator.py#L13)
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_risk_allocation_penalizes_correlated_sleeve_and_respects_caps`](../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L83)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-instance = StrategyVolatilityProfile(...)
+def test_risk_allocation_penalizes_correlated_sleeve_and_respects_caps() -> None:
+    profiles = [
+        StrategyVolatilityProfile("a", "A", 0.1, max_weight=0.4),
+        StrategyVolatilityProfile("b", "B", 0.2),
+        StrategyVolatilityProfile("c", "C", 0.2),
+    ]
+    weights = allocate_risk_parity(profiles, correlation_matrix={("a", "b"): 0.8})
+    assert weights["a"] == pytest.approx(0.4)
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** Risk-budget input for one strategy or instrument sleeve.
+2. [test fixture: `test_strategy_profile_rejects_invalid_risk_inputs`](../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L124)
 
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_strategy_profile_rejects_invalid_risk_inputs(args: tuple[Any, ...], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        StrategyVolatilityProfile(*args)
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -126,19 +150,29 @@ The input, output, and error contract above is the safe boundary for a caller. F
       non-positive, or any correlation falls outside ``[-1, 1]``.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_risk_allocation_penalizes_correlated_sleeve_and_respects_caps`](../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L87)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = allocate_risk_parity(profiles=..., correlation_matrix=..., max_gross_leverage=...)
+# … caller setup omitted …
+    profiles = [
+        StrategyVolatilityProfile("a", "A", 0.1, max_weight=0.4),
+        StrategyVolatilityProfile("b", "B", 0.2),
+        StrategyVolatilityProfile("c", "C", 0.2),
+    ]
+    weights = allocate_risk_parity(profiles, correlation_matrix={("a", "b"): 0.8})
+    assert weights["a"] == pytest.approx(0.4)
+    assert weights["b"] < weights["c"]
+    assert sum(weights.values()) <= 1
+    with pytest.raises(ValueError, match="invalid correlation"):
+        allocate_risk_parity(profiles, correlation_matrix={("a", "b"): 1.1})
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -175,19 +209,27 @@ The input, output, and error contract above is the safe boundary for a caller. F
   ValueError: If ``equity_usd`` is non-finite or ``overnight_days`` is negative.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_cross_margin_financing_can_trigger_liquidation`](../../../../tests/unit/trading/test_execution_schedules_and_allocation.py#L101)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-result = evaluate_cross_margin(equity_usd=..., positions=..., overnight_days=...)
+def test_cross_margin_financing_can_trigger_liquidation() -> None:
+    position = PositionMarginSpec("A", 1000, 0.1, 0.05, 0.01)
+    report = evaluate_cross_margin(65, [position], overnight_days=2)
+    assert report.equity_usd == 45
+    assert report.free_margin_usd == -55
+    assert report.financing_cost_usd == 20
+    assert report.margin_ratio == pytest.approx(0.9)
+    assert report.liquidation_triggered
+    assert math.isinf(evaluate_cross_margin(100, []).margin_ratio)
+    with pytest.raises(ValueError, match="overnight_days"):
+        evaluate_cross_margin(100, [], overnight_days=-1)
 ```
 
-**Lifecycle context:** This is a standalone API owned by the module shown above. Use its documented inputs, outputs, and failure behavior together with the linked domain guide.
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

@@ -26,7 +26,20 @@ This page contains 1 public callable records owned by `configuration.hashing`. S
 
 **Observed usage:**
 
-1. [test fixture: `test_configuration_serialization_and_repository_path_helpers`](../../../../tests/unit/configuration/test_configuration_helpers.py#L19)
+1. [test fixture: `test_configuration_hash_is_independent_of_mapping_order`](../../../../tests/unit/configuration/test_configuration_hashing.py#L20)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_configuration_hash_is_independent_of_mapping_order() -> None:
+    first = resolved_config_mapping({"b": 2, "a": "đ"})
+    second = resolved_config_mapping({"a": "đ", "b": 2})
+    assert canonical_config_bytes(first) == '{"a":"đ","b":2}'.encode()
+    assert config_sha256(first) == config_sha256(second)
+    assert config_sha256(first) != config_sha256({"a": "đ", "b": 3})
+```
+
+2. [test fixture: `test_configuration_serialization_and_repository_path_helpers`](../../../../tests/unit/configuration/test_configuration_helpers.py#L19)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -41,28 +54,6 @@ def test_configuration_serialization_and_repository_path_helpers(tmp_path) -> No
     assert paths.outputs == tmp_path.resolve() / "outputs"
     with pytest.raises(FileNotFoundError, match="could not locate repository root"):
         repository_root(tmp_path)
-```
-
-2. [test fixture: `configure_registry`](../../../../tests/unit/qrl/test_studio_admission.py#L139)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        cfg = (
-            OmegaConf.load(self.config)
-            if action == "evaluate"
-            else load_merged_config(build_train_parser().parse_args(self.args[1:]))
-        )
-        config_hash = config_sha256(
-            resolved_config_mapping(OmegaConf.to_container(cfg, resolve=True))
-        )
-        identity = {
-            "action": action,
-            "study_id": "study",
-            "revision": "r1",
-            "source_commit": "commit",
-# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
