@@ -136,3 +136,13 @@ def test_file_index_entries_match_the_written_index_and_exclude_it(tmp_path: Pat
     assert INDEX_NAME not in entries
     written = json.loads((root / INDEX_NAME).read_text(encoding="utf-8"))
     assert written["files"] == entries
+
+
+def test_windows_directory_flushes_are_noops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(atomic, "_is_windows", lambda: True)
+    absent = tmp_path / "not-created"
+    atomic.fsync_directory(absent)
+    atomic.fsync_tree(absent)
+    assert not absent.exists()

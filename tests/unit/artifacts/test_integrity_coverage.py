@@ -38,3 +38,11 @@ def test_index_with_wrong_schema_or_shape_is_refused(
 
     with pytest.raises(ArtifactIntegrityError, match="file index has an invalid shape"):
         verify_file_index(tmp_path)
+
+
+def test_chronological_integrity_rejects_a_reversed_pair() -> None:
+    from artifacts.invariants import InvariantViolationError, require_monotonic_non_decreasing
+
+    require_monotonic_non_decreasing([1, 1, 3], "timestamps")
+    with pytest.raises(InvariantViolationError, match="timestamps must be monotonically"):
+        require_monotonic_non_decreasing([1, 3, 2], "timestamps")
