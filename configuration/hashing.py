@@ -3,7 +3,21 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
+
+
+def resolved_config_mapping(value: object) -> dict[str, Any]:
+    """Validate a resolved configuration before hashing or inspecting it.
+
+    Args:
+        value: Result of resolving a configuration tree.
+
+    Returns:
+        The configuration mapping with string keys.
+    """
+    if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
+        raise ValueError("invalid resolved configuration")
+    return cast(dict[str, Any], value)
 
 
 def canonical_config_bytes(config: Mapping[str, Any]) -> bytes:

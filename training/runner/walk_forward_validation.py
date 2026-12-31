@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,7 @@ from features.contracts import FeatureAssetClass
 from features.input_view import FuturesFeatureIdentity
 from learning.rl.agent import build_agent
 from learning.rl.checkpoint import load_sb3_training_checkpoint
+from learning.rl.checkpoint_runtime import callbacks_with_restored_runtime
 from market_data.loading.ticks import ticks_covering
 from market_data.splits.walkforward import purged_walk_forward
 from training.artifacts.flags import strict_nonnegative_int
@@ -47,6 +49,76 @@ from training.setup.environments import (
 from training.setup.observation_memmap import publish_observation_memmap
 
 log = logging.getLogger(__name__)
+
+
+def prepare_registered_fold_resume(*, args: Any, cfg: Any, destination: Path) -> None:
+    """Verify a pinned interrupted fold and prepare a separate continuation output.
+
+    Args:
+        args: Arguments supplied to the registered command.
+        cfg: Resolved configuration used by the caller.
+        destination: New destination for the copied or restored artifacts.
+    """
+    from artifacts.checkpoint_resume import checkpoint_receipt_path
+    from artifacts.identity import file_sha256
+    from training.artifacts.walk_forward import prepare_walk_forward_resume
+    from training.configuration.studio_checkpoint import (
+        interrupted_studio_fold,
+        registered_fold_checkpoint_identity,
+        studio_checkpoint_boundary,
+        studio_walk_forward_contract,
+        validate_studio_fold_resume_args,
+    )
+
+    validate_studio_fold_resume_args(args)
+    root = repository_root(__file__)
+    checkpoint = Path(args.resume_checkpoint).expanduser().resolve()
+    source = checkpoint.parents[2]
+    fold = int(args.studio_resume_fold)
+    interrupted_studio_fold(root, checkpoint, source, fold)
+    receipt_path = checkpoint_receipt_path(checkpoint)
+    if (
+        file_sha256(checkpoint) != args.resume_checkpoint_sha256
+        or file_sha256(receipt_path) != args.resume_receipt_sha256
+    ):
+        raise ValueError("registered fold checkpoint or receipt changed")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    split = str(receipt.get("identity", {}).get("studio_scope", {}).get("split_sha256", ""))
+    state = source_state(root)
+    if not state.get("available") or state.get("dirty_files") != []:
+        raise ValueError("registered fold resume requires a clean source revision")
+    identity = registered_fold_checkpoint_identity(
+        root=root,
+        run=source,
+        cfg=cfg,
+        args=args,
+        seed=int(args.seed),
+        source_commit=str(state["head"]),
+        fold=fold,
+        split_sha256=split,
+    )
+    budget = int(identity["requested_transitions"])
+    receipt = validate_checkpoint_receipt(
+        checkpoint, expected_identity=identity, maximum_timesteps=budget
+    )
+    if not studio_checkpoint_boundary(
+        cfg, int(receipt["num_timesteps"]), algo=args.algo, budget=budget
+    ):
+        raise ValueError("registered fold checkpoint is outside its collection boundary")
+    contract = studio_walk_forward_contract(args, cfg)
+    assert contract is not None
+    protocol = build_walk_forward_identity(
+        run_manifest_path=source / "run_manifest.json",
+        seed=int(args.seed),
+        wf_splits=contract["n_splits"],
+        purge_bars=contract["purge_bars"],
+        embargo_bars=contract["embargo_bars"],
+        label_horizon_bars=contract["label_horizon_bars"],
+        wf_steps=budget,
+    )
+    prepare_walk_forward_resume(
+        source=source, destination=destination, identity=protocol, fold=fold, checkpoint=checkpoint
+    )
 
 
 def run_walk_forward_validation(
@@ -152,6 +224,10 @@ def run_walk_forward_validation(
         )
     )
     expected_fold_ids = {int(split.fold) for split in splits}
+    if getattr(args, "registered_study_id", None) and expected_fold_ids != set(
+        range(int(args.wf_splits))
+    ):
+        raise ValueError("registered walk-forward cannot construct the complete purged split set")
     previous_folds = load_walk_forward_progress(
         wf_path,
         identity=identity,
@@ -275,6 +351,7 @@ def run_walk_forward_validation(
             arch=args.arch,
         )
         checkpoint_identity = None
+        resume_identity = None
         checkpoint_dir = run_dir / "walk_forward_checkpoints" / f"fold_{fold_id}"
         selected_checkpoint: Path | None = None
         if getattr(args, "survival_campaign_phase", None) == "walk_forward_fold":
@@ -309,6 +386,43 @@ def run_walk_forward_validation(
                         f"walk-forward fold {fold_id} has checkpoint files but none are "
                         "intact and identity-matched; refusing to restart from zero"
                     )
+        elif getattr(args, "registered_study_id", None):
+            from training.configuration.studio_checkpoint import (
+                interrupted_studio_fold,
+                registered_fold_checkpoint_identity,
+            )
+
+            root = repository_root(__file__)
+            source_commit = str(manifest["source"]["head"])
+            checkpoint_identity = registered_fold_checkpoint_identity(
+                root=root,
+                run=run_dir,
+                cfg=cfg,
+                args=args,
+                seed=seed,
+                source_commit=source_commit,
+                fold=fold_id,
+                split_sha256=split_sha256,
+            )
+            if resume_checkpoint and fold_id == getattr(args, "studio_resume_fold", None):
+                selected_checkpoint = Path(resume_checkpoint).expanduser().resolve()
+                source_run = selected_checkpoint.parents[2]
+                interrupted_studio_fold(root, selected_checkpoint, source_run, fold_id)
+                resume_identity = registered_fold_checkpoint_identity(
+                    root=root,
+                    run=source_run,
+                    cfg=cfg,
+                    args=args,
+                    seed=seed,
+                    source_commit=source_commit,
+                    fold=fold_id,
+                    split_sha256=split_sha256,
+                )
+                validate_checkpoint_receipt(
+                    selected_checkpoint,
+                    expected_identity=resume_identity,
+                    maximum_timesteps=wf_steps,
+                )
 
         if selected_checkpoint is None:
             fold_model = build_agent(
@@ -338,6 +452,14 @@ def run_walk_forward_validation(
                 env=fold_resume_env,
                 device=device,
                 algo=str(args.algo),
+                expected_identity=resume_identity,
+                maximum_timesteps=wf_steps if resume_identity is not None else None,
+                expected_checkpoint_sha256=getattr(args, "resume_checkpoint_sha256", None)
+                if resume_identity is not None
+                else None,
+                expected_receipt_sha256=getattr(args, "resume_receipt_sha256", None)
+                if resume_identity is not None
+                else None,
             )
             validate_model_architecture(fold_model, args.arch, use_vae=args.use_vae)
             validate_model_observation_schema(
@@ -376,12 +498,20 @@ def run_walk_forward_validation(
         model_timesteps = int(getattr(fold_model, "num_timesteps", 0))
         remaining_steps = max(0, wf_steps - model_timesteps)
         if remaining_steps:
-            fold_model.learn(
-                total_timesteps=remaining_steps,
-                callback=checkpoint_callback,
-                progress_bar=False,
-                reset_num_timesteps=reset_num_timesteps,
-            )
+            from training.configuration.studio_checkpoint import registered_fit_lease
+
+            callbacks = callbacks_with_restored_runtime(checkpoint_callback, fold_model)
+            with (
+                registered_fit_lease(checkpoint_dir)
+                if getattr(args, "registered_study_id", None)
+                else nullcontext()
+            ):
+                fold_model.learn(
+                    total_timesteps=remaining_steps,
+                    callback=callbacks,
+                    progress_bar=False,
+                    reset_num_timesteps=reset_num_timesteps,
+                )
 
         provider = build_eval_provider(
             fold_model,

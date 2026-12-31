@@ -614,6 +614,9 @@ def main() -> None:
             override is invalid.
     """
     args = build_reanalysis_parser().parse_args()
+    development_validation = getattr(args, "development_validation", False)
+    verified_input_manifest = getattr(args, "verified_input_manifest", None)
+    verified_input_sha256 = getattr(args, "verified_input_sha256", None)
     if args.skip_train_replay and args.train_only_screen:
         raise SystemExit("--skip-train-replay cannot be combined with --train-only-screen")
     if args.export_replay_ledger and not args.train_only_screen:
@@ -644,7 +647,15 @@ def main() -> None:
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     output_dir = Path(args.output)
-    _validate_reanalysis_request(run_dir, output_dir, allow_historical=args.allow_historical)
+    if development_validation and (
+        args.test_window is not None or not verified_input_manifest or not verified_input_sha256
+    ):
+        raise ValueError("development reanalysis requires pinned inputs and the snapshot window")
+    if not development_validation and (verified_input_manifest or verified_input_sha256):
+        raise ValueError("pinned reanalysis inputs require development validation")
+    _validate_reanalysis_request(
+        run_dir, output_dir, allow_historical=args.allow_historical or development_validation
+    )
 
     if action_rng_seed is not None:
         log.info("Sampled-action RNG seed: %d", action_rng_seed)
@@ -669,6 +680,10 @@ def main() -> None:
             seed_sb3(action_rng_seed)
 
     cfg = _load_run_config(run_dir)
+    if development_validation:
+        from evaluation.period_role import validate_development_reanalysis
+
+        validate_development_reanalysis(cfg)
     source_windows = recorded_windows_from_config(cfg)
     source_role = str(cfg.evaluation.get("period_role", "final_report_only"))
     diffs = config_differences(cfg, load_config())
@@ -731,6 +746,13 @@ def main() -> None:
     training_protocol = source_manifest.get("training_protocol", {})
     if not isinstance(training_protocol, dict):
         raise ValueError("source run manifest training_protocol must be an object")
+    if development_validation:
+        config_record = source_manifest.get("config", {})
+        if (
+            config_record.get("sha256") != file_sha256(run_dir / "config.yaml")
+            or training_protocol.get("verified_input_manifest_sha256") != verified_input_sha256
+        ):
+            raise ValueError("development reanalysis source identity differs")
     checkpoint_algo = str(training_protocol.get("algorithm", "ppo")).strip().lower()
     if checkpoint_algo not in {"ppo", "sac"}:
         raise ValueError(f"unsupported source checkpoint algorithm: {checkpoint_algo!r}")
@@ -1285,8 +1307,10 @@ def main() -> None:
     write_text_atomic(training_log_path, json.dumps(training_log, indent=2))
 
     manifest = {
-        "artifact_role": "historical_reanalysis",
-        "historical_holdout_inspected": True,
+        "artifact_role": "development_validation"
+        if development_validation
+        else "historical_reanalysis",
+        "historical_holdout_inspected": not development_validation,
         "evaluation_provenance": build_evaluation_provenance(repository_root(__file__)),
         "source_run": str(run_dir.resolve()),
         "source_config_sha256": (
@@ -1386,7 +1410,7 @@ def main() -> None:
             "source_run_manifest_sha256": source_manifest_hash,
             "checkpoint_sha256": file_sha256(ckpt_path),
             "dataset_parity_disposition": dataset_parity_disposition,
-            "historical_holdout_inspected": True,
+            "historical_holdout_inspected": not development_validation,
         },
     )
     log.info("Done. Reanalysis artifacts written to: %s", output_dir)

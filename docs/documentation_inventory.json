@@ -1,5 +1,5 @@
 {
-  "page_count": 484,
+  "page_count": 486,
   "pages": [
     {
       "links": [
@@ -151,12 +151,12 @@
     },
     {
       "links": [
-        "../../../../artifacts/atomic.py#L116",
+        "../../../../artifacts/atomic.py#L215",
         "../../../../tests/integration/parity/test_manifest_persistence.py#L43",
         "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L174",
-        "../../../../artifacts/atomic.py#L82",
+        "../../../../artifacts/atomic.py#L181",
         "../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L173",
-        "../../../../artifacts/atomic.py#L137"
+        "../../../../artifacts/atomic.py#L236"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/artifacts/artifacts__atomic.md",
@@ -534,8 +534,9 @@
     },
     {
       "links": [
-        "../../../../configuration/hashing.py#L23",
-        "../../../../tests/unit/configuration/test_configuration_helpers.py#L19"
+        "../../../../configuration/hashing.py#L37",
+        "../../../../tests/unit/configuration/test_configuration_helpers.py#L19",
+        "../../../../training/configuration/studio_checkpoint.py#L97"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/configuration/configuration__hashing.md",
@@ -606,7 +607,7 @@
         "../../../../tests/unit/decisioning/test_action_schema_config.py#L30",
         "../../../../decisioning/actions.py#L106",
         "../../../../decisioning/actions.py#L289",
-        "../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L817",
+        "../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L839",
         "../../../../decisioning/actions.py#L74",
         "../../../../tests/integration/parity/test_native_decisioning_fixture.py#L714",
         "../../../../tests/integration/parity/test_native_decisioning_fixture.py#L1480",
@@ -1216,7 +1217,7 @@
     {
       "links": [
         "../../../../evaluation/metrics/performance.py#L61",
-        "../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L408",
+        "../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L412",
         "../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L181",
         "../../../../evaluation/metrics/performance.py#L913",
         "../../../../tests/unit/evaluation/ledger_engine_support.py#L198",
@@ -1235,7 +1236,7 @@
         "../../../../evaluation/metrics/performance.py#L227",
         "../../../../evaluation/reporting/run_summary.py#L482",
         "../../../../evaluation/metrics/performance.py#L61",
-        "../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L408",
+        "../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L412",
         "../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L181",
         "../../../../evaluation/metrics/performance.py#L913",
         "../../../../tests/unit/evaluation/ledger_engine_support.py#L198",
@@ -1359,7 +1360,7 @@
         "../../../../tests/unit/evaluation/test_evaluation_manifest.py#L84",
         "../../../../evaluation/reporting/evaluation_manifest.py#L75",
         "../../../../tests/unit/evaluation/test_evaluation_manifest.py#L37",
-        "../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L1382"
+        "../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L1406"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/evaluation/evaluation__reporting__evaluation_manifest.md",
@@ -1525,7 +1526,7 @@
         "../../../../tests/unit/evaluation/test_sampled_episodes.py#L93",
         "../../../../evaluation/rollout/sampled_episodes.py#L144",
         "../../../../tests/unit/evaluation/test_sampled_episodes.py#L114",
-        "../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L1270"
+        "../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L1292"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/evaluation/evaluation__rollout__sampled_episodes.md",
@@ -1653,6 +1654,25 @@
       "section": "api",
       "status": "current",
       "title": "Evaluation \u00b7 `market_data.splits.walkforward`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../experiments/hpo/walkforward_hpo.py#L42",
+        "../../../../experiments/hpo/walkforward_hpo.py#L136",
+        "../../../../experiments/hpo/walkforward_hpo.py#L15",
+        "../../../../experiments/hpo/walkforward_hpo.py#L52",
+        "../../../../experiments/hpo/walkforward_hpo.py#L156",
+        "../../../../experiments/hpo/walkforward_hpo.py#L83"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/experiments/experiments__hpo__walkforward_hpo.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Experiments \u00b7 `hpo.walkforward_hpo`",
       "type": "reference"
     },
     {
@@ -1796,7 +1816,7 @@
         "../../../../experiments/tracking/mlflow_adapter.py#L29",
         "../../../../experiments/tracking/mlflow_adapter.py#L117",
         "../../../../experiments/tracking/mlflow_adapter.py#L128",
-        "../../../../experiments/runs/execution.py#L1739",
+        "../../../../experiments/runs/execution.py#L1740",
         "../../../../experiments/tracking/mlflow_adapter.py#L44",
         "../../../../experiments/tracking/mlflow_adapter.py#L156"
       ],
@@ -1944,13 +1964,13 @@
         "../../../../features/pipeline/feature_cache_identity.py#L23",
         "../../../../tests/integration/test_pipeline_splits.py#L362",
         "../../../../tests/unit/features/test_feature_source_identity.py#L123",
-        "../../../../features/pipeline/feature_cache_identity.py#L282",
+        "../../../../features/pipeline/feature_cache_identity.py#L284",
         "../../../../tests/unit/features/test_futures_feature_identity.py#L51",
         "../../../../tests/unit/features/test_futures_feature_identity.py#L111",
         "../../../../features/pipeline/feature_cache_identity.py#L23",
         "../../../../tests/integration/test_pipeline_splits.py#L362",
         "../../../../tests/unit/features/test_feature_source_identity.py#L123",
-        "../../../../features/pipeline/feature_cache_identity.py#L282",
+        "../../../../features/pipeline/feature_cache_identity.py#L284",
         "../../../../tests/unit/features/test_futures_feature_identity.py#L51",
         "../../../../tests/unit/features/test_futures_feature_identity.py#L111"
       ],
@@ -1966,10 +1986,10 @@
     },
     {
       "links": [
-        "../../../../features/pipeline/feature_matrix_builder.py#L236",
+        "../../../../features/pipeline/feature_matrix_builder.py#L253",
         "../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L80",
         "../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L135",
-        "../../../../features/pipeline/feature_matrix_builder.py#L236",
+        "../../../../features/pipeline/feature_matrix_builder.py#L253",
         "../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L80",
         "../../../../tests/unit/features/test_feature_matrix_builder_remaining_contracts.py#L135"
       ],
@@ -2032,10 +2052,10 @@
       "links": [
         "../../../../features/pipeline/session_context_features.py#L8",
         "../../../../tests/unit/features/test_fold_normalize.py#L198",
-        "../../../../features/pipeline/feature_matrix_builder.py#L989",
+        "../../../../features/pipeline/feature_matrix_builder.py#L1087",
         "../../../../features/pipeline/session_context_features.py#L8",
         "../../../../tests/unit/features/test_fold_normalize.py#L198",
-        "../../../../features/pipeline/feature_matrix_builder.py#L989"
+        "../../../../features/pipeline/feature_matrix_builder.py#L1087"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__pipeline__session_context_features.md",
@@ -2065,7 +2085,7 @@
     {
       "links": [
         "../../../../features/po3/entries.py#L11",
-        "../../../../features/pipeline/feature_matrix_builder.py#L639"
+        "../../../../features/pipeline/feature_matrix_builder.py#L694"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/features/features__po3__entries.md",
@@ -3254,7 +3274,7 @@
         "../../../../tests/unit/learning/test_learning_contracts.py#L63",
         "../../../../learning/contracts.py#L60",
         "../../../../tests/unit/learning/test_learning_contracts.py#L38",
-        "../../../../learning/rl/learner.py#L94",
+        "../../../../learning/rl/learner.py#L95",
         "../../../../learning/contracts.py#L97",
         "../../../../learning/contracts.py#L100",
         "../../../../tests/unit/learning/test_learning_contracts.py#L51"
@@ -3787,7 +3807,7 @@
         "../../../../market_data/loading/bars.py#L78",
         "../../../../tests/integration/test_loader.py#L20",
         "../../../../tests/integration/test_loader.py#L35",
-        "../../../../market_data/loading/bars.py#L204",
+        "../../../../market_data/loading/bars.py#L324",
         "../../../../tests/unit/market_data/test_ticks.py#L1203",
         "../../../../tests/unit/market_data/test_ticks.py#L1264",
         "../../../../market_data/loading/bars.py#L78",
@@ -3966,7 +3986,7 @@
         "../../../../tests/integration/backtest/test_agent_selected_entry_execution.py#L2006",
         "../../../../tests/integration/backtest/test_news_spike_guard_backtest.py#L52",
         "../../../../market_data/news/guard.py#L371",
-        "../../../../simulation/backtest/event_driven_backtest.py#L1438",
+        "../../../../simulation/backtest/event_driven_backtest.py#L1452",
         "../../../../simulation/environment/observation_arrays_initialization.py#L342",
         "../../../../market_data/news/guard.py#L249",
         "../../../../market_data/news/guard.py#L156",
@@ -3975,7 +3995,7 @@
         "../../../../tests/unit/market_data/test_news_guard.py#L348",
         "../../../../market_data/news/guard.py#L50",
         "../../../../tests/unit/market_data/test_news_guard.py#L269",
-        "../../../../simulation/backtest/event_driven_backtest.py#L1450",
+        "../../../../simulation/backtest/event_driven_backtest.py#L1464",
         "../../../../market_data/news/guard.py#L109",
         "../../../../tests/unit/market_data/test_news_guard.py#L71",
         "../../../../tests/unit/market_data/test_news_guard.py#L92",
@@ -3997,7 +4017,7 @@
       "links": [
         "../../../../market_data/splits/definitions.py#L394",
         "../../../../tests/unit/market_data/test_data_split.py#L95",
-        "../../../../evaluation/reanalysis/datasets.py#L152",
+        "../../../../evaluation/reanalysis/datasets.py#L182",
         "../../../../market_data/splits/definitions.py#L431",
         "../../../../tests/unit/experiments/test_experiment_run_policy_overrides.py#L158",
         "../../../../tests/unit/market_data/test_data_split.py#L167",
@@ -4015,16 +4035,16 @@
         "../../../../market_data/splits/definitions.py#L249",
         "../../../../market_data/splits/definitions.py#L394",
         "../../../../tests/unit/market_data/test_data_split.py#L95",
-        "../../../../evaluation/reanalysis/datasets.py#L152",
+        "../../../../evaluation/reanalysis/datasets.py#L182",
         "../../../../market_data/splits/definitions.py#L415",
         "../../../../tests/unit/market_data/test_data_split.py#L146",
-        "../../../../evaluation/reanalysis/datasets.py#L157",
+        "../../../../evaluation/reanalysis/datasets.py#L187",
         "../../../../market_data/splits/definitions.py#L431",
         "../../../../tests/unit/experiments/test_experiment_run_policy_overrides.py#L158",
         "../../../../tests/unit/market_data/test_data_split.py#L167",
         "../../../../market_data/splits/definitions.py#L321",
         "../../../../tests/unit/market_data/test_data_split.py#L122",
-        "../../../../evaluation/reanalysis/datasets.py#L274",
+        "../../../../evaluation/reanalysis/datasets.py#L316",
         "../../../../market_data/splits/definitions.py#L163",
         "../../../../market_data/splits/definitions.py#L262",
         "../../../../tests/integration/test_scripts_smoke.py#L250",
@@ -4120,7 +4140,8 @@
         "../../../../market_data/transforms/session_schedule.py#L55",
         "../../../../tests/unit/market_data/test_futures_calendar.py#L397",
         "../../../../market_data/transforms/session_schedule.py#L14",
-        "../../../../features/pipeline/feature_matrix_builder.py#L447"
+        "../../../../features/pipeline/feature_matrix_builder.py#L502",
+        "../../../../market_data/transforms/live_bar_calendar.py#L157"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/market_data/market_data__transforms__session_schedule.md",
@@ -4489,7 +4510,7 @@
     },
     {
       "links": [
-        "../../../../simulation/backtest/event_driven_backtest.py#L651",
+        "../../../../simulation/backtest/event_driven_backtest.py#L652",
         "../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L55",
         "../../../../tests/unit/simulation/test_backtest_execution_contracts.py#L294"
       ],
@@ -4657,16 +4678,16 @@
         "../../../../simulation/environment/observations/schema.py#L413",
         "../../../../simulation/environment/observations/schema.py#L61",
         "../../../../tests/unit/features/test_pd_context.py#L204",
-        "../../../../simulation/backtest/event_driven_backtest.py#L1558",
+        "../../../../simulation/backtest/event_driven_backtest.py#L1572",
         "../../../../simulation/environment/observations/schema.py#L680",
         "../../../../simulation/environment/observations/schema.py#L127",
         "../../../../tests/unit/simulation/test_environment/test_mtf_windows.py#L30",
         "../../../../simulation/environment/observations/schema.py#L45",
-        "../../../../simulation/backtest/event_driven_backtest.py#L1713",
+        "../../../../simulation/backtest/event_driven_backtest.py#L1727",
         "../../../../simulation/environment/observations/runtime.py#L508",
         "../../../../simulation/environment/observations/schema.py#L91",
         "../../../../evaluation/reanalysis/validation.py#L119",
-        "../../../../simulation/backtest/event_driven_backtest.py#L1391",
+        "../../../../simulation/backtest/event_driven_backtest.py#L1405",
         "../../../../simulation/environment/observations/schema.py#L148",
         "../../../../tests/unit/simulation/test_environment/test_mtf_windows.py#L305",
         "../../../../tests/unit/simulation/test_environment/test_mtf_windows.py#L317"
@@ -4694,7 +4715,7 @@
         "../../../../evaluation/rollout/matched_setup_baselines.py#L384",
         "../../../../simulation/environment/trading_environment_factory.py#L139",
         "../../../../simulation/environment/trading_environment_factory.py#L320",
-        "../../../../training/runner/backtest.py#L199",
+        "../../../../training/runner/backtest.py#L224",
         "../../../../simulation/environment/trading_environment_factory.py#L464",
         "../../../../simulation/environment/trading_environment_factory.py#L420",
         "../../../../simulation/environment/trading_environment_factory.py#L893",
@@ -5430,6 +5451,25 @@
     },
     {
       "links": [
+        "../../../../trading/portfolio/allocator.py#L61",
+        "../../../../trading/portfolio/allocator.py#L184",
+        "../../../../trading/portfolio/allocator.py#L37",
+        "../../../../trading/portfolio/allocator.py#L13",
+        "../../../../trading/portfolio/allocator.py#L74",
+        "../../../../trading/portfolio/allocator.py#L149"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/trading/trading__portfolio__allocator.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "Trading \u00b7 `portfolio.allocator`",
+      "type": "reference"
+    },
+    {
+      "links": [
         "../../../../trading/positions/multi_tp.py#L114",
         "../../../../trading/positions/multi_tp.py#L58",
         "../../../../trading/positions/multi_tp.py#L12",
@@ -5834,12 +5874,12 @@
         "../../../../training/artifacts/manifests.py#L19",
         "../../../../training/artifacts/aggregation.py#L242",
         "../../../../training/artifacts/manifests.py#L222",
-        "../../../../training/artifacts/manifests.py#L618",
+        "../../../../training/artifacts/manifests.py#L620",
         "../../../../tests/unit/training/test_training_reporting_contracts.py#L91",
         "../../../../training/artifacts/manifests.py#L276",
         "../../../../tests/unit/models/test_trade_setup_observation_schema.py#L44",
         "../../../../tests/unit/models/test_trade_setup_observation_schema.py#L114",
-        "../../../../training/artifacts/manifests.py#L636",
+        "../../../../training/artifacts/manifests.py#L638",
         "../../../../tests/unit/training/test_training_reporting_contracts.py#L92",
         "../../../../training/artifacts/manifests.py#L409",
         "../../../../training/artifacts/manifests.py#L434",
@@ -7670,8 +7710,8 @@
         "../../artifacts/promotion.py#L105",
         "../../artifacts/promotion.py#L182",
         "../../artifacts/config_snapshot.py#L13",
-        "../../artifacts/atomic.py#L116",
-        "../../artifacts/atomic.py#L82",
+        "../../artifacts/atomic.py#L215",
+        "../../artifacts/atomic.py#L181",
         "../../artifacts/blobs.py#L87",
         "../../artifacts/blobs.py#L99",
         "../../artifacts/blobs.py#L121",
@@ -7725,7 +7765,7 @@
         "../../configuration/schema.py#L52",
         "../../configuration/paths.py#L8",
         "../../configuration/configuration_loader.py#L134",
-        "../../configuration/hashing.py#L23",
+        "../../configuration/hashing.py#L37",
         "../../configuration/configuration_loader.py#L30",
         "../../configuration/configuration_loader.py#L51",
         "../../configuration/configuration_loader.py#L104",
@@ -8041,6 +8081,10 @@
         "../../evaluation/rollout/technical_rule_setup.py#L170",
         "../../evaluation/rollout/technical_rule_setup.py#L188",
         "../../evaluation/rollout/technical_rule_setup.py#L196",
+        "../../experiments/hpo/walkforward_hpo.py#L42",
+        "../../experiments/hpo/walkforward_hpo.py#L15",
+        "../../experiments/hpo/walkforward_hpo.py#L52",
+        "../../experiments/hpo/walkforward_hpo.py#L83",
         "../../experiments/orchestration/weekly.py#L21",
         "../../experiments/orchestration/weekly.py#L36",
         "../../experiments/orchestration/weekly.py#L167",
@@ -8083,13 +8127,13 @@
         "../../features/contracts.py#L51",
         "../../features/pipeline/schema.py#L134",
         "../../features/context/reachability.py#L201",
-        "../../features/pipeline/feature_matrix_builder.py#L236",
+        "../../features/pipeline/feature_matrix_builder.py#L253",
         "../../features/po3/fvg.py#L28",
         "../../features/po3/entries.py#L11",
         "../../features/pipeline/walkforward_feature_fitting.py#L118",
         "../../features/pipeline/session_context_features.py#L8",
         "../../features/pipeline/feature_cache_identity.py#L23",
-        "../../features/pipeline/feature_cache_identity.py#L282",
+        "../../features/pipeline/feature_cache_identity.py#L284",
         "../../features/input_view.py#L11",
         "../../features/pipeline/schema.py#L186",
         "../../features/pipeline/schema.py#L214",
@@ -8106,11 +8150,11 @@
         "../../features/pipeline/schema.py#L134",
         "../../features/pipeline/normalization.py#L117",
         "../../features/context/reachability.py#L201",
-        "../../features/pipeline/feature_matrix_builder.py#L236",
+        "../../features/pipeline/feature_matrix_builder.py#L253",
         "../../features/pipeline/walkforward_feature_fitting.py#L118",
         "../../features/pipeline/session_context_features.py#L8",
         "../../features/pipeline/feature_cache_identity.py#L23",
-        "../../features/pipeline/feature_cache_identity.py#L282",
+        "../../features/pipeline/feature_cache_identity.py#L284",
         "../../features/pipeline/normalization.py#L45",
         "../../features/pipeline/normalization.py#L177",
         "../../features/pipeline/schema.py#L186",
@@ -8585,7 +8629,7 @@
         "../../market_data/loading/futures_bars.py#L21",
         "../../market_data/loading/ticks.py#L1289",
         "../../market_data/loading/tick_book_pipeline.py#L23",
-        "../../market_data/loading/bars.py#L204",
+        "../../market_data/loading/bars.py#L324",
         "../../market_data/loading/bars.py#L78",
         "../../market_data/loading/futures_bars.py#L42",
         "../../market_data/loading/market_data_ingestion.py#L156",
@@ -8693,7 +8737,7 @@
         "../../models/runtime/precision.py#L13",
         "../../simulation/contracts/transition.py#L13",
         "../../simulation/environment/env.py#L46",
-        "../../simulation/backtest/event_driven_backtest.py#L651",
+        "../../simulation/backtest/event_driven_backtest.py#L652",
         "../../simulation/backtest/cross_validation/strategies/cross_over.py#L4",
         "../../simulation/backtest/cross_validation/strategies/macd_strategy.py#L121",
         "../../simulation/backtest/cross_validation/strategies/macd_strategy.py#L6",
@@ -8922,6 +8966,11 @@
         "../../trading/policy/config.py#L78",
         "../../trading/policy/config.py#L224",
         "../../trading/policy/config.py#L158",
+        "../../trading/portfolio/allocator.py#L61",
+        "../../trading/portfolio/allocator.py#L37",
+        "../../trading/portfolio/allocator.py#L13",
+        "../../trading/portfolio/allocator.py#L74",
+        "../../trading/portfolio/allocator.py#L149",
         "../../trading/positions/multi_tp.py#L114",
         "../../trading/positions/multi_tp.py#L58",
         "../../trading/positions/multi_tp.py#L12",
@@ -9014,9 +9063,9 @@
         "../../training/artifacts/logging.py#L11",
         "../../training/artifacts/manifests.py#L44",
         "../../training/artifacts/manifests.py#L19",
-        "../../training/artifacts/manifests.py#L618",
+        "../../training/artifacts/manifests.py#L620",
         "../../training/artifacts/manifests.py#L276",
-        "../../training/artifacts/manifests.py#L636",
+        "../../training/artifacts/manifests.py#L638",
         "../../training/artifacts/aggregation.py#L30",
         "../../training/artifacts/manifests.py#L409",
         "../../training/artifacts/manifests.py#L434",

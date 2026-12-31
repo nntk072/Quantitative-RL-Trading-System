@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `features.pipeline.feature
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:236](../../../../features/pipeline/feature_matrix_builder.py#L236)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:253](../../../../features/pipeline/feature_matrix_builder.py#L253)
 
 **Inputs and outputs:**
 
@@ -127,7 +127,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the full feature matrix for the primary instrument.
 
-**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:236](../../../../features/pipeline/feature_matrix_builder.py#L236)
+**Exact API:** {py:obj}`features.pipeline.feature_matrix_builder.build_features` · **Source:** [features/pipeline/feature_matrix_builder.py:253](../../../../features/pipeline/feature_matrix_builder.py#L253)
 
 **Inputs and outputs:**
 

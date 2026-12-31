@@ -313,6 +313,10 @@ def test_resume_preparation_validates_model_contracts_and_only_learns_remaining_
         "device": "cpu",
         "algo": "ppo",
         "require_receipt": False,
+        "expected_identity": None,
+        "maximum_timesteps": None,
+        "expected_checkpoint_sha256": None,
+        "expected_receipt_sha256": None,
     }
     assert calls[3][3]["allow_legacy_v1"] is True
     assert runner.callbacks == [checkpoint_callback, "episode"]

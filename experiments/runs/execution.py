@@ -10,7 +10,6 @@ import argparse
 import contextlib
 import csv
 import datetime as dt
-import fcntl
 import hashlib
 import json
 import math
@@ -1047,9 +1046,11 @@ def main(*, tracking_client: MlflowProjectionClient | None = None) -> int:
     )
     out = experiment_run_artifacts.root
     experiment_run_artifacts.ensure_controller_directories()
+    from artifacts.atomic import lock_file_handle
+
     lock = experiment_run_artifacts.controller_lock.open("w")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lock_file_handle(lock, non_blocking=True)
     except BlockingIOError:
         raise RuntimeError("another controller owns this experiment run") from None
     archived_bootstrap = archive_initial_checkpoints(out, initial_checkpoints)

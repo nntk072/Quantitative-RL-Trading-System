@@ -524,6 +524,8 @@ def training_protocol_manifest(
                 cfg.get("constrained_rl", {}).get("cost_discount_gamma", 1.0)
             ),
         },
+        "study_id": getattr(args, "registered_study_id", None),
+        "verified_input_manifest_sha256": getattr(args, "verified_input_sha256", None),
         "seed": int(seed),
         "algorithm": algo,
         "worker_seeds": [int(seed + index) for index in range(n_envs)],

@@ -319,6 +319,8 @@ source_scopes:
   - trading.execution_quotes_and_costs
   - trading.policy_signals_and_baselines
   - trading.frozen_finalist_robustness
+- {path: trading/portfolio/__init__.py, study_ids: [trading.sizing_orders_and_position_lifecycle]}
+- {path: trading/portfolio/allocator.py, study_ids: [trading.sizing_orders_and_position_lifecycle]}
 config_paths:
 - config/base/default.yaml
 - config/strategies/po3_ifvg.yaml

@@ -96,7 +96,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1438)
+1. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1452)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -346,7 +346,7 @@ def test_load_release_times_reads_utc_column(tmp_path: Path) -> None:
     assert load_release_times(path) == [datetime(2025, 2, 7, 13, 30, tzinfo=UTC)]
 ```
 
-2. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1450)
+2. [production caller: `run_backtest`](../../../../simulation/backtest/event_driven_backtest.py#L1464)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

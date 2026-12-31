@@ -138,6 +138,17 @@ def build_train_parser() -> argparse.ArgumentParser:
         help="Run one resumable survival qualification work unit",
     )
     parser.add_argument("--survival-campaign-id", default=None)
+    parser.add_argument("--verified-input-manifest", default=None)
+    parser.add_argument("--verified-input-sha256", default=None)
+    parser.add_argument("--registered-study-id", default=None)
+    parser.add_argument(
+        "--studio-resume-fold",
+        type=int,
+        default=None,
+        help="Resume one registered walk-forward fold from a pinned checkpoint",
+    )
+    parser.add_argument("--resume-checkpoint-sha256", default=None)
+    parser.add_argument("--resume-receipt-sha256", default=None)
     parser.add_argument("--expected-data-manifest-sha256", default=None)
     parser.add_argument(
         "--futures-dataset-path",

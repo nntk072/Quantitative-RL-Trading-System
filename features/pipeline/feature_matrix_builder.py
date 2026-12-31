@@ -8,7 +8,6 @@ bar closes, preserving causal timing for the simulation and live consumers.
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -20,7 +19,7 @@ import numpy as np
 import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
-from artifacts.atomic import write_json_atomic, write_text_atomic
+from artifacts.atomic import exclusive_file_lock, write_json_atomic, write_text_atomic
 from configuration.paths import repository_root
 from features.context.entry_ideas import build_entry_idea_features
 from features.context.liquidity import detect_bos, detect_liquidity_sweeps, detect_mss
@@ -62,6 +61,7 @@ from features.po3.entries import build_po3_phase_features
 from features.po3.fvg import build_fvg_zone_features
 from features.po3.fvg_detection import FVGConfig
 from features.po3.trigger_rules import detect_po3_entries
+from features.promoted import bar_history_identity, expression_bindings, expression_frame
 from features.technical.indicators import (
     atr,
     build_indicators,
@@ -133,6 +133,8 @@ def _normalization_configuration_sha256(
             if OmegaConf.is_config(feature_cfg)
             else feature_cfg
         )
+        if isinstance(payload["features"], dict) and not payload["features"].get("expressions"):
+            payload["features"].pop("live_source", None)
         payload["strategy"] = (
             OmegaConf.to_container(strategy_cfg, resolve=True)
             if OmegaConf.is_config(strategy_cfg)
@@ -233,6 +235,21 @@ def _source_normalized_timeframes(feat_cfg: Any) -> list[str]:
     return []
 
 
+def _expression_config_list(config: Any) -> list[dict[str, Any]]:
+    """Resolve expression configuration into validated mappings.
+
+    Args:
+        config: Expression configuration to resolve and validate.
+
+    Returns:
+        Validated expression bindings as a list of mappings.
+    """
+    values = OmegaConf.to_container(config, resolve=True)
+    if not isinstance(values, list) or not all(isinstance(item, dict) for item in values):
+        raise ValueError("expression configuration must be a list of mappings")
+    return values
+
+
 def build_features(
     primary: pd.DataFrame,
     secondary: pd.DataFrame | None = None,
@@ -327,6 +344,26 @@ def build_features(
         timeframe_available_at=timeframe_available_at,
         timeframe_source_complete=timeframe_source_complete,
     )
+    promoted = bool(cfg is not None and OmegaConf.select(cfg, "features.expressions", default=[]))
+    if promoted and train_mask is None and fitted_normalization_state is None:
+        raise ValueError("promoted features require a training mask or pinned normalization fit")
+    if promoted:
+        from market_data.transforms.live_bar_calendar import live_source_contract
+
+        promoted_source = live_source_contract(cfg, repository_root(__file__))
+        if (
+            fitted_normalization_state is not None
+            and fitted_normalization_state.get("promoted_live_source") != promoted_source
+        ):
+            raise ValueError("promoted feature live source differs from fitted state")
+    if promoted and fitted_normalization_state is not None:
+        # A rebuilt matrix belongs to its exact fit, even when the caller reuses a cache path.
+        fit_bytes = json.dumps(
+            fitted_normalization_state, sort_keys=True, separators=(",", ":")
+        ).encode()
+        expected_hash = hashlib.sha256(
+            expected_hash.encode() + hashlib.sha256(fit_bytes).digest()
+        ).hexdigest()[:16]
     normalization_window = (
         int(cfg.features.zscore_window) if cfg is not None and "features" in cfg else 252
     )
@@ -356,6 +393,15 @@ def build_features(
             raise ValueError("feature normalization state mode differs from the requested mode")
         if fitted_normalization_state.get("window") != normalization_window:
             raise ValueError("feature normalization state window differs from the effective config")
+        if cfg is not None and OmegaConf.select(cfg, "features.expressions", default=[]):
+            state_payload = {
+                k: v for k, v in fitted_normalization_state.items() if k != "state_sha256"
+            }
+            digest = hashlib.sha256(
+                json.dumps(state_payload, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
+            if fitted_normalization_state.get("state_sha256") != digest:
+                raise ValueError("promoted feature normalization state checksum differs")
         stages = fitted_normalization_state.get("stages")
         if not isinstance(stages, dict):
             raise ValueError("feature normalization state must contain stage fits")
@@ -407,6 +453,15 @@ def build_features(
                     and all(isinstance(fit, dict) for fit in source_fits)
                     and _normalization_state_respects_training_mask(cached_state, train_mask)
                 )
+                if cfg is not None and OmegaConf.select(cfg, "features.expressions", default=[]):
+                    payload = {k: v for k, v in cached_state.items() if k != "state_sha256"}
+                    state_ready = (
+                        state_ready
+                        and cached_state.get("state_sha256")
+                        == hashlib.sha256(
+                            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+                        ).hexdigest()
+                    )
             except (OSError, json.JSONDecodeError, TypeError, ValueError):
                 state_ready = False
         audit_ready = requested_reference_mode != "htf_confirmed" or (
@@ -695,6 +750,49 @@ def build_features(
                     if str(column).startswith("M1_")
                 }
             )
+
+    bindings = expression_bindings(
+        _expression_config_list(feat_cfg.expressions)
+        if feat_cfg is not None and feat_cfg.get("expressions")
+        else []
+    )
+    if bindings and fitted_normalization_state is not None:
+        history = fitted_normalization_state.get("expression_history", {})
+        cutoff_value = fitted_normalization_state.get("expression_history_cutoff")
+        if cutoff_value is None:
+            raise ValueError("promoted feature fit requires a history cutoff")
+        cutoff = pd.Timestamp(cutoff_value)
+        if pd.isna(cutoff) or not history:
+            raise ValueError("promoted feature fit requires pinned source history")
+        for tf, identity in history.items():
+            frame = primary if tf == "M1" else (timeframe_bars or {}).get(tf)
+            if frame is None or bar_history_identity(frame, tf, cutoff) != identity:
+                raise ValueError(f"promoted feature {tf} source history differs from fitted state")
+    for binding in bindings:
+        tf = binding["timeframe"]
+        selected = [binding]
+        source_bars = primary if tf == "M1" else (timeframe_bars or {}).get(tf)
+        if source_bars is None or source_bars.empty:
+            raise ValueError(f"expression feature requires supplied native {tf} bars")
+        if fitted_normalization_state is not None:
+            history = fitted_normalization_state.get("expression_history_start", {})
+            if history.get(tf) != str(source_bars.index[0]):
+                raise ValueError(f"expression feature requires original {tf} history anchor")
+        if tf == "M1":
+            block = expression_frame(primary, selected)
+            if set(block.columns).intersection(feat.columns):
+                raise ValueError("expression feature collides with existing columns")
+            feat = pd.concat([feat, block], axis=1)
+        else:
+            if source_bars.empty:
+                raise ValueError(f"expression feature requires supplied native {tf} bars")
+            if resolved_asset_class == "futures" and (
+                tf not in (timeframe_available_at or {})
+                or tf not in (timeframe_source_complete or {})
+            ):
+                raise ValueError(f"expression feature requires complete futures {tf} availability")
+            block = expression_frame(source_bars, selected)
+            feat = align_blocks(feat, {tf: block})
 
     # EMA price levels are compared with raw prices by exit logic; keep them
     # out of the z-score so the exit comparison sees the same units.
@@ -1073,8 +1171,7 @@ def build_features(
         lock_path = path.with_name(path.name + ".lock")
         hash_path = path.with_name(path.name + ".hash")
         logical_path = feature_cache_logical_path(path)
-        with open(lock_path, "a+", encoding="utf-8") as lock_handle:
-            fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX)
+        with exclusive_file_lock(lock_path):
             try:
                 feat.to_parquet(temporary_path)
                 hash_path.unlink(missing_ok=True)
@@ -1111,6 +1208,32 @@ def build_features(
         if futures_identity is not None:
             final_state["asset_class"] = "futures"
             final_state["futures_identity"] = futures_identity.to_metadata()
+        if bindings:
+            final_state["promoted_live_source"] = promoted_source
+            if train_mask is None:
+                raise ValueError("promoted feature fit requires a training mask")
+            final_state["expression_history_start"] = {
+                b["timeframe"]: str(
+                    (
+                        primary
+                        if b["timeframe"] == "M1"
+                        else (timeframe_bars or {})[b["timeframe"]]
+                    ).index[0]
+                )
+                for b in bindings
+            }
+            last_train = pd.Timestamp(train_mask.index[train_mask][-1])
+            cutoff = last_train + pd.Timedelta(minutes=1)
+            history_frames = {**(timeframe_bars or {}), "M1": primary}
+            final_state["expression_history_cutoff"] = cutoff.isoformat()
+            final_state["expression_history"] = {
+                tf: bar_history_identity(frame, tf, cutoff)
+                for tf, frame in history_frames.items()
+                if len(frame) and (tf == "M1" or tf in {b["timeframe"] for b in bindings})
+            }
+            final_state["state_sha256"] = hashlib.sha256(
+                json.dumps(final_state, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
         if "matrix" not in captured_stages:  # pragma: no cover -- fresh fit always captures it
             raise RuntimeError("feature builder did not capture its matrix normalization fit")
         write_json_atomic(fit_state_path, final_state, default=None)

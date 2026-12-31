@@ -17,7 +17,7 @@ from features.input_view import FuturesFeatureIdentity
 
 # Increment when feature output or cache-key semantics change. A bump alone is insufficient:
 # cache identity also includes the content hash from feature_cache_content_hash.
-FEATURE_CACHE_VERSION = "v58-causal-source-print-availability"
+FEATURE_CACHE_VERSION = "v59-promoted-expression-bindings"
 
 
 def feature_cache_content_hash(
@@ -97,6 +97,8 @@ def feature_cache_content_hash(
         payload: dict[str, Any] = {}
         if hasattr(cfg, "features"):
             feature_payload = OmegaConf.to_container(cfg.features, resolve=True)
+            if isinstance(feature_payload, dict) and not feature_payload.get("expressions"):
+                feature_payload.pop("live_source", None)
             # False is the historical behavior, so keep its existing cache
             # identity. The opt-in treatment remains part of the hash.
             if (

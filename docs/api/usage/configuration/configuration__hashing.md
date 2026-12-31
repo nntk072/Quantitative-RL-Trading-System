@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `configuration.hashing`. S
 
 **Purpose:** Hash the canonical representation of a configuration mapping.
 
-**Exact API:** {py:obj}`configuration.hashing.config_sha256` · **Source:** [configuration/hashing.py:23](../../../../configuration/hashing.py#L23)
+**Exact API:** {py:obj}`configuration.hashing.config_sha256` · **Source:** [configuration/hashing.py:37](../../../../configuration/hashing.py#L37)
 
 **Inputs and outputs:**
 
@@ -43,7 +43,25 @@ def test_configuration_serialization_and_repository_path_helpers(tmp_path) -> No
         repository_root(tmp_path)
 ```
 
-These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+2. [production caller: `registered_checkpoint_identity`](../../../../training/configuration/studio_checkpoint.py#L97)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        raise ValueError("registered configuration must be a mapping")
+    if not all(isinstance(key, str) for key in (*resolved, *snapshot_cfg)):
+        raise ValueError("registered configuration keys must be strings")
+    if not isinstance(resolved, dict) or not isinstance(snapshot_cfg, dict):
+        raise ValueError("checkpoint configuration must be a mapping")
+    if config_sha256(resolved) != config_sha256(snapshot_cfg):
+        raise ValueError("checkpoint run snapshot differs from the resolved configuration")
+    start, end = evaluation_period_start(cfg), evaluation_input_end(cfg)
+    if not start or not end:
+        raise ValueError("registered checkpoint requires a development window")
+    return build_studio_checkpoint_identity(
+# … caller assertions omitted …
+```
 
 **Workflow context:**
 

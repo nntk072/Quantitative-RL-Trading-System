@@ -7,13 +7,20 @@ import hashlib
 import logging
 import time
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from artifacts.checkpoint_resume import write_checkpoint_receipt
+from artifacts.atomic import write_json_atomic
+from artifacts.checkpoint_resume import (
+    copy_checkpoint_artifact,
+    write_checkpoint_receipt,
+    write_fit_stop_latch,
+)
+from artifacts.identity import file_sha256
 from learning.rl.callback_action_stats import (
     _action_coordinate_names as _action_coordinate_names,
 )
@@ -24,6 +31,7 @@ from learning.rl.callback_action_stats import (
     _summarize_action_coordinates as _summarize_action_coordinates,
 )
 from learning.rl.checkpoint_runtime import (
+    collection_steps,
     serialize_training_runtime,
     training_runtime_path,
     write_training_runtime_payload,
@@ -133,18 +141,66 @@ if _SB3_AVAILABLE:
         The CSV is written to *log_path* when training ends.
         """
 
-        def __init__(self, log_path: str | Path, verbose: int = 0) -> None:
-            """Create the output directory and start with no rows.
+        def __init__(
+            self,
+            log_path: str | Path,
+            verbose: int = 0,
+            *,
+            live_seed: int | None = None,
+            target_steps: int | None = None,
+        ) -> None:
+            """Configure the final CSV and optional rollout-level live progress.
 
             Args:
-                log_path: CSV file written at training end. Parent directories are created now.
-                verbose: SB3 verbosity level.
+                log_path: Path to the training progress log.
+                verbose: Verbosity level for progress output.
+                live_seed: Seed whose progress is reported to the local interface.
+                target_steps: Total training transitions requested for the run.
             """
             super().__init__(verbose=verbose)
             self._log_path = Path(log_path)
             self._log_path.parent.mkdir(parents=True, exist_ok=True)
             self._rows: list[dict[str, Any]] = []
             self._episode_rewards: list[float] = []
+            self._live_seed = live_seed
+            self._target_steps = target_steps
+            self._previous_sample: tuple[int, str] | None = None
+
+        def _publish_progress(self, stage: str) -> None:
+            """Publish measured model steps for the current seed while fitting.
+
+            Args:
+                stage: Current stage or progress event.
+            """
+            if self._live_seed is None or not self._target_steps:
+                return
+            steps = int(self.num_timesteps)
+            stamp = datetime.now(UTC).isoformat()
+            previous = self._previous_sample
+            payload = {
+                "schema": "training-progress-v1",
+                "seed": self._live_seed,
+                "stage": stage,
+                "steps": steps,
+                "target_steps": self._target_steps,
+                "device_actual": str(self.model.device)
+                if getattr(self.model, "device", None) is not None
+                else None,
+                "observed_at_utc": stamp,
+                "previous_steps": previous[0] if previous else None,
+                "previous_at_utc": previous[1] if previous else None,
+            }
+            try:
+                write_json_atomic(
+                    self._log_path.with_name("training_progress.json"), payload, default=None
+                )
+            except OSError:
+                log.warning("Could not publish training progress", exc_info=True)
+            self._previous_sample = (steps, stamp)
+
+        def _on_training_start(self) -> None:
+            """Record the starting timestep for resumed and new fits."""
+            self._publish_progress("training")
 
         def _on_step(self) -> bool:
             """Collect the reward sum of each episode that finished this step.
@@ -177,9 +233,11 @@ if _SB3_AVAILABLE:
                 row["ep_rew_mean"] = float(np.mean(self._episode_rewards))
             self._episode_rewards = []
             self._rows.append(row)
+            self._publish_progress("training")
 
         def _on_training_end(self) -> None:
             """Write the recorded rows to the CSV when there are any."""
+            self._publish_progress("training_complete")
             if self._rows:
                 pd.DataFrame(self._rows).to_csv(self._log_path, index=False)
 
@@ -335,6 +393,7 @@ if _SB3_AVAILABLE:
             self._eval_env_factory = eval_env_factory
             self._eval_freq = int(eval_freq)
             self._best_model_path = Path(best_model_path)
+            self._best_model_sha256: str | None = None
             self._best_model_path.parent.mkdir(parents=True, exist_ok=True)
             self._n_eval_episodes = int(n_eval_episodes)
             self._next_eval_at = self._eval_freq
@@ -357,6 +416,7 @@ if _SB3_AVAILABLE:
             )
             self.consecutive_inactive_viability_evals = 0
             self.viability_failure_reason: str | None = None
+            self.stop_marker: Path | None = None
 
         def _on_step(self) -> bool:
             """Run evaluations when the timestep count crosses a threshold, then report the status.
@@ -380,6 +440,12 @@ if _SB3_AVAILABLE:
                 self._run_viability_eval()
                 while self._next_viability_eval_at <= self.num_timesteps:
                     self._next_viability_eval_at += self._viability_eval_freq
+            if self.viability_failure_reason is not None and self.stop_marker is not None:
+                write_fit_stop_latch(
+                    self.stop_marker,
+                    reason=self.viability_failure_reason,
+                    timestep=self.num_timesteps,
+                )
             return self.viability_failure_reason is None
 
         def _run_eval(self) -> None:
@@ -437,6 +503,8 @@ if _SB3_AVAILABLE:
                 self.best_n_trades = completed_trades
                 self.best_checkpoint_timestep = int(self.num_timesteps)
                 save_ppo_checkpoint(self.model, self._best_model_path)
+                best_file = Path(f"{self._best_model_path}.zip")
+                self._best_model_sha256 = file_sha256(best_file) if best_file.is_file() else None
                 self._has_best_checkpoint = True
                 if self.verbose:
                     print(
@@ -690,14 +758,43 @@ if _SB3_AVAILABLE:
             both checkpoints. With ``checkpoint_identity`` set, each one also gets a serialized
             runtime sidecar, and the same payload digest is recorded in its receipt.
             """
+            if self.checkpoint_identity and "studio_scope" in self.checkpoint_identity:
+                rollout = collection_steps(self.model)
+                step = int(self.num_timesteps)
+                budget = int(self.checkpoint_identity["requested_transitions"])
+                if (
+                    rollout <= 0
+                    or step <= 0
+                    or step >= budget
+                    or step % rollout
+                    or int(self.model.num_timesteps) != step
+                ):
+                    raise ValueError(
+                        "resumable checkpoint requires an updated rollout before the budget"
+                    )
             ckpt = self.save_path / f"{self.name_prefix}_{self.num_timesteps}_steps"
             save_ppo_checkpoint(self.model, ckpt)
             save_ppo_checkpoint(self.model, self.save_path / self.latest_name)
             if self.checkpoint_identity is not None:
-                runtime_payload = serialize_training_runtime(
-                    self.model,
-                    getattr(self.model, "_checkpoint_callback_root", self.parent),
-                )
+                callback_root = getattr(self.model, "_checkpoint_callback_root", self.parent)
+                if "studio_scope" in self.checkpoint_identity:
+                    callbacks = (
+                        callback_root
+                        if isinstance(callback_root, list)
+                        else getattr(callback_root, "callbacks", [callback_root])
+                    )
+                    for callback in callbacks:
+                        if (
+                            isinstance(callback, BestCheckpointEvalCallback)
+                            and callback._has_best_checkpoint
+                        ):
+                            best = Path(f"{callback._best_model_path}.zip")
+                            if not callback._best_model_sha256:
+                                raise ValueError("best checkpoint identity is unavailable")
+                            copy_checkpoint_artifact(
+                                best, Path(f"{ckpt}.zip.best.zip"), callback._best_model_sha256
+                            )
+                runtime_payload = serialize_training_runtime(self.model, callback_root)
                 runtime_digest = hashlib.sha256(runtime_payload).hexdigest()
                 for checkpoint in (
                     Path(f"{ckpt}.zip"),
@@ -735,11 +832,43 @@ if _SB3_AVAILABLE:
                 self._save_pending = False
                 self._save()
 
+        def _fit_latch_path(self) -> Path:
+            """Keep registered fold termination separate from the seed and other folds.
+
+            Returns:
+                Path to the terminal latch for this seed and fold.
+            """
+            if (
+                self.checkpoint_identity
+                and self.checkpoint_identity.get("phase") == "walk_forward_fold"
+            ):
+                return self.save_path / "fit_end_latch.json"
+            return self.save_path.parent / "fit_end_latch.json"
+
+        def _on_rollout_end(self) -> None:
+            """Latch the final rollout before SB3 performs its last optimizer update.
+
+            A process can die after that update and before training_end runs. Once the
+            budget has been collected, conservatively disallow resuming an older checkpoint.
+            """
+            if self.checkpoint_identity and "studio_scope" in self.checkpoint_identity:
+                budget = int(self.checkpoint_identity["requested_transitions"])
+                if self.num_timesteps >= budget:
+                    write_fit_stop_latch(
+                        self._fit_latch_path(),
+                        reason="training_budget_collected",
+                        timestep=self.num_timesteps,
+                    )
+
         def _on_training_end(self) -> None:
-            """Save a checkpoint that was crossed during the final rollout."""
-            if self._save_pending:
-                self._save_pending = False
-                self._save()
+            """Discard partial saves and latch the terminal state before returning to the runner."""
+            self._save_pending = False
+            if self.checkpoint_identity and "studio_scope" in self.checkpoint_identity:
+                write_fit_stop_latch(
+                    self._fit_latch_path(),
+                    reason="training_ended",
+                    timestep=self.num_timesteps,
+                )
 
     class EarlyAbortCallback(_Base):
         """Stop ``learn()`` on invalid metrics or configured hard-risk conditions.
@@ -778,6 +907,7 @@ if _SB3_AVAILABLE:
             self._episodes: list[dict[str, Any]] = []
             self._nonfinite = False
             self.reason: str | None = None
+            self.stop_marker: Path | None = None
 
         def _note_episode(self, ep: dict[str, Any]) -> None:
             """Record a finished episode and flag the run if a tracked value is not a finite number.
@@ -857,6 +987,8 @@ if _SB3_AVAILABLE:
             if reason is None:
                 return True
             self.reason = reason
+            if self.stop_marker is not None:
+                write_fit_stop_latch(self.stop_marker, reason=reason, timestep=self.num_timesteps)
             log.error("EARLY_ABORT %s at timestep=%s", reason, self.num_timesteps)
             return False
 

@@ -91,7 +91,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L447)
+1. [production caller: `build_features`](../../../../features/pipeline/feature_matrix_builder.py#L502)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -108,6 +108,26 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         or (OmegaConf.select(cfg, "session.timezone") if cfg is not None else None)
         or (OmegaConf.select(cfg, "session.tz") if cfg is not None else None)
         or (OmegaConf.select(cfg, "data.tz") if cfg is not None else None)
+# … caller assertions omitted …
+```
+
+2. [production caller: `expected_live_opens`](../../../../market_data/transforms/live_bar_calendar.py#L157)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    if timeframe not in _TIMEFRAME_DURATION:
+        raise ValueError("unsupported live calendar timeframe")
+    duration = _TIMEFRAME_DURATION[timeframe]
+    from market_data.transforms.session_schedule import scheduled_session_close_map
+
+    scheduled = scheduled_session_close_map(config)
+    pieces: list[pd.DatetimeIndex] = []
+    slot_count = 0
+    previous_end = start
+    for segment in calendar["segments"]:
+        opened, closed = _utc(segment["open"]), _utc(segment["close"])
 # … caller assertions omitted …
 ```
 

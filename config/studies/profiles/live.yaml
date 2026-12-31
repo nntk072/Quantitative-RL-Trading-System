@@ -92,6 +92,10 @@ source_scopes:
   - {path: live/operability/metrics.py, study_ids: [live.provider_and_execution_boundary]}
   - {path: live/operability/slo.py, study_ids: [live.provider_and_execution_boundary]}
   - {path: live/operability/watchdog.py, study_ids: [live.provider_and_execution_boundary, live.risk_authorization_and_state]}
+  - {path: live/control_plane/api.py, study_ids: [live.provider_and_execution_boundary, live.risk_authorization_and_state]}
+  - {path: live/operability/alerts.py, study_ids: [live.provider_and_execution_boundary, live.risk_authorization_and_state]}
+  - {path: live/operability/drift.py, study_ids: [live.provider_and_execution_boundary, live.risk_authorization_and_state]}
+  - {path: live/operability/tracing.py, study_ids: [live.provider_and_execution_boundary, live.risk_authorization_and_state]}
 config_paths: [config/base/default.yaml]
 test_paths: [tests/unit/live, tests/unit/integrations/mt5]
 studies:

@@ -316,3 +316,80 @@ def build_walk_forward_progress(
         "mean_sharpe_sample_count": len(sharpes),
         "mean_sharpe_fold_count": len(ordered),
     }
+
+
+def prepare_walk_forward_resume(
+    *,
+    source: Path,
+    destination: Path,
+    identity: dict[str, Any],
+    fold: int,
+    checkpoint: Path,
+) -> None:
+    """Copy verified completed fold evidence into a new output, preserving the source.
+
+    Args:
+        source: Original artifact or source file to read.
+        destination: New destination for the copied or restored artifacts.
+        identity: Content identity or revision identifying the requested artifact.
+        fold: Purged walk-forward fold being evaluated or resumed.
+        checkpoint: Pinned checkpoint identity or path for the interrupted fold.
+    """
+    from artifacts.atomic import write_bytes_atomic, write_json_atomic
+
+    source, destination = source.resolve(), destination.resolve()
+    expected = set(range(int(identity["wf_splits"])))
+    if (
+        source == destination
+        or destination.is_relative_to(source)
+        or source.is_relative_to(destination)
+        or fold not in expected
+    ):
+        raise ValueError("walk-forward resume requires a separate output and configured fold")
+    manifest = source / "run_manifest.json"
+    manifest_bytes = manifest.read_bytes()
+    if hashlib.sha256(manifest_bytes).hexdigest() != identity["run_manifest_sha256"]:
+        raise ValueError("walk-forward seed manifest changed")
+    records = load_walk_forward_progress(
+        source / "walk_forward.json",
+        identity=identity,
+        expected_fold_ids=expected,
+        receipts_dir=source / "walk_forward_folds",
+    )
+    if set(records) != set(range(fold)):
+        raise ValueError("walk-forward resume requires the complete preceding fold sequence")
+    if any(
+        (destination / name).exists()
+        for name in (
+            "run_manifest.json",
+            "walk_forward.json",
+            "walk_forward_folds",
+            "walk_forward_resume.json",
+        )
+    ):
+        raise ValueError("walk-forward resume output already contains evidence")
+    write_bytes_atomic(destination / "run_manifest.json", manifest_bytes)
+    for record in records.values():
+        _write_walk_forward_fold_receipt(
+            destination / "walk_forward_folds", identity=identity, record=record
+        )
+    progress = build_walk_forward_progress(
+        identity=identity,
+        expected_fold_ids=expected,
+        purge_bars=identity["purge_bars"],
+        embargo_bars=identity["embargo_bars"],
+        label_horizon_bars=identity["label_horizon_bars"],
+        folds=records,
+    )
+    write_json_atomic(destination / "walk_forward.json", progress)
+    write_json_atomic(
+        destination / "walk_forward_resume.json",
+        {
+            "schema": "studio-walk-forward-resume-v1",
+            "source_run": str(source),
+            "source_manifest_sha256": identity["run_manifest_sha256"],
+            "fold": fold,
+            "checkpoint": str(checkpoint.resolve()),
+            "checkpoint_sha256": _file_sha256(checkpoint),
+        },
+    )

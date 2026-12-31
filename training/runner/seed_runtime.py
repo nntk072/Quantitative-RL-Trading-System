@@ -6,6 +6,7 @@ import json
 import logging
 import math
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -383,6 +384,7 @@ class SeedRunner:
 
         timesteps = cfg.ppo.total_timesteps if not args.mvp else cfg.training.total_timesteps_mvp
         checkpoint_identity = None
+        resume_checkpoint_identity = None
         if getattr(args, "survival_campaign_phase", None) == "train_seed":
             checkpoint_identity = build_checkpoint_identity(
                 campaign_id=str(args.survival_campaign_id),
@@ -395,6 +397,35 @@ class SeedRunner:
                 fold=None,
                 requested_transitions=int(timesteps),
             )
+        elif getattr(args, "registered_study_id", None):
+            from evaluation.reporting.run_manifest import source_state
+            from training.configuration.studio_checkpoint import (
+                interrupted_studio_run,
+                registered_checkpoint_identity,
+            )
+
+            root = repository_root(__file__)
+            source = source_state(root)
+            if not source.get("available") or source.get("dirty_files") != []:
+                raise ValueError("registered checkpoint requires a clean source revision")
+            write_run_config_snapshot(seed_dir, cfg)
+            checkpoint_identity = registered_checkpoint_identity(
+                root=root,
+                run=seed_dir,
+                cfg=cfg,
+                args=args,
+                seed=int(seed),
+                source_commit=str(source["head"]),
+            )
+            if args.resume_checkpoint:
+                resume_checkpoint_identity = registered_checkpoint_identity(
+                    root=root,
+                    run=interrupted_studio_run(root, Path(args.resume_checkpoint)),
+                    cfg=cfg,
+                    args=args,
+                    seed=int(seed),
+                    source_commit=str(source["head"]),
+                )
         checkpoint_callback = _periodic_checkpoint_callback(
             cfg,
             seed_model_dir,
@@ -416,6 +447,14 @@ class SeedRunner:
                 device=device,
                 algo=str(args.algo),
                 require_receipt=(checkpoint_identity is not None),
+                expected_identity=(
+                    resume_checkpoint_identity
+                    if getattr(args, "registered_study_id", None)
+                    else checkpoint_identity
+                ),
+                maximum_timesteps=int(timesteps) if checkpoint_identity is not None else None,
+                expected_checkpoint_sha256=getattr(args, "resume_checkpoint_sha256", None),
+                expected_receipt_sha256=getattr(args, "resume_receipt_sha256", None),
             )
             validate_model_architecture(model, args.arch, use_vae=args.use_vae)
             from learning.rl.agent import (
@@ -532,6 +571,8 @@ class SeedRunner:
                 LearningDiagnosticsCallback(log_path=seed_model_dir / "learning_diagnostics.csv")
             )
         abort_cb = _early_abort_callback(cfg)
+        if abort_cb is not None and getattr(args, "registered_study_id", None):
+            abort_cb.stop_marker = seed_dir / "fit_end_latch.json"
         if abort_cb is not None:
             callbacks.append(abort_cb)
         self.phase_timings_seconds = phase_timings_seconds
@@ -734,11 +775,19 @@ class SeedRunner:
             allow_no_trade=development_checkpoint_selection and not survival_objective,
             restore_best_model=development_checkpoint_selection and not survival_objective,
         )
+        if getattr(args, "registered_study_id", None):
+            best_cb.stop_marker = seed_dir / "fit_end_latch.json"
         self.best_checkpoint_callback = best_cb
         callbacks.append(best_cb)
 
         progress_log = seed_model_dir / "training_log.csv"
-        callbacks.append(ProgressLoggerCallback(log_path=progress_log))
+        callbacks.append(
+            ProgressLoggerCallback(
+                log_path=progress_log,
+                live_seed=int(self.seed) if getattr(args, "registered_study_id", None) else None,
+                target_steps=int(timesteps) if getattr(args, "registered_study_id", None) else None,
+            )
+        )
         if args.algo == "ppo" and is_sb3_box_model(model):
             callbacks.append(
                 ClipLogStdCallback(
@@ -888,7 +937,14 @@ class SeedRunner:
             log_interval=log_interval,
             reset_num_timesteps=not bool(args.resume_checkpoint),
         )
-        self.fit_result = learner.fit(fit_request)
+        from training.configuration.studio_checkpoint import registered_fit_lease
+
+        with (
+            registered_fit_lease(seed_dir)
+            if getattr(args, "registered_study_id", None)
+            else nullcontext()
+        ):
+            self.fit_result = learner.fit(fit_request)
         self.model_path = model_path
         if learning_timesteps == 0 and args.resume_checkpoint:
             best_cb.model = model

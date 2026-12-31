@@ -41,7 +41,10 @@ from training.runner.reporting_runtime import finalize_training_run
 from training.runner.seed_runtime import SeedRunContext, run_seed_training
 from training.runner.setup_runtime import prepare_training_run
 from training.runner.survival_campaign import validate_survival_campaign
-from training.runner.walk_forward_validation import run_walk_forward_validation
+from training.runner.walk_forward_validation import (
+    prepare_registered_fold_resume,
+    run_walk_forward_validation,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -227,7 +230,10 @@ def main(*, futures_identity: FuturesFeatureIdentity | None = None) -> None:
     """
     write_executed_code_record_from_environment(Path(__file__).resolve().parents[2])
     args = None
-    if any(arg.startswith("--survival-campaign-") for arg in sys.argv[1:]):
+    if any(
+        arg.startswith("--survival-campaign-") or arg == "--studio-resume-fold"
+        for arg in sys.argv[1:]
+    ):
         from training.configuration.cli import parse_train_args
 
         args = parse_train_args()
@@ -278,6 +284,33 @@ def main(*, futures_identity: FuturesFeatureIdentity | None = None) -> None:
     seed_context = SeedRunContext(preparation=prep)
     survival_qualification = str(config.cfg.env.get("reward_mode", "dsr")).lower() == "survival"
     seed_results: list[dict[str, Any]] = []
+
+    if getattr(config.args, "studio_resume_fold", None) is not None:
+        prepare_registered_fold_resume(args=config.args, cfg=config.cfg, destination=assets.run_dir)
+        run_walk_forward_validation(
+            args=config.args,
+            timesteps=int(config.cfg.ppo.total_timesteps),
+            train_bars=data.train_bars,
+            train_sec=data.train_sec,
+            cfg=config.cfg,
+            cache_dir=data.cache_dir,
+            primary_sym=data.primary_sym,
+            primary_ticks=data.primary_ticks,
+            schedule_path=data.schedule_path,
+            feature_columns=data.feature_columns,
+            run_dir=assets.run_dir,
+            env_vae=data.env_vae,
+            pre_ny_by_date=data.pre_ny_by_date,
+            device=config.device,
+            vae_model=data.vae_model,
+            seed=int(config.args.seed),
+            resume_checkpoint=config.args.resume_checkpoint,
+            primary_timeframe_bars=data.primary_timeframe_bars,
+            secondary_timeframe_bars=data.secondary_timeframe_bars,
+            futures_identity=data.futures_identity,
+            asset_class=data.asset_class,
+        )
+        return
 
     if campaign_phase is not None:
         campaign_args = args
@@ -371,6 +404,14 @@ def main(*, futures_identity: FuturesFeatureIdentity | None = None) -> None:
 
     try:
         seed_results, timesteps = run_seed_training(seed_context)
+        registered_matrix = bool(
+            getattr(config.args, "registered_study_id", None)
+            and getattr(config.args, "walk_forward", False)
+        )
+        if registered_matrix and [int(result["seed"]) for result in seed_results] != list(
+            assets.seeds
+        ):
+            raise ValueError("registered walk-forward requires every configured seed in order")
         finalize_training_run(
             cfg=config.cfg,
             args=config.args,
@@ -387,7 +428,9 @@ def main(*, futures_identity: FuturesFeatureIdentity | None = None) -> None:
             feature_columns=data.feature_columns,
             seeds=assets.seeds,
         )
-        for result in seed_results if survival_qualification else seed_results[-1:]:
+        for result in (
+            seed_results if survival_qualification or registered_matrix else seed_results[-1:]
+        ):
             seed_dir = (
                 assets.run_dir / "seeds" / f"seed{int(result['seed'])}"
                 if assets.is_multi_seed

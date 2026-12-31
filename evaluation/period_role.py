@@ -364,3 +364,31 @@ def evaluation_stages(cfg: Any) -> tuple[EvaluationStage, ...]:
         raise ValueError("at most one development_validation stage is allowed")
     switch_by_role = {"development_validation": "validation", "final_report_only": "testing"}
     return tuple(stage for stage in stages if stage_switch_enabled(cfg, switch_by_role[stage.role]))
+
+
+def validate_development_reanalysis(cfg: Any) -> None:
+    """Require a development-only snapshot with no report stage loaded.
+
+    Args:
+        cfg: Resolved configuration used by the caller.
+    """
+    if evaluation_period_role(cfg) != "development_validation":
+        raise ValueError("development reanalysis requires a development snapshot")
+    if any(stage.role != "development_validation" for stage in evaluation_stages(cfg)):
+        raise ValueError("development reanalysis cannot load report stages")
+    start = evaluation_period_start(cfg)
+    end = evaluation_input_end(cfg)
+    split = cfg.data.split
+    if (
+        not start
+        or not end
+        or not (
+            str(split.train_start)
+            <= str(split.train_end)
+            < start
+            <= end
+            < str(split.test_start)
+            <= str(split.test_end)
+        )
+    ):
+        raise ValueError("development reanalysis chronology differs")

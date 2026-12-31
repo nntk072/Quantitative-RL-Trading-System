@@ -10,11 +10,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 1363 |
+| stable | 1372 |
 | experimental | 0 |
 | compatibility-only | 12 |
-| cross-package internal | 1152 |
-| private implementation | 2113 |
+| cross-package internal | 1156 |
+| private implementation | 2156 |
 
 ## Public package exports
 
@@ -38,8 +38,8 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `payload_sha256` | function | [artifacts.promotion](../../artifacts/promotion.py#L105) | stable |
 | `promote_to_baseline` | function | [artifacts.promotion](../../artifacts/promotion.py#L182) | stable |
 | `write_config_snapshot` | function | [artifacts.config_snapshot](../../artifacts/config_snapshot.py#L13) | stable |
-| `write_json_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L116) | stable |
-| `write_text_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L82) | stable |
+| `write_json_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L215) | stable |
+| `write_text_atomic` | function | [artifacts.atomic](../../artifacts/atomic.py#L181) | stable |
 | `BlobStore.path_for` | method | [artifacts.blobs](../../artifacts/blobs.py#L87) | stable |
 | `BlobStore.put_bytes` | method | [artifacts.blobs](../../artifacts/blobs.py#L99) | stable |
 | `BlobStore.put_file` | method | [artifacts.blobs](../../artifacts/blobs.py#L121) | stable |
@@ -103,7 +103,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `ConfigSchemaError` | class | [configuration.schema](../../configuration/schema.py#L52) | stable |
 | `RepositoryPaths` | class | [configuration.paths](../../configuration/paths.py#L8) | stable |
 | `apply_overrides` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L134) | stable |
-| `config_sha256` | function | [configuration.hashing](../../configuration/hashing.py#L23) | stable |
+| `config_sha256` | function | [configuration.hashing](../../configuration/hashing.py#L37) | stable |
 | `load_config` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L30) | stable |
 | `load_config_overlay` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L51) | stable |
 | `merge_config_overlay` | function | [configuration.configuration_loader](../../configuration/configuration_loader.py#L104) | stable |
@@ -434,6 +434,10 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Exported name | Kind | Source | Status |
 |---|---|---|---|
+| `HpoTrialResult` | class | [experiments.hpo.walkforward_hpo](../../experiments/hpo/walkforward_hpo.py#L42) | stable |
+| `SearchParamSpec` | class | [experiments.hpo.walkforward_hpo](../../experiments/hpo/walkforward_hpo.py#L15) | stable |
+| `WalkForwardHpoSummary` | class | [experiments.hpo.walkforward_hpo](../../experiments/hpo/walkforward_hpo.py#L52) | stable |
+| `run_purged_walkforward_hpo` | function | [experiments.hpo.walkforward_hpo](../../experiments/hpo/walkforward_hpo.py#L83) | stable |
 | `BatchSpec` | class | [experiments.orchestration.weekly](../../experiments/orchestration/weekly.py#L21) | stable |
 | `RunSpec` | class | [experiments.orchestration.weekly](../../experiments/orchestration/weekly.py#L36) | stable |
 | `WeeklyOrchestrator` | class | [experiments.orchestration.weekly](../../experiments/orchestration/weekly.py#L167) | stable |
@@ -481,13 +485,13 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `InputView` | class | [features.contracts](../../features/contracts.py#L51) | stable |
 | `OBS_RAW_PRICE_COLUMNS` | value | [features.pipeline.schema](../../features/pipeline/schema.py#L134) | stable |
 | `attach_reachable_r` | function | [features.context.reachability](../../features/context/reachability.py#L201) | stable |
-| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L236) | stable |
+| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L253) | stable |
 | `build_fvg_zone_features` | function | [features.po3.fvg](../../features/po3/fvg.py#L28) | stable |
 | `build_po3_phase_features` | function | [features.po3.entries](../../features/po3/entries.py#L11) | stable |
 | `build_walkforward_fold_features` | function | [features.pipeline.walkforward_feature_fitting](../../features/pipeline/walkforward_feature_fitting.py#L118) | stable |
 | `ensure_london_atr_distances` | function | [features.pipeline.session_context_features](../../features/pipeline/session_context_features.py#L8) | stable |
 | `feature_cache_content_hash` | function | [features.pipeline.feature_cache_identity](../../features/pipeline/feature_cache_identity.py#L23) | stable |
-| `feature_cache_path` | function | [features.pipeline.feature_cache_identity](../../features/pipeline/feature_cache_identity.py#L282) | stable |
+| `feature_cache_path` | function | [features.pipeline.feature_cache_identity](../../features/pipeline/feature_cache_identity.py#L284) | stable |
 | `input_view_from_frame` | function | [features.input_view](../../features/input_view.py#L11) | stable |
 | `select_legacy_obs_columns` | function | [features.pipeline.schema](../../features/pipeline/schema.py#L186) | compatibility-only |
 | `select_obs_columns` | function | [features.pipeline.schema](../../features/pipeline/schema.py#L214) | stable |
@@ -504,11 +508,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `OBS_RAW_PRICE_COLUMNS` | value | [features.pipeline.schema](../../features/pipeline/schema.py#L134) | stable |
 | `apply_rolling_zscore_state` | function | [features.pipeline.normalization](../../features/pipeline/normalization.py#L117) | stable |
 | `attach_reachable_r` | function | [features.context.reachability](../../features/context/reachability.py#L201) | stable |
-| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L236) | stable |
+| `build_features` | function | [features.pipeline.feature_matrix_builder](../../features/pipeline/feature_matrix_builder.py#L253) | stable |
 | `build_walkforward_fold_features` | function | [features.pipeline.walkforward_feature_fitting](../../features/pipeline/walkforward_feature_fitting.py#L118) | stable |
 | `ensure_london_atr_distances` | function | [features.pipeline.session_context_features](../../features/pipeline/session_context_features.py#L8) | stable |
 | `feature_cache_content_hash` | function | [features.pipeline.feature_cache_identity](../../features/pipeline/feature_cache_identity.py#L23) | stable |
-| `feature_cache_path` | function | [features.pipeline.feature_cache_identity](../../features/pipeline/feature_cache_identity.py#L282) | stable |
+| `feature_cache_path` | function | [features.pipeline.feature_cache_identity](../../features/pipeline/feature_cache_identity.py#L284) | stable |
 | `fit_rolling_zscore_state` | function | [features.pipeline.normalization](../../features/pipeline/normalization.py#L45) | stable |
 | `rolling_zscore` | function | [features.pipeline.normalization](../../features/pipeline/normalization.py#L177) | stable |
 | `select_legacy_obs_columns` | function | [features.pipeline.schema](../../features/pipeline/schema.py#L186) | compatibility-only |
@@ -1003,7 +1007,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `VerifiedFuturesMinuteBars` | class | [market_data.loading.futures_bars](../../market_data/loading/futures_bars.py#L21) | stable |
 | `build_tick_book` | function | [market_data.loading.ticks](../../market_data/loading/ticks.py#L1289) | stable |
 | `build_tick_books` | function | [market_data.loading.tick_book_pipeline](../../market_data/loading/tick_book_pipeline.py#L23) | stable |
-| `iter_ticks_chunks` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L204) | stable |
+| `iter_ticks_chunks` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L324) | stable |
 | `load_bars` | function | [market_data.loading.bars](../../market_data/loading/bars.py#L78) | stable |
 | `load_verified_futures_minute_bars` | function | [market_data.loading.futures_bars](../../market_data/loading/futures_bars.py#L42) | stable |
 | `run_pipeline` | function | [market_data.loading.market_data_ingestion](../../market_data/loading/market_data_ingestion.py#L156) | stable |
@@ -1121,7 +1125,7 @@ Compatibility names and experimental exports remain labeled explicitly.
 |---|---|---|---|
 | `SimulationTransition` | class | [simulation.contracts.transition](../../simulation/contracts/transition.py#L13) | stable |
 | `TradingEnv` | class | [simulation.environment.env](../../simulation/environment/env.py#L46) | stable |
-| `run_backtest` | function | [simulation.backtest.event_driven_backtest](../../simulation/backtest/event_driven_backtest.py#L651) | stable |
+| `run_backtest` | function | [simulation.backtest.event_driven_backtest](../../simulation/backtest/event_driven_backtest.py#L652) | stable |
 | `CrossOverStrategy` | class | [simulation.backtest.cross_validation.strategies.cross_over](../../simulation/backtest/cross_validation/strategies/cross_over.py#L4) | stable |
 | `EMAMACDStrategy` | class | [simulation.backtest.cross_validation.strategies.macd_strategy](../../simulation/backtest/cross_validation/strategies/macd_strategy.py#L121) | stable |
 | `MACDStrategy` | class | [simulation.backtest.cross_validation.strategies.macd_strategy](../../simulation/backtest/cross_validation/strategies/macd_strategy.py#L6) | stable |
@@ -1355,6 +1359,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `TradingPolicyConfig.repeated_payout` | method | [trading.policy.config](../../trading/policy/config.py#L78) | stable |
 | `TradingPolicyConfig.to_dict` | method | [trading.policy.config](../../trading/policy/config.py#L224) | stable |
 | `TradingPolicyConfig.validate` | method | [trading.policy.config](../../trading/policy/config.py#L158) | stable |
+| `CrossMarginReport` | class | [trading.portfolio.allocator](../../trading/portfolio/allocator.py#L61) | stable |
+| `PositionMarginSpec` | class | [trading.portfolio.allocator](../../trading/portfolio/allocator.py#L37) | stable |
+| `StrategyVolatilityProfile` | class | [trading.portfolio.allocator](../../trading/portfolio/allocator.py#L13) | stable |
+| `allocate_risk_parity` | function | [trading.portfolio.allocator](../../trading/portfolio/allocator.py#L74) | stable |
+| `evaluate_cross_margin` | function | [trading.portfolio.allocator](../../trading/portfolio/allocator.py#L149) | stable |
 | `reorder_remaining_targets` | function | [trading.positions.multi_tp](../../trading/positions/multi_tp.py#L114) | stable |
 | `target_close_contracts` | function | [trading.positions.multi_tp](../../trading/positions/multi_tp.py#L58) | stable |
 | `target_close_size` | function | [trading.positions.multi_tp](../../trading/positions/multi_tp.py#L12) | stable |
@@ -1452,9 +1461,9 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `attach_run_log` | function | [training.artifacts.logging](../../training/artifacts/logging.py#L11) | stable |
 | `build_training_log` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L44) | stable |
 | `entry_funnel_by_split` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L19) | stable |
-| `observation_account_dim` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L618) | stable |
+| `observation_account_dim` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L620) | stable |
 | `observation_schema_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L276) | stable |
-| `observation_space_shapes` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L636) | stable |
+| `observation_space_shapes` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L638) | stable |
 | `save_seed_artifacts` | function | [training.artifacts.aggregation](../../training/artifacts/aggregation.py#L30) | stable |
 | `sequence_feature_schema_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L409) | stable |
 | `training_protocol_manifest` | function | [training.artifacts.manifests](../../training/artifacts/manifests.py#L434) | stable |

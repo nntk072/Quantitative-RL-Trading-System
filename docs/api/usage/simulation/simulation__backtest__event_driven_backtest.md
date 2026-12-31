@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `simulation.backtest.event
 
 **Purpose:** Run a full backtest over aligned bars + features.
 
-**Exact API:** {py:obj}`simulation.backtest.event_driven_backtest.run_backtest` · **Source:** [simulation/backtest/event_driven_backtest.py:651](../../../../simulation/backtest/event_driven_backtest.py#L651)
+**Exact API:** {py:obj}`simulation.backtest.event_driven_backtest.run_backtest` · **Source:** [simulation/backtest/event_driven_backtest.py:652](../../../../simulation/backtest/event_driven_backtest.py#L652)
 
 **Inputs and outputs:**
 
@@ -132,6 +132,9 @@ This page contains 1 public callable records owned by `simulation.backtest.event
       selected resting limit.
   limit_order_require_trade_through: Require the executable quote to
       move strictly beyond the limit for queue-position sensitivity.
+  record_decision_snapshots: Save the last observed feature row and masks in the audit.
+  observation_feature_allowlist: Optional ordered subset of policy sequence columns.
+  reachable_r_validity_mask: Include the reachability validity channel when available.
   ```
 
 - **Returns:**

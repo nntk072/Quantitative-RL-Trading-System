@@ -320,3 +320,112 @@ def write_checkpoint_receipt(
         json.dumps(receipt, sort_keys=True, indent=2),
     )
     return receipt
+
+
+def build_studio_checkpoint_identity(
+    *,
+    campaign_id: str,
+    arm: str,
+    source_commit: str,
+    config_sha256: str,
+    data_manifest_sha256: str,
+    seed: int,
+    requested_transitions: int,
+    run_relative_path: str,
+    resolved_config_sha256: str,
+    snapshot_sha256: str,
+    algorithm: str,
+    architecture: str,
+    variant: str | None,
+    development_start: str,
+    development_end: str,
+) -> dict[str, Any]:
+    """Bind a resumable Studio fit to its original run and resolved development contract.
+
+    Args:
+        campaign_id: Registered campaign identifier.
+        arm: Study arm associated with the run.
+        source_commit: Source revision associated with the registered run.
+        config_sha256: Expected SHA-256 of the configuration.
+        data_manifest_sha256: Expected digest of the registered data manifest.
+        seed: Random seed recorded in the run identity.
+        requested_transitions: Number of training transitions in the registered run.
+        run_relative_path: Run directory relative to the repository.
+        resolved_config_sha256: Digest of the resolved configuration snapshot.
+        snapshot_sha256: Digest of the immutable configuration snapshot.
+        algorithm: Algorithm recorded in the resolved run configuration.
+        architecture: Policy architecture recorded in the run identity.
+        variant: Registered model variant identifier.
+        development_start: Start of the registered development interval.
+        development_end: End of the registered development interval.
+
+    Returns:
+        Identity fields required to resume the same Studio fit.
+    """
+    identity = build_checkpoint_identity(
+        campaign_id=campaign_id,
+        arm=arm,
+        source_commit=source_commit,
+        config_sha256=config_sha256,
+        data_manifest_sha256=data_manifest_sha256,
+        phase="train_seed",
+        seed=seed,
+        fold=None,
+        requested_transitions=requested_transitions,
+    )
+    identity["studio_scope"] = {
+        "schema": "studio-checkpoint-scope-v1",
+        "run": run_relative_path,
+        "resolved_config_sha256": resolved_config_sha256,
+        "snapshot_sha256": snapshot_sha256,
+        "algorithm": algorithm,
+        "architecture": architecture,
+        "variant": variant,
+        "development_start": development_start,
+        "development_end": development_end,
+    }
+    return identity
+
+
+def copy_checkpoint_artifact(source: Path, destination: Path, expected_sha256: str) -> None:
+    """Copy a pinned checkpoint without modifying its source or publishing partial bytes.
+
+    Args:
+        source: Original artifact or source file to read.
+        destination: New destination for the copied or restored artifacts.
+        expected_sha256: Expected SHA-256 digest of the input artifact.
+    """
+    import os
+    import shutil
+    import tempfile
+
+    if not source.is_file() or _file_sha256(source) != expected_sha256:
+        raise ValueError("best checkpoint differs from its pinned identity")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=destination.parent)
+    os.close(fd)
+    try:
+        shutil.copyfile(source, temporary)
+        if _file_sha256(Path(temporary)) != expected_sha256:
+            raise ValueError("best checkpoint changed during copy")
+        os.replace(temporary, destination)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def write_fit_stop_latch(path: Path, *, reason: str, timestep: int) -> None:
+    """Persist a terminal fit state before control returns to the training runner.
+
+    Args:
+        path: Path to the input or output artifact.
+        reason: Reason recorded for the terminal state.
+        timestep: Training transition count at the stop boundary.
+    """
+    from artifacts.atomic import write_json_atomic
+
+    if not path.exists():
+        write_json_atomic(
+            path,
+            {"schema": "fit-stop-latch-v1", "reason": reason, "timestep": int(timestep)},
+            default=None,
+        )

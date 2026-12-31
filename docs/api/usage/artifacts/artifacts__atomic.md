@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `artifacts.atomic`. Status
 
 **Purpose:** Atomically serialize JSON using the repository's canonical formatting.
 
-**Exact API:** {py:obj}`artifacts.atomic.write_json_atomic` · **Source:** [artifacts/atomic.py:116](../../../../artifacts/atomic.py#L116)
+**Exact API:** {py:obj}`artifacts.atomic.write_json_atomic` · **Source:** [artifacts/atomic.py:215](../../../../artifacts/atomic.py#L215)
 
 **Inputs and outputs:**
 
@@ -74,7 +74,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Write text by replacing the destination atomically.
 
-**Exact API:** {py:obj}`artifacts.atomic.write_text_atomic` · **Source:** [artifacts/atomic.py:82](../../../../artifacts/atomic.py#L82)
+**Exact API:** {py:obj}`artifacts.atomic.write_text_atomic` · **Source:** [artifacts/atomic.py:181](../../../../artifacts/atomic.py#L181)
 
 **Inputs and outputs:**
 
@@ -110,7 +110,7 @@ def test_atomic_writers_create_parent_and_replace_content(tmp_path: Path) -> Non
     assert json.loads(json_path.read_text(encoding="utf-8")) == {"a": 1, "b": 2}
 ```
 
-2. [production caller: `write_json_atomic`](../../../../artifacts/atomic.py#L137)
+2. [production caller: `write_json_atomic`](../../../../artifacts/atomic.py#L236)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

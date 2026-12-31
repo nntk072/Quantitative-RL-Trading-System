@@ -10,9 +10,9 @@ SPREAD is in price points.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Hashable, Iterator
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -168,6 +168,126 @@ def load_bars(
     return df
 
 
+def load_research_bars(path: Path, *, tz: str) -> pd.DataFrame:
+    """Read bounded Studio research OHLCV in the same clock as the bar loader.
+
+    The caller enforces its interactive size limit before reading.
+
+    Args:
+        path: Path to the input or output artifact.
+        tz: Timezone used by the bar loader.
+
+    Returns:
+        Normalized chronological OHLCV frame.
+    """
+    with path.open(encoding="utf-8-sig") as stream:
+        header = stream.readline()
+    if "\t" in header and "<DATE>" in header.upper():
+        frame = load_bars(path).rename(columns={"tickvol": "volume"})
+        if any(frame.attrs.get("source_diagnostics", {}).values()):
+            raise ValueError("research source requires unique chronological bars")
+    else:
+        frame = pd.read_csv(path, nrows=100001)
+        if "time" not in frame:
+            raise ValueError("research source requires a time column")
+        raw = frame.pop("time")
+        index = (
+            pd.to_datetime(raw, unit="s", utc=True)
+            if pd.api.types.is_numeric_dtype(raw)
+            else pd.to_datetime(raw)
+        )
+        frame.index = pd.DatetimeIndex(index)
+    if not {"open", "high", "low", "close", "volume"} <= set(frame):
+        raise ValueError("research source requires OHLCV")
+    frame = frame[["open", "high", "low", "close", "volume"]].copy()
+    time_index = pd.DatetimeIndex(frame.index)
+    if time_index.tz is None:
+        frame.index = time_index.tz_localize(tz, ambiguous="infer", nonexistent="shift_forward")
+    return frame
+
+
+def iter_bar_file_chunks(path: Path, *, chunksize: int = 8192) -> Iterator[pd.DataFrame]:
+    """Read normalized CSV or MT5 bar exports in bounded chronological batches.
+
+    Timestamps retain their source clock. Consumers must resolve the timezone
+    and check ordering across batch boundaries before using the rows.
+
+    Args:
+        path: Path to the input or output artifact.
+        chunksize: Maximum number of rows yielded per batch.
+
+    Yields:
+        Chronological batches of normalized bars.
+    """
+    if chunksize < 1:
+        raise ValueError("bar chunk size must be positive")
+    with path.open(encoding="utf-8-sig") as stream:
+        header = stream.readline().rstrip("\r\n")
+    if "\t" not in header or "<DATE>" not in header.upper():
+        # A later batch can contain decimals in a column that initially looks
+        # integral. Resolve numeric types before hashing or consuming batches.
+        numeric: dict[Hashable, Any] = {}
+        nonnumeric: set[str] = set()
+        with pd.read_csv(path, chunksize=chunksize) as reader:
+            for frame in reader:
+                for name, dtype in frame.dtypes.items():
+                    if name == "time" or name in nonnumeric:
+                        continue
+                    if pd.api.types.is_numeric_dtype(dtype):
+                        numeric[name] = np.result_type(numeric.get(name, dtype), dtype)
+                    else:
+                        numeric.pop(name, None)
+                        nonnumeric.add(name)
+        with pd.read_csv(path, chunksize=chunksize, dtype=numeric) as reader:
+            for frame in reader:
+                if "time" not in frame:
+                    raise ValueError("bar CSV requires a time column")
+                raw = frame.pop("time")
+                index = (
+                    pd.to_datetime(raw, unit="s", utc=True)
+                    if pd.api.types.is_numeric_dtype(raw)
+                    else pd.to_datetime(raw)
+                )
+                frame.index = pd.DatetimeIndex(index)
+                yield frame
+        return
+    names = [value.strip().strip("<>").upper() for value in header.split("\t")]
+    if names == [name.upper() for name in _BAR_COLS]:
+        columns = _BAR_COLS
+    elif names == [name.upper() for name in _DAILY_BAR_COLS]:
+        columns = _DAILY_BAR_COLS
+    else:
+        raise ValueError(f"unsupported bar CSV header in {path}: {names}")
+    with pd.read_csv(
+        path,
+        sep="\t",
+        header=0,
+        names=columns,
+        chunksize=chunksize,
+        dtype={
+            "open": "float64",
+            "high": "float64",
+            "low": "float64",
+            "close": "float64",
+            "tickvol": "int64",
+            "vol": "int64",
+            "spread": "float64",
+        },
+        na_values=[""],
+    ) as reader:
+        for frame in reader:
+            if "time" not in frame:
+                frame["time"] = "00:00:00"
+            stamp = pd.to_datetime(frame["date"] + " " + frame["time"], format="%Y.%m.%d %H:%M:%S")
+            frame = frame.drop(columns=["date", "time"])
+            frame.index = pd.DatetimeIndex(stamp, name="datetime")
+            spread = frame["spread"].to_numpy(dtype=np.float64)
+            if not (np.isfinite(spread) & (spread >= 0)).all():
+                raise ValueError(f"invalid spread values in {path}")
+            _validate_bar_ohlc(frame, path)
+            yield frame.rename(columns={"tickvol": "volume"})
+
+
 def load_ticks(path: str | Path) -> pd.DataFrame:
     """Parse a raw MT5 tick CSV (BID/ASK) into a DataFrame.
 
@@ -239,7 +359,7 @@ def iter_ticks_chunks(
             order, within a chunk or across chunk boundaries.
     """
     path = Path(path)
-    reader = pd.read_csv(
+    with pd.read_csv(
         path,
         sep="\t",
         header=0,
@@ -249,42 +369,42 @@ def iter_ticks_chunks(
         na_values=[""],
         chunksize=chunksize,
         engine="c",
-    )
-    source_end = end_exclusive
-    source_start = start_inclusive
-    if source_start is not None and source_start.tzinfo is not None:
-        source_start = source_start.tz_localize(None)
-    if source_end is not None and source_end.tzinfo is not None:
-        source_end = source_end.tz_localize(None)
-    previous_timestamp: pd.Timestamp | None = None
-    for chunk in reader:
-        if source_start is None and source_end is None:
-            yield chunk
-            continue
-        timestamps = pd.to_datetime(
-            chunk["date"].to_numpy() + " " + chunk["time"].to_numpy(),
-            format="%Y.%m.%d %H:%M:%S.%f",
-        )
-        if not timestamps.is_monotonic_increasing or (
-            previous_timestamp is not None and timestamps[0] < previous_timestamp
-        ):
-            raise UnorderedTickSourceError(
-                "development-only tick input must be chronologically ordered"
+    ) as reader:
+        source_end = end_exclusive
+        source_start = start_inclusive
+        if source_start is not None and source_start.tzinfo is not None:
+            source_start = source_start.tz_localize(None)
+        if source_end is not None and source_end.tzinfo is not None:
+            source_end = source_end.tz_localize(None)
+        previous_timestamp: pd.Timestamp | None = None
+        for chunk in reader:
+            if source_start is None and source_end is None:
+                yield chunk
+                continue
+            timestamps = pd.to_datetime(
+                chunk["date"].to_numpy() + " " + chunk["time"].to_numpy(),
+                format="%Y.%m.%d %H:%M:%S.%f",
             )
-        previous_timestamp = cast(pd.Timestamp, timestamps[-1])
-        reached_cutoff = False
-        if source_end is not None:
-            in_scope_count = int(timestamps.searchsorted(source_end, side="left"))
-            reached_cutoff = in_scope_count < len(chunk)
-            chunk = chunk.iloc[:in_scope_count]
-            timestamps = timestamps[:in_scope_count]
-        if source_start is not None and not chunk.empty:
-            first_in_scope = int(timestamps.searchsorted(source_start, side="left"))
-            chunk = chunk.iloc[first_in_scope:]
-        if chunk.empty:
+            if not timestamps.is_monotonic_increasing or (
+                previous_timestamp is not None and timestamps[0] < previous_timestamp
+            ):
+                raise UnorderedTickSourceError(
+                    "development-only tick input must be chronologically ordered"
+                )
+            previous_timestamp = cast(pd.Timestamp, timestamps[-1])
+            reached_cutoff = False
+            if source_end is not None:
+                in_scope_count = int(timestamps.searchsorted(source_end, side="left"))
+                reached_cutoff = in_scope_count < len(chunk)
+                chunk = chunk.iloc[:in_scope_count]
+                timestamps = timestamps[:in_scope_count]
+            if source_start is not None and not chunk.empty:
+                first_in_scope = int(timestamps.searchsorted(source_start, side="left"))
+                chunk = chunk.iloc[first_in_scope:]
+            if chunk.empty:
+                if reached_cutoff:
+                    break
+                continue
+            yield chunk
             if reached_cutoff:
                 break
-            continue
-        yield chunk
-        if reached_cutoff:
-            break

@@ -131,6 +131,10 @@ def load_sb3_training_checkpoint(
     device: Any,
     algo: str = "ppo",
     require_receipt: bool = True,
+    expected_identity: dict[str, Any] | None = None,
+    maximum_timesteps: int | None = None,
+    expected_checkpoint_sha256: str | None = None,
+    expected_receipt_sha256: str | None = None,
 ) -> Any:
     """Resume an SB3 training checkpoint on the caller's prepared environment.
 
@@ -146,6 +150,10 @@ def load_sb3_training_checkpoint(
         algo: Algorithm stored in the checkpoint, ``ppo`` or ``sac``, case-insensitive.
         require_receipt: When False and no ``<path>.json`` receipt exists, the model is loaded by
             SB3 alone, with no receipt validation and no runtime restore.
+        expected_identity: Independently resolved fit identity, when available.
+        maximum_timesteps: Registered upper bound for the checkpoint.
+        expected_checkpoint_sha256: Pinned checkpoint digest for an admitted resume.
+        expected_receipt_sha256: Pinned receipt digest for an admitted resume.
 
     Returns:
         Loaded SB3 model. With a receipt, its training runtime has been restored.
@@ -163,6 +171,12 @@ def load_sb3_training_checkpoint(
     receipt_path = Path(f"{path}.json")
     if not require_receipt and not receipt_path.is_file():
         return cast(Any, algorithm).load(path, env=env, device=device, force_reset=False)
+    from artifacts.identity import file_sha256
+
+    if expected_checkpoint_sha256 is not None and file_sha256(path) != expected_checkpoint_sha256:
+        raise ValueError("resume checkpoint differs from the admitted identity")
+    if expected_receipt_sha256 is not None and file_sha256(receipt_path) != expected_receipt_sha256:
+        raise ValueError("resume receipt differs from the admitted identity")
     try:
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -170,11 +184,17 @@ def load_sb3_training_checkpoint(
     identity = receipt.get("identity") if isinstance(receipt, dict) else None
     if not isinstance(identity, dict):
         raise ValueError("resumable checkpoint receipt has no fit identity")
-    maximum_timesteps = int(identity.get("requested_transitions", receipt.get("num_timesteps", 0)))
+    if expected_identity is None and expected_checkpoint_sha256 is not None:
+        raise ValueError("independent resume identity is required")
+    budget = (
+        maximum_timesteps
+        if maximum_timesteps is not None
+        else int(identity.get("requested_transitions", receipt.get("num_timesteps", 0)))
+    )
     verified = validate_checkpoint_receipt(
         Path(path),
-        expected_identity=identity,
-        maximum_timesteps=maximum_timesteps,
+        expected_identity=expected_identity if expected_identity is not None else identity,
+        maximum_timesteps=budget,
         require_training_runtime=True,
     )
     runtime = load_training_runtime(
@@ -182,7 +202,11 @@ def load_sb3_training_checkpoint(
         expected_sha256=str(verified["training_runtime_sha256"]),
     )
     model = cast(Any, algorithm).load(path, env=env, device=device, force_reset=False)
+    if int(model.num_timesteps) != int(verified["num_timesteps"]):
+        raise ValueError("checkpoint model timestep differs from the admitted receipt")
     restore_training_runtime(model, runtime)
+    if expected_identity is not None and "studio_scope" in expected_identity:
+        model._studio_resume_checkpoint = str(path)
     return model
 
 

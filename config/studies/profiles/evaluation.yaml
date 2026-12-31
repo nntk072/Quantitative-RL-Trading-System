@@ -144,6 +144,7 @@ api_paths:
 - research_tools/evaluation/evaluation/run_candidate_expectancy.py
 - research_tools/evaluation/evaluation/run_supervised_candidate_controls.py
 - research_tools/evaluation/evidence/synthesize_campaign_results.py
+- evaluation/promoted_feature_admission.py
 caller_paths:
 - tests/integration/evaluation/test_supervised_candidate_controls.py
 - experiments/tracking/optuna_adapter.py
@@ -364,6 +365,9 @@ caller_paths:
 - tests/unit/research/test_synthesize_campaign_results.py
 - tests/unit/configuration/test_data_split_sections.py
 - tests/unit/training/test_seed_runner_evaluate_stages.py
+- training/configuration/promoted_features.py
+- training/configuration/studio_checkpoint.py
+- training/runner/feature_preparation.py
 source_scopes:
   - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons, evaluation.research_statistics_preregistration]}
   - {path: evaluation/rollout, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
@@ -389,6 +393,7 @@ source_scopes:
   - {path: evaluation/ledger/fingerprint.py, study_ids: [evaluation.retained_ledger_storage_and_reanalysis]}
   - {path: evaluation/reanalysis/ledger_reanalysis.py, study_ids: [evaluation.retained_ledger_storage_and_reanalysis]}
   - {path: evaluation/ledger, study_ids: [evaluation.metrics_and_inference, evaluation.reporting_and_exports]}
+  - {path: evaluation/promoted_feature_admission.py, study_ids: [evaluation.provenance_and_checkpoint_reanalysis]}
 config_paths: [config/base/default.yaml, config/research/research_output_contract.yaml, config/research/representation_study.yaml]
 test_paths: [tests/unit/evaluation, tests/integration/evaluation]
 studies:

@@ -21,7 +21,6 @@ Rules
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -36,6 +35,7 @@ import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from artifacts.atomic import exclusive_file_lock
 from market_data.dataset_views import (
     COVERAGE_SCHEMA,
     FEATURE_COVERAGE_SCHEMA,
@@ -193,16 +193,11 @@ def writer_lock(db_path: Path) -> Iterator[None]:
         ReadModelBusyError: When another holder has the lock.
     """
     lock_path = db_path.with_name(db_path.name + ".lock")
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with lock_path.open("a+") as handle:
-        try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            raise ReadModelBusyError(f"another writer holds {lock_path}") from exc
-        try:
+    try:
+        with exclusive_file_lock(lock_path, non_blocking=True):
             yield
-        finally:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    except BlockingIOError as exc:
+        raise ReadModelBusyError(f"another writer holds {lock_path}") from exc
 
 
 def _fingerprint(datasets: Sequence[ResolvedDataset]) -> list[tuple[Any, ...]]:

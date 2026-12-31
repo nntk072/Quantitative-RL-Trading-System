@@ -420,7 +420,7 @@ RUN_DOCUMENT_FIELDS: Final[dict[str, type | tuple[type, ...]]] = {
 
 
 def validate_run_document(document: Mapping[str, Any]) -> None:
-    """Require the v7 run document to have exactly its fields, each of the declared type.
+    """Validate v7 fields and the optional learning result emitted by the seed runner.
 
     Args:
         document: The run manifest document before serialization.
@@ -430,7 +430,9 @@ def validate_run_document(document: Mapping[str, Any]) -> None:
             manifest version or feature-fit scope is not the one this module reads.
     """
     missing = sorted(set(RUN_DOCUMENT_FIELDS) - set(document))
-    unknown = sorted(set(document) - set(RUN_DOCUMENT_FIELDS))
+    unknown = sorted(set(document) - set(RUN_DOCUMENT_FIELDS) - {"learning_result"})
+    if "learning_result" in document and not isinstance(document["learning_result"], dict):
+        raise ManifestError("run document field learning_result has the wrong type")
     if missing or unknown:
         raise ManifestError(f"run document fields: missing {missing}, unknown {unknown}")
     for name, expected in RUN_DOCUMENT_FIELDS.items():

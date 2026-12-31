@@ -101,6 +101,10 @@ caller_paths:
 - training/runner/training.py
 - training/runner/walk_forward_validation.py
 - tools/quality/local_checks/product_oracles.py
+- evaluation/promoted_feature_admission.py
+- market_data/transforms/live_bar_calendar.py
+- training/configuration/studio_checkpoint.py
+- training/runner/feature_preparation.py
 source_scopes:
   - {path: configuration/schema.py, study_ids: [configuration.schema_and_domain_validation]}
   - {path: configuration/configuration_loader.py, study_ids: [configuration.schema_and_domain_validation, configuration.merge_precedence_and_overrides]}

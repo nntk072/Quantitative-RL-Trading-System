@@ -29,6 +29,7 @@ def test_save_ppo_checkpoint_excludes_train_hook() -> None:
                 "collect_rollouts",
                 "_checkpoint_callback_root",
                 "_pending_training_callback_states",
+                "_studio_resume_checkpoint",
             ),
         )
     ]

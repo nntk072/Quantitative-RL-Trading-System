@@ -52,7 +52,9 @@ class TestWalkForwardSourceContract(unittest.TestCase):
 
     def test_training_composition_passes_retained_sources_to_walk_forward(self) -> None:
         calls = _named_calls(TRAIN_MODULE, "run_walk_forward_validation")
-        self.assertEqual(len(calls), 2, "Expected normal and bounded-campaign composition calls")
+        self.assertEqual(
+            len(calls), 3, "Expected normal, bounded-campaign, and registered-resume calls"
+        )
         for call in calls:
             keywords = {kw.arg: kw.value for kw in call.keywords if kw.arg is not None}
             for keyword, attr in (("train_bars", "train_bars"), ("train_sec", "train_sec")):

@@ -40,6 +40,25 @@ def _validate_confirmatory_args(parser: argparse.ArgumentParser, args: argparse.
         SystemExit: Through ``parser.error`` on the first invalid combination, such as a campaign directory without
             a phase, a seed or fold that does not match its phase, or campaign identity without a bounded phase.
     """
+    if bool(args.verified_input_manifest) != bool(args.verified_input_sha256):
+        parser.error("verified input manifest and SHA-256 must be supplied together")
+    if args.verified_input_sha256 is not None and (
+        len(args.verified_input_sha256) != 64
+        or any(c not in "0123456789abcdef" for c in args.verified_input_sha256)
+    ):
+        parser.error("verified input SHA-256 must be lowercase hex")
+    if args.registered_study_id and not args.verified_input_manifest:
+        parser.error("registered study requires verified inputs")
+    if args.registered_study_id and args.resume_checkpoint:
+        if not args.resume_checkpoint_sha256 or not args.resume_receipt_sha256:
+            parser.error("registered resume requires pinned checkpoint and receipt hashes")
+    elif args.resume_checkpoint_sha256 or args.resume_receipt_sha256:
+        parser.error("resume hashes require a registered resume")
+    for digest in (args.resume_checkpoint_sha256, args.resume_receipt_sha256):
+        if digest is not None and (
+            len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest)
+        ):
+            parser.error("resume hashes must be lowercase SHA-256")
     if not args.confirmatory:
         if (
             args.confirmatory_arm is not None
@@ -130,6 +149,12 @@ def parse_train_args() -> argparse.Namespace:
     parser = build_train_parser()
     args = parser.parse_args()
     _validate_confirmatory_args(parser, args)
+    from training.configuration.studio_checkpoint import validate_studio_fold_resume_args
+
+    try:
+        validate_studio_fold_resume_args(args)
+    except ValueError as exc:
+        parser.error(str(exc))
     campaign_phase = args.survival_campaign_phase
     if (args.survival_campaign_dir is None) != (campaign_phase is None):
         parser.error("--survival-campaign-dir and --survival-campaign-phase must be used together")

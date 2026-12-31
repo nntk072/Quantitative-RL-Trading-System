@@ -311,6 +311,7 @@ is read by every listed package.
 | `evaluation.episode_eval.n_episodes` | `integer` | `30` | `evaluation` |
 | `evaluation.period_role` | `string` | `"final_report_only"` | `evaluation` |
 | `evaluation.periods_per_year` | `integer` | `98280` | `evaluation` |
+| `evaluation.record_decision_snapshots` | `boolean` | `false` | `evaluation` |
 | `evaluation.run_stages.testing` | `boolean` | `true` | `evaluation` |
 | `evaluation.run_stages.training` | `boolean` | `true` | `evaluation` |
 | `evaluation.run_stages.validation` | `boolean` | `true` | `evaluation` |
@@ -394,6 +395,7 @@ is read by every listed package.
 | `features.entry_ideas.retracement_low` | `number` | `0.5` | `features` |
 | `features.entry_ideas.swing_retracement` | `boolean` | `true` | `features` |
 | `features.entry_ideas.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `features` |
+| `features.expressions` | `array` | `[]` | `features` |
 | `features.fixed_width_fractional_difference.degree` | `number` | `0.5` | `features` |
 | `features.fixed_width_fractional_difference.enabled` | `boolean` | `false` | `features` |
 | `features.fixed_width_fractional_difference.threshold` | `number` | `0.1` | `features` |
@@ -411,6 +413,11 @@ is read by every listed package.
 | `features.include_strategy_state` | `boolean` | `false` | `features` |
 | `features.liquidity.enabled` | `boolean` | `false` | `features` |
 | `features.liquidity.timeframes` | `array` | `["M3","M5","M10","M15","M30","H1","H4","D1"]` | `features` |
+| `features.live_source.calendar_path` | `null` | `null` | `features` |
+| `features.live_source.calendar_sha256` | `null` | `null` | `features` |
+| `features.live_source.clock` | `null` | `null` | `features` |
+| `features.live_source.feed_id` | `null` | `null` | `features` |
+| `features.live_source.provider` | `null` | `null` | `features` |
 | `features.macd_fast` | `integer` | `12` | `features` |
 | `features.macd_signal` | `integer` | `9` | `features` |
 | `features.macd_slow` | `integer` | `26` | `features` |
@@ -611,6 +618,8 @@ is read by every listed package.
 | `strategy.tp.invalid_target_policy` | `string` | `"rr_fallback"` | `trading/strategies` |
 | `strategy.tp.mode` | `string` | `"agent"` | `trading/strategies` |
 | `strategy.variant_id` | `null` | `null` | `trading/strategies` |
+| `studio.local_assistant.memory_bytes` | `integer` | `4294967296` | `studio` |
+| `studio.paper_quantity_step` | `number` | `0.01` | `studio` |
 | `trading_policy.daily_loss_includes_open_pnl` | `boolean` | `true` | `trading/policy` |
 | `trading_policy.daily_loss_reset_source` | `string` | `"supplied_session_id_transition"` | `trading/policy` |
 | `trading_policy.daily_pnl_basis` | `string` | `"session_net_equity"` | `trading/policy` |

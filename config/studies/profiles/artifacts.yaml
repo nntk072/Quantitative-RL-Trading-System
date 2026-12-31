@@ -27,6 +27,7 @@ api_paths:
 - artifacts/checkpoint_resume.py
 - artifacts/plot_sources.py
 - research_tools/artifacts/evidence/audit_checkpoint_frame_bundle_parity.py
+- artifacts/invariants.py
 caller_paths:
 - tests/integration/evaluation/test_candidate_outcome_replay.py
 - tests/integration/evaluation/test_supervised_candidate_controls.py
@@ -180,6 +181,15 @@ caller_paths:
 - training/runner/training.py
 - training/runner/data_stage.py
 - tests/unit/research/test_checkpoint_bundle_parity.py
+- evaluation/promoted_feature_admission.py
+- experiments/runs/task_controller.py
+- features/expressions.py
+- features/promoted.py
+- market_data/catalog.py
+- market_data/dataset_sql.py
+- market_data/loading/verified_sources.py
+- simulation/environment/shared_bundle.py
+- training/configuration/studio_checkpoint.py
 source_scopes:
   - {path: artifacts/integrity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}
@@ -205,6 +215,7 @@ source_scopes:
   - {path: artifacts/safetensors_format.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/typed_manifests.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/stage_verify.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/invariants.py, study_ids: [artifacts.identity_and_atomic_storage]}
 config_paths: []
 test_paths: [tests/unit/artifacts]
 studies:

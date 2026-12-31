@@ -12,7 +12,6 @@ without launching anything.
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import time
 import uuid
@@ -308,10 +307,12 @@ class TaskController:
             DagError: If another controller holds the run or the state belongs to
                 another frozen graph.
         """
+        from artifacts.atomic import lock_file_handle
+
         self._root.mkdir(parents=True, exist_ok=True)
         handle = (self._root / LOCK_FILE).open("a+", encoding="utf-8")
         try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock_file_handle(handle, non_blocking=True)
         except BlockingIOError:
             handle.close()
             raise DagError(f"another controller holds the run at {self._root}") from None

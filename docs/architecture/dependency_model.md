@@ -51,6 +51,7 @@ flowchart LR
     features -->|imports| market_data
     trading -->|imports| features
     trading -->|imports| market_data
+    simulation -->|imports| artifacts
     simulation -->|imports| decisioning
     simulation -->|imports| features
     simulation -->|imports| market_data
@@ -108,7 +109,7 @@ flowchart LR
 | `features` | `artifacts`, `configuration`, `decisioning`, `market_data` |
 | `trading` | `features`, `market_data` |
 | `decisioning` | None |
-| `simulation` | `decisioning`, `features`, `market_data`, `trading` |
+| `simulation` | `artifacts`, `decisioning`, `features`, `market_data`, `trading` |
 | `models` | `decisioning` |
 | `learning` | `artifacts`, `compute`, `decisioning`, `market_data`, `models` |
 | `training` | `artifacts`, `compute`, `configuration`, `decisioning`, `evaluation`, `features`, `learning`, `market_data`, `models`, `simulation`, `trading` |

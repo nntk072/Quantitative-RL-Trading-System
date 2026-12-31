@@ -37,6 +37,7 @@ from features.input_view import FuturesFeatureIdentity
 from market_data.futures.rollover import RollOpportunityCompletenessWitness
 from market_data.futures.specs import load_instrument_master
 from market_data.loading import build_tick_books, load_verified_futures_minute_bars, run_pipeline
+from market_data.loading.verified_sources import verified_sources
 from market_data.splits.definitions import (
     get_split_config,
     get_train_start_config,
@@ -154,6 +155,17 @@ def _prepare_training_data(
     train_end, test_start = get_split_config(cfg)
     evaluation_start = evaluation_period_start(cfg) or test_start
     train_start = get_train_start_config(cfg)
+    if getattr(args, "verified_input_manifest", None) and asset_class != "non_futures":
+        raise ValueError("verified input manifests currently require non-futures data")
+    if OmegaConf.select(cfg, "features.expressions", default=[]):
+        from evaluation.promoted_feature_admission import verify_promoted_bindings
+
+        verify_promoted_bindings(
+            repository_root(__file__),
+            cfg,
+            manifest_path=getattr(args, "verified_input_manifest", None),
+            manifest_sha256=getattr(args, "verified_input_sha256", None),
+        )
     if asset_class == "futures":
         randomized_fill_latency_ms = resolve_randomized_fill_latency_ms(cfg)
         tick_execution_required = resolve_tick_execution_required(cfg)
@@ -225,23 +237,28 @@ def _prepare_training_data(
                 ) from exc
         data = {primary_symbol: timeframe_bars}
     else:
-        data = run_pipeline(
+        with verified_sources(
             cfg,
-            force=args.force,
-            **({"end_inclusive": input_end} if input_end is not None else {}),
-        )
+            repository_root(__file__),
+            getattr(args, "verified_input_manifest", None),
+            getattr(args, "verified_input_sha256", None),
+        ):
+            data = run_pipeline(
+                cfg,
+                force=args.force,
+                **({"end_inclusive": input_end} if input_end is not None else {}),
+            )
+            if input_end is not None:
+                primary_ticks = build_tick_books(cfg, end_inclusive=input_end).get(
+                    str(cfg.data.primary)
+                )
+            else:
+                primary_ticks = build_tick_books(cfg).get(str(cfg.data.primary))
     if development_only:
         data = _clip_data_to_development_end(data, train_end=train_end)
     randomized_fill_latency_ms = resolve_randomized_fill_latency_ms(cfg)
     tick_execution_required = resolve_tick_execution_required(cfg)
-    if asset_class != "futures":
-        if input_end is not None:
-            primary_ticks = build_tick_books(cfg, end_inclusive=input_end).get(
-                str(cfg.data.primary)
-            )
-        else:
-            primary_ticks = build_tick_books(cfg).get(str(cfg.data.primary))
-    else:
+    if asset_class == "futures":
         primary_ticks = None
 
     primary_sym = cfg.data.primary
@@ -249,6 +266,14 @@ def _prepare_training_data(
     primary_m1 = data[primary_sym]["M1"]
     secondary_m1 = data.get(secondary_sym, {}).get("M1")
     primary_timeframe_bars = data[primary_sym]
+    if OmegaConf.select(cfg, "features.expressions", default=[]):
+        verify_promoted_bindings(
+            repository_root(__file__),
+            cfg,
+            manifest_path=getattr(args, "verified_input_manifest", None),
+            manifest_sha256=getattr(args, "verified_input_sha256", None),
+            bars=primary_timeframe_bars,
+        )
     secondary_timeframe_bars = data.get(secondary_sym, {})
     timeframe_available_at: dict[str, pd.Series] | None = None
     if futures_source_available_at is not None:
@@ -441,6 +466,10 @@ def _prepare_training_data(
             feature_normalization_state = json.loads(
                 temporary_state_path.read_text(encoding="utf-8")
             )
+    if cfg.get("features", {}).get("expressions"):
+        from evaluation.promoted_feature_admission import verify_promoted_fit
+
+        verify_promoted_fit(repository_root(__file__), cfg, feature_normalization_state)
     schedule_path = Path(str(cfg.data.session_schedule_file))
     if not schedule_path.is_absolute():
         schedule_path = repository_root(__file__) / schedule_path

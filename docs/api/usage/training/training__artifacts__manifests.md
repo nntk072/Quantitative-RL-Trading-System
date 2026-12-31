@@ -260,7 +260,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return the width of the account observation block in the environment's observation space.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.observation_account_dim` · **Source:** [training/artifacts/manifests.py:618](../../../../training/artifacts/manifests.py#L618)
+**Exact API:** {py:obj}`training.artifacts.manifests.observation_account_dim` · **Source:** [training/artifacts/manifests.py:620](../../../../training/artifacts/manifests.py#L620)
 
 **Inputs and outputs:**
 
@@ -381,7 +381,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return every observation branch shape for the run manifest.
 
-**Exact API:** {py:obj}`training.artifacts.manifests.observation_space_shapes` · **Source:** [training/artifacts/manifests.py:636](../../../../training/artifacts/manifests.py#L636)
+**Exact API:** {py:obj}`training.artifacts.manifests.observation_space_shapes` · **Source:** [training/artifacts/manifests.py:638](../../../../training/artifacts/manifests.py#L638)
 
 **Inputs and outputs:**
 

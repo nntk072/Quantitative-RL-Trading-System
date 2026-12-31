@@ -102,6 +102,8 @@ def main() -> None:
 
     bars = _load_csv(args.bars_csv, getattr(args, "index_col", None))
     cfg = cast(DictConfig, OmegaConf.load(args.config))
+    if cfg.get("features", {}).get("expressions"):
+        raise ValueError("the CSV-only LSTM runner cannot verify promoted feature sources")
     configured_train_start = OmegaConf.select(cfg, "data.split.train_start")
     train_start = args.train_start or (
         str(configured_train_start) if configured_train_start is not None else None

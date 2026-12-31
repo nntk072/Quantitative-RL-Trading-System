@@ -86,7 +86,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Stream a raw MT5 tick CSV in bounded-size chunks.
 
-**Exact API:** {py:obj}`market_data.loading.bars.iter_ticks_chunks` · **Source:** [market_data/loading/bars.py:204](../../../../market_data/loading/bars.py#L204)
+**Exact API:** {py:obj}`market_data.loading.bars.iter_ticks_chunks` · **Source:** [market_data/loading/bars.py:324](../../../../market_data/loading/bars.py#L324)
 
 **Inputs and outputs:**
 

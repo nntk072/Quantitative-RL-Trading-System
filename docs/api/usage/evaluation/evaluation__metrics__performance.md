@@ -12,7 +12,7 @@ This page contains 14 public callable records owned by `evaluation.metrics.perfo
 
 **Observed usage:**
 
-1. [test fixture: `test_dashboard_eval_uses_training_prefix_and_reports_metrics`](../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L408)
+1. [test fixture: `test_dashboard_eval_uses_training_prefix_and_reports_metrics`](../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L412)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -547,7 +547,7 @@ def build_run_report(
 
 **Observed usage:**
 
-1. [test fixture: `test_dashboard_eval_uses_training_prefix_and_reports_metrics`](../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L408)
+1. [test fixture: `test_dashboard_eval_uses_training_prefix_and_reports_metrics`](../../../../tests/unit/training/test_seed_runtime_additional_coverage.py#L412)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

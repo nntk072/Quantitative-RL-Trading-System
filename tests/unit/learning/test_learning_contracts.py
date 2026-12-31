@@ -91,6 +91,7 @@ def test_sb3_learner_persists_a_zero_remaining_step_checkpoint(tmp_path: Path) -
                 "collect_rollouts",
                 "_checkpoint_callback_root",
                 "_pending_training_callback_states",
+                "_studio_resume_checkpoint",
             ]
             Path(f"{path}.zip").write_bytes(b"saved checkpoint")
 

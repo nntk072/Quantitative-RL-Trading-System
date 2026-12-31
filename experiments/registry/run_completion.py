@@ -16,12 +16,12 @@ evaluation is published separately from a committed episode ledger by
 
 from __future__ import annotations
 
-import fcntl
 import time
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, TextIO
 
+from artifacts.atomic import lock_file_handle, unlock_file_handle
 from artifacts.blobs import BlobStore
 from training.configuration.variant_registry import EffectiveVariant, RunIdentity, attempt_key
 
@@ -79,7 +79,7 @@ def _attempt_lifecycle_lock(layout: RegistryLayout) -> TextIO:
     lock_path = layout.root / "attempt-lifecycle.lock"
     descriptor = lock_path.open("a+")
     try:
-        fcntl.flock(descriptor.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lock_file_handle(descriptor, non_blocking=True)
     except BlockingIOError as exc:
         descriptor.close()
         raise RegistryConflictError(
@@ -98,7 +98,7 @@ def _close_attempt_lifecycle_lock(handle: TextIO) -> None:
         handle: Locked file handle.
     """
     try:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        unlock_file_handle(handle)
     finally:
         handle.close()
 

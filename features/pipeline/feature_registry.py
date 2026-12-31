@@ -15,6 +15,7 @@ from omegaconf import DictConfig, OmegaConf
 
 from features import source_identity
 from features.context.liquidity import detect_bos
+from features.expressions import compute_expression_series
 from features.pipeline.feature_build_inputs import (
     DEFAULT_MTF_CONTEXT_TIMEFRAMES,
     RAW_PRICE_LEVEL_COLUMNS,
@@ -30,6 +31,7 @@ from features.pipeline.walkforward_feature_fitting import (
     apply_fixed_width_fractional_difference,
     fixed_width_fractional_difference_state,
 )
+from features.promoted import expression_bindings
 from features.technical import indicators as ind
 from features.technical import structure as struct
 from features.technical import swings as sw
@@ -580,4 +582,25 @@ def registry_nodes(
     declared_bars = {node.timeframe for node in nodes if node.node_id.endswith(".bars")}
     for tf in sorted(opt_in_timeframes(features_cfg) - declared_bars):
         nodes.append(_node("bars", tf, (), (), 0, {}))
+    for binding in expression_bindings(f.get("expressions") or []):
+        tf, name = binding["timeframe"], binding["name"]
+        if not any(n.node_id == f"{tf}.bars" for n in nodes):
+            nodes.append(_node("bars", tf, (), (), 0, {}))
+        column = name if tf == PRIMARY else f"{tf}_{name}"
+        nodes.append(
+            FeatureNode(
+                node_id=f"{tf}.expression_{name}",
+                version="1",
+                dependencies=(f"{tf}.bars",),
+                required_columns=BAR_COLUMNS,
+                timeframe=tf,
+                warmup_bars=0,
+                availability="bar_close",
+                validity="finite_after_first_confirmation",
+                outputs=(OutputColumn(column, "float64", "ratio"),),
+                fit_scope="none",
+                config=binding,
+                implementation=(compute_expression_series,),
+            )
+        )
     return nodes

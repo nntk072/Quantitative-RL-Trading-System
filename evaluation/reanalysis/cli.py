@@ -16,6 +16,9 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--run", required=True, help="Existing source RL run (read-only)")
     parser.add_argument("--output", required=True, help="New, non-existing reanalysis directory")
+    parser.add_argument("--development-validation", action="store_true")
+    parser.add_argument("--verified-input-manifest", default=None)
+    parser.add_argument("--verified-input-sha256", default=None)
     parser.add_argument(
         "--allow-historical",
         action="store_true",

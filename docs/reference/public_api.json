@@ -256,7 +256,7 @@
       "name": "write_json_atomic",
       "numpy_style": false,
       "package": "artifacts",
-      "source_line": 116,
+      "source_line": 215,
       "source_module": "artifacts.atomic",
       "source_path": "artifacts/atomic.py"
     },
@@ -268,7 +268,7 @@
       "name": "write_text_atomic",
       "numpy_style": false,
       "package": "artifacts",
-      "source_line": 82,
+      "source_line": 181,
       "source_module": "artifacts.atomic",
       "source_path": "artifacts/atomic.py"
     },
@@ -280,7 +280,19 @@
       "name": "_atomic_replace",
       "numpy_style": false,
       "package": "artifacts",
-      "source_line": 47,
+      "source_line": 146,
+      "source_module": "artifacts.atomic",
+      "source_path": "artifacts/atomic.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "artifacts.atomic",
+      "kind": "function",
+      "name": "_is_windows",
+      "numpy_style": false,
+      "package": "artifacts",
+      "source_line": 14,
       "source_module": "artifacts.atomic",
       "source_path": "artifacts/atomic.py"
     },
@@ -667,6 +679,18 @@
       "source_line": 35,
       "source_module": "artifacts.integrity",
       "source_path": "artifacts/integrity.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "artifacts.invariants",
+      "kind": "value",
+      "name": "_T",
+      "numpy_style": false,
+      "package": "artifacts",
+      "source_line": 14,
+      "source_module": "artifacts.invariants",
+      "source_path": "artifacts/invariants.py"
     },
     {
       "classification": "stable",
@@ -1408,7 +1432,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "artifacts",
-      "source_line": 462,
+      "source_line": 464,
       "source_module": "artifacts.typed_manifests",
       "source_path": "artifacts/typed_manifests.py"
     },
@@ -1492,7 +1516,7 @@
       "name": "verify_checkpoint_file",
       "numpy_style": false,
       "package": "artifacts",
-      "source_line": 448,
+      "source_line": 450,
       "source_module": "artifacts.typed_manifests",
       "source_path": "artifacts/typed_manifests.py"
     },
@@ -2956,7 +2980,7 @@
       "name": "config_sha256",
       "numpy_style": false,
       "package": "configuration",
-      "source_line": 23,
+      "source_line": 37,
       "source_module": "configuration.hashing",
       "source_path": "configuration/hashing.py"
     },
@@ -16462,6 +16486,30 @@
     },
     {
       "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.promoted_feature_admission",
+      "kind": "function",
+      "name": "_approved_source",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 33,
+      "source_module": "evaluation.promoted_feature_admission",
+      "source_path": "evaluation/promoted_feature_admission.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "evaluation.promoted_feature_admission",
+      "kind": "function",
+      "name": "_configured_expressions",
+      "numpy_style": false,
+      "package": "evaluation",
+      "source_line": 18,
+      "source_module": "evaluation.promoted_feature_admission",
+      "source_path": "evaluation/promoted_feature_admission.py"
+    },
+    {
+      "classification": "private implementation",
       "documented": false,
       "exported_from": "evaluation.reanalysis",
       "kind": "value",
@@ -16756,7 +16804,7 @@
       "name": "ReanalysisDatasets",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 41,
+      "source_line": 42,
       "source_module": "evaluation.reanalysis.datasets",
       "source_path": "evaluation/reanalysis/datasets.py"
     },
@@ -16768,7 +16816,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 332,
+      "source_line": 374,
       "source_module": "evaluation.reanalysis.datasets",
       "source_path": "evaluation/reanalysis/datasets.py"
     },
@@ -16780,7 +16828,7 @@
       "name": "_load_train_only_feature_snapshot",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 67,
+      "source_line": 68,
       "source_module": "evaluation.reanalysis.datasets",
       "source_path": "evaluation/reanalysis/datasets.py"
     },
@@ -16792,7 +16840,7 @@
       "name": "reconstruct_reanalysis_datasets",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 97,
+      "source_line": 98,
       "source_module": "evaluation.reanalysis.datasets",
       "source_path": "evaluation/reanalysis/datasets.py"
     },
@@ -16948,7 +16996,7 @@
       "name": "is_sb3_box_model",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 310,
+      "source_line": 334,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -16960,7 +17008,7 @@
       "name": "is_sb3_discrete_model",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 322,
+      "source_line": 346,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -16996,7 +17044,7 @@
       "name": "seed_global_rngs",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 201,
+      "source_line": 225,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -17008,7 +17056,7 @@
       "name": "seed_sb3",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 189,
+      "source_line": 213,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -17044,7 +17092,7 @@
       "name": "validate_sb3_discrete_action_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 275,
+      "source_line": 299,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -17056,7 +17104,7 @@
       "name": "validate_sb3_observation_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 215,
+      "source_line": 239,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -17068,7 +17116,7 @@
       "name": "validate_sb3_overlay_action_schema",
       "numpy_style": false,
       "package": "evaluation",
-      "source_line": 237,
+      "source_line": 261,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -20807,6 +20855,78 @@
     {
       "classification": "stable",
       "documented": true,
+      "exported_from": "experiments.hpo",
+      "kind": "class",
+      "name": "HpoTrialResult",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 42,
+      "source_module": "experiments.hpo.walkforward_hpo",
+      "source_path": "experiments/hpo/walkforward_hpo.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "experiments.hpo",
+      "kind": "class",
+      "name": "SearchParamSpec",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 15,
+      "source_module": "experiments.hpo.walkforward_hpo",
+      "source_path": "experiments/hpo/walkforward_hpo.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "experiments.hpo",
+      "kind": "class",
+      "name": "WalkForwardHpoSummary",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 52,
+      "source_module": "experiments.hpo.walkforward_hpo",
+      "source_path": "experiments/hpo/walkforward_hpo.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "experiments.hpo",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 10,
+      "source_module": "experiments.hpo",
+      "source_path": "experiments/hpo/__init__.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "experiments.hpo",
+      "kind": "function",
+      "name": "run_purged_walkforward_hpo",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 83,
+      "source_module": "experiments.hpo.walkforward_hpo",
+      "source_path": "experiments/hpo/walkforward_hpo.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "experiments.hpo.walkforward_hpo",
+      "kind": "function",
+      "name": "_sample_param",
+      "numpy_style": false,
+      "package": "experiments",
+      "source_line": 62,
+      "source_module": "experiments.hpo.walkforward_hpo",
+      "source_path": "experiments/hpo/walkforward_hpo.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
       "exported_from": "experiments.orchestration",
       "kind": "class",
       "name": "BatchSpec",
@@ -22348,7 +22468,7 @@
       "name": "RESOURCE_SAMPLER_SCRIPT",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 147,
+      "source_line": 146,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22372,7 +22492,7 @@
       "name": "STOP",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 198,
+      "source_line": 197,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22384,7 +22504,7 @@
       "name": "VARIANT_WORKER_MODULE",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 146,
+      "source_line": 145,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22396,7 +22516,7 @@
       "name": "_CACHE_FILE_HASHES",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 199,
+      "source_line": 198,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22408,7 +22528,7 @@
       "name": "_OPTIONAL_SPLIT_KEYS",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 455,
+      "source_line": 454,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22420,7 +22540,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 149,
+      "source_line": 148,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22432,7 +22552,7 @@
       "name": "_parse_execution_args",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 572,
+      "source_line": 571,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22444,7 +22564,7 @@
       "name": "_print_dry_run_summary",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 796,
+      "source_line": 795,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22456,7 +22576,7 @@
       "name": "_resolve_experiment_run_inputs",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 665,
+      "source_line": 664,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22588,7 +22708,7 @@
       "name": "experiment_run_config_override_lines",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 510,
+      "source_line": 509,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22660,7 +22780,7 @@
       "name": "load_experiment_run_data_profile",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 380,
+      "source_line": 379,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22672,7 +22792,7 @@
       "name": "main",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 854,
+      "source_line": 853,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22684,7 +22804,7 @@
       "name": "normalize_experiment_run_config_overrides",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 205,
+      "source_line": 204,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22696,7 +22816,7 @@
       "name": "normalize_experiment_run_split",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 458,
+      "source_line": 457,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22756,7 +22876,7 @@
       "name": "resolve_run_n_envs",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 343,
+      "source_line": 342,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -22816,7 +22936,7 @@
       "name": "signal_stop",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 531,
+      "source_line": 530,
       "source_module": "experiments.runs.execution",
       "source_path": "experiments/runs/execution.py"
     },
@@ -23572,7 +23692,7 @@
       "name": "_BLOCKING_STATUSES",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 52,
+      "source_line": 51,
       "source_module": "experiments.runs.task_controller",
       "source_path": "experiments/runs/task_controller.py"
     },
@@ -23584,7 +23704,7 @@
       "name": "_Events",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 117,
+      "source_line": 116,
       "source_module": "experiments.runs.task_controller",
       "source_path": "experiments/runs/task_controller.py"
     },
@@ -23596,7 +23716,7 @@
       "name": "_amounts",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 143,
+      "source_line": 142,
       "source_module": "experiments.runs.task_controller",
       "source_path": "experiments/runs/task_controller.py"
     },
@@ -23608,7 +23728,7 @@
       "name": "_capacity_from_args",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 826,
+      "source_line": 827,
       "source_module": "experiments.runs.task_controller",
       "source_path": "experiments/runs/task_controller.py"
     },
@@ -23620,7 +23740,7 @@
       "name": "_check_capacity",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 174,
+      "source_line": 173,
       "source_module": "experiments.runs.task_controller",
       "source_path": "experiments/runs/task_controller.py"
     },
@@ -23632,7 +23752,7 @@
       "name": "_fits",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 161,
+      "source_line": 160,
       "source_module": "experiments.runs.task_controller",
       "source_path": "experiments/runs/task_controller.py"
     },
@@ -23644,7 +23764,7 @@
       "name": "_subtract",
       "numpy_style": false,
       "package": "experiments",
-      "source_line": 191,
+      "source_line": 190,
       "source_module": "experiments.runs.task_controller",
       "source_path": "experiments/runs/task_controller.py"
     },
@@ -24520,7 +24640,7 @@
       "name": "build_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 236,
+      "source_line": 253,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -24592,7 +24712,7 @@
       "name": "feature_cache_path",
       "numpy_style": false,
       "package": "features",
-      "source_line": 282,
+      "source_line": 284,
       "source_module": "features.pipeline.feature_cache_identity",
       "source_path": "features/pipeline/feature_cache_identity.py"
     },
@@ -25533,6 +25653,210 @@
       "source_path": "features/contracts.py"
     },
     {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_as_series",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 417,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_atr_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 277,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_causal_fvg_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 360,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_ema_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 88,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_expression_sha256",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 76,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_lag_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 214,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_roc_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 233,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_rolling_max_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 175,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_rolling_min_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 155,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_rolling_std_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 134,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_rsi_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 249,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_sma_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 113,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_supertrend_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 326,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_to_scalar_float",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 397,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_to_scalar_int",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 379,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_vwap_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 307,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.expressions",
+      "kind": "function",
+      "name": "_zscore_arr",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 195,
+      "source_module": "features.expressions",
+      "source_path": "features/expressions.py"
+    },
+    {
       "classification": "cross-package internal",
       "documented": true,
       "exported_from": "features.input_view",
@@ -25900,7 +26224,7 @@
       "name": "build_features",
       "numpy_style": false,
       "package": "features",
-      "source_line": 236,
+      "source_line": 253,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -25948,7 +26272,7 @@
       "name": "feature_cache_path",
       "numpy_style": false,
       "package": "features",
-      "source_line": 282,
+      "source_line": 284,
       "source_module": "features.pipeline.feature_cache_identity",
       "source_path": "features/pipeline/feature_cache_identity.py"
     },
@@ -26065,6 +26389,18 @@
       "documented": true,
       "exported_from": "features.pipeline.feature_matrix_builder",
       "kind": "function",
+      "name": "_expression_config_list",
+      "numpy_style": false,
+      "package": "features",
+      "source_line": 238,
+      "source_module": "features.pipeline.feature_matrix_builder",
+      "source_path": "features/pipeline/feature_matrix_builder.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "features.pipeline.feature_matrix_builder",
+      "kind": "function",
       "name": "_normalization_configuration_sha256",
       "numpy_style": false,
       "package": "features",
@@ -26080,7 +26416,7 @@
       "name": "_normalization_state_respects_training_mask",
       "numpy_style": false,
       "package": "features",
-      "source_line": 173,
+      "source_line": 175,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -26092,7 +26428,7 @@
       "name": "_source_normalized_timeframes",
       "numpy_style": false,
       "package": "features",
-      "source_line": 214,
+      "source_line": 216,
       "source_module": "features.pipeline.feature_matrix_builder",
       "source_path": "features/pipeline/feature_matrix_builder.py"
     },
@@ -26104,7 +26440,7 @@
       "name": "_REPO_ROOT",
       "numpy_style": false,
       "package": "features",
-      "source_line": 97,
+      "source_line": 99,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -26116,7 +26452,7 @@
       "name": "_candidate_outputs",
       "numpy_style": false,
       "package": "features",
-      "source_line": 340,
+      "source_line": 342,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -26128,7 +26464,7 @@
       "name": "_columns",
       "numpy_style": false,
       "package": "features",
-      "source_line": 180,
+      "source_line": 182,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -26140,7 +26476,7 @@
       "name": "_htf_distance_nodes",
       "numpy_style": false,
       "package": "features",
-      "source_line": 417,
+      "source_line": 419,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -26152,7 +26488,7 @@
       "name": "_htf_structure_nodes",
       "numpy_style": false,
       "package": "features",
-      "source_line": 382,
+      "source_line": 384,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -26164,7 +26500,7 @@
       "name": "_htf_structure_timeframes",
       "numpy_style": false,
       "package": "features",
-      "source_line": 365,
+      "source_line": 367,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -26176,7 +26512,7 @@
       "name": "_m1",
       "numpy_style": false,
       "package": "features",
-      "source_line": 326,
+      "source_line": 328,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -26188,7 +26524,7 @@
       "name": "_node",
       "numpy_style": false,
       "package": "features",
-      "source_line": 193,
+      "source_line": 195,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -26200,7 +26536,7 @@
       "name": "_session_vwap_node",
       "numpy_style": false,
       "package": "features",
-      "source_line": 283,
+      "source_line": 285,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -26212,7 +26548,7 @@
       "name": "_technical",
       "numpy_style": false,
       "package": "features",
-      "source_line": 217,
+      "source_line": 219,
       "source_module": "features.pipeline.feature_registry",
       "source_path": "features/pipeline/feature_registry.py"
     },
@@ -34192,7 +34528,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 334,
+      "source_line": 358,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -34216,7 +34552,7 @@
       "name": "is_sb3_box_model",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 310,
+      "source_line": 334,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -34228,7 +34564,7 @@
       "name": "is_sb3_discrete_model",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 322,
+      "source_line": 346,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -34264,7 +34600,7 @@
       "name": "seed_sb3",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 189,
+      "source_line": 213,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -34276,7 +34612,7 @@
       "name": "validate_sb3_discrete_action_schema",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 275,
+      "source_line": 299,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -34288,7 +34624,7 @@
       "name": "validate_sb3_observation_schema",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 215,
+      "source_line": 239,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -34300,7 +34636,7 @@
       "name": "validate_sb3_overlay_action_schema",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 237,
+      "source_line": 261,
       "source_module": "learning.rl.checkpoint",
       "source_path": "learning/rl/checkpoint.py"
     },
@@ -34312,7 +34648,7 @@
       "name": "_JSON_PAYLOAD_SCHEMA",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 21,
+      "source_line": 23,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34324,7 +34660,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 467,
+      "source_line": 540,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34336,7 +34672,7 @@
       "name": "_decode_runtime_value",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 73,
+      "source_line": 97,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34348,7 +34684,7 @@
       "name": "_encode_runtime_value",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 24,
+      "source_line": 48,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34360,7 +34696,7 @@
       "name": "callbacks_with_restored_runtime",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 394,
+      "source_line": 464,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34372,7 +34708,7 @@
       "name": "capture_training_runtime",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 113,
+      "source_line": 137,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34384,7 +34720,7 @@
       "name": "load_training_runtime",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 437,
+      "source_line": 510,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34396,7 +34732,7 @@
       "name": "restore_callback_states",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 320,
+      "source_line": 358,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34408,7 +34744,7 @@
       "name": "restore_training_runtime",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 161,
+      "source_line": 190,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34420,7 +34756,7 @@
       "name": "serialize_training_runtime",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 250,
+      "source_line": 288,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34432,7 +34768,7 @@
       "name": "training_runtime_path",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 220,
+      "source_line": 258,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34444,7 +34780,7 @@
       "name": "write_training_runtime",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 232,
+      "source_line": 270,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34456,7 +34792,7 @@
       "name": "write_training_runtime_payload",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 427,
+      "source_line": 500,
       "source_module": "learning.rl.checkpoint_runtime",
       "source_path": "learning/rl/checkpoint_runtime.py"
     },
@@ -34816,7 +35152,7 @@
       "name": "SB3Learner",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 36,
+      "source_line": 37,
       "source_module": "learning.rl.learner",
       "source_path": "learning/rl/learner.py"
     },
@@ -34828,7 +35164,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 137,
+      "source_line": 138,
       "source_module": "learning.rl.learner",
       "source_path": "learning/rl/learner.py"
     },
@@ -34840,7 +35176,7 @@
       "name": "build_sb3_learner",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 108,
+      "source_line": 109,
       "source_module": "learning.rl.learner",
       "source_path": "learning/rl/learner.py"
     },
@@ -35008,19 +35344,7 @@
       "name": "__all__",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 220,
-      "source_module": "learning.rl.resume",
-      "source_path": "learning/rl/resume.py"
-    },
-    {
-      "classification": "private implementation",
-      "documented": true,
-      "exported_from": "learning.rl.resume",
-      "kind": "function",
-      "name": "_capture_replay_buffer",
-      "numpy_style": false,
-      "package": "learning",
-      "source_line": 66,
+      "source_line": 250,
       "source_module": "learning.rl.resume",
       "source_path": "learning/rl/resume.py"
     },
@@ -35053,10 +35377,22 @@
       "documented": true,
       "exported_from": "learning.rl.resume",
       "kind": "function",
-      "name": "_restore_replay_buffer",
+      "name": "_replay_arrays",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 100,
+      "source_line": 97,
+      "source_module": "learning.rl.resume",
+      "source_path": "learning/rl/resume.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.resume",
+      "kind": "function",
+      "name": "capture_replay_buffer",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 66,
       "source_module": "learning.rl.resume",
       "source_path": "learning/rl/resume.py"
     },
@@ -35068,7 +35404,19 @@
       "name": "capture_resume_state",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 128,
+      "source_line": 158,
+      "source_module": "learning.rl.resume",
+      "source_path": "learning/rl/resume.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "learning.rl.resume",
+      "kind": "function",
+      "name": "restore_replay_buffer",
+      "numpy_style": false,
+      "package": "learning",
+      "source_line": 118,
       "source_module": "learning.rl.resume",
       "source_path": "learning/rl/resume.py"
     },
@@ -35080,7 +35428,7 @@
       "name": "restore_resume_state",
       "numpy_style": false,
       "package": "learning",
-      "source_line": 176,
+      "source_line": 206,
       "source_module": "learning.rl.resume",
       "source_path": "learning/rl/resume.py"
     },
@@ -36298,6 +36646,42 @@
     },
     {
       "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.control_plane.api",
+      "kind": "value",
+      "name": "_DASHBOARD_HTML",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 17,
+      "source_module": "live.control_plane.api",
+      "source_path": "live/control_plane/api.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.control_plane.api",
+      "kind": "value",
+      "name": "_HTML_TYPE",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 15,
+      "source_module": "live.control_plane.api",
+      "source_path": "live/control_plane/api.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "live.control_plane.api",
+      "kind": "value",
+      "name": "_JSON_TYPE",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 14,
+      "source_module": "live.control_plane.api",
+      "source_path": "live/control_plane/api.py"
+    },
+    {
+      "classification": "private implementation",
       "documented": true,
       "exported_from": "live.control_plane.oms",
       "kind": "function",
@@ -36319,6 +36703,30 @@
       "source_line": 5,
       "source_module": "live.operability",
       "source_path": "live/operability/__init__.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "live.operability.alerts",
+      "kind": "function",
+      "name": "_default_post_json",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 70,
+      "source_module": "live.operability.alerts",
+      "source_path": "live/operability/alerts.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "live.operability.alerts",
+      "kind": "function",
+      "name": "_format_payload",
+      "numpy_style": false,
+      "package": "live",
+      "source_line": 36,
+      "source_module": "live.operability.alerts",
+      "source_path": "live/operability/alerts.py"
     },
     {
       "classification": "private implementation",
@@ -37042,6 +37450,54 @@
     },
     {
       "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.catalog",
+      "kind": "value",
+      "name": "_BAR_NAME_RE",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 13,
+      "source_module": "market_data.catalog",
+      "source_path": "market_data/catalog.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.catalog",
+      "kind": "value",
+      "name": "_SUPPORTED_SUFFIXES",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 16,
+      "source_module": "market_data.catalog",
+      "source_path": "market_data/catalog.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.catalog",
+      "kind": "function",
+      "name": "_infer_entry_identity",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 61,
+      "source_module": "market_data.catalog",
+      "source_path": "market_data/catalog.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.catalog",
+      "kind": "function",
+      "name": "_read_manifest_sha256",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 41,
+      "source_module": "market_data.catalog",
+      "source_path": "market_data/catalog.py"
+    },
+    {
+      "classification": "private implementation",
       "documented": true,
       "exported_from": "market_data.cli",
       "kind": "function",
@@ -37444,7 +37900,7 @@
       "name": "_coverage_table",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 428,
+      "source_line": 423,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37456,7 +37912,7 @@
       "name": "_date_bound",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 416,
+      "source_line": 411,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37468,7 +37924,7 @@
       "name": "_file_sha256",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 786,
+      "source_line": 781,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37480,7 +37936,7 @@
       "name": "_find_scan",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 568,
+      "source_line": 563,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37492,7 +37948,7 @@
       "name": "_fingerprint",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 208,
+      "source_line": 203,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37504,7 +37960,7 @@
       "name": "_populate",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 269,
+      "source_line": 264,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37516,7 +37972,7 @@
       "name": "_remove_database_files",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 348,
+      "source_line": 343,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37528,7 +37984,7 @@
       "name": "_schema_signature",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 774,
+      "source_line": 769,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37540,7 +37996,7 @@
       "name": "_selected_files",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 678,
+      "source_line": 673,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37552,7 +38008,7 @@
       "name": "_stored_fingerprint",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 246,
+      "source_line": 241,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -37564,7 +38020,7 @@
       "name": "_utc_day_bounds",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 550,
+      "source_line": 545,
       "source_module": "market_data.dataset_sql",
       "source_path": "market_data/dataset_sql.py"
     },
@@ -39724,7 +40180,7 @@
       "name": "iter_ticks_chunks",
       "numpy_style": false,
       "package": "market_data",
-      "source_line": 204,
+      "source_line": 324,
       "source_module": "market_data.loading.bars",
       "source_path": "market_data/loading/bars.py"
     },
@@ -42130,6 +42586,30 @@
     },
     {
       "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.transforms.live_bar_calendar",
+      "kind": "function",
+      "name": "_load_calendar",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 31,
+      "source_module": "market_data.transforms.live_bar_calendar",
+      "source_path": "market_data/transforms/live_bar_calendar.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.transforms.live_bar_calendar",
+      "kind": "function",
+      "name": "_utc",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 16,
+      "source_module": "market_data.transforms.live_bar_calendar",
+      "source_path": "market_data/transforms/live_bar_calendar.py"
+    },
+    {
+      "classification": "private implementation",
       "documented": false,
       "exported_from": "market_data.transforms.resample",
       "kind": "value",
@@ -42271,6 +42751,78 @@
       "source_line": 69,
       "source_module": "market_data.transforms.sessions",
       "source_path": "market_data/transforms/sessions.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.vendor_reconciliation",
+      "kind": "value",
+      "name": "_OHLC_COLUMNS",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 19,
+      "source_module": "market_data.vendor_reconciliation",
+      "source_path": "market_data/vendor_reconciliation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "market_data.vendor_reconciliation",
+      "kind": "value",
+      "name": "_TICK_COLUMNS",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 20,
+      "source_module": "market_data.vendor_reconciliation",
+      "source_path": "market_data/vendor_reconciliation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.vendor_reconciliation",
+      "kind": "function",
+      "name": "_count_bad_prints",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 220,
+      "source_module": "market_data.vendor_reconciliation",
+      "source_path": "market_data/vendor_reconciliation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.vendor_reconciliation",
+      "kind": "function",
+      "name": "_digest_payload",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 124,
+      "source_module": "market_data.vendor_reconciliation",
+      "source_path": "market_data/vendor_reconciliation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.vendor_reconciliation",
+      "kind": "function",
+      "name": "_estimate_clock_offset_seconds",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 166,
+      "source_module": "market_data.vendor_reconciliation",
+      "source_path": "market_data/vendor_reconciliation.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "market_data.vendor_reconciliation",
+      "kind": "function",
+      "name": "_normalize_datetime_frame",
+      "numpy_style": false,
+      "package": "market_data",
+      "source_line": 137,
+      "source_module": "market_data.vendor_reconciliation",
+      "source_path": "market_data/vendor_reconciliation.py"
     },
     {
       "classification": "private implementation",
@@ -43900,7 +44452,7 @@
       "name": "run_backtest",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 651,
+      "source_line": 652,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -44284,7 +44836,7 @@
       "name": "_assemble_backtest_result",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 441,
+      "source_line": 442,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -44296,7 +44848,7 @@
       "name": "_bar_duration",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 370,
+      "source_line": 371,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -44308,7 +44860,7 @@
       "name": "_decision_valuation_time",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 129,
+      "source_line": 130,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -44320,7 +44872,7 @@
       "name": "_entry_state_diagnostics",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 195,
+      "source_line": 196,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -44332,7 +44884,7 @@
       "name": "_geometry_action_record",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 232,
+      "source_line": 233,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -44344,7 +44896,7 @@
       "name": "_is_last_ny_bar",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 389,
+      "source_line": 390,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -44356,7 +44908,7 @@
       "name": "_ny_gap_guard_mask",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 420,
+      "source_line": 421,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -44368,7 +44920,7 @@
       "name": "_policy_action",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 260,
+      "source_line": 261,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -44380,7 +44932,7 @@
       "name": "_scalar_policy_action",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 169,
+      "source_line": 170,
       "source_module": "simulation.backtest.event_driven_backtest",
       "source_path": "simulation/backtest/event_driven_backtest.py"
     },
@@ -47896,7 +48448,7 @@
       "name": "_ARRAY_NAME",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 24,
+      "source_line": 25,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -47908,7 +48460,7 @@
       "name": "_RELEVANT_CONFIG_PATHS",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 25,
+      "source_line": 26,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -47920,7 +48472,7 @@
       "name": "_VERIFIED_BUNDLE_CACHE",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 73,
+      "source_line": 74,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -47932,7 +48484,7 @@
       "name": "_VERIFIED_BUNDLE_CACHE_LIMIT",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 72,
+      "source_line": 73,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -47944,7 +48496,7 @@
       "name": "_VERIFIED_BUNDLE_CACHE_LOCK",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 74,
+      "source_line": 75,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -47956,7 +48508,7 @@
       "name": "_bundle_file_identity",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 77,
+      "source_line": 78,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -47968,7 +48520,7 @@
       "name": "_fsync_directory",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 216,
+      "source_line": 217,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -47980,7 +48532,7 @@
       "name": "_json_compatible",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 138,
+      "source_line": 139,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -47992,7 +48544,7 @@
       "name": "_lookup_path",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 96,
+      "source_line": 97,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -48004,7 +48556,7 @@
       "name": "_relevant_config",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 117,
+      "source_line": 118,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -48016,7 +48568,7 @@
       "name": "_sha256_file",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 229,
+      "source_line": 226,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -48028,7 +48580,7 @@
       "name": "_validate_arrays",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 242,
+      "source_line": 239,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -48040,7 +48592,7 @@
       "name": "_write_array",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 189,
+      "source_line": 190,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -48052,7 +48604,7 @@
       "name": "_write_bundle_directory",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 263,
+      "source_line": 260,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -48064,7 +48616,7 @@
       "name": "_write_manifest",
       "numpy_style": false,
       "package": "simulation",
-      "source_line": 202,
+      "source_line": 203,
       "source_module": "simulation.environment.shared_bundle",
       "source_path": "simulation/environment/shared_bundle.py"
     },
@@ -50901,6 +51453,78 @@
       "source_path": "trading/policy/config.py"
     },
     {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "trading.portfolio",
+      "kind": "class",
+      "name": "CrossMarginReport",
+      "numpy_style": false,
+      "package": "trading",
+      "source_line": 61,
+      "source_module": "trading.portfolio.allocator",
+      "source_path": "trading/portfolio/allocator.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "trading.portfolio",
+      "kind": "class",
+      "name": "PositionMarginSpec",
+      "numpy_style": false,
+      "package": "trading",
+      "source_line": 37,
+      "source_module": "trading.portfolio.allocator",
+      "source_path": "trading/portfolio/allocator.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "trading.portfolio",
+      "kind": "class",
+      "name": "StrategyVolatilityProfile",
+      "numpy_style": false,
+      "package": "trading",
+      "source_line": 13,
+      "source_module": "trading.portfolio.allocator",
+      "source_path": "trading/portfolio/allocator.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "trading.portfolio",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "trading",
+      "source_line": 11,
+      "source_module": "trading.portfolio",
+      "source_path": "trading/portfolio/__init__.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "trading.portfolio",
+      "kind": "function",
+      "name": "allocate_risk_parity",
+      "numpy_style": false,
+      "package": "trading",
+      "source_line": 74,
+      "source_module": "trading.portfolio.allocator",
+      "source_path": "trading/portfolio/allocator.py"
+    },
+    {
+      "classification": "stable",
+      "documented": true,
+      "exported_from": "trading.portfolio",
+      "kind": "function",
+      "name": "evaluate_cross_margin",
+      "numpy_style": false,
+      "package": "trading",
+      "source_line": 149,
+      "source_module": "trading.portfolio.allocator",
+      "source_path": "trading/portfolio/allocator.py"
+    },
+    {
       "classification": "private implementation",
       "documented": false,
       "exported_from": "trading.positions",
@@ -52444,7 +53068,7 @@
       "name": "observation_account_dim",
       "numpy_style": false,
       "package": "training",
-      "source_line": 618,
+      "source_line": 620,
       "source_module": "training.artifacts.manifests",
       "source_path": "training/artifacts/manifests.py"
     },
@@ -52468,7 +53092,7 @@
       "name": "observation_space_shapes",
       "numpy_style": false,
       "package": "training",
-      "source_line": 636,
+      "source_line": 638,
       "source_module": "training.artifacts.manifests",
       "source_path": "training/artifacts/manifests.py"
     },
@@ -52915,6 +53539,42 @@
       "source_line": 32,
       "source_module": "training.configuration.cli",
       "source_path": "training/configuration/cli.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": false,
+      "exported_from": "training.configuration.promoted_features",
+      "kind": "value",
+      "name": "__all__",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 10,
+      "source_module": "training.configuration.promoted_features",
+      "source_path": "training/configuration/promoted_features.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "training.configuration.promoted_features",
+      "kind": "function",
+      "name": "verify_promoted_bindings",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 201,
+      "source_module": "evaluation.promoted_feature_admission",
+      "source_path": "evaluation/promoted_feature_admission.py"
+    },
+    {
+      "classification": "cross-package internal",
+      "documented": true,
+      "exported_from": "training.configuration.promoted_features",
+      "kind": "function",
+      "name": "verify_promoted_fit",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 134,
+      "source_module": "evaluation.promoted_feature_admission",
+      "source_path": "evaluation/promoted_feature_admission.py"
     },
     {
       "classification": "cross-package internal",
@@ -53407,6 +54067,18 @@
       "source_line": 12,
       "source_module": "training.configuration.strategy_overlays",
       "source_path": "training/configuration/strategy_overlays.py"
+    },
+    {
+      "classification": "private implementation",
+      "documented": true,
+      "exported_from": "training.configuration.studio_checkpoint",
+      "kind": "function",
+      "name": "_require_inactive_fit",
+      "numpy_style": false,
+      "package": "training",
+      "source_line": 200,
+      "source_module": "training.configuration.studio_checkpoint",
+      "source_path": "training/configuration/studio_checkpoint.py"
     },
     {
       "classification": "cross-package internal",
@@ -54940,7 +55612,7 @@
       "name": "_clip_data_to_development_end",
       "numpy_style": false,
       "package": "training",
-      "source_line": 71,
+      "source_line": 72,
       "source_module": "training.runner.data_stage",
       "source_path": "training/runner/data_stage.py"
     },
@@ -54952,7 +55624,7 @@
       "name": "_prepare_training_data",
       "numpy_style": false,
       "package": "training",
-      "source_line": 122,
+      "source_line": 123,
       "source_module": "training.runner.data_stage",
       "source_path": "training/runner/data_stage.py"
     },
@@ -54964,7 +55636,7 @@
       "name": "_resolve_feature_asset_class",
       "numpy_style": false,
       "package": "training",
-      "source_line": 96,
+      "source_line": 97,
       "source_module": "training.runner.data_stage",
       "source_path": "training/runner/data_stage.py"
     },
@@ -55096,7 +55768,7 @@
       "name": "_learning_diagnostics_enabled",
       "numpy_style": false,
       "package": "training",
-      "source_line": 183,
+      "source_line": 184,
       "source_module": "training.runner.seed_runtime",
       "source_path": "training/runner/seed_runtime.py"
     },
@@ -55108,7 +55780,7 @@
       "name": "_log_train_survival_status",
       "numpy_style": false,
       "package": "training",
-      "source_line": 119,
+      "source_line": 120,
       "source_module": "training.runner.seed_runtime",
       "source_path": "training/runner/seed_runtime.py"
     },
@@ -55276,7 +55948,7 @@
       "name": "_identity_problem",
       "numpy_style": false,
       "package": "training",
-      "source_line": 50,
+      "source_line": 53,
       "source_module": "training.runner.training",
       "source_path": "training/runner/training.py"
     },
@@ -55288,7 +55960,7 @@
       "name": "_preflight_campaign_checkpoint",
       "numpy_style": false,
       "package": "training",
-      "source_line": 94,
+      "source_line": 97,
       "source_module": "training.runner.training",
       "source_path": "training/runner/training.py"
     },
@@ -55300,7 +55972,7 @@
       "name": "_report_receipt_identity",
       "numpy_style": false,
       "package": "training",
-      "source_line": 69,
+      "source_line": 72,
       "source_module": "training.runner.training",
       "source_path": "training/runner/training.py"
     },
@@ -55312,7 +55984,7 @@
       "name": "_verify_completed_campaign_seed",
       "numpy_style": false,
       "package": "training",
-      "source_line": 193,
+      "source_line": 196,
       "source_module": "training.runner.training",
       "source_path": "training/runner/training.py"
     },

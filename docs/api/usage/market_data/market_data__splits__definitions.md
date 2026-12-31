@@ -38,15 +38,15 @@ def test_get_split_config_fallback():
     assert test_start == "2026-01-01"
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L152)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L182)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        datasets=selected_datasets,
-        end_inclusive=input_end,
-    ).get(primary_symbol)
+        import json
+
+        promoted_fit = json.loads(fit_path.read_text())
 
     cache_dir = Path(cfg.data.cache_dir)
     train_end, test_start = get_split_config(cfg)
@@ -402,15 +402,15 @@ def test_get_split_config_fallback():
     assert test_start == "2026-01-01"
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L152)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L182)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-        datasets=selected_datasets,
-        end_inclusive=input_end,
-    ).get(primary_symbol)
+        import json
+
+        promoted_fit = json.loads(fit_path.read_text())
 
     cache_dir = Path(cfg.data.cache_dir)
     train_end, test_start = get_split_config(cfg)
@@ -470,7 +470,7 @@ def test_optional_train_start_config_treats_missing_and_blank_as_unset() -> None
     )
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L157)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L187)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -613,7 +613,7 @@ def test_split_bars_matches_split_train_test() -> None:
     assert te.index.equals(te_b.index)
 ```
 
-2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L274)
+2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L316)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -56,14 +56,15 @@ mindmap
     data, 103 keys
     session, 4 keys
     account, 5 keys
-    evaluation, 155 keys
+    evaluation, 156 keys
     costs, 7 keys
     execution, 18 keys
     trading_policy, 21 keys
+    studio, 2 keys
     ftmo, 13 keys
     futures_account_policy, 29 keys
     live_risk_overrides, 4 keys
-    features, 159 keys
+    features, 165 keys
     env, 93 keys
     ppo, 32 keys
     constrained_rl, 6 keys

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import tempfile
 from pathlib import Path
 from typing import cast
 
@@ -21,6 +23,8 @@ def build_split_scoped_features(
     train_end: str,
     train_start: str | None = None,
     secondary: pd.DataFrame | None = None,
+    timeframe_bars: dict[str, pd.DataFrame] | None = None,
+    secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
     cache_dir: Path | str | None = None,
     symbol: str | None = None,
     force: bool = False,
@@ -37,6 +41,8 @@ def build_split_scoped_features(
         train_end: Inclusive last training date.
         train_start: Inclusive first training date, or ``None`` for the start of ``primary``.
         secondary: Secondary-symbol bars, or ``None``.
+        timeframe_bars: Native primary bars for causal higher-timeframe features.
+        secondary_timeframe_bars: Native secondary bars for cross-symbol features.
         cache_dir: Content-addressed feature-cache directory, or ``None`` to skip the cache.
         symbol: Primary symbol; required when ``cache_dir`` is provided.
         force: Rebuild the cache even when a matching entry exists.
@@ -76,15 +82,42 @@ def build_split_scoped_features(
             primary,
             train_mask=train_mask,
             secondary=secondary,
+            timeframe_bars=timeframe_bars,
+            secondary_timeframe_bars=secondary_timeframe_bars,
             futures_identity=futures_identity,
             asset_class=resolved_asset_class,
             timeframe_available_at=timeframe_available_at,
             timeframe_source_complete=timeframe_source_complete,
         )
 
+    if cfg is not None and cfg.get("features", {}).get("expressions"):
+        from configuration.paths import repository_root
+        from evaluation.promoted_feature_admission import verify_promoted_fit
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "fit.json"
+            result = build_features(
+                primary,
+                fit_state_path=path,
+                secondary=secondary,
+                timeframe_bars=timeframe_bars,
+                secondary_timeframe_bars=secondary_timeframe_bars,
+                cfg=cfg,
+                train_mask=train_mask,
+                cache_path=cache_path,
+                force=force,
+                futures_identity=futures_identity,
+                asset_class=resolved_asset_class,
+                timeframe_available_at=timeframe_available_at,
+                timeframe_source_complete=timeframe_source_complete,
+            )
+            verify_promoted_fit(repository_root(__file__), cfg, json.loads(path.read_text()))
+            return result
     return build_features(
         primary,
         secondary=secondary,
+        timeframe_bars=timeframe_bars,
+        secondary_timeframe_bars=secondary_timeframe_bars,
         cfg=cfg,
         train_mask=train_mask,
         cache_path=cache_path,

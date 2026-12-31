@@ -255,7 +255,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `_run`](../../../../training/runner/backtest.py#L199)
+2. [production caller: `_run`](../../../../training/runner/backtest.py#L224)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

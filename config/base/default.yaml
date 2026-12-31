@@ -161,6 +161,9 @@ account:
 # Annualized M1 statistics use 252 trading sessions/year and 390 NY-session
 # minute bars/session. This convention is recorded with every run's metrics.
 evaluation:
+  # Record bounded per-decision feature rows and masks for historical inspection.
+  # This can substantially increase output size.
+  record_decision_snapshots: false
   # PPO collects sampled actions; use the same policy mode for final train/test replays.
   # Set true only when an experiment run explicitly evaluates deterministic deployment actions.
   deterministic: false
@@ -359,6 +362,13 @@ trading_policy:
     enforce_remaining_account_capacity: true
     repeated_eval: true
 
+studio:
+  # Quantity increment for the paper ticket, in instrument units.
+  paper_quantity_step: 0.01
+  local_assistant:
+    # Address-space limit inherited by the dedicated local model server.
+    memory_bytes: 4294967296
+
 ftmo:
   # This mode selects per-trade sizing units. Daily and maximum-loss rules
   # always use their percentage of initial equity below.
@@ -426,6 +436,8 @@ live_risk_overrides:
   interval_minutes: 1            # M1 policy cadence for live_trading_rl.py
 
 features:
+  expressions: []                       # ordered, independently approved Studio feature bindings
+  live_source: {provider: null, feed_id: null, clock: null, calendar_path: null, calendar_sha256: null} # pinned native closed-bar source and session calendar
   window: 60                           # look-back bars fed to encoder
   ema_periods: [9, 21, 50, 200]
   rsi_period: 14

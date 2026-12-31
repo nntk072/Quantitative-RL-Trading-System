@@ -56,6 +56,8 @@ api_paths:
 - research_tools/market_data/experiment_runs/audit_real_market_bundle_parity.py
 - research_tools/market_data/market_data/query_episode_ledger.py
 - research_tools/market_data/market_data/query_partitioned_bars.py
+- market_data/loading/verified_sources.py
+- market_data/transforms/live_bar_calendar.py
 caller_paths:
 - training/runner/stages.py
 - integrations/databento/stream.py
@@ -354,6 +356,9 @@ caller_paths:
 - tests/unit/simulation/test_futures_pending_order_admission.py
 - tests/unit/training/test_data_stage_feature_identity.py
 - trading/execution/futures_profile.py
+- evaluation/promoted_feature_admission.py
+- experiments/hpo/walkforward_hpo.py
+- features/promoted.py
 source_scopes:
 - path: market_data/futures
   study_ids:
@@ -465,6 +470,8 @@ source_scopes:
 - path: market_data/broker_execution_reports.py
   study_ids:
   - market_data.source_parsing_and_quality
+- {path: market_data/catalog.py, study_ids: [market_data.symbol_discovery_and_source_selection]}
+- {path: market_data/vendor_reconciliation.py, study_ids: [market_data.raw_data_quality_and_coverage]}
 config_paths:
 - config/base/default.yaml
 - config/data_modes/normal.yaml
