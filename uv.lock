@@ -4543,7 +4543,7 @@ requires-dist = [
     { name = "matplotlib", specifier = ">=3.10.6" },
     { name = "metatrader5", marker = "sys_platform == 'win32'", specifier = "==5.0.5260" },
     { name = "mlflow-skinny", marker = "extra == 'tracking'", specifier = "==3.18.2" },
-    { name = "mplfinance", specifier = ">=0.12" },
+    { name = "mplfinance", specifier = "==0.12.10b0" },
     { name = "mutmut", marker = "extra == 'mutation'", specifier = ">=3.3" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.11" },
     { name = "myst-nb", marker = "extra == 'docs'", specifier = ">=1.2" },

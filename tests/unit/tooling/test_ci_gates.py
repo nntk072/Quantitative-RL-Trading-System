@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import os
 import re
+import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
+from packaging.requirements import Requirement
 from tools.quality import ci_gates
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
@@ -213,3 +215,10 @@ def test_studio_launcher_syntax_checks_are_wired_to_native_jobs() -> None:
     assert "Parser]::ParseFile(" in windows
     assert "scripts/start_studio.ps1" in windows
     assert "$parseErrors.Count" in windows
+
+
+def test_windows_pip_accepts_the_locked_mplfinance_release() -> None:
+    project = tomllib.loads((REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    requirements = [Requirement(value) for value in project["project"]["dependencies"]]
+    requirement = next(item for item in requirements if item.name == "mplfinance")
+    assert requirement.specifier.contains("0.12.10b0")

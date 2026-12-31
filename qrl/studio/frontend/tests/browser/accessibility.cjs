@@ -66,8 +66,10 @@ async function textContrast(locator) {
       const contrast = { workspaceTools: await textContrast(tools) };
       await tools.click();
       const close = page.locator("#close-workspace-tools");
-      for (const name of ["Close", "Assistant", "Notebook", "Editor", "Recovery"]) {
-        contrast[name] = await textContrast(page.getByRole("button", { name, exact: true }));
+      contrast.Close = await textContrast(close);
+      const navigation = page.locator(".assistant-drawer > nav");
+      for (const name of ["Assistant", "Notebook", "Editor", "Recovery"]) {
+        contrast[name] = await textContrast(navigation.getByRole("button", { name, exact: true }));
       }
       for (const [name, ratio] of Object.entries(contrast)) assert.ok(ratio >= 4.5, `${name}: ${ratio}`);
       assert.equal(await close.evaluate(el => document.activeElement === el), true);

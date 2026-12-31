@@ -26,7 +26,7 @@ dependencies = [
     "duckdb>=2.0.1",
     "omegaconf>=2.3",
     "jsonschema>=4.24",
-    "mplfinance>=0.12",
+    "mplfinance==0.12.10b0",
     "click>=8.0",
     "psutil>=5.9",
 ]
