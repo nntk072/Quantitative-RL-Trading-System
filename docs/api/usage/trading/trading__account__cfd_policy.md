@@ -299,18 +299,24 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `from_mapping`](../../../../trading/account/cfd_policy.py#L359)
+2. [production caller: `inspect_risk_parity`](../../../../qrl/studio/governance.py#L1562)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def from_mapping(cls, values: Mapping[str, object]) -> CfdPolicyRegistry:
-    registry = cls()
-    for raw_profile in values.values():
-        if not isinstance(raw_profile, Mapping):
-            raise ValueError("CFD firm policy entry must be a mapping")
-        registry.register(CfdFirmPolicyProfile.from_mapping(raw_profile))
-    return registry
+# … caller setup omitted …
+    profiles = OmegaConf.select(cfg, "broker_providers.cfd_policy_profiles", default={})
+    if not isinstance(profiles, Mapping):
+        raise ValueError("invalid CFD policy profiles")
+    profile_status = []
+    for raw in profiles.values():
+        profile = CfdFirmPolicyProfile.from_mapping(dict(raw))
+        profile_status.append(
+            {
+                "policy_id": profile.policy_id,
+                "firm_id": profile.firm_id,
+                "state": str(profile.state),
+# … caller assertions omitted …
 ```
 
 **Workflow context:**

@@ -22,7 +22,20 @@ def _workflow() -> Any:
 def test_registry_mirrors_every_job_the_ci_success_gate_requires() -> None:
     required = set(_workflow()["jobs"]["ci-success"]["needs"])
 
-    assert {gate.job for gate in ci_gates.REQUIRED_GATES} == required
+    assert {gate.job for gate in ci_gates.REQUIRED_GATES} | ci_gates.HOSTED_ONLY_JOBS == required
+    assert ci_gates.HOSTED_ONLY_JOBS.isdisjoint(gate.job for gate in ci_gates.REQUIRED_GATES)
+
+
+def test_rust_gate_runs_native_python_binding_checks() -> None:
+    steps = _workflow()["jobs"]["rust-quality"]["steps"]
+    assert any("tools.quality.native_python_ci" in step.get("run", "") for step in steps)
+    check_text = (REPOSITORY_ROOT / "tools/check").read_text(encoding="utf-8")
+    assert re.search(
+        r"rust-quality\)\s+run_module tools\.quality\.rust_ci check"
+        r"\s+sync_dev\s+run_module tools\.quality\.native_python_ci",
+        check_text,
+    )
+    assert ci_gates.gate_by_name("rust-quality").target == "rust-quality"
 
 
 def test_unit_shard_gates_match_the_ci_matrix_paths() -> None:
@@ -189,3 +202,14 @@ def test_parallel_runner_overlaps_independent_gates_and_honours_after_and_exclus
     assert set(lines[:2]) == {"start a", "start b"}
     assert lines.index("start c") > lines.index("end a")
     assert lines[-2:] == ["start x", "end x"]
+
+
+def test_studio_launcher_syntax_checks_are_wired_to_native_jobs() -> None:
+    jobs = _workflow()["jobs"]
+    linux = "\n".join(step.get("run", "") for step in jobs["studio-browser"]["steps"])
+    windows = "\n".join(step.get("run", "") for step in jobs["studio-windows"]["steps"])
+
+    assert "bash -n scripts/start_studio.sh" in linux
+    assert "Parser]::ParseFile(" in windows
+    assert "scripts/start_studio.ps1" in windows
+    assert "$parseErrors.Count" in windows

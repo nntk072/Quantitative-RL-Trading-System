@@ -272,6 +272,7 @@ caller_paths:
 - tests/unit/simulation/test_futures_pending_order_admission.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
 - simulation/environment/futures_execution.py
+- tests/unit/qrl/test_studio_research_contracts.py
 source_scopes:
 - path: trading/account
   study_ids:

@@ -121,29 +121,27 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `main`](../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L1406)
+2. [test fixture: `test_historical_view_requires_ledger_and_manifest_lineage`](../../../../tests/unit/qrl/test_studio_research_contracts.py#L572)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-    from evaluation.reporting.evaluation_manifest import write_evaluation_manifest
-
-    source_manifest_hash = (
-        file_sha256(source_manifest_path) if source_manifest_path.is_file() else None
-    )
-    write_evaluation_manifest(
-        output_dir,
-        lineage={
-            "source_run": str(run_dir.resolve()),
-            "source_run_manifest_sha256": source_manifest_hash,
-            "checkpoint_sha256": file_sha256(ckpt_path),
-            "dataset_parity_disposition": dataset_parity_disposition,
-            "historical_holdout_inspected": not development_validation,
-        },
-    )
-    log.info("Done. Reanalysis artifacts written to: %s", output_dir)
+                    "rejection_reason": "",
+                    "selected_risk_frac": 0.01,
+                }
+            ]
+        ).to_csv(split / "policy_decisions.csv", index=False)
+        write_evaluation_manifest(run)
+        result = ledger_results(self.root, "outputs/run")
+        json.dumps(result, allow_nan=False)
+        self.assertEqual(
+            result["nonfinite_values"]["standard_metrics.profit_factor"], "positive_infinity"
+        )
+# … caller assertions omitted …
 ```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

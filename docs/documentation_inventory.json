@@ -1,5 +1,5 @@
 {
-  "page_count": 486,
+  "page_count": 492,
   "pages": [
     {
       "links": [
@@ -536,7 +536,7 @@
       "links": [
         "../../../../configuration/hashing.py#L37",
         "../../../../tests/unit/configuration/test_configuration_helpers.py#L19",
-        "../../../../training/configuration/studio_checkpoint.py#L97"
+        "../../../../tests/unit/qrl/test_studio_admission.py#L139"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/configuration/configuration__hashing.md",
@@ -1067,7 +1067,7 @@
         "../../../../evaluation/ledger/blobs.py#L136",
         "../../../../evaluation/ledger/schema.py#L81",
         "../../../../tests/unit/market_data/test_dataset_quality_views.py#L397",
-        "../../../../tests/unit/research_tools/test_query_episode_ledger.py#L38"
+        "../../../../tests/unit/qrl/test_studio_research_contracts.py#L535"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/evaluation/evaluation__ledger__schema.md",
@@ -1083,7 +1083,7 @@
       "links": [
         "../../../../evaluation/ledger/writer.py#L38",
         "../../../../tests/unit/market_data/test_dataset_quality_views.py#L406",
-        "../../../../tests/unit/research_tools/test_query_episode_ledger.py#L47"
+        "../../../../tests/unit/qrl/test_studio_research_contracts.py#L533"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/evaluation/evaluation__ledger__writer.md",
@@ -1360,7 +1360,7 @@
         "../../../../tests/unit/evaluation/test_evaluation_manifest.py#L84",
         "../../../../evaluation/reporting/evaluation_manifest.py#L75",
         "../../../../tests/unit/evaluation/test_evaluation_manifest.py#L37",
-        "../../../../evaluation/reanalysis/checkpoint_reanalysis.py#L1406"
+        "../../../../tests/unit/qrl/test_studio_research_contracts.py#L572"
       ],
       "orphan_status": "in toctree",
       "path": "docs/api/usage/evaluation/evaluation__reporting__evaluation_manifest.md",
@@ -1661,6 +1661,8 @@
         "../../../../experiments/hpo/walkforward_hpo.py#L42",
         "../../../../experiments/hpo/walkforward_hpo.py#L136",
         "../../../../experiments/hpo/walkforward_hpo.py#L15",
+        "../../../../tests/unit/qrl/test_studio_research_workspace.py#L163",
+        "../../../../qrl/studio/development_hpo.py#L78",
         "../../../../experiments/hpo/walkforward_hpo.py#L52",
         "../../../../experiments/hpo/walkforward_hpo.py#L156",
         "../../../../experiments/hpo/walkforward_hpo.py#L83"
@@ -4433,6 +4435,95 @@
     {
       "links": [],
       "orphan_status": "in toctree",
+      "path": "docs/api/usage/qrl/index.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "QRL Studio & CLI function usage",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../qrl/studio/jobs.py#L50",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L32",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L80",
+        "../../../../qrl/studio/jobs.py#L241",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L30",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L61",
+        "../../../../qrl/studio/jobs.py#L68",
+        "../../../../qrl/studio/jobs.py#L281",
+        "../../../../qrl/studio/jobs.py#L614",
+        "../../../../qrl/studio/jobs.py#L644",
+        "../../../../qrl/studio/jobs.py#L626",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L119",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L130",
+        "../../../../qrl/studio/jobs.py#L342",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L63",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L111",
+        "../../../../qrl/studio/jobs.py#L395",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L278",
+        "../../../../qrl/studio/jobs.py#L598",
+        "../../../../tests/unit/qrl/test_studio_jobs.py#L37",
+        "../../../../tests/unit/qrl/test_studio_resource_monitor.py#L70",
+        "../../../../qrl/studio/jobs.py#L672",
+        "../../../../qrl/studio/jobs.py#L367",
+        "../../../../qrl/studio/jobs.py#L411"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/qrl/qrl__studio__jobs.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "QRL Studio & CLI \u00b7 `studio.jobs`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../qrl/studio/server.py#L156",
+        "../../../../tests/unit/qrl/test_studio_admission.py#L356",
+        "../../../../tests/unit/qrl/test_studio_admission.py#L508",
+        "../../../../qrl/studio/server.py#L3981",
+        "../../../../tests/unit/qrl/test_studio_feature_lab.py#L204",
+        "../../../../qrl/studio/__main__.py#L14",
+        "../../../../qrl/studio/server.py#L1331",
+        "../../../../qrl/studio/server.py#L3978",
+        "../../../../qrl/studio/server.py#L3948",
+        "../../../../tests/unit/qrl/test_studio_admission.py#L356",
+        "../../../../tests/unit/qrl/test_studio_admission.py#L508"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/qrl/qrl__studio__server.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "QRL Studio & CLI \u00b7 `studio.server`",
+      "type": "reference"
+    },
+    {
+      "links": [
+        "../../../../qrl/studio/ui.py#L971",
+        "../../../../tests/unit/qrl/test_studio_ui_integrity.py#L45",
+        "../../../../tests/unit/qrl/test_studio_ui_integrity.py#L55"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/api/usage/qrl/qrl__studio__ui.md",
+      "primary_navigation_owner": [
+        "API"
+      ],
+      "section": "api",
+      "status": "current",
+      "title": "QRL Studio & CLI \u00b7 `studio.ui`",
+      "type": "reference"
+    },
+    {
+      "links": [],
+      "orphan_status": "in toctree",
       "path": "docs/api/usage/simulation/index.md",
       "primary_navigation_owner": [
         "API"
@@ -4720,15 +4811,15 @@
         "../../../../simulation/environment/trading_environment_factory.py#L420",
         "../../../../simulation/environment/trading_environment_factory.py#L893",
         "../../../../simulation/environment/trading_environment_factory.py#L93",
+        "../../../../qrl/studio/risk.py#L36",
         "../../../../simulation/environment/trading_environment_factory.py#L150",
-        "../../../../simulation/environment/trading_environment_factory.py#L769",
         "../../../../simulation/environment/trading_environment_factory.py#L695",
         "../../../../tests/unit/simulation/test_environment/test_futures_execution_admission.py#L45",
         "../../../../simulation/environment/trading_environment_factory.py#L156",
         "../../../../simulation/environment/trading_environment_factory.py#L782",
         "../../../../simulation/environment/trading_environment_factory.py#L72",
+        "../../../../qrl/studio/governance.py#L1576",
         "../../../../simulation/environment/trading_environment_factory.py#L331",
-        "../../../../simulation/environment/trading_environment_factory.py#L777",
         "../../../../simulation/environment/trading_environment_factory.py#L567",
         "../../../../simulation/environment/trading_environment_factory.py#L424",
         "../../../../simulation/environment/trading_environment_factory.py#L895",
@@ -4870,7 +4961,7 @@
         "../../../../tests/unit/trading/test_cfd_policy_profiles.py#L144",
         "../../../../trading/account/cfd_policy.py#L85",
         "../../../../tests/unit/trading/test_cfd_policy_profiles.py#L156",
-        "../../../../trading/account/cfd_policy.py#L359",
+        "../../../../qrl/studio/governance.py#L1562",
         "../../../../trading/account/cfd_policy.py#L316",
         "../../../../trading/account/cfd_policy.py#L296",
         "../../../../tests/unit/trading/test_cfd_policy_profiles.py#L125",
@@ -6727,6 +6818,8 @@
       "links": [
         "../concepts/README.md",
         "../reference/README.md",
+        "use-studio.md",
+        "use-studio-vi.md",
         "prepare_market_data.md",
         "build_feature_cache.md",
         "run_training.md",
@@ -6879,6 +6972,48 @@
       "section": "how-to",
       "status": "current",
       "title": "Troubleshooting by symptom",
+      "type": "how-to"
+    },
+    {
+      "links": [
+        "../../deploy/studio/README.md",
+        "https://www.cmegroup.com/education/courses/introduction-to-equity-index-products/discover-equity-index-notional-value-and-price",
+        "https://www.cmegroup.com/markets/metals/precious/gold/specs",
+        "../../qrl/studio/README.md",
+        "../research/README.md",
+        "../../deploy/studio/README.md#offline-backup-and-recovery",
+        "../../qrl/studio/README.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/how-to/use-studio-vi.md",
+      "primary_navigation_owner": [
+        "How-To"
+      ],
+      "section": "how-to",
+      "status": "current",
+      "title": "S\u1eed d\u1ee5ng QRL Studio",
+      "type": "how-to"
+    },
+    {
+      "links": [
+        "use-studio-vi.md",
+        "../../deploy/studio/README.md",
+        "https://www.cmegroup.com/education/courses/introduction-to-equity-index-products/discover-equity-index-notional-value-and-price",
+        "https://www.cmegroup.com/markets/metals/precious/gold/specs",
+        "../../qrl/studio/README.md",
+        "../research/README.md",
+        "../../deploy/studio/README.md#offline-backup-and-recovery",
+        "../../qrl/studio/README.md",
+        "../../deploy/studio/README.md"
+      ],
+      "orphan_status": "in toctree",
+      "path": "docs/how-to/use-studio.md",
+      "primary_navigation_owner": [
+        "How-To"
+      ],
+      "section": "how-to",
+      "status": "current",
+      "title": "Use QRL Studio",
       "type": "how-to"
     },
     {
@@ -8735,6 +8870,21 @@
         "../../models/factory/encoder_registry.py#L26",
         "../../models/factory/encoder_registry.py#L44",
         "../../models/runtime/precision.py#L13",
+        "../../qrl/studio/jobs.py#L50",
+        "../../qrl/studio/jobs.py#L241",
+        "../../qrl/studio/server.py#L156",
+        "../../qrl/studio/server.py#L3981",
+        "../../qrl/studio/server.py#L1331",
+        "../../qrl/studio/ui.py#L971",
+        "../../qrl/studio/server.py#L3948",
+        "../../qrl/studio/jobs.py#L68",
+        "../../qrl/studio/jobs.py#L644",
+        "../../qrl/studio/jobs.py#L626",
+        "../../qrl/studio/jobs.py#L342",
+        "../../qrl/studio/jobs.py#L395",
+        "../../qrl/studio/jobs.py#L598",
+        "../../qrl/studio/jobs.py#L672",
+        "../../qrl/studio/jobs.py#L367",
         "../../simulation/contracts/transition.py#L13",
         "../../simulation/environment/env.py#L46",
         "../../simulation/backtest/event_driven_backtest.py#L652",
@@ -10700,7 +10850,9 @@
       "type": "tutorial"
     },
     {
-      "links": [],
+      "links": [
+        "../../how-to/use-studio.md"
+      ],
       "orphan_status": "in toctree",
       "path": "docs/subjects/platform-and-operations/index.md",
       "primary_navigation_owner": [

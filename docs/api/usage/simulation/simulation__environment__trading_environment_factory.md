@@ -379,7 +379,27 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `eval_guardrail_kwargs`](../../../../simulation/environment/trading_environment_factory.py#L150)
+1. [production caller: `__init__`](../../../../qrl/studio/risk.py#L36)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        required = ("daily_loss_limit_pct", "max_loss_limit_initial_pct")
+        if not all(key in limits and limits[key] is not None for key in required):
+            raise ValueError("explicit daily and maximum loss limits are required")
+        if "max_drawdown_mode" not in cfg.get("ftmo", {}):
+            raise ValueError("explicit maximum drawdown mode is required")
+        self.guardrails = FTMOGuardrails(**guardrail_kwargs(cfg))
+        self.session_timezone = ZoneInfo(str(cfg.session.tz))
+        costs = cfg.get("costs", {})
+        keys = (
+            "spread_us100",
+            "spread_us500",
+# … caller assertions omitted …
+```
+
+2. [production caller: `eval_guardrail_kwargs`](../../../../simulation/environment/trading_environment_factory.py#L150)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -389,26 +409,6 @@ def eval_guardrail_kwargs(cfg: Any) -> dict[str, float]:
     kwargs["trailing_dd_limit"] = 0.0
     kwargs["soft_trailing_dd_limit"] = 0.0
     return kwargs
-```
-
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L769)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        bars=bars,
-        features=features,
-        obs_window=cfg.env.obs_window,
-        initial_balance=cfg.account.initial_balance,
-        cost_model=cost_model(cfg, futures_execution_profile=futures_execution_profile),
-        guardrail_kwargs=guardrail_kwargs(cfg),
-        risk_frac_range=risk_frac_range,
-        rr_ratio_range=rr_ratio_range,
-        swing_buffer_pts=cfg.risk.swing_buffer_pts,
-        sl_mode=str(cfg.risk.get("sl_mode", "fixed")),
-        tp_mode=str(cfg.risk.get("tp_mode", "fixed")),
-# … caller assertions omitted …
 ```
 
 **Workflow context:**
@@ -553,7 +553,27 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L331)
+1. [production caller: `inspect_risk_parity`](../../../../qrl/studio/governance.py#L1576)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        "observed_at_utc": _utc_now(),
+        "live_broker_locked": True,
+        "basis": "initial_balance_usd",
+        "initial_balance_usd": initial,
+        "policy_mode": policy.mode,
+        "risk_per_trade_ceiling_usd": max_loss_per_trade(cfg),
+        "risk_per_trade_pct": guardrails.risk_per_trade_limit_pct,
+        "limit_value_mode": guardrails.limit_value_mode,
+        "max_drawdown_mode": guardrails.max_drawdown_mode,
+        "limits": [
+            {
+# … caller assertions omitted …
+```
+
+2. [production caller: `build_eval_common`](../../../../simulation/environment/trading_environment_factory.py#L331)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -570,26 +590,6 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         "use_sweep_reward": (args.reward == "sweep") if args is not None else False,
         "block_overnight": bool(cfg.env.get("block_overnight", True)),
         "eod_risk": dict(cfg.env.get("eod_risk", {})),
-# … caller assertions omitted …
-```
-
-2. [production caller: `make_env`](../../../../simulation/environment/trading_environment_factory.py#L777)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-        swing_buffer_pts=cfg.risk.swing_buffer_pts,
-        sl_mode=str(cfg.risk.get("sl_mode", "fixed")),
-        tp_mode=str(cfg.risk.get("tp_mode", "fixed")),
-        tp_reference=str(cfg.risk.get("tp_reference", "structural")),
-        contract_size=cfg.account.contract_size,
-        max_loss_per_trade_usd=max_loss_per_trade(cfg),
-        lot_step=float(cfg.risk.get("lot_step", 0.01)),
-        reset_start_mode=reset_start_mode(cfg, episodic=episodic),
-        dsr_eta=cfg.env.reward_dsr_eta,
-        # The step cap bounds training episodes only; evaluation covers the whole split.
-        max_episode_steps=max_episode_steps(cfg) if episodic else None,
 # … caller assertions omitted …
 ```
 

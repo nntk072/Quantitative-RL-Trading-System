@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -494,7 +494,7 @@ name = "build"
 version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "os_name == 'nt'" },
+    { name = "colorama", marker = "(python_full_version >= '3.15' and os_name == 'nt') or (os_name == 'nt' and sys_platform != 'darwin')" },
     { name = "packaging" },
     { name = "pyproject-hooks" },
 ]
@@ -1908,13 +1908,17 @@ wheels = [
 [[package]]
 name = "ib-async"
 version = "3.1.0"
-source = { git = "https://github.com/ib-api-reloaded/ib_async.git?rev=a99250062f825edf9bf273e041183220039eab10#a99250062f825edf9bf273e041183220039eab10" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aeventkit" },
     { name = "anest-asyncio" },
     { name = "protobuf" },
     { name = "typing-extensions", marker = "python_full_version < '3.13'" },
     { name = "tzdata" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c7/22/5419efdf748f51ffc661264f2a9c2c272adba942f718e2f2746456dd4282/ib_async-3.1.0.tar.gz", hash = "sha256:3d8027356d95f6a442ba78967c466aa23b9f19a2d3e455bf400a219ff689fcb4", size = 330555, upload-time = "2026-12-07T19:55:01.349Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/88/51/902b8605434e4764036413f0e46666e2f7d3b0b48b0db14fa3460c4391a0/ib_async-3.1.0-py3-none-any.whl", hash = "sha256:6d87d9a4c3b76a8d42cf9bfbb009e0f844cd47849bc9003df7c44af5a1c58900", size = 586273, upload-time = "2026-12-07T19:55:00.239Z" },
 ]
 
 [[package]]
@@ -4532,7 +4536,7 @@ requires-dist = [
     { name = "dvc", marker = "extra == 'tracking'", specifier = "==3.67.1" },
     { name = "gymnasium", specifier = ">=0.29" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.170" },
-    { name = "ib-async", marker = "extra == 'broker-providers'", git = "https://github.com/ib-api-reloaded/ib_async.git?rev=a99250062f825edf9bf273e041183220039eab10" },
+    { name = "ib-async", marker = "extra == 'broker-providers'", specifier = "==3.1.0" },
     { name = "jsonschema", specifier = ">=4.24" },
     { name = "lightgbm", marker = "extra == 'supervised'", specifier = "==4.7.0" },
     { name = "loguru", specifier = "==0.7.3" },

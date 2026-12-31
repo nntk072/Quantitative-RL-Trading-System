@@ -119,7 +119,7 @@ run_docs_checks() {
 }
 run_docs_build() {
   sync_docs
-  run_module sphinx -W --keep-going -j auto -b html docs docs/_build/html
+  run_module sphinx -W --keep-going -j "${QRL_DOCS_JOBS:-auto}" -b html docs docs/_build/html
 }
 run_docs() {
   run_docs_checks
@@ -320,7 +320,11 @@ case "$GATE" in
   coverage) run_coverage ;;
   coverage-report) run_coverage_report ;;
   graph-quality) run_graph_quality ;;
-  rust-quality) run_module tools.quality.rust_ci check ;;
+  rust-quality)
+    run_module tools.quality.rust_ci check
+    sync_dev
+    run_module tools.quality.native_python_ci
+    ;;
   contracts) run_contracts ;;
   unit) run_unit ;;
   unit-shard) shift; run_unit_shard "$@" ;;
@@ -332,6 +336,11 @@ case "$GATE" in
   slow) run_slow ;;
   parity) run_parity ;;
   training-smoke) run_training_smoke ;;
+  studio-frontend) run_module tools.studio_ci frontend ;;
+  studio-models) run_module tools.studio_ci models ;;
+  studio-browser) run_module tools.studio_ci browser ;;
+  studio-container) run_module tools.studio_ci container ;;
+  rithmic-offline) run_module tools.studio_ci rithmic ;;
   fast) run_deps; run_architecture; run_contracts ;;
   full)
     run_deps

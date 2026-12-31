@@ -133,7 +133,6 @@ mutate_only_covered_lines = true
 # stops at 2.11.0), hence cu130.
 [tool.uv.sources]
 torch = { index = "pytorch-gpu" }
-ib_async = { git = "https://github.com/ib-api-reloaded/ib_async.git", rev = "a99250062f825edf9bf273e041183220039eab10" }
 async_rithmic = { git = "https://github.com/rundef/async_rithmic.git", rev = "497bad61262db9a39ff7ff4bf4d6f7433f632e2e" }
 # torch = { index = "pytorch-cpu" }   # CPU-only fallback; uncomment to force CPU
 

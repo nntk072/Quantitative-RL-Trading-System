@@ -74,6 +74,9 @@ def _unit_shard(shard: str, paths: str) -> Gate:
     )
 
 
+# Native Windows execution requires a hosted Windows runner.
+HOSTED_ONLY_JOBS = frozenset({"studio-windows"})
+
 # Same order as the ``needs`` chain in .github/workflows/ci.yml.
 REQUIRED_GATES: tuple[Gate, ...] = (
     Gate("dependency-lock", "dependency-lock", "deps"),
@@ -91,7 +94,7 @@ REQUIRED_GATES: tuple[Gate, ...] = (
     _unit_shard(
         "features-and-contracts",
         "tests/unit/features tests/unit/decisioning tests/unit/artifacts "
-        "tests/unit/research_tools tests/unit/tooling",
+        "tests/unit/research_tools tests/unit/tooling tests/unit/qrl",
     ),
     _unit_shard("training-data", "tests/unit/training tests/unit/market_data tests/unit/research"),
     _unit_shard(
@@ -111,6 +114,11 @@ REQUIRED_GATES: tuple[Gate, ...] = (
     ),
     Gate("parity", "parity", "parity"),
     Gate("training-smoke", "training-smoke", "training-smoke"),
+    Gate("studio-frontend", "studio-frontend", "studio-frontend", exclusive=True),
+    Gate("studio-models", "studio-models", "studio-models"),
+    Gate("studio-browser", "studio-browser", "studio-browser", exclusive=True),
+    Gate("studio-container", "studio-container", "studio-container", exclusive=True),
+    Gate("rithmic-offline", "rithmic-offline", "rithmic-offline"),
     Gate(
         "coverage-report",
         "coverage-report",

@@ -330,11 +330,14 @@ def _check_slurm() -> CheckResult:
     return CheckResult("slurm tools", "ok", f"{' and '.join(SLURM_TOOLS)} on PATH")
 
 
-def run_checks() -> list[CheckResult]:
+def run_checks(*, check_cuda: bool = True) -> list[CheckResult]:
     """Run every doctor check in report order.
 
     A check that raises is converted to a result rather than aborting the report: a
     required check then fails, and any other check warns.
+
+    Args:
+        check_cuda: Whether to inspect CUDA when torch is already loaded.
 
     Returns:
         The results of all checks, in the order they are reported.
@@ -344,7 +347,15 @@ def run_checks() -> list[CheckResult]:
         ("python version", True, lambda: [_check_python_version()]),
         ("venv architecture", False, lambda: [_check_venv_architecture()]),
         ("packages", False, _check_packages),
-        ("torch cuda", False, lambda: [_check_torch_cuda()]),
+        (
+            "torch cuda",
+            False,
+            lambda: [
+                _check_torch_cuda()
+                if check_cuda
+                else CheckResult("torch cuda", "warn", "not checked in this process")
+            ],
+        ),
         ("data directories", False, _check_data_directories),
         ("slurm tools", False, lambda: [_check_slurm()]),
     )

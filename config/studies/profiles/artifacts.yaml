@@ -189,6 +189,24 @@ caller_paths:
 - market_data/dataset_sql.py
 - market_data/loading/verified_sources.py
 - simulation/environment/shared_bundle.py
+- tests/unit/qrl/test_studio_admission.py
+- tests/unit/qrl/test_studio_chart_replay.py
+- tests/unit/qrl/test_studio_datasets.py
+- tests/unit/qrl/test_studio_feature_lab.py
+- tests/unit/qrl/test_studio_governance.py
+- tests/unit/qrl/test_studio_jobs.py
+- tests/unit/qrl/test_studio_market_calendar.py
+- tests/unit/qrl/test_studio_market_depth.py
+- tests/unit/qrl/test_studio_paper_store.py
+- tests/unit/qrl/test_studio_replay_events.py
+- tests/unit/qrl/test_studio_research_contracts.py
+- tests/unit/qrl/test_studio_research_workspace.py
+- tests/unit/qrl/test_studio_risk.py
+- tests/unit/qrl/test_studio_security.py
+- tests/unit/qrl/test_studio_source_edits.py
+- tests/unit/qrl/test_studio_tickets.py
+- tests/unit/qrl/test_studio_training_plan.py
+- tests/unit/qrl/test_studio_v5_platform.py
 - training/configuration/studio_checkpoint.py
 source_scopes:
   - {path: artifacts/integrity.py, study_ids: [artifacts.identity_and_atomic_storage]}

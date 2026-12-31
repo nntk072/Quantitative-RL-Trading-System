@@ -103,6 +103,9 @@ caller_paths:
 - tools/quality/local_checks/product_oracles.py
 - evaluation/promoted_feature_admission.py
 - market_data/transforms/live_bar_calendar.py
+- tests/unit/qrl/test_studio_admission.py
+- tests/unit/qrl/test_studio_research_contracts.py
+- tests/unit/qrl/test_studio_training_plan.py
 - training/configuration/studio_checkpoint.py
 - training/runner/feature_preparation.py
 source_scopes:

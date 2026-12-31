@@ -10,11 +10,11 @@ Compatibility names and experimental exports remain labeled explicitly.
 
 | Classification | Exported names |
 |---|---:|
-| stable | 1372 |
+| stable | 1387 |
 | experimental | 0 |
 | compatibility-only | 12 |
 | cross-package internal | 1156 |
-| private implementation | 2156 |
+| private implementation | 2419 |
 
 ## Public package exports
 
@@ -1118,6 +1118,26 @@ Compatibility names and experimental exports remain labeled explicitly.
 | `ENCODER_TYPES` | value | [models.factory.encoder_registry](../../models/factory/encoder_registry.py#L26) | stable |
 | `encoder_for` | function | [models.factory.encoder_registry](../../models/factory/encoder_registry.py#L44) | stable |
 | `enable_extractor_autocast` | function | [models.runtime.precision](../../models/runtime/precision.py#L13) | stable |
+
+### `qrl`
+
+| Exported name | Kind | Source | Status |
+|---|---|---|---|
+| `StudioJob` | class | [qrl.studio.jobs](../../qrl/studio/jobs.py#L50) | stable |
+| `StudioJobManager` | class | [qrl.studio.jobs](../../qrl/studio/jobs.py#L241) | stable |
+| `StudioState` | class | [qrl.studio.server](../../qrl/studio/server.py#L156) | stable |
+| `main` | function | [qrl.studio.server](../../qrl/studio/server.py#L3981) | stable |
+| `make_studio_handler` | function | [qrl.studio.server](../../qrl/studio/server.py#L1331) | stable |
+| `render_studio_html` | function | [qrl.studio.ui](../../qrl/studio/ui.py#L971) | stable |
+| `serve_studio` | function | [qrl.studio.server](../../qrl/studio/server.py#L3948) | stable |
+| `StudioJob.to_dict` | method | [qrl.studio.jobs](../../qrl/studio/jobs.py#L68) | stable |
+| `StudioJobManager.cancel_job` | method | [qrl.studio.jobs](../../qrl/studio/jobs.py#L644) | stable |
+| `StudioJobManager.get_job` | method | [qrl.studio.jobs](../../qrl/studio/jobs.py#L626) | stable |
+| `StudioJobManager.launch` | method | [qrl.studio.jobs](../../qrl/studio/jobs.py#L342) | stable |
+| `StudioJobManager.launch_registered` | method | [qrl.studio.jobs](../../qrl/studio/jobs.py#L395) | stable |
+| `StudioJobManager.list_jobs` | method | [qrl.studio.jobs](../../qrl/studio/jobs.py#L598) | stable |
+| `StudioJobManager.parse_job_metrics` | method | [qrl.studio.jobs](../../qrl/studio/jobs.py#L672) | stable |
+| `StudioJobManager.validate_admitted` | method | [qrl.studio.jobs](../../qrl/studio/jobs.py#L367) | stable |
 
 ### `simulation`
 

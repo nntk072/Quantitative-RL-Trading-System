@@ -50,19 +50,49 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Exact API:** {py:obj}`experiments.hpo.walkforward_hpo.SearchParamSpec` · **Source:** [experiments/hpo/walkforward_hpo.py:15](../../../../experiments/hpo/walkforward_hpo.py#L15)
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [test fixture: `test_fold_trials_retain_failures_and_never_select_report`](../../../../tests/unit/qrl/test_studio_research_workspace.py#L163)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-instance = SearchParamSpec(...)
+# … caller setup omitted …
+            n_trials=12,
+            seed=42,
+            period_role="development_validation",
+        )
+        result = run_purged_walkforward_trials(
+            [SearchParamSpec("x", "int", 0, 3)], objective, **args
+        )
+        self.assertTrue(any(t["status"] == "failed" for t in result["trials"]))
+        self.assertTrue(any(t["status"] == "complete" for t in result["trials"]))
+        for a, b in zip(result["folds"], result["folds"][1:], strict=False):
+            self.assertLess(a["test_end"], b["test_start"])
+# … caller assertions omitted …
 ```
 
-**Lifecycle context:** One hyperparameter dimension in a bounded search space.
+2. [production caller: `run_development_hpo`](../../../../qrl/studio/development_hpo.py#L78)
 
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    objective = record.get("objective")
+    require(
+        objective in {"net_pnl_usd", "max_drawdown_pct", "sharpe_ratio"},
+        "unsupported HPO objective",
+    )
+    params = [SearchParamSpec(**p) for p in record["param_space"]]
+    require(
+        all(p.name in {"stop_atr_mult", "rr_ratio", "risk_per_trade_pct"} for p in params),
+        "unsupported strategy parameter",
+    )
+    require(
+# … caller assertions omitted …
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 

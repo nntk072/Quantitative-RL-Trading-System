@@ -12,6 +12,15 @@ __pycache__/
 build/
 develop-eggs/
 dist/
+# The Studio release bundle is served directly by the Python package.
+# Keep generated assets visible to Git when their hashes change on rebuild.
+!qrl/studio/static/dist/
+qrl/studio/static/dist/*
+!qrl/studio/static/dist/index.html
+!qrl/studio/static/dist/bundle-manifest.json
+!qrl/studio/static/dist/assets/
+qrl/studio/static/dist/assets/*
+!qrl/studio/static/dist/assets/*
 downloads/
 eggs/
 .eggs/
@@ -204,3 +213,6 @@ zscaler.crt
 /evidence/research/*/
 !/evidence/research/data_identity/
 !/evidence/research/data_quality/
+
+# QRL Studio frontend build deps
+qrl/studio/frontend/node_modules/

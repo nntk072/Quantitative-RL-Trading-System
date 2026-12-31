@@ -332,6 +332,7 @@ caller_paths:
 - tests/unit/research/test_candidate_outcome_verification.py
 - tests/unit/research_tools/test_action_tape.py
 - tests/unit/research_tools/test_action_tape_replay.py
+- tests/unit/qrl/test_studio_research_contracts.py
 source_scopes:
   - {path: simulation/environment, study_ids: [simulation.transition_and_episode_contract, simulation.tick_fills_and_protective_orders, simulation.accounting_reward_and_telemetry, simulation.bar_decisions_with_tick_fills, simulation.limit_entry_price_bound_and_expiry, simulation.accounting_reward_and_cost_attribution, simulation.episode_end_and_session_liquidation, simulation.vectorized_environment_parity, simulation.protective_order_priority_and_ties]}
   - {path: simulation/contracts, study_ids: [simulation.transition_and_episode_contract]}

@@ -359,6 +359,7 @@ caller_paths:
 - evaluation/promoted_feature_admission.py
 - experiments/hpo/walkforward_hpo.py
 - features/promoted.py
+- tests/unit/qrl/test_studio_research_contracts.py
 source_scopes:
 - path: market_data/futures
   study_ids:

@@ -5,6 +5,8 @@ They assume the reader already knows the relevant terms; use
 [concepts](../concepts/README.md) for explanations and
 [reference](../reference/README.md) for exact contracts.
 
+- [Use QRL Studio](use-studio.md)
+- [Sử dụng QRL Studio](use-studio-vi.md)
 - [Prepare market data](prepare_market_data.md)
 - [Build a feature cache](build_feature_cache.md)
 - [Run training](run_training.md)
@@ -18,6 +20,8 @@ They assume the reader already knows the relevant terms; use
 :maxdepth: 1
 :caption: Task guides
 
+use-studio
+use-studio-vi
 prepare_market_data
 build_feature_cache
 run_training
