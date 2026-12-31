@@ -410,3 +410,28 @@ def test_data_profile_reports_missing_or_malformed_yaml(
 
     with pytest.raises(ValueError, match="cannot load experiment run data profile"):
         load_experiment_run_data_profile(f"config/data_modes/{filename}")
+
+
+@pytest.mark.parametrize(
+    ("anchors", "message"),
+    [
+        ({"": []}, "map symbols to timestamp lists"),
+        ({"US100": [42]}, "timestamps must be strings"),
+        ({"US100": ["not-a-timestamp"]}, "timestamps must be ISO datetimes"),
+        ({"US100": ["2025-02-07T15:00:00"]}, "timestamps must include a timezone"),
+    ],
+)
+def test_quote_gap_anchors_require_symbol_and_timezone_aware_timestamps(
+    anchors: dict[str, list[object]], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        normalize_experiment_run_config_overrides(
+            {"execution.approved_no_fill_quote_anchors": anchors}
+        )
+
+
+def test_registered_dates_must_use_canonical_dashes() -> None:
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        normalize_experiment_run_config_overrides({"data.datasets.training.start_date": "20260105"})
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        normalize_experiment_run_split({"train_start": "20260105"}, {"train_start": "2025-01-05"})

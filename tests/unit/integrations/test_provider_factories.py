@@ -103,3 +103,103 @@ def test_stopped_and_same_thread_loops_fail_closed() -> None:
         loop.call_soon_threadsafe(loop.stop)
         thread.join(timeout=2)
         loop.close()
+
+
+@pytest.mark.parametrize(
+    ("key", "adapter"),
+    [
+        ("ibkr", IbkrAdapter),
+        ("rithmic", RithmicAdapter),
+        ("tradovate", TradovateAdapter),
+        ("cqg_webapi", CQGWebAPIAdapter),
+        ("mt5_terminal", Mt5BrokerAdapter),
+    ],
+)
+def test_injected_provider_connects_only_its_matching_profile(
+    monkeypatch: pytest.MonkeyPatch, key: str, adapter: type[Any]
+) -> None:
+    from types import SimpleNamespace
+
+    registry = CapturingRegistry()
+    loop, thread = _running_loop()
+    ready = threading.Event()
+    loop.call_soon_threadsafe(ready.set)
+    assert ready.wait(2)
+    profile = SimpleNamespace(provider_id=key)
+    client = object()
+    credentials = {"token": "synthetic"}
+    connected: list[tuple[Any, Any]] = []
+
+    def connect(actual_profile: Any, actual_credentials: Any) -> object:
+        connected.append((actual_profile, actual_credentials))
+        return client
+
+    def wrap(actual_client: Any, *args: Any, **kwargs: Any) -> object:
+        assert actual_client is client
+        assert profile in args
+        return actual_client
+
+    monkeypatch.setattr(adapter, "from_profile", wrap)
+    try:
+        register_native_provider_factories(
+            registry,
+            loop,
+            ibkr_factory=connect,
+            rithmic_factory=connect,
+            tradovate_factory=connect,
+            cqg_factory=connect,
+            mt5_api_factory=connect,
+        )
+        assert registry.factories[key](profile, credentials) is client
+        assert connected == [(profile, credentials)]
+        other_key = next(candidate for candidate in registry.factories if candidate != key)
+        with pytest.raises(ValueError, match="key mismatch"):
+            registry.factories[other_key](profile, credentials)
+        assert len(connected) == 1
+    finally:
+        loop.call_soon_threadsafe(loop.stop)
+        thread.join(timeout=2)
+        loop.close()
+
+
+@pytest.mark.parametrize("timeout", [0, -1, float("nan"), float("inf"), True])
+def test_registration_rejects_invalid_timeouts(timeout: float) -> None:
+    loop = asyncio.new_event_loop()
+    try:
+        registry = CapturingRegistry()
+        with pytest.raises(ValueError, match="timeout must be positive"):
+            register_native_provider_factories(registry, loop, timeout=timeout)
+        assert not registry.factories
+    finally:
+        loop.close()
+
+
+def test_failed_adapter_construction_closes_connected_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    registry = CapturingRegistry()
+    loop, thread = _running_loop()
+    ready = threading.Event()
+    loop.call_soon_threadsafe(ready.set)
+    assert ready.wait(2)
+    closed: list[int] = []
+
+    class Client:
+        async def close(self) -> None:
+            closed.append(threading.get_ident())
+
+    def fail_wrap(*args: Any, **kwargs: Any) -> None:
+        raise ValueError("invalid adapter profile")
+
+    monkeypatch.setattr(IbkrAdapter, "from_profile", fail_wrap)
+    try:
+        register_native_provider_factories(registry, loop, ibkr_factory=lambda *_args: Client())
+        with pytest.raises(ValueError, match="invalid adapter profile"):
+            registry.factories["ibkr"](SimpleNamespace(provider_id="ibkr"), {})
+        assert closed == [thread.ident]
+    finally:
+        loop.call_soon_threadsafe(loop.stop)
+        thread.join(timeout=2)
+        loop.close()

@@ -609,3 +609,15 @@ def test_sigterm_marks_active_job_interrupted_without_completion_marker(
         for line in (run_dir / "queue.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     assert [event["event"] for event in events] == ["start", "interrupted"]
+
+
+@pytest.mark.parametrize("registered", [True, 1.5, 0, -1])
+def test_registered_worker_environment_count_must_be_a_positive_integer(registered: Any) -> None:
+    with pytest.raises(ValueError, match="registered env.n_envs must be a positive integer"):
+        execution.resolve_run_n_envs(None, {"env.n_envs": registered})
+
+
+@pytest.mark.parametrize("requested", [True, 0, -1])
+def test_requested_worker_environment_count_must_be_positive(requested: int) -> None:
+    with pytest.raises(ValueError, match="n_envs must be a positive integer"):
+        execution.resolve_run_n_envs(requested, {})
