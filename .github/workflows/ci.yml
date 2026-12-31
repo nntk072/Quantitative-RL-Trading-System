@@ -118,7 +118,8 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: qrl
-          POSTGRES_PASSWORD: qrl
+          # Disposable service on the isolated hosted runner.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: qrl_ci
         ports:
           - 5432:5432
@@ -128,8 +129,8 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     env:
-      PGDSN: postgresql://qrl:qrl@127.0.0.1:5432/qrl_ci
-      QRL_LOCAL_POSTGRES_ADMIN_DSN: postgresql://qrl:qrl@127.0.0.1:5432/qrl_ci
+      PGDSN: postgresql://qrl@127.0.0.1:5432/qrl_ci
+      QRL_LOCAL_POSTGRES_ADMIN_DSN: postgresql://qrl@127.0.0.1:5432/qrl_ci
       QRL_ENABLE_LOCAL_POSTGRES_RESTORE: "1"
       OMP_NUM_THREADS: "1"
       CUDA_VISIBLE_DEVICES: ""
@@ -139,6 +140,8 @@ jobs:
         with:
           profile: dev
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.0
+      - name: Install PostgreSQL test dependencies
+        run: uv sync --frozen --extra dev --extra db-test
       - name: Build native binding and install PostgreSQL client
         run: |
           sudo apt-get update
