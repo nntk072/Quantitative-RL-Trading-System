@@ -38,11 +38,24 @@ async function checkControl(page, theme, output, index) {
     }
     const a = await pixels(actual), b = await pixels(expected);
     if (a.width !== b.width || a.height !== b.height) return 1;
-    let changed = 0;
-    for (let i = 0; i < a.data.length; i += 4) {
-      if ([0, 1, 2, 3].some(c => Math.abs(a.data[i + c] - b.data[i + c]) > 20)) changed++;
+    // Chromium can round a fractional element position differently across Linux
+    // runners. Allow a one-pixel translation while comparing the icon interior.
+    let best = 1;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        let changed = 0;
+        const area = (a.width - 2) * (a.height - 2);
+        for (let y = 1; y < a.height - 1; y++) {
+          for (let x = 1; x < a.width - 1; x++) {
+            const ai = (y * a.width + x) * 4;
+            const bi = ((y + dy) * b.width + x + dx) * 4;
+            if ([0, 1, 2, 3].some(c => Math.abs(a.data[ai + c] - b.data[bi + c]) > 20)) changed++;
+          }
+        }
+        best = Math.min(best, changed / area);
+      }
     }
-    return changed / (a.width * a.height);
+    return best;
   }, { actual: actual.toString('base64'), expected: expected.toString('base64') });
   assert.ok(difference <= 0.03, 'Drawing control visual difference: ' + (difference * 100).toFixed(2) + '%');
 }

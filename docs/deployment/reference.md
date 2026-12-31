@@ -96,6 +96,7 @@ Triggers: `pull_request`, `push`.
 | `dependency-lock` | `ubuntu-latest` | `deps` | none |
 | `security-deps` | `ubuntu-latest` | `security` | none |
 | `security-secrets` | `ubuntu-latest` | `security` | none |
+| `language-quality` | `ubuntu-latest` | none | none |
 | `quality` | `ubuntu-latest` | `quality` | none |
 | `docs` | `ubuntu-latest` | `docs` | none |
 | `architecture` | `ubuntu-latest` | `architecture` | none |
