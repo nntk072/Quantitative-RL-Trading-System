@@ -226,3 +226,68 @@ def test_futures_tick_execution_requirement_fails_before_legacy_tick_load(
     with pytest.raises(ValueError, match="immutable tick dataset"):
         _prepare_training_data(cast(Any, stage))
     assert loader_calls == []
+
+
+@pytest.mark.parametrize(
+    ("case", "message"),
+    [
+        ("manifest", "differs from the expected manifest"),
+        ("identity", "invalid feature identity"),
+        ("witness_missing", "lacks complete roll-opportunity evidence"),
+        ("witness_incomplete", "lacks complete roll-opportunity evidence"),
+        ("index", "M1 bars require a DatetimeIndex"),
+        ("native", "not declared as derived"),
+        ("resample", "cannot be causally derived"),
+        ("availability", "lacks source availability values"),
+    ],
+)
+def test_futures_data_stage_rejects_unverified_inputs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, case: str, message: str
+) -> None:
+    from training.runner import data_stage
+
+    expected_sha = "d" * 64
+    stage = _futures_stage(
+        dataset_path=str(tmp_path / "dataset"),
+        master_path=str(tmp_path / "master.yaml"),
+        expected_sha=expected_sha,
+    )
+    stage.cfg.data.cache_dir = str(tmp_path / "cache")
+    stage.cfg.data.timeframes = ["M1", "H1"] if case in {"native", "resample"} else ["M1"]
+    stage.cfg.data.require_native_timeframes = case == "native"
+    index = pd.date_range("2025-01-02T09:30:00Z", periods=2, freq="min")
+    bars = pd.DataFrame({"close": [100.0, 101.0]}, index=index)
+    identity = FuturesFeatureIdentity("a" * 64, "b" * 64, "fixture-v1", "c" * 64, "d" * 64)
+    verified = SimpleNamespace(
+        manifest_sha256="e" * 64 if case == "manifest" else expected_sha,
+        dataset=SimpleNamespace(futures_feature_identity=None if case == "identity" else identity),
+        roll_opportunity_witnesses=(
+            None
+            if case == "witness_missing"
+            else (SimpleNamespace(status="incomplete"),)
+            if case == "witness_incomplete"
+            else ()
+        ),
+        bars=bars.reset_index(drop=True) if case == "index" else bars,
+        available_at=None
+        if case == "availability"
+        else pd.Series(index + pd.Timedelta(minutes=1), index=index),
+    )
+
+    def invalid_resample(*_args: Any, **_kwargs: Any) -> Any:
+        raise KeyError("unsupported timeframe")
+
+    monkeypatch.setattr(data_stage, "load_instrument_master", lambda _path: object())
+    monkeypatch.setattr(
+        data_stage, "load_verified_futures_minute_bars", lambda *_args, **_kwargs: verified
+    )
+    monkeypatch.setattr(data_stage, "resolve_randomized_fill_latency_ms", lambda _cfg: 0.0)
+    monkeypatch.setattr(data_stage, "resolve_tick_execution_required", lambda _cfg: False)
+    monkeypatch.setattr(
+        data_stage, "evaluation_input_end", lambda _cfg: "2025-01-02" if case == "index" else None
+    )
+    monkeypatch.setattr(data_stage, "resample", invalid_resample)
+
+    error = TypeError if case == "index" else ValueError
+    with pytest.raises(error, match=message):
+        _prepare_training_data(cast(Any, stage))

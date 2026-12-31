@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from argparse import Namespace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from omegaconf import OmegaConf
@@ -1532,3 +1533,249 @@ def test_passing_survival_gate_revalidates_seed_evidence_and_portfolio_data(
     checkpoint.write_bytes(b"changed")
     with pytest.raises(SystemExit, match="checksum"):
         validate_portfolio_gate(cfg=portfolio_cfg, args=args)
+
+
+def _qualification_manifest_for_protocol_checks() -> tuple[object, dict[str, object], Namespace]:
+    cfg = _cfg()
+    cfg.env.trade_setup_actions = True
+    cfg.env.completed_htf_history_enabled = False
+    columns = ["close", "reachable_r", "reachable_r_valid"]
+    observation = build_observation_schema(OBSERVATION_SCHEMA_V2).to_dict()
+    observation["trade_setup_observation"] = trade_setup_observation_schema(
+        SURVIVAL_DATA_TIMEFRAMES, completed_htf_history_enabled=False
+    )
+    observation["effective_policy_input_schema"] = build_effective_policy_input_schema(
+        columns,
+        runtime_arch="tcn",
+        trade_setup_actions=True,
+        completed_htf_history_enabled=False,
+        validity_channels=True,
+    )
+    manifest: dict[str, object] = {
+        "seed": 42,
+        "training_protocol": {
+            "training_phase": "survival_qualification",
+            "mvp_mode": False,
+            "locked_oos_selection_allowed": False,
+            "algorithm": "ppo",
+            "seed": 42,
+            "reward": {"mode": "survival", "selector": "dsr"},
+            "walk_forward": {"enabled": True, "folds": 5},
+            "constrained_rl": {"enabled": False},
+        },
+        "training_architecture": {"algorithm": "ppo", "arch": "tcn"},
+        "stop_candidate_schema": {"strategy_name": "baseline"},
+        "observation_schema": observation,
+        "sequence_feature_schema": build_sequence_feature_schema(
+            columns, include_validity_channels=True
+        ),
+        "config": None,
+    }
+    args = Namespace(algo="ppo", arch="tcn", strategy="baseline", reward="dsr", wf_splits=5)
+    return cfg, manifest, args
+
+
+@pytest.mark.parametrize(
+    ("section", "field", "value", "message"),
+    [
+        ("training_protocol", "mvp_mode", True, "capped MVP"),
+        ("training_protocol", "locked_oos_selection_allowed", True, "locked-OOS selection"),
+        ("training_protocol", "algorithm", "sac", "algorithm or seed"),
+        ("training_protocol", "seed", 7, "algorithm or seed"),
+        (
+            "training_protocol",
+            "reward",
+            {"mode": "survival", "selector": "other"},
+            "protocol reward",
+        ),
+        ("training_protocol", "walk_forward", {"enabled": True, "folds": 4}, "walk-forward setup"),
+        ("training_protocol", "constrained_rl", {"enabled": True}, "scalarized constrained"),
+        ("training_architecture", "arch", "mlp", "training architecture"),
+        ("stop_candidate_schema", "strategy_name", "other", "training strategy"),
+    ],
+)
+def test_qualification_manifest_rejects_changed_training_protocol(
+    section: str, field: str, value: object, message: str
+) -> None:
+    cfg, manifest, args = _qualification_manifest_for_protocol_checks()
+    section_data = manifest[section]
+    assert isinstance(section_data, dict)
+    section_data[field] = value
+
+    with pytest.raises(ValueError, match=message):
+        _validate_qualification_manifest(manifest=manifest, cfg=cfg, args=args, seed=42)
+
+
+def test_qualification_manifest_requires_a_configuration_record() -> None:
+    cfg, manifest, args = _qualification_manifest_for_protocol_checks()
+
+    with pytest.raises(ValueError, match="configuration record must be an object"):
+        _validate_qualification_manifest(manifest=manifest, cfg=cfg, args=args, seed=42)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("observation_schema", None, "observation schema does not match"),
+        ("sequence_feature_schema", None, "lacks the survival sequence"),
+        ("sequence_feature_schema", {"columns": []}, "invalid survival sequence"),
+        ("sequence_feature_schema", {"columns": ["close"]}, "omits reachable_r_valid"),
+        (
+            "sequence_feature_schema",
+            {"columns": ["reachable_r_valid"], "version": "invalid"},
+            "does not include valid missingness channels",
+        ),
+    ],
+)
+def test_qualification_manifest_rejects_invalid_policy_schemas(
+    field: str, value: object, message: str
+) -> None:
+    cfg, manifest, args = _qualification_manifest_for_protocol_checks()
+    manifest[field] = value
+
+    with pytest.raises(ValueError, match=message):
+        _validate_qualification_manifest(manifest=manifest, cfg=cfg, args=args, seed=42)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("env.reward_mode", "dsr", "did not train with survival reward"),
+        ("account.initial_balance", 50000, "account contract mismatch"),
+        ("data.timeframes", ["M1"], "full configured timeframe ladder"),
+        ("env.strict_research_eligibility", False, "strict NY-session eligibility"),
+        ("training.max_days", 30, "capped the training split"),
+        ("training.early_abort", {"enabled": True, "stop_on_no_trades": True}, "early aborts"),
+        ("env.risk_mode", "fixed", "snapshot differs from the survival gate request"),
+    ],
+)
+def test_qualification_manifest_rejects_changed_effective_configuration(
+    tmp_path: Path, field: str, value: Any, message: str
+) -> None:
+    from copy import deepcopy
+
+    cfg, manifest, args = _qualification_manifest_for_protocol_checks()
+    saved: Any = deepcopy(cfg)
+    OmegaConf.update(saved, field, value, force_add=True)
+    snapshot = tmp_path / "config.yaml"
+    OmegaConf.save(saved, f=snapshot)
+    manifest["config"] = {"path": str(snapshot), "sha256": file_sha256(snapshot)}
+
+    with pytest.raises(ValueError, match=message):
+        _validate_qualification_manifest(manifest=manifest, cfg=cfg, args=args, seed=42)
+
+
+def test_qualification_manifest_rejects_modified_configuration_snapshot(tmp_path: Path) -> None:
+    cfg, manifest, args = _qualification_manifest_for_protocol_checks()
+    snapshot = tmp_path / "config.yaml"
+    OmegaConf.save(cfg, f=snapshot)
+    manifest["config"] = {"path": str(snapshot), "sha256": "0" * 64}
+
+    with pytest.raises(ValueError, match="snapshot checksum differs"):
+        _validate_qualification_manifest(manifest=manifest, cfg=cfg, args=args, seed=42)
+
+
+def test_qualification_manifest_accepts_matching_effective_configuration(tmp_path: Path) -> None:
+    cfg, manifest, args = _qualification_manifest_for_protocol_checks()
+    snapshot = tmp_path / "config.yaml"
+    OmegaConf.save(cfg, f=snapshot)
+    manifest["config"] = {"path": str(snapshot), "sha256": file_sha256(snapshot)}
+
+    _validate_qualification_manifest(manifest=manifest, cfg=cfg, args=args, seed=42)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("training.survival_gate_manifest", "prior.json", "prior portfolio gate"),
+        ("constrained_rl.enabled", True, "scalarized Q5"),
+        ("training.max_days", 1, "uncapped training split"),
+        ("ppo.gamma", 0.99, "PPO gamma"),
+    ],
+)
+def test_survival_qualification_rejects_incompatible_runtime_settings(
+    field: str, value: object, message: str
+) -> None:
+    cfg = _cfg()
+    OmegaConf.update(cfg, field, value, force_add=True)
+    args = Namespace(
+        algo="ppo",
+        arch="tcn",
+        strategy="baseline",
+        reward="dsr",
+        walk_forward=True,
+        wf_splits=5,
+        mvp=False,
+        allow_locked_oos_for_selection=False,
+        seed=42,
+        seeds=[42, 43, 44, 45, 46, 47],
+    )
+    with pytest.raises(SystemExit, match=message):
+        validate_portfolio_gate(cfg=cfg, args=args)
+
+
+def test_qualification_manifest_rejects_wrong_phase_and_unreadable_snapshot(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg, manifest, args = _qualification_manifest_for_protocol_checks()
+    protocol = manifest["training_protocol"]
+    assert isinstance(protocol, dict)
+    protocol["training_phase"] = "portfolio"
+    with pytest.raises(ValueError, match="does not identify survival-qualification"):
+        _validate_qualification_manifest(manifest=manifest, cfg=cfg, args=args, seed=42)
+    protocol["training_phase"] = "survival_qualification"
+    snapshot = tmp_path / "invalid.yaml"
+    snapshot.write_text("env: {}", encoding="utf-8")
+    manifest["config"] = {"path": str(snapshot), "sha256": file_sha256(snapshot)}
+
+    def unreadable_snapshot(_path: Path) -> None:
+        raise OSError("snapshot unavailable")
+
+    monkeypatch.setattr(OmegaConf, "load", unreadable_snapshot)
+    with pytest.raises(ValueError, match="snapshot cannot be loaded"):
+        _validate_qualification_manifest(manifest=manifest, cfg=cfg, args=args, seed=42)
+
+
+@pytest.mark.parametrize(
+    ("algo", "seeds", "message"),
+    [
+        ("sac", [42, 43, 44, 45, 46, 47], "SAC gamma"),
+        ("unsupported", [42, 43, 44, 45, 46, 47], "does not support"),
+        ("ppo", [42], "unique seeds"),
+    ],
+)
+def test_survival_qualification_requires_supported_algorithm_and_seeds(
+    algo: str, seeds: list[int], message: str
+) -> None:
+    cfg = _cfg()
+    cfg["sac"] = {"gamma": 0.9}
+    args = Namespace(
+        algo=algo,
+        mvp=False,
+        walk_forward=True,
+        wf_splits=5,
+        allow_locked_oos_for_selection=False,
+        seeds=seeds,
+        seed=42,
+    )
+    with pytest.raises(SystemExit, match=message):
+        validate_portfolio_gate(cfg=cfg, args=args)
+
+
+@pytest.mark.parametrize(
+    ("strict", "locked", "algo", "message"),
+    [
+        (False, False, "ppo", "strict research eligibility"),
+        (True, True, "ppo", "exposed report-period data"),
+        (True, False, "unsupported", "requires PPO or SAC"),
+    ],
+)
+def test_direct_portfolio_optimization_rejects_invalid_selection(
+    strict: bool, locked: bool, algo: str, message: str
+) -> None:
+    cfg = _cfg(reward_mode="equity_log_growth")
+    cfg.training.require_survival_gate_for_portfolio = False
+    cfg.env.strict_research_eligibility = strict
+    args = Namespace(algo=algo, allow_locked_oos_for_selection=locked)
+    with pytest.raises(SystemExit, match=message):
+        validate_portfolio_gate(cfg=cfg, args=args)

@@ -117,3 +117,79 @@ def test_portfolio_gate_rejects_behavior_config_different_from_qualification(
 
     with pytest.raises(SystemExit, match="behavior config"):
         validate_portfolio_gate(cfg=cfg, args=_portfolio_args())
+
+
+@pytest.mark.parametrize(
+    ("updates", "message"),
+    [
+        ({"schema_version": True}, "not a passing six-seed gate"),
+        ({"seeds": [42, 43, 44, 45, 46, True]}, "seed list must contain integer seeds"),
+        ({"evidence": [None]}, "evidence entries must be objects"),
+        ({"evidence": [{"seed": True}]}, "evidence must contain integer seeds"),
+        ({"seeds": [42, 43, 44, 45, 46, 46]}, "contains duplicates"),
+        ({"evidence": [{"seed": 42}] * 6}, "contains duplicates"),
+        ({"walk_forward_splits": False}, "not a passing six-seed gate"),
+        ({"minimum_seed_count": False}, "not a passing six-seed gate"),
+        ({"minimum_walk_forward_splits": 4}, "not a passing six-seed gate"),
+    ],
+)
+def test_portfolio_gate_rejects_malformed_qualification_metadata(
+    tmp_path: Path, updates: dict[str, object], message: str
+) -> None:
+    gate_path = tmp_path / "survival-gate.json"
+    gate = _gate_header()
+    gate.update(updates)
+    gate_path.write_text(json.dumps(gate), encoding="utf-8")
+
+    with pytest.raises(SystemExit, match=message):
+        validate_portfolio_gate(cfg=_portfolio_config(gate_path), args=_portfolio_args())
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("algo", "sac", "algorithm, architecture, or strategy"),
+        ("arch", "mlp", "algorithm, architecture, or strategy"),
+        ("strategy", "other", "algorithm, architecture, or strategy"),
+        ("reward_selector", "other", "reward selector"),
+    ],
+)
+def test_portfolio_gate_rejects_changed_training_selectors(
+    tmp_path: Path, field: str, value: str, message: str
+) -> None:
+    gate_path = tmp_path / "survival-gate.json"
+    cfg = _portfolio_config(gate_path)
+    gate = _gate_header(config_identity=survival_config_identity(cfg))
+    gate.update({"algo": "ppo", "arch": "tcn", "strategy": "baseline", "reward_selector": "dsr"})
+    gate[field] = value
+    gate_path.write_text(json.dumps(gate), encoding="utf-8")
+
+    with pytest.raises(SystemExit, match=message):
+        validate_portfolio_gate(cfg=cfg, args=_portfolio_args())
+
+
+def test_portfolio_gate_rejects_unqualified_seed_and_checkpoint(tmp_path: Path) -> None:
+    gate_path = tmp_path / "survival-gate.json"
+    cfg = _portfolio_config(gate_path)
+    gate = _gate_header(config_identity=survival_config_identity(cfg))
+    gate.update(
+        {
+            "algo": "ppo",
+            "arch": "tcn",
+            "strategy": "baseline",
+            "reward_selector": "dsr",
+            "evidence": [
+                {"seed": seed, "checkpoint": str(tmp_path / f"{seed}.zip")}
+                for seed in range(42, 48)
+            ],
+        }
+    )
+    gate_path.write_text(json.dumps(gate), encoding="utf-8")
+    args = _portfolio_args()
+    args.seeds = [99]
+    with pytest.raises(SystemExit, match="seed 99 is not present"):
+        validate_portfolio_gate(cfg=cfg, args=args)
+
+    args.seeds = [42]
+    with pytest.raises(SystemExit, match="not the checkpoint qualified"):
+        validate_portfolio_gate(cfg=cfg, args=args)
