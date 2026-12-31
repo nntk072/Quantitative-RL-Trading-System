@@ -99,7 +99,7 @@ Triggers: `pull_request`, `push`.
 | `language-quality` | `ubuntu-latest` | none | none |
 | `quality` | `ubuntu-latest` | `quality` | none |
 | `python-compatibility` | `ubuntu-latest` | none | none |
-| `postgres-integration` | `ubuntu-latest` | none | none |
+| `postgres-integration` | `ubuntu-24.04` | none | none |
 | `docs` | `ubuntu-latest` | `docs` | none |
 | `architecture` | `ubuntu-latest` | `architecture` | none |
 | `graph-quality` | `ubuntu-latest` | `graph` | none |
