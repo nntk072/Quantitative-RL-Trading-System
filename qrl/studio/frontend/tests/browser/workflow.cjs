@@ -27,7 +27,8 @@ const result={errors:[], checks:[], cold_ms:[], warm_ms:[], viewports:[]};
    });
    page.on('console',message=>{if(message.type()==="error") result.errors.push(message.text());});
    page.on('dialog',async dialog=>{
-    if(dialog.type()==="confirm" && dialog.message().includes("workspace draft")) {
+    if(dialog.type()==="confirm" && (dialog.message().includes("workspace draft") ||
+      dialog.message()==="Replace the current editor draft?")) {
      result.checks.push("fixture draft discard confirmation"); await dialog.accept();
     } else {result.errors.push("Unexpected dialog: "+dialog.message()); await dialog.dismiss();}
    });
