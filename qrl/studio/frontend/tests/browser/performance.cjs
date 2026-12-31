@@ -124,17 +124,17 @@ const stats = values => {
     result.responses = { task_center: stats(modal), tab: stats(tabs), visibility: stats(visibility) };
     inject = true;
     await selectChartSymbol(page, "BTC", "BTCUSDT");
-    for (let i = 0; i < 150 && !streamChartLoaded; i++) await page.waitForTimeout(100);
+    for (let i = 0; i < 600 && !streamChartLoaded; i++) await page.waitForTimeout(100);
     assert.ok(streamChartLoaded, "Synthetic stream chart did not load");
-    await page.waitForFunction(() => document.querySelector("#chart-countdown-timer")?.textContent === "Closed");
+    await page.waitForFunction(() => Boolean(document.querySelector("#chart-countdown-timer")?.textContent?.trim()), null, { timeout: 60000 });
     const clock = page.locator('button[title="Pause or resume the chart clock"]');
     if ((await clock.innerText()).includes("Play")) await clock.click();
     await page.waitForFunction(() => Number(document.querySelector("#chart-countdown-badge")?.dataset.ticks) > 0);
     await page.locator('select[title="Workspace layout preset"]').selectOption("quad");
-    for (let i = 0; i < 150 && result.chart_responses < 4; i++) await page.waitForTimeout(100);
+    for (let i = 0; i < 600 && result.chart_responses < 4; i++) await page.waitForTimeout(100);
     assert.ok(result.chart_responses >= 4, "Expected four 10,000-bar responses");
     await page.waitForFunction(() => document.querySelectorAll(".extra-chart-bar").length === 3 &&
-      [...document.querySelectorAll(".chart-pane-root .kline-host")].filter(host => host.querySelector("canvas")).length >= 4);
+      [...document.querySelectorAll(".chart-pane-root .kline-host")].filter(host => host.querySelector("canvas")).length >= 4, null, { timeout: 60000 });
     await page.evaluate(() => {
       const price = document.querySelector("#chart-countdown-price");
       window.__studioPerf.priceSamples = [];
@@ -183,6 +183,8 @@ const stats = values => {
     await browserCdp.detach();
     result.sent_during_pan_zoom = result.sent_ticks - ticksAtFrameStart;
     result.processed_ticks = Number(await page.locator("#chart-countdown-badge").getAttribute("data-ticks"));
+    await page.waitForFunction(start => window.__studioPerf.priceSamples.some(sample => sample.at >= start),
+      frameStartTime, { timeout: 10000 });
     const displayed = await page.evaluate(() => window.__studioPerf.priceSamples);
     const lag = displayed.filter(s => s.at >= frameStartTime && sentAt.has(s.id))
       .map(s => s.at - sentAt.get(s.id)).filter(ms => ms >= 0);

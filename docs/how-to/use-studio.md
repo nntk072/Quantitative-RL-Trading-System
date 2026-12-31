@@ -10,7 +10,7 @@ evidence. Availability depends on the data and operator records in the workspace
 ## Open a workspace
 
 1. Install the project environment for your host architecture using the
-   [deployment runbook](../../deploy/studio/README.md).
+   [deployment runbook](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md).
 2. From the repository root, run `bash scripts/start_studio.sh 127.0.0.1 8080`
    on Linux or `./scripts/start_studio.ps1 -BindHost 127.0.0.1 -Port 8080`
    in Windows PowerShell.
@@ -161,7 +161,7 @@ These chart diagnostics do not establish the validity of a registered study.
 4. Registered actions require an independently prepared admission record.
    Preview and submission recheck the record and current inputs. If the
    action is unavailable, ask the operator to inspect the admission
-   requirements in the [Studio contracts](../../qrl/studio/README.md).
+   requirements in the [Studio contracts](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/qrl/studio/README.md).
 5. Use **Refresh** in the runs view to inspect available runs. Select runs
    and use **Compare Selected** only after checking their identities and
    period roles. Review **Audit** for missing evidence or blocked gates.
@@ -221,7 +221,7 @@ provisioning file by hand.
 4. In **Recovery**, review the instructions before backing up. Export browser
    settings from **Settings** separately. Stop all Studio instances before
    an offline backup and restore into a new workspace using the
-   [deployment runbook](../../deploy/studio/README.md#offline-backup-and-recovery).
+   [deployment runbook](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md#offline-backup-and-recovery).
 
 The task terminal runs only registered tests with an expiring approval.
 It does not accept arbitrary shell commands. Concurrent draft edits can
@@ -254,6 +254,6 @@ settings before importing a replacement set on another browser.
 | Recovery reports a lock | Stop the owning Studio process through its operator and preserve the original state. |
 
 For the exact admission, paper-account and notebook contracts, see the
-[Studio package guide](../../qrl/studio/README.md). For deployment, token
+[Studio package guide](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/qrl/studio/README.md). For deployment, token
 handling and backup commands, see the
-[deployment runbook](../../deploy/studio/README.md).
+[deployment runbook](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md).

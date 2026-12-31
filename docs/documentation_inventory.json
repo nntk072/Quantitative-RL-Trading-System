@@ -6976,13 +6976,13 @@
     },
     {
       "links": [
-        "../../deploy/studio/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md",
         "https://www.cmegroup.com/education/courses/introduction-to-equity-index-products/discover-equity-index-notional-value-and-price",
         "https://www.cmegroup.com/markets/metals/precious/gold/specs",
-        "../../qrl/studio/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/qrl/studio/README.md",
         "../research/README.md",
-        "../../deploy/studio/README.md#offline-backup-and-recovery",
-        "../../qrl/studio/README.md"
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md#offline-backup-and-recovery",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/qrl/studio/README.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/use-studio-vi.md",
@@ -6997,14 +6997,14 @@
     {
       "links": [
         "use-studio-vi.md",
-        "../../deploy/studio/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md",
         "https://www.cmegroup.com/education/courses/introduction-to-equity-index-products/discover-equity-index-notional-value-and-price",
         "https://www.cmegroup.com/markets/metals/precious/gold/specs",
-        "../../qrl/studio/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/qrl/studio/README.md",
         "../research/README.md",
-        "../../deploy/studio/README.md#offline-backup-and-recovery",
-        "../../qrl/studio/README.md",
-        "../../deploy/studio/README.md"
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md#offline-backup-and-recovery",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/qrl/studio/README.md",
+        "https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md"
       ],
       "orphan_status": "in toctree",
       "path": "docs/how-to/use-studio.md",

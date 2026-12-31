@@ -4,7 +4,7 @@ QRL Studio tập hợp màn hình giao dịch, tài khoản mô phỏng, bản n
 
 ## Mở không gian làm việc
 
-1. Cài môi trường phù hợp với kiến trúc máy theo [hướng dẫn triển khai](../../deploy/studio/README.md).
+1. Cài môi trường phù hợp với kiến trúc máy theo [hướng dẫn triển khai](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md).
 2. Từ thư mục gốc của kho mã, chạy `bash scripts/start_studio.sh 127.0.0.1 8080` trên Linux hoặc `./scripts/start_studio.ps1 -BindHost 127.0.0.1 -Port 8080` trong PowerShell trên Windows.
 3. Mở `http://127.0.0.1:8080/`. Nếu có yêu cầu xác thực, nhập mã do người vận hành cung cấp. Sau khi tải lại trang, bạn cần nhập lại mã.
 4. Khi dùng máy từ xa, làm theo hướng dẫn tạo đường hầm SSH trong tài liệu triển khai. Giữ địa chỉ lắng nghe ở máy cục bộ trừ khi người vận hành đã cấu hình máy chủ trung gian theo tài liệu.
@@ -122,7 +122,7 @@ Kết quả trên biểu đồ chưa xác nhận tính hợp lệ của nghiên 
 1. Trong **Dữ liệu**, kiểm tra tập dữ liệu và bối cảnh đặc trưng. Xem thời điểm, nguồn và thông tin phân chia trước khi so sánh.
 2. Trong **Strategy Builder**, xem quy tắc vào và thoát, lưu mẫu khi cần. Bản xem trước chưa xác nhận tính hợp lệ của nghiên cứu.
 3. Trong **Huấn luyện**, chọn nghiên cứu và cấu hình đã đăng ký, rồi chọn **Phân giải bản nháp**. Xem ma trận hạt giống và các phân đoạn, lịch lưu điểm kiểm tra và tài nguyên cần thiết. Phân giải chưa khởi chạy công việc.
-4. Hành động đã đăng ký cần hồ sơ xét duyệt được chuẩn bị độc lập. Xem trước và gửi đều kiểm tra lại hồ sơ cùng đầu vào hiện tại. Nếu hành động không khả dụng, nhờ người vận hành xem [hợp đồng Studio](../../qrl/studio/README.md).
+4. Hành động đã đăng ký cần hồ sơ xét duyệt được chuẩn bị độc lập. Xem trước và gửi đều kiểm tra lại hồ sơ cùng đầu vào hiện tại. Nếu hành động không khả dụng, nhờ người vận hành xem [hợp đồng Studio](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/qrl/studio/README.md).
 5. Chọn **Làm mới** ở màn hình lượt chạy. Kiểm tra danh tính và vai trò giai đoạn trước khi chọn **So sánh mục đã chọn**. Xem **Kiểm toán** để tìm bằng chứng còn thiếu hoặc cổng đang bị chặn.
 
 Giữ giai đoạn báo cáo đã khóa ngoài quá trình chọn mô hình và ngưỡng. Giá trị khung thời gian cao chỉ có sau khi nến đóng. Trạng thái đặc trưng đã khớp phải được học từ các hàng huấn luyện. Xem [hướng dẫn nghiên cứu](../research/README.md) để biết quy tắc về tính hợp lệ.
@@ -165,7 +165,7 @@ khi khởi động bình thường. Không tự tạo tệp định danh thay th
 1. Chọn **Công cụ không gian làm việc**. Trong **Trợ lý**, tìm tài liệu tham chiếu cục bộ và mở kết quả để xem nguồn. Khi có mô hình cục bộ, câu trả lời có thể dùng tài liệu bạn đính kèm rõ ràng.
 2. Trong **Sổ làm việc**, nhập tên và chọn **Mở sổ tay**. Thêm ô văn bản, truy vấn hoặc biểu đồ. Chọn **Lưu các ô** trước khi chọn **Chạy ô đã lưu**. Mở sổ không tự chạy ô.
 3. Trong **Trình chỉnh sửa**, tìm tệp nguồn được hỗ trợ và chọn **Sao chép vào bản nháp**. Sửa bản nháp riêng, xem khác biệt và kiểm tra thay đổi trước khi áp dụng. **Hoàn tác bản sửa đổi của mình** chỉ khả dụng khi bản ghi sửa đổi vẫn khớp.
-4. Trong **Khôi phục**, đọc hướng dẫn trước khi sao lưu. Xuất tùy chọn trình duyệt riêng từ **Cài đặt**. Dừng mọi phiên Studio trước khi sao lưu ngoại tuyến và khôi phục vào thư mục mới theo [hướng dẫn triển khai](../../deploy/studio/README.md#offline-backup-and-recovery).
+4. Trong **Khôi phục**, đọc hướng dẫn trước khi sao lưu. Xuất tùy chọn trình duyệt riêng từ **Cài đặt**. Dừng mọi phiên Studio trước khi sao lưu ngoại tuyến và khôi phục vào thư mục mới theo [hướng dẫn triển khai](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/deploy/studio/README.md#offline-backup-and-recovery).
 
 Công cụ tác vụ chỉ chạy kiểm thử đã đăng ký và được phê duyệt có thời hạn. Nếu các bản nháp đồng thời xung đột, hãy giữ bản nháp và tải phiên bản hiện tại trước khi giải quyết.
 
@@ -187,4 +187,4 @@ Dùng Tab và Shift+Tab để di chuyển tiêu điểm, Enter để kích hoạ
 | Hành động nghiên cứu không khả dụng | Kiểm tra hành động đã đăng ký và bằng chứng xét duyệt với người vận hành. |
 | Khôi phục báo đang khóa | Nhờ người vận hành dừng phiên Studio sở hữu khóa và giữ nguyên trạng thái ban đầu. |
 
-Xem [hướng dẫn gói Studio](../../qrl/studio/README.md) để biết hợp đồng cụ thể của tài khoản mô phỏng, xét duyệt và sổ làm việc. Hướng dẫn triển khai bằng tiếng Anh trình bày cách quản lý mã xác thực và lệnh sao lưu.
+Xem [hướng dẫn gói Studio](https://github.com/nntk072/Quantitative-RL-Trading-System/blob/main-native/qrl/studio/README.md) để biết hợp đồng cụ thể của tài khoản mô phỏng, xét duyệt và sổ làm việc. Hướng dẫn triển khai bằng tiếng Anh trình bày cách quản lý mã xác thực và lệnh sao lưu.
