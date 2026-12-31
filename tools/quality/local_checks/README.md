@@ -219,3 +219,21 @@ because the checked-out merge tree can differ from the pushed head.
 
 The positive and negative scanner controls and their product-oracle mappings
 are listed in [DETECTOR_CONTROLS.md](DETECTOR_CONTROLS.md).
+
+## Required language checks
+
+The hosted `language-quality` job runs ShellCheck on maintained shell scripts,
+YAML duplicate-key and syntax checks, Actionlint and the GitHub workflow schema,
+Hadolint on Dockerfiles, and SQLFluff's PostgreSQL structural rules on migrations.
+The analyzer versions and binary checksums are pinned in `.github/workflows/ci.yml`.
+Run the same checks with `./tools/check language-quality` after installing the
+listed tools and putting them on `PATH`. The detector controls must reject their
+invalid fixtures.
+
+Studio runs ESLint and TypeScript checks, Stylelint on its source CSS, and
+HTML-Validate on its entry document. The Windows job runs PSScriptAnalyzer on the
+launcher. The browser job compares chart control snapshots in dark and light
+themes and exercises panel docking, chart interactions and responsive layouts.
+Snapshot updates require reviewing the resulting images. To regenerate them in
+a local browser fixture, set `QRL_UPDATE_VISUAL_BASELINE=1` when running
+`python -m tools.studio_browser_workflow --output <directory> --playwright-module <module>`.

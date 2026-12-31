@@ -222,3 +222,15 @@ def test_windows_pip_accepts_the_locked_mplfinance_release() -> None:
     requirements = [Requirement(value) for value in project["project"]["dependencies"]]
     requirement = next(item for item in requirements if item.name == "mplfinance")
     assert requirement.specifier.contains("0.12.10b0")
+
+
+def test_language_quality_and_frontend_lints_are_required() -> None:
+    jobs = _workflow()["jobs"]
+    assert ci_gates.gate_by_name("language-quality").target == "language-quality"
+    assert all(
+        not step.get("continue-on-error", False) for step in jobs["language-quality"]["steps"]
+    )
+    commands = {step.get("run") for step in jobs["studio-frontend"]["steps"]}
+    assert {"npm run lint", "npm run lint:styles", "npm run lint:html"} <= commands
+    windows_steps = jobs["studio-windows"]["steps"]
+    assert any("Invoke-ScriptAnalyzer" in step.get("run", "") for step in windows_steps)

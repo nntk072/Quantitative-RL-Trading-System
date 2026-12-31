@@ -27,7 +27,8 @@ def run(*args: str, cwd: Path = ROOT, env: dict[str, str] | None = None) -> None
 def frontend() -> None:
     """Check all frontend sources, tests, build and bundle integrity."""
     run("npm", "ci", cwd=FRONTEND)
-    run("npm", "run", "lint", cwd=FRONTEND)
+    for script in ("lint", "lint:styles", "lint:html"):
+        run("npm", "run", script, cwd=FRONTEND)
     tests = sorted(
         str(path.relative_to(FRONTEND))
         for pattern in ("*.test.ts", "*.test.mjs")

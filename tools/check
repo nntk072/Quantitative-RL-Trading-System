@@ -312,6 +312,11 @@ case "$GATE" in
   deps) run_deps ;;
   security-deps) run_security_deps ;;
   security-secrets) run_security_secrets ;;
+  language-quality)
+    bash tools/quality/check_languages.sh
+    check-jsonschema --builtin-schema vendor.github-workflows .github/workflows/*.yml
+    bash tools/quality/test_language_detectors.sh
+    ;;
   quality) run_quality ;;
   architecture) run_architecture ;;
   docs) run_docs ;;
@@ -346,6 +351,7 @@ case "$GATE" in
     run_deps
     run_security_deps
     run_security_secrets
+    "$0" language-quality
     run_quality
     run_architecture
     run_docs

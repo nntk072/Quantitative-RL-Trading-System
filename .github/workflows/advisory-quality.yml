@@ -87,8 +87,11 @@ jobs:
             local url="$1" digest="$2" name="$3" archive="$4"
             local tmp
             tmp=$(mktemp -d)
-            curl --fail --silent --show-error --location --retry 2 "$url" -o "$tmp/download" &&
-              echo "$digest  $tmp/download" | sha256sum -c - || { failed=1; return; }
+            if ! curl --fail --silent --show-error --location --retry 2 "$url" -o "$tmp/download" ||
+               ! echo "$digest  $tmp/download" | sha256sum -c -; then
+              failed=1
+              return
+            fi
             if [[ "$archive" == tar ]]; then
               tar -xzf "$tmp/download" -C "$tmp" "$name" || { failed=1; return; }
               install -m 755 "$tmp/$name" "$RUNNER_TEMP/advisory-bin/$name" || failed=1
@@ -150,6 +153,8 @@ jobs:
             printf '%s\t%s\n' "$label" "$code" >> "$receipts"
             if [[ "$code" != 0 ]]; then failed=1; fi
           }
+          # The function is invoked through run_check.
+          # shellcheck disable=SC2329
           quality() {
             ./tools/check local-quality "$@"
           }

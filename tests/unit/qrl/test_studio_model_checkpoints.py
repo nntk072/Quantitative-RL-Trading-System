@@ -37,3 +37,23 @@ def test_studio_checkpoint_round_trip(
 def test_studio_checkpoint_rejects_unsupported_algorithm(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="unsupported SB3 checkpoint algorithm"):
         load_sb3_checkpoint(tmp_path / "missing.zip", algo="unknown", device="cpu")
+
+
+def test_sac_rejects_ppo_only_legacy_migration(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="only for PPO"):
+        load_sb3_checkpoint(
+            tmp_path / "missing.zip",
+            algo="sac",
+            legacy_layout_key="legacy4_no_exit_v1",
+            device="cpu",
+        )
+
+
+def test_legacy_checkpoint_requires_sb3_data(tmp_path: Path) -> None:
+    from zipfile import ZipFile
+
+    path = tmp_path / "empty.zip"
+    with ZipFile(path, "w") as archive:
+        archive.writestr("other", "fixture")
+    with pytest.raises(ValueError, match="no SB3 data record"):
+        load_sb3_checkpoint(path, algo="ppo", legacy_layout_key="legacy4_no_exit_v1", device="cpu")

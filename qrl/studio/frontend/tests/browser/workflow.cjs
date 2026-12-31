@@ -3,6 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE);
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const {selectChartSymbol}=require('./chart-navigation.cjs');
+const {checkDrawingControl}=require('./visual-snapshot.cjs');
 const {STUDIO_URL:url,STUDIO_OUTPUT:out}=process.env;
 const result={errors:[], checks:[], cold_ms:[], warm_ms:[], viewports:[]};
 (async()=>{
@@ -39,6 +40,10 @@ const result={errors:[], checks:[], cold_ms:[], warm_ms:[], viewports:[]};
     await page.evaluate(()=>localStorage.setItem("qrl_studio_theme_v2","light")); await page.reload();
    }
    const tools=page.getByRole('button',{name:'Workspace tools'});
+   if (width === 1440 || width === 1280) {
+    await checkDrawingControl(page, theme, out);
+    result.checks.push('drawing control visual baseline: '+theme);
+   }
    await page.screenshot({path:out+"/gate4-before-"+width+".png"});
    await tools.click();
    await page.getByRole('button',{name:'New thread'}).click();

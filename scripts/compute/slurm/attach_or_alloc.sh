@@ -29,10 +29,9 @@ cd "$REPO" || {
 
 # --- pick partition / GRES / time from availability (unless overridden) ---
 _pick_resources() {
-  local idle_h200=0 idle_gh200=0
+  local idle_h200=0
   # Count idle nodes (STATE column often "idle" / "idle~")
   idle_h200=$(sinfo -p gpu-h200-141g-short -h -t idle -o '%D' 2>/dev/null | awk '{s+=$1} END{print s+0}')
-  idle_gh200=$(sinfo -p gpu-grace-h200-141g -h -t idle -o '%D' 2>/dev/null | awk '{s+=$1} END{print s+0}')
   # Also treat lightly mixed H200 short as usable if any node not fully allocated
   local h200_up
   h200_up=$(sinfo -p gpu-h200-141g-short -h -o '%a %D' 2>/dev/null | awk '$1=="up"{s+=$2} END{print s+0}')
@@ -122,7 +121,7 @@ echo "  tmux=$SESSION:$WINDOW"
 echo
 
 tmux has-session -t "$SESSION" 2>/dev/null || tmux new-session -d -s "$SESSION" -n bootstrap
-if ! tmux list-windows -t "$SESSION" -F '#{window_name}' 2>/dev/null | grep -qx "$WINDOW"; then
+if ! tmux list-windows -t "$SESSION" -F '#{window_name}' 2>/dev/null | grep -x "$WINDOW" >/dev/null; then
   tmux new-window -t "$SESSION" -n "$WINDOW"
 fi
 

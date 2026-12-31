@@ -80,6 +80,7 @@ HOSTED_ONLY_JOBS = frozenset({"studio-windows"})
 # Same order as the ``needs`` chain in .github/workflows/ci.yml.
 REQUIRED_GATES: tuple[Gate, ...] = (
     Gate("dependency-lock", "dependency-lock", "deps"),
+    Gate("language-quality", "language-quality", "language-quality"),
     Gate("security-deps", "security-deps", "security-deps"),
     Gate("security-secrets", "security-secrets", "security-secrets"),
     Gate("quality", "quality", "quality"),
