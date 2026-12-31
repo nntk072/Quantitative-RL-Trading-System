@@ -63,27 +63,24 @@ def _optimizers(model: Any) -> dict[str, Any]:
     raise ValueError(f"exact resume is defined only for PPO and SAC, not {name}")
 
 
-def _capture_replay_buffer(buffer: Any) -> dict[str, Any]:
+def capture_replay_buffer(buffer: Any) -> dict[str, Any]:
     """Return the replay buffer as named arrays and plain scalars, with no pickle.
 
     Args:
-        buffer: A Stable-Baselines3 flat replay buffer.
+        buffer: A Stable-Baselines3 replay buffer with flat or dictionary observations.
 
     Returns:
         A dictionary holding copies of the buffer's arrays and its counters.
 
     Raises:
-        ValueError: If the buffer is not a flat array buffer.
+        ValueError: If the buffer type is unsupported.
     """
-    if type(buffer).__name__ != "ReplayBuffer":
+    if type(buffer).__name__ not in {"ReplayBuffer", "DictReplayBuffer"}:
         raise ValueError(
-            f"exact resume saves only flat replay buffers, not {type(buffer).__name__}"
+            f"exact resume does not support replay buffer type {type(buffer).__name__}"
         )
-    arrays = {
-        name: np.array(value, copy=True)
-        for name, value in vars(buffer).items()
-        if isinstance(value, np.ndarray)
-    }
+    arrays = _replay_arrays(buffer)
+    arrays = copy.deepcopy(arrays)
     scalars = {name: getattr(buffer, name) for name in _REPLAY_SCALARS}
     scalars = {
         name: value.item() if isinstance(value, np.generic) else value
@@ -91,18 +88,39 @@ def _capture_replay_buffer(buffer: Any) -> dict[str, Any]:
     }
     return {
         "schema": _REPLAY_SCHEMA,
-        "class": "ReplayBuffer",
+        "class": type(buffer).__name__,
         "scalars": scalars,
         "arrays": arrays,
     }
 
 
-def _restore_replay_buffer(buffer: Any, state: dict[str, Any]) -> None:
+def _replay_arrays(buffer: Any) -> dict[str, Any]:
+    """Find flat arrays and the observation arrays in dictionary replay buffers.
+
+    Args:
+        buffer: Replay buffer whose underlying arrays are inspected.
+
+    Returns:
+        Named arrays backing the replay buffer.
+    """
+    return {
+        name: value
+        for name, value in vars(buffer).items()
+        if isinstance(value, np.ndarray)
+        or (
+            isinstance(value, dict)
+            and value
+            and all(isinstance(v, np.ndarray) for v in value.values())
+        )
+    }
+
+
+def restore_replay_buffer(buffer: Any, state: dict[str, Any]) -> None:
     """Write captured replay arrays and counters into a buffer built with the same shape.
 
     Args:
         buffer: A freshly built replay buffer of the same size and dimensions.
-        state: A dictionary returned by :func:`_capture_replay_buffer`.
+        state: A dictionary returned by :func:`capture_replay_buffer`.
 
     Raises:
         ValueError: If the schema, class, array names, shapes or dtypes do not match.
@@ -112,14 +130,26 @@ def _restore_replay_buffer(buffer: Any, state: dict[str, Any]) -> None:
     if state.get("class") != type(buffer).__name__:
         raise ValueError("resume state replay buffer does not match the model")
     arrays = state["arrays"]
-    own = {name for name, value in vars(buffer).items() if isinstance(value, np.ndarray)}
-    if set(arrays) != own:
+    own = _replay_arrays(buffer)
+    if set(arrays) != set(own):
         raise ValueError("resume state replay arrays do not match the model")
-    for name in own:
-        target = getattr(buffer, name)
+    pairs: list[tuple[Any, Any]] = []
+    for name, target in own.items():
         source = arrays[name]
-        if source.shape != target.shape or source.dtype != target.dtype:
-            raise ValueError(f"resume state replay array {name!r} has the wrong shape or dtype")
+        if isinstance(target, dict):
+            if not isinstance(source, dict) or set(source) != set(target):
+                raise ValueError(f"resume state replay array {name!r} has different keys")
+            pairs.extend((target[key], source[key]) for key in target)
+        else:
+            pairs.append((target, source))
+    for target, source in pairs:
+        if (
+            not isinstance(source, np.ndarray)
+            or source.shape != target.shape
+            or source.dtype != target.dtype
+        ):
+            raise ValueError("resume state replay array has the wrong shape or dtype")
+    for target, source in pairs:
         target[...] = source
     for name in _REPLAY_SCALARS:
         setattr(buffer, name, state["scalars"][name])
@@ -169,7 +199,7 @@ def capture_resume_state(model: Any, *, env_state: Any = None) -> dict[str, Any]
         state["log_ent_coef"] = (
             None if model.log_ent_coef is None else model.log_ent_coef.detach().clone()
         )
-        state["replay_buffer"] = _capture_replay_buffer(model.replay_buffer)
+        state["replay_buffer"] = capture_replay_buffer(model.replay_buffer)
     return state
 
 
@@ -202,7 +232,7 @@ def restore_resume_state(model: Any, state: dict[str, Any]) -> Any:
     if algorithm == "SAC":
         if state["log_ent_coef"] is not None:
             model.log_ent_coef.data.copy_(state["log_ent_coef"].to(model.log_ent_coef.device))
-        _restore_replay_buffer(model.replay_buffer, state["replay_buffer"])
+        restore_replay_buffer(model.replay_buffer, state["replay_buffer"])
     model.num_timesteps = int(state["num_timesteps"])
     model._total_timesteps = int(state["total_timesteps"])
     model._current_progress_remaining = float(state["current_progress_remaining"])
@@ -219,6 +249,8 @@ def restore_resume_state(model: Any, state: dict[str, Any]) -> Any:
 
 __all__ = [
     "RESUME_STATE_SCHEMA",
+    "capture_replay_buffer",
+    "restore_replay_buffer",
     "capture_resume_state",
     "restore_resume_state",
 ]

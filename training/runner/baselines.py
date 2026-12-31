@@ -147,6 +147,8 @@ def main() -> None:
     parser.add_argument("--force", action="store_true", help="Force data pipeline rerun")
     parser.add_argument("--no-save", action="store_true", help="Skip saving artifacts")
     parser.add_argument("--out", default="outputs", help="Base output directory")
+    parser.add_argument("--verified-input-manifest")
+    parser.add_argument("--verified-input-sha256")
     parser.add_argument(
         "--use-structure-sl-tp",
         action="store_true",
@@ -157,6 +159,16 @@ def main() -> None:
     np.random.seed(args.seed)
 
     cfg = load_config(args.overrides)
+    if cfg.get("features", {}).get("expressions"):
+        from configuration.paths import repository_root
+        from evaluation.promoted_feature_admission import verify_promoted_bindings
+
+        verify_promoted_bindings(
+            repository_root(__file__),
+            cfg,
+            manifest_path=args.verified_input_manifest,
+            manifest_sha256=args.verified_input_sha256,
+        )
     development_only = cfg.evaluation.get("development_only", False) is True
     input_end = evaluation_input_end(cfg)
     daily_pnl_basis_value = resolve_trading_policy(cfg).daily_pnl_basis
@@ -185,11 +197,21 @@ def main() -> None:
             }
     primary_m1 = data[primary_sym]["M1"]
     secondary_m1 = data.get(secondary_sym, {}).get("M1")
+    if cfg.get("features", {}).get("expressions"):
+        verify_promoted_bindings(
+            repository_root(__file__),
+            cfg,
+            manifest_path=args.verified_input_manifest,
+            manifest_sha256=args.verified_input_sha256,
+            bars=data[primary_sym],
+        )
 
     cache_dir = Path(cfg.data.cache_dir)
     features = build_split_scoped_features(
         primary_m1,
         secondary=secondary_m1,
+        timeframe_bars=data[primary_sym],
+        secondary_timeframe_bars=data.get(secondary_sym),
         cfg=cfg,
         train_end=train_end,
         train_start=train_start,
@@ -369,7 +391,11 @@ def main() -> None:
         result = run_backtest(
             bars=bars,
             features=feats,
+            observation_feature_allowlist=cfg.env.get("observation_feature_allowlist"),
+            reachable_r_validity_mask=bool(cfg.env.get("reachable_r_validity_mask", False)),
+            record_decision_snapshots=bool(cfg.evaluation.get("record_decision_snapshots", False)),
             policy=run_policy,
+            asset_class=str(cfg.data.get("asset_class", "non_futures")),
             obs_window=cfg.env.obs_window,
             cost_model=cost_model(cfg),
             initial_balance=cfg.account.initial_balance,

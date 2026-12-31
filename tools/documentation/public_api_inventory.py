@@ -199,7 +199,7 @@ def load_modules(root: Path = ROOT) -> dict[str, ModuleInfo]:
     modules: dict[str, ModuleInfo] = {}
     for package in _production_roots(root):
         for path in sorted((root / package).rglob("*.py")):
-            if "__pycache__" in path.parts:
+            if any(part in {"__pycache__", "node_modules", ".venv"} for part in path.parts):
                 continue
             module = _module_name(path, root)
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -406,7 +406,7 @@ def _production_numpy_docstrings(root: Path) -> list[str]:
     offenders: list[str] = []
     for package in _production_roots(root):
         for path in (root / package).rglob("*.py"):
-            if "__pycache__" in path.parts:
+            if any(part in {"__pycache__", "node_modules", ".venv"} for part in path.parts):
                 continue
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             nodes: list[ast.AST] = list(ast.walk(tree))
@@ -494,7 +494,7 @@ def _production_function_docstring_gaps(root: Path = ROOT) -> list[str]:
     failures: list[str] = []
     for package in _production_roots(root):
         for path in sorted((root / package).rglob("*.py")):
-            if "__pycache__" in path.parts:
+            if any(part in {"__pycache__", "node_modules", ".venv"} for part in path.parts):
                 continue
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             methods: set[int] = set()

@@ -246,7 +246,7 @@ def test_coverage_floor_is_measured_from_main() -> None:
     baseline = json.loads(
         (ROOT / "tools/quality/coverage_baseline.json").read_text(encoding="utf-8")
     )
-    assert baseline["source_branch"] == "main"
+    assert baseline["source_branch"] in {"main", "main-native"}
     assert len(baseline["source_commit"]) == 40
 
 

@@ -6,13 +6,21 @@ not model portfolio contention, account state, or a closed-loop policy.
 
 from __future__ import annotations
 
-from dataclasses import replace
-from typing import Literal
+import hashlib
+from collections.abc import Callable, Mapping
+from copy import deepcopy
+from dataclasses import dataclass, replace
+from math import isfinite
+from types import MappingProxyType
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
 
-from evaluation.candidate_outcomes import CandidateConditionalOutcome
+from evaluation.candidate_outcomes import (
+    CandidateConditionalOutcome,
+    CandidateOutcomeHorizonMapping,
+)
 from evaluation.candidate_proposals import CandidateProposal
 from market_data.loading.ticks import (
     TickBook,
@@ -26,6 +34,126 @@ from market_data.loading.ticks import (
 from trading.execution import adverse_tick_fill_quote
 
 _FillStatus = Literal["filled", "unfilled_expired", "censored_order_horizon", "unresolved_data"]
+
+
+def _freeze_parameters(value: Any) -> Any:
+    """Recursively detach and freeze JSON-like caller parameters.
+
+    Args:
+        value: Parameter value composed of supported scalars and containers.
+
+    Returns:
+        A detached immutable equivalent of the supported parameter tree.
+
+    Raises:
+        ValueError: If a mapping key or leaf is not supported by the JSON-like contract.
+    """
+    copied = deepcopy(value)
+    if isinstance(copied, Mapping):
+        if any(not isinstance(key, str) for key in copied):
+            raise ValueError("registered horizon mapping parameter keys must be strings")
+        return MappingProxyType({key: _freeze_parameters(item) for key, item in copied.items()})
+    if isinstance(copied, list):
+        return tuple(_freeze_parameters(item) for item in copied)
+    if isinstance(copied, tuple):
+        return tuple(_freeze_parameters(item) for item in copied)
+    if copied is None or isinstance(copied, (str, bool, int)):
+        return copied
+    if isinstance(copied, float) and isfinite(copied):
+        return copied
+    raise ValueError("registered horizon mapping parameters must contain only JSON-like values")
+
+
+@dataclass(frozen=True, slots=True)
+class RegisteredHorizonMapping:
+    """Caller-supplied deterministic rule for resolving a proposal cutoff.
+
+    This object carries caller-provided identity and cutoff logic; its presence
+    does not establish that the identity is registered in a study registry. The
+    evaluation package does not choose a horizon convention.
+
+    Attributes:
+        mapping_id: Nonempty caller-supplied mapping identity persisted with outcomes.
+        parameters: Recursively frozen JSON-like values passed to ``cutoff_resolver``.
+        bar_grid_sha256: SHA-256 digest of the complete UTC M1 grid expected at resolution.
+        cutoff_resolver: Deterministic caller-supplied function of proposal, grid, and parameters.
+
+    Args:
+        mapping_id: Caller-supplied identity for this mapping definition.
+        parameters: JSON-like resolver inputs. Values are copied and frozen at construction.
+        bar_grid_sha256: Lowercase SHA-256 digest of the expected complete M1 grid.
+        cutoff_resolver: Function returning the proposal's timezone-aware cutoff.
+
+    Raises:
+        ValueError: If the identity, parameters, digest, or resolver is invalid.
+    """
+
+    mapping_id: str
+    parameters: Mapping[str, Any]
+    bar_grid_sha256: str
+    cutoff_resolver: Callable[[CandidateProposal, pd.DatetimeIndex, Mapping[str, Any]], Any]
+
+    def __post_init__(self) -> None:
+        """Validate the mapping identity, grid digest, resolver, and parameters.
+
+        Raises:
+            ValueError: If any identity or resolver field is invalid, or parameters
+                contain values outside the supported JSON-like contract.
+        """
+        if not self.mapping_id.strip():
+            raise ValueError("registered horizon mapping identity is required")
+        if not callable(self.cutoff_resolver):
+            raise ValueError("registered horizon cutoff resolver must be callable")
+        if not isinstance(self.parameters, Mapping):
+            raise ValueError("registered horizon mapping parameters must be a mapping")
+        if len(self.bar_grid_sha256) != 64 or any(
+            character not in "0123456789abcdef" for character in self.bar_grid_sha256
+        ):
+            raise ValueError("bar_grid_sha256 must be a lowercase SHA-256 digest")
+        object.__setattr__(self, "parameters", _freeze_parameters(self.parameters))
+
+    def resolve(self, proposal: CandidateProposal, bar_grid: pd.DatetimeIndex) -> pd.Timestamp:
+        """Resolve and validate a timezone-aware cutoff against proposal and grid.
+
+        Args:
+            proposal: Candidate proposal whose actionable time anchors the cutoff.
+            bar_grid: Complete UTC M1 grid whose digest is bound to this mapping.
+
+        Returns:
+            Resolved cutoff as a UTC timestamp.
+
+        Raises:
+            ValueError: If the grid is malformed or mismatched, the resolver returns
+                a naive/off-grid cutoff, or the cutoff precedes actionable proposal time.
+        """
+        grid = pd.DatetimeIndex(bar_grid)
+        if (
+            grid.tz is None
+            or grid.hasnans
+            or not grid.is_monotonic_increasing
+            or not grid.is_unique
+        ):
+            raise ValueError(
+                "complete registered bar grid must be timezone-aware, sorted, and unique"
+            )
+        grid = grid.tz_convert("UTC")
+        grid_ns = grid.to_numpy(dtype="datetime64[ns]").view("i8")
+        if hashlib.sha256(grid_ns.tobytes()).hexdigest() != self.bar_grid_sha256:
+            raise ValueError("registered horizon mapping does not match the complete bar grid")
+        cutoff = _aware_timestamp(
+            self.cutoff_resolver(proposal, grid, self.parameters), "resolved horizon cutoff"
+        )
+        anchor = _entry_start(proposal)
+        if cutoff < anchor:
+            raise ValueError("resolved horizon cutoff cannot precede actionable proposal time")
+        concrete_mapping = CandidateOutcomeHorizonMapping(
+            mapping_id=self.mapping_id,
+            proposal_id=proposal.proposal_id,
+            anchor_at=anchor.isoformat(),
+            cutoff_at=cutoff.isoformat(),
+            bar_grid_sha256=self.bar_grid_sha256,
+        )
+        return concrete_mapping.validate(proposal, grid)
 
 
 def _aware_timestamp(value: str | pd.Timestamp, name: str) -> pd.Timestamp:
@@ -223,7 +351,8 @@ def replay_candidate_proposal(
     stop_choice: str,
     target_choice: str,
     observed_until: str | pd.Timestamp,
-    exit_horizon: str | pd.Timestamp,
+    horizon_mapping: CandidateOutcomeHorizonMapping | RegisteredHorizonMapping,
+    bar_grid: pd.DatetimeIndex,
     session_close_time: str | pd.Timestamp | None = None,
     max_quote_wait_ms: int = 60_000,
     randomized_fill_latency_ms: float = 0.0,
@@ -253,7 +382,8 @@ def replay_candidate_proposal(
         stop_choice: Stop reference selected from the proposal's allowed menu.
         target_choice: Target reference selected from the allowed menu.
         observed_until: Last timestamp with quote observations for the replay.
-        exit_horizon: Maximum timestamp through which exit events are evaluated.
+        horizon_mapping: Registered mapping or pre-resolved registry mapping.
+        bar_grid: Complete UTC M1 index used to resolve and validate the cutoff.
         session_close_time: Optional session boundary that forces liquidation.
         max_quote_wait_ms: Maximum wait for an executable market-entry quote.
         randomized_fill_latency_ms: Maximum seeded order-arrival delay.
@@ -300,7 +430,36 @@ def replay_candidate_proposal(
     stop = _menu_price(proposal.permissible_stop_choices, stop_choice, "stop_choice")
     target = _menu_price(proposal.permissible_target_choices, target_choice, "target_choice")
     observed = _aware_timestamp(observed_until, "observed_until")
-    horizon = _aware_timestamp(exit_horizon, "exit_horizon")
+    if isinstance(horizon_mapping, CandidateOutcomeHorizonMapping):
+        horizon = horizon_mapping.validate(proposal, bar_grid)
+        horizon_mapping_id = horizon_mapping.mapping_id
+        horizon_grid_digest = horizon_mapping.bar_grid_sha256
+    elif isinstance(horizon_mapping, RegisteredHorizonMapping):
+        horizon = horizon_mapping.resolve(proposal, bar_grid)
+        horizon_mapping_id = horizon_mapping.mapping_id
+        grid_ns = (
+            pd.DatetimeIndex(bar_grid).tz_convert("UTC").to_numpy(dtype="datetime64[ns]").view("i8")
+        )
+        horizon_grid_digest = hashlib.sha256(grid_ns.tobytes()).hexdigest()
+    else:
+        raise ValueError("a registry-resolved candidate horizon mapping is required")
+
+    def _outcome(**values: Any) -> CandidateConditionalOutcome:
+        """Attach the resolved horizon provenance to one replay outcome.
+
+        Args:
+            **values: Computed outcome fields from the replay branch.
+
+        Returns:
+            The outcome with the registered mapping, cutoff, and grid identity.
+        """
+        return CandidateConditionalOutcome(
+            **values,
+            horizon_mapping_id=horizon_mapping_id,
+            horizon_cutoff_at=horizon.isoformat(),
+            horizon_bar_grid_sha256=horizon_grid_digest,
+        )
+
     resolved_session_close_time = session_close_time or proposal.session_close_time
     session_close = (
         _aware_timestamp(resolved_session_close_time, "session_close_time")
@@ -333,7 +492,7 @@ def replay_candidate_proposal(
             if fill_status == "unresolved_data"
             else None
         )
-        outcome = CandidateConditionalOutcome(
+        outcome = _outcome(
             proposal_id=proposal.proposal_id,
             status="unresolved_data" if fill_status == "filled" else fill_status,
             evaluated_until=min(observed, expiry).isoformat(),
@@ -345,7 +504,7 @@ def replay_candidate_proposal(
         return _coverage_unresolved(outcome, coverage_gap)
 
     if proposal.direction * (entry_price - stop) <= 0.0:
-        return CandidateConditionalOutcome(
+        return _outcome(
             proposal_id=proposal.proposal_id,
             status="unresolved_data",
             evaluated_until=fill_time.isoformat(),
@@ -357,7 +516,7 @@ def replay_candidate_proposal(
             unresolved_reason="selected stop is not protective relative to the realized entry fill",
         )
     if proposal.direction * (target - entry_price) <= 0.0:
-        return CandidateConditionalOutcome(
+        return _outcome(
             proposal_id=proposal.proposal_id,
             status="unresolved_data",
             evaluated_until=fill_time.isoformat(),
@@ -369,7 +528,7 @@ def replay_candidate_proposal(
             unresolved_reason="selected target is not beyond the realized entry fill",
         )
     if session_close is not None and fill_time >= session_close:
-        return CandidateConditionalOutcome(
+        return _outcome(
             proposal_id=proposal.proposal_id,
             status="unresolved_data",
             evaluated_until=fill_time.isoformat(),
@@ -389,7 +548,7 @@ def replay_candidate_proposal(
         session_close is not None and session_close <= horizon and session_close <= observed
     )
     if end < fill_time:
-        return CandidateConditionalOutcome(
+        return _outcome(
             proposal_id=proposal.proposal_id,
             status="unresolved_data",
             evaluated_until=fill_time.isoformat(),
@@ -401,7 +560,7 @@ def replay_candidate_proposal(
             unresolved_reason="entry fill occurred after the declared exit observation horizon",
         )
     if end == fill_time:
-        outcome = CandidateConditionalOutcome(
+        outcome = _outcome(
             proposal_id=proposal.proposal_id,
             status="censored_exit_horizon",
             evaluated_until=end.isoformat(),
@@ -437,7 +596,7 @@ def replay_candidate_proposal(
             server_side_protective=True,
         )
     except TickExecutionUnavailable as exc:
-        return CandidateConditionalOutcome(
+        return _outcome(
             proposal_id=proposal.proposal_id,
             status="unresolved_data",
             evaluated_until=end.isoformat(),
@@ -463,7 +622,7 @@ def replay_candidate_proposal(
                 max_quote_wait_ns=int(max_quote_wait_ms * 1_000_000),
             )
             if eod_quote is None:
-                return CandidateConditionalOutcome(
+                return _outcome(
                     proposal_id=proposal.proposal_id,
                     status="unresolved_data",
                     evaluated_until=session_close.isoformat(),
@@ -475,7 +634,7 @@ def replay_candidate_proposal(
                     unresolved_reason="no timely executable quote for the forced session close",
                 )
             if eod_quote.tick_time < fill_time:
-                return CandidateConditionalOutcome(
+                return _outcome(
                     proposal_id=proposal.proposal_id,
                     status="unresolved_data",
                     evaluated_until=session_close.isoformat(),
@@ -497,7 +656,7 @@ def replay_candidate_proposal(
             net_r = proposal.direction * (eod_price - entry_price) / risk_points - (
                 2.0 * commission_per_lot / (contract_size * risk_points)
             )
-            return CandidateConditionalOutcome(
+            return _outcome(
                 proposal_id=proposal.proposal_id,
                 status="filled_resolved",
                 evaluated_until=eod_quote.tick_time.isoformat(),
@@ -511,7 +670,7 @@ def replay_candidate_proposal(
                 exit_reason="session_close",
                 net_r=float(net_r),
             )
-        outcome = CandidateConditionalOutcome(
+        outcome = _outcome(
             proposal_id=proposal.proposal_id,
             status="censored_exit_horizon",
             evaluated_until=end.isoformat(),
@@ -523,7 +682,7 @@ def replay_candidate_proposal(
         )
         return _coverage_unresolved(outcome, coverage_gap)
     if exit_event.quote.tick_time > end:
-        outcome = CandidateConditionalOutcome(
+        outcome = _outcome(
             proposal_id=proposal.proposal_id,
             status="censored_exit_horizon",
             evaluated_until=end.isoformat(),
@@ -545,7 +704,7 @@ def replay_candidate_proposal(
     net_r = proposal.direction * (
         exit_price - entry_price
     ) / risk_points - 2.0 * commission_per_lot / (contract_size * risk_points)
-    return CandidateConditionalOutcome(
+    return _outcome(
         proposal_id=proposal.proposal_id,
         status="filled_resolved",
         evaluated_until=exit_event.quote.tick_time.isoformat(),
@@ -590,4 +749,4 @@ def _coverage_unresolved(
     )
 
 
-__all__ = ["replay_candidate_proposal"]
+__all__ = ["RegisteredHorizonMapping", "replay_candidate_proposal"]

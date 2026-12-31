@@ -10,6 +10,7 @@ import learning.rl.checkpoint as checkpoint
 
 
 class _FakePPO:
+    num_timesteps = 100
     loaded: tuple[Path, object, object, bool] | None = None
 
     @classmethod
@@ -37,7 +38,7 @@ def test_training_checkpoint_loader_resumes_selected_sb3_algorithm(
     monkeypatch.setattr(
         checkpoint,
         "validate_checkpoint_receipt",
-        lambda *_args, **_kwargs: {"training_runtime_sha256": "a" * 64},
+        lambda *_args, **_kwargs: {"training_runtime_sha256": "a" * 64, "num_timesteps": 100},
     )
     monkeypatch.setattr(checkpoint, "load_training_runtime", lambda *_args, **_kwargs: {})
     monkeypatch.setattr(checkpoint, "restore_training_runtime", lambda *_args, **_kwargs: None)

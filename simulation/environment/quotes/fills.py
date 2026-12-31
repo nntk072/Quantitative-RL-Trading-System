@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any, cast
+from copy import deepcopy
+from dataclasses import fields
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
+from typing import Any, Literal, cast
 
 from trading.execution import (
     FILL_COST_PROVENANCE_SCHEMA_VERSION,
@@ -13,6 +17,7 @@ from trading.execution import (
     quote_from_bar_price,
 )
 
+from ..futures_execution import FuturesDepthBook
 from ..market_view import BarView
 from ..mixin_base import RuntimeMixinBase
 
@@ -73,8 +78,11 @@ class FillQuoteRuntimeMixin(RuntimeMixinBase):
         quote: tuple[float, float],
         *,
         size: float | None = None,
+        contracts: int | None = None,
         tick_fill: bool = False,
         reference: float | None = None,
+        exit_depth_book: FuturesDepthBook | None = None,
+        order_arrival_time_ns: int | None = None,
     ) -> tuple[float, float]:
         """Close at a selected quote, applying tick-based market slippage once.
 
@@ -85,22 +93,93 @@ class FillQuoteRuntimeMixin(RuntimeMixinBase):
             position: Position to close.
             quote: ``(bid, ask)`` to close against.
             size: Lots to close; the whole position when ``None``.
+            contracts: Exact futures contract quantity to close.
             tick_fill: Whether this execution is a market fill that pays adverse slippage.
                 Limit fills (targets) pass False.
             reference: Level the market exit is measured from (stop or breakeven level);
                 default is the current bar's close.
+            exit_depth_book: Identified, contiguous as-of depth snapshot for a futures
+                exit. Futures exits refuse to use a quote without this finite book.
+            order_arrival_time_ns: Exact timestamp at which the futures exit reaches
+                matching; required to check book availability and age.
 
         Returns:
             The broker's ``(pnl, fill_price)`` for the close.
         """
         incoming_quote = tuple(map(float, quote))
         slippage_points = 0.0
-        if tick_fill:
+        if tick_fill and self.asset_class != "futures":
             quote = self._adverse_tick_fill_quote(
                 quote, int(position.direction), opening=False, reference=reference
             )
             slippage_points = float(self._last_fill_slippage)
         broker_quote = tuple(map(float, quote))
+        broker_size = size
+        broker_contracts = contracts
+        exit_fill_levels: tuple[tuple[int, int], ...] | None = None
+        futures_exit_book_metadata: dict[str, Any] | None = None
+        if self.asset_class == "futures":
+            if not isinstance(exit_depth_book, FuturesDepthBook):
+                raise ValueError("futures close requires an identified finite-depth exit book")
+            if type(order_arrival_time_ns) is not int or order_arrival_time_ns < 0:
+                raise ValueError("futures close requires an exact order-arrival timestamp")
+            profile = getattr(self.broker, "futures_execution_profile", None)
+            if profile is None:
+                raise ValueError("futures close is missing its execution profile")
+            if exit_depth_book.instrument_id != profile.instrument.instrument_id:
+                raise ValueError("futures exit book instrument differs from the execution profile")
+            try:
+                quote_ticks = tuple(
+                    Fraction(Decimal(str(value))) / profile.instrument.tick_size
+                    for value in broker_quote
+                )
+            except (InvalidOperation, ValueError, ZeroDivisionError) as exc:
+                raise ValueError("futures exit quote is not on its exact tick grid") from exc
+            if any(value.denominator != 1 for value in quote_ticks):
+                raise ValueError("futures exit quote is not on its exact tick grid")
+            best_bid_ticks = max(
+                level.price_ticks for level in exit_depth_book.levels if level.side == "bid"
+            )
+            best_ask_ticks = min(
+                level.price_ticks for level in exit_depth_book.levels if level.side == "ask"
+            )
+            if tuple(value.numerator for value in quote_ticks) != (
+                best_bid_ticks,
+                best_ask_ticks,
+            ):
+                raise ValueError("futures exit quote differs from the matching-book top of book")
+            requested_contracts = self.broker.requested_futures_close_contracts(
+                position, size=size, contracts=contracts
+            )
+            side: Literal["buy", "sell"] = "sell" if int(position.direction) > 0 else "buy"
+            sweep = exit_depth_book.sweep_market_order(
+                side,
+                requested_contracts,
+                order_arrival_time_ns=order_arrival_time_ns,
+                max_book_age_ns=profile.max_quote_age_ns,
+            )
+            if sweep.filled_contracts <= 0:
+                raise ValueError("futures exit book has no executable depth")
+            exit_fill_levels = tuple((fill.price_ticks, fill.contracts) for fill in sweep.fills)
+            broker_size = None
+            broker_contracts = sweep.filled_contracts
+            futures_exit_book_metadata = {
+                "instrument_id": exit_depth_book.instrument_id,
+                "source_id": exit_depth_book.source_id,
+                "channel_id": exit_depth_book.channel_id,
+                "reset_epoch": exit_depth_book.reset_epoch,
+                "snapshot_sequence": exit_depth_book.snapshot_sequence,
+                "source_sequence": exit_depth_book.source_sequence,
+                "event_index": exit_depth_book.event_index,
+                "source_time_ns": exit_depth_book.source_time_ns,
+                "received_at_ns": exit_depth_book.received_at_ns,
+                "available_at_ns": exit_depth_book.available_at_ns,
+                "order_arrival_time_ns": order_arrival_time_ns,
+                "requested_contracts": requested_contracts,
+                "filled_contracts": sweep.filled_contracts,
+                "cancelled_contracts": sweep.cancelled_contracts,
+                "exit_fill_levels": exit_fill_levels,
+            }
         self._pending_fill_cost_provenance = {
             "fill_cost_provenance_schema_version": FILL_COST_PROVENANCE_SCHEMA_VERSION,
             "pre_execution_quote_bid": incoming_quote[0],
@@ -113,10 +192,75 @@ class FillQuoteRuntimeMixin(RuntimeMixinBase):
                 "transacted_side" if tick_fill and slippage_points > 0.0 else "none"
             ),
         }
-        return cast(
-            tuple[float, float],
-            self.broker.close_position(self.account, position, quote, size=size),
-        )
+        if futures_exit_book_metadata is not None:
+            self._pending_fill_cost_provenance["futures_exit_book"] = futures_exit_book_metadata
+        transition = getattr(self, "_futures_simulator_account_transition", None)
+        if self.asset_class == "futures" and transition is not None:
+            old_account = self.account
+            old_environment_position = self.position
+            old_position = deepcopy(position)
+            old_pending_position = getattr(self, "_pending_futures_closed_position", None)
+            staged_account = deepcopy(self.account)
+            staged_position = deepcopy(position)
+            result = cast(
+                tuple[float, float],
+                self.broker.close_position(
+                    staged_account,
+                    staged_position,
+                    quote,
+                    size=broker_size,
+                    contracts=broker_contracts,
+                    exit_fill_levels=exit_fill_levels,
+                ),
+            )
+
+            def publish_environment() -> None:
+                """Publish the staged account and position state after commit."""
+                self.account = staged_account
+                for field in fields(position):
+                    setattr(position, field.name, getattr(staged_position, field.name))
+                if staged_position.size <= 0.0:
+                    # Publish the flat environment pointer in the same commit
+                    # that releases risk and margin. _stamp_exit consumes the
+                    # pending closed position for trade provenance afterward.
+                    self._pending_futures_closed_position = position
+                    self.position = None
+
+            def rollback_environment() -> None:
+                """Restore the prior account, position, and close bookkeeping."""
+                self.account = old_account
+                for field in fields(position):
+                    setattr(position, field.name, getattr(old_position, field.name))
+                self.position = old_environment_position
+                self._pending_futures_closed_position = old_pending_position
+
+            if not transition.commit_close(
+                position,
+                staged_position,
+                staged_account,
+                publish_environment=publish_environment,
+                rollback_environment=rollback_environment,
+            ):
+                raise RuntimeError("futures simulator close state changed before commit")
+            return result
+        if self.asset_class == "futures":
+            result = self.broker.close_position(
+                self.account,
+                position,
+                quote,
+                size=broker_size,
+                contracts=broker_contracts,
+                exit_fill_levels=exit_fill_levels,
+            )
+        else:
+            result = self.broker.close_position(
+                self.account,
+                position,
+                quote,
+                size=broker_size,
+                contracts=broker_contracts,
+            )
+        return cast(tuple[float, float], result)
 
     def _open_at_quote(
         self,

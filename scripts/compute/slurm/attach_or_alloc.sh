@@ -29,10 +29,9 @@ cd "$REPO" || {
 
 # --- pick partition / GRES / time from availability (unless overridden) ---
 _pick_resources() {
-  local idle_h200=0 idle_gh200=0
+  local idle_h200=0
   # Count idle nodes (STATE column often "idle" / "idle~")
   idle_h200=$(sinfo -p gpu-h200-141g-short -h -t idle -o '%D' 2>/dev/null | awk '{s+=$1} END{print s+0}')
-  idle_gh200=$(sinfo -p gpu-grace-h200-141g -h -t idle -o '%D' 2>/dev/null | awk '{s+=$1} END{print s+0}')
   # Also treat lightly mixed H200 short as usable if any node not fully allocated
   local h200_up
   h200_up=$(sinfo -p gpu-h200-141g-short -h -o '%a %D' 2>/dev/null | awk '$1=="up"{s+=$2} END{print s+0}')
@@ -59,14 +58,14 @@ _pick_resources() {
   # Time: 12h if MaxTime >= 12h, else 6h (or leave TIME if set)
   if [[ -z "${TIME:-}" ]]; then
     local max_min
-    max_min=$(scontrol show partition "$PARTITION" 2>/dev/null \
-      | tr ' ' '\n' | awk -F= '/^MaxTime=/{print $2; exit}')
+    max_min=$(scontrol show partition "$PARTITION" 2>/dev/null |
+      tr ' ' '\n' | awk -F= '/^MaxTime=/{print $2; exit}')
     # MaxTime forms: 5-00:00:00 | 2-00:00:00 | 12:00:00 | 8:00:00 | UNLIMITED
     local hours=0
     if [[ "$max_min" == "UNLIMITED" || -z "$max_min" ]]; then
       hours=999
     elif [[ "$max_min" =~ ^([0-9]+)-([0-9]+):([0-9]+):([0-9]+)$ ]]; then
-      hours=$(( ${BASH_REMATCH[1]} * 24 + 10#${BASH_REMATCH[2]} ))
+      hours=$((${BASH_REMATCH[1]} * 24 + 10#${BASH_REMATCH[2]}))
     elif [[ "$max_min" =~ ^([0-9]+):([0-9]+):([0-9]+)$ ]]; then
       hours=$((10#${BASH_REMATCH[1]}))
     fi
@@ -100,8 +99,8 @@ fi
 
 if command -v squeue >/dev/null 2>&1; then
   # A running CPU validation job must not prevent a separate GPU allocation.
-  RUNNING=$(squeue -u "${USER}" -h -t R -o '%i %P' 2>/dev/null \
-    | awk '$2 ~ /^gpu[-_]/ { count++ } END { print count+0 }')
+  RUNNING=$(squeue -u "${USER}" -h -t R -o '%i %P' 2>/dev/null |
+    awk '$2 ~ /^gpu[-_]/ { count++ } END { print count+0 }')
   if [[ "${RUNNING}" -gt 0 ]]; then
     echo
     echo "REUSE: you already have ${RUNNING} running job(s)."
@@ -122,11 +121,12 @@ echo "  tmux=$SESSION:$WINDOW"
 echo
 
 tmux has-session -t "$SESSION" 2>/dev/null || tmux new-session -d -s "$SESSION" -n bootstrap
-if ! tmux list-windows -t "$SESSION" -F '#{window_name}' 2>/dev/null | grep -qx "$WINDOW"; then
+if ! tmux list-windows -t "$SESSION" -F '#{window_name}' 2>/dev/null | grep -x "$WINDOW" >/dev/null; then
   tmux new-window -t "$SESSION" -n "$WINDOW"
 fi
 
-SRUN_CMD=$(cat <<EOF
+SRUN_CMD=$(
+  cat <<EOF
 cd $REPO && export TRITON_REPO=$REPO && \
 srun --partition=$PARTITION --gpus=$GPUS --time=$TIME --mem=$MEM --ntasks=1 --cpus-per-task=$CPUS --immediate=60 --pty bash -lc '
   echo "=== allocated on \$(hostname) ==="

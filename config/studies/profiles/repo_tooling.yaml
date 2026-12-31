@@ -109,7 +109,6 @@ api_paths:
 - tools/documentation/package_dependency_model.py
 - tools/documentation/public_api_inventory.py
 - tools/quality/coverage_report.py
-- tools/quality/module_size.py
 - tools/quality/repository_audit.py
 - tools/quality/research_script_migration.py
 - tools/quality/test_overlap.py
@@ -133,9 +132,9 @@ api_paths:
 - tools/quality/local_checks/run_evidence.py
 - tools/quality/local_checks/test_scheduling.py
 - tools/quality/__init__.py
+- tools/studio_container_requirements.py
 caller_paths:
 - tests/architecture/test_documentation_contracts.py
-- tests/architecture/test_module_size_gate.py
 - tests/integration/backtest/test_local_tick_action_trace.py
 - tests/integration/evaluation/test_matched_setup_baselines.py
 - tests/integration/test_ablation_oos_smoke.py
@@ -244,6 +243,7 @@ caller_paths:
 - tests/unit/tooling/test_local_quality_self_validation.py
 - tests/unit/tooling/test_rust_ci.py
 - tests/unit/tooling/test_ci_gates.py
+- tests/unit/qrl/test_studio_deployment.py
 source_scopes:
   - {path: tools/agent, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
   - {path: tools/documentation, study_ids: [repo_tooling.package_cli_and_dependency_surface, repo_tooling.architecture_and_documentation_contracts]}
@@ -255,6 +255,15 @@ source_scopes:
   - {path: tools/quality/research_script_migration.py, study_ids: [repo_tooling.script_inputs_and_output_provenance]}
   - {path: research_tools/studies/handlers/repository.py, study_ids: [repo_tooling.script_inputs_and_output_provenance]}
   - {path: tools/research_tools, study_ids: [repo_tooling.script_inputs_and_output_provenance, repo_tooling.package_cli_and_dependency_surface, repo_tooling.architecture_and_documentation_contracts]}
+  - {path: tools/studio_browser_accessibility.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
+  - {path: tools/studio_browser_fixture.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
+  - {path: tools/studio_browser_offline.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
+  - {path: tools/studio_browser_performance.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
+  - {path: tools/studio_browser_soak.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
+  - {path: tools/studio_browser_workflow.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
+  - {path: tools/studio_ci.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
+  - {path: tools/studio_container_requirements.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
+  - {path: tools/studio_launcher_check.py, study_ids: [repo_tooling.architecture_and_documentation_contracts]}
 config_paths: [pyproject.toml, config/studies/default.yaml, config/studies/script_migrations.yaml]
 config_globs: [config/studies/profiles/*.yaml]
 test_paths: [tests/unit/tooling, tests/architecture]

@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from experiments.registry.publish import _validate_model_artifact_sha256
 from experiments.registry.records import (
     RegistryIntegrityError,
     RegistryLayout,
@@ -18,7 +19,11 @@ from experiments.registry.records import (
     publication_from_rows,
     store_publication,
 )
-from experiments.registry.schema import PUBLICATION_SCHEMA, TABLE_BY_NAME
+from experiments.registry.schema import (
+    PUBLICATION_SCHEMA,
+    PUBLICATION_SCHEMA_VERSION,
+    TABLE_BY_NAME,
+)
 
 RUN_ID = "a" * 64
 RESUME_ID = "d" * 64
@@ -63,6 +68,7 @@ def _evaluation(**over: Any) -> dict[str, Any]:
         "evaluation_id": "e" * 64,
         "attempt_id": ATTEMPT_ID,
         "ledger_identity": SHA,
+        "model_artifact_sha256": None,
         "engine_version": "engine-1",
         "metric_definition_version": "metrics-1",
         "metric_window": "holdout",
@@ -155,10 +161,16 @@ def test_run_attempts_without_a_resume_identity_are_refused() -> None:
         normalize_row(TABLE_BY_NAME["run_attempts"], row)
 
 
-def test_only_succeeded_attempts_carry_an_outcome() -> None:
-    row = _attempt(engineering_status="failed", failure_reason="oom")
-    with pytest.raises(RegistryIntegrityError, match="only succeeded attempts"):
-        normalize_row(TABLE_BY_NAME["run_attempts"], row)
+def test_failed_attempt_can_retain_a_linked_scientific_outcome() -> None:
+    evaluated_failure = _attempt(
+        engineering_status="failed",
+        scientific_outcome="complete",
+        failure_reason="later arm failed",
+    )
+    assert (
+        normalize_row(TABLE_BY_NAME["run_attempts"], evaluated_failure)["scientific_outcome"]
+        == "complete"
+    )
     failed = _attempt(
         engineering_status="failed", scientific_outcome="not_evaluated", failure_reason="oom"
     )
@@ -181,6 +193,38 @@ def test_evaluation_flags_agree_with_status_and_json_fields() -> None:
         normalize_row(table, _evaluation(reasons="[oops"))
     with pytest.raises(RegistryIntegrityError, match="wrong JSON type"):
         normalize_row(table, _evaluation(reasons="{}"))
+
+
+def test_evaluation_model_artifact_identity_is_optional_and_digest_validated() -> None:
+    table = TABLE_BY_NAME["evaluations"]
+    normalized = normalize_row(table, _evaluation(model_artifact_sha256=None))
+    assert normalized["model_artifact_sha256"] is None
+    digest = "f" * 64
+    _validate_model_artifact_sha256(digest)
+    with pytest.raises(ValueError, match="lowercase SHA-256"):
+        _validate_model_artifact_sha256("F" * 64)
+    with pytest.raises(ValueError, match="lowercase SHA-256"):
+        _validate_model_artifact_sha256("not-a-digest")
+    with pytest.raises(ValueError, match="lowercase SHA-256"):
+        _validate_model_artifact_sha256(12)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("version", range(7))
+def test_legacy_evaluation_publication_defaults_model_artifact_identity_to_none(
+    version: int,
+) -> None:
+    row = _evaluation()
+    row.pop("model_artifact_sha256")
+    legacy = _document(
+        {
+            "schema": PUBLICATION_SCHEMA,
+            "schema_version": version,
+            "producer": "old-writer",
+            "tables": {"evaluations": [row]},
+        }
+    )
+    parsed = parse_publication(legacy, digest=hashlib.sha256(legacy).hexdigest())
+    assert parsed.tables["evaluations"][0]["model_artifact_sha256"] is None
 
 
 def test_publication_bytes_are_canonical_and_named_by_their_digest() -> None:
@@ -207,7 +251,23 @@ def _document(body: dict[str, Any]) -> bytes:
 
 
 def test_unknown_schema_version_or_table_is_refused() -> None:
-    future = {"schema": PUBLICATION_SCHEMA, "schema_version": 7, "producer": "p", "tables": {}}
+    current = {
+        "schema": PUBLICATION_SCHEMA,
+        "schema_version": PUBLICATION_SCHEMA_VERSION,
+        "producer": "p",
+        "tables": {},
+    }
+    current_data = _document(current)
+    assert (
+        parse_publication(current_data, digest=hashlib.sha256(current_data).hexdigest()).producer
+        == "p"
+    )
+    future = {
+        "schema": PUBLICATION_SCHEMA,
+        "schema_version": PUBLICATION_SCHEMA_VERSION + 1,
+        "producer": "p",
+        "tables": {},
+    }
     data = _document(future)
     with pytest.raises(RegistryIntegrityError, match="unsupported version"):
         parse_publication(data, digest=hashlib.sha256(data).hexdigest())
@@ -224,6 +284,75 @@ def test_unknown_schema_version_or_table_is_refused() -> None:
     data = _document(wrong)
     with pytest.raises(RegistryIntegrityError, match="wrong schema"):
         parse_publication(data, digest=hashlib.sha256(data).hexdigest())
+
+
+def test_baseline_promotion_row_is_versioned_and_legacy_publications_still_parse() -> None:
+    row = {
+        "promotion_id": "p" * 64,
+        "source_run_id": RUN_ID,
+        "artifact_manifest_sha256": "a" * 64,
+        "validation_evidence_sha256": "c" * 64,
+        "status": "blocked",
+        "decided_at": "2026-12-19T00:00:00Z",
+    }
+    publication = publication_from_rows("promotion-gate", {"baseline_promotions": [row]})
+    payload = publication.to_bytes()
+    assert json.loads(payload)["schema_version"] == PUBLICATION_SCHEMA_VERSION
+    parsed = parse_publication(payload, digest=publication.digest())
+    assert parsed.tables["baseline_promotions"] == (row,)
+
+    legacy = _document(
+        {
+            "schema": PUBLICATION_SCHEMA,
+            "schema_version": 3,
+            "producer": "old-writer",
+            "tables": {"datasets": []},
+        }
+    )
+    legacy_parsed = parse_publication(legacy, digest=hashlib.sha256(legacy).hexdigest())
+    assert legacy_parsed.tables == {"datasets": ()}
+
+
+def test_baseline_promotion_refuses_unknown_status_and_missing_evidence() -> None:
+    row = {
+        "promotion_id": "p" * 64,
+        "source_run_id": RUN_ID,
+        "artifact_manifest_sha256": "a" * 64,
+        "validation_evidence_sha256": "c" * 64,
+        "status": "approved_for_live",
+        "decided_at": "2026-12-19T00:00:00Z",
+    }
+    with pytest.raises(RegistryIntegrityError, match="status must be one of"):
+        publication_from_rows("promotion-gate", {"baseline_promotions": [row]})
+    row.pop("validation_evidence_sha256")
+    row["status"] = "promoted"
+    with pytest.raises(RegistryIntegrityError, match="columns differ"):
+        publication_from_rows("promotion-gate", {"baseline_promotions": [row]})
+
+
+def test_optuna_trial_publication_refuses_mixed_frozen_study_identity() -> None:
+    shared = {
+        "study_id": "study",
+        "dataset_id": "dataset",
+        "study_design_sha256": "a" * 64,
+        "objective_sha256": "b" * 64,
+        "sampler_seed": 17,
+        "state": "complete",
+        "params_sha256": "c" * 64,
+        "value": 0.25,
+        "failure_reason": None,
+    }
+    trials = [
+        {**shared, "trial_number": 0, "trial_id": "study/trial-000000"},
+        {
+            **shared,
+            "trial_number": 1,
+            "trial_id": "study/trial-000001",
+            "sampler_seed": 18,
+        },
+    ]
+    with pytest.raises(RegistryIntegrityError, match="mix frozen study identities"):
+        publication_from_rows("optuna-trial", {"optuna_trials": trials})
 
 
 def test_version_zero_metric_rows_are_backfilled_from_their_values() -> None:

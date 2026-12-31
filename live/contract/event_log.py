@@ -28,8 +28,28 @@ def _canonical(value: dict[str, Any]) -> str:
 
     Returns:
         Compact, key-sorted JSON text.
+
+    Raises:
+        TypeError: If ``value`` contains a value JSON cannot serialize.
+        ValueError: If serialization encounters a non-finite number.
     """
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def payload_hash(payload: dict[str, Any]) -> str:
+    """Return the hexadecimal SHA-256 digest of canonical JSON for ``payload``.
+
+    Args:
+        payload: JSON-serializable mapping to encode.
+
+    Returns:
+        Lowercase hexadecimal SHA-256 digest.
+
+    Raises:
+        TypeError: If ``payload`` contains a value JSON cannot serialize.
+        ValueError: If serialization encounters a non-finite number.
+    """
+    return hashlib.sha256(_canonical(payload).encode()).hexdigest()
 
 
 def _crc(seq: int, kind: str, payload: dict[str, Any]) -> str:
@@ -43,14 +63,18 @@ def _crc(seq: int, kind: str, payload: dict[str, Any]) -> str:
     Returns:
         Hex SHA-256 checksum.
     """
-    return hashlib.sha256(
-        _canonical({"seq": seq, "kind": kind, "payload": payload}).encode()
-    ).hexdigest()
+    return payload_hash({"seq": seq, "kind": kind, "payload": payload})
 
 
 @dataclass(frozen=True, slots=True)
 class EventRecord:
-    """One verified record of the log."""
+    """Represent one checksum-verified event log entry.
+
+    Attributes:
+        seq: Zero-based contiguous position in the log.
+        kind: Event category recorded by the caller.
+        payload: JSON-compatible event data.
+    """
 
     seq: int
     kind: str
@@ -58,7 +82,12 @@ class EventRecord:
 
 
 class EventLog:
-    """An append-only JSONL log with verified replay."""
+    """Maintain an append-only, checksum-verified JSONL event log.
+
+    Attributes:
+        path: Filesystem path used to load and append records.
+        records: Verified records loaded at construction and appended in this instance.
+    """
 
     def __init__(self, path: Path) -> None:
         """Open the log at ``path``, creating it if absent, and verify its contents.
@@ -68,6 +97,7 @@ class EventLog:
 
         Raises:
             EventLogError: If an existing log fails verification.
+            OSError: If an existing log cannot be read.
         """
         self.path = path
         self.records: list[EventRecord] = self._load()
@@ -78,6 +108,11 @@ class EventLog:
 
         Returns:
             Every record in the log, in sequence order.
+
+        Raises:
+            EventLogError: If the tail is truncated, a line is malformed, fields differ,
+                sequence numbers are not contiguous, or a checksum fails.
+            OSError: If the log exists but cannot be read.
         """
         if not self.path.exists():
             return []
@@ -107,7 +142,12 @@ class EventLog:
             payload: JSON-compatible content.
 
         Returns:
-            The record as stored.
+            The appended record after its line has been flushed and fsynced.
+
+        Raises:
+            TypeError: If ``kind`` or ``payload`` cannot be serialized as JSON.
+            ValueError: If serialization encounters a non-finite number.
+            OSError: If directory creation, file writing, flushing, or fsync fails.
         """
         seq = self._next
         row = {"seq": seq, "kind": kind, "payload": payload, "crc": _crc(seq, kind, payload)}

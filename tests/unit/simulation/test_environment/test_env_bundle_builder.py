@@ -48,6 +48,39 @@ def test_bundle_key_separates_different_input_slices(tmp_path: Path) -> None:
     assert full != prefix
 
 
+def test_bundle_key_separates_changed_tick_quotes(tmp_path: Path) -> None:
+    """Quotes scaled after loading cannot reuse the bundle of the recorded quotes."""
+    from market_data.loading.ticks import TickBook
+    from simulation.environment.bundles import build_env_bundle
+    from simulation.environment.shared_bundle import load_bundle
+    from trading.strategies import BaselineStrategy
+
+    bars = _make_deterministic_bars(n=64)
+    features = _make_features(bars)
+    config = OmegaConf.create(
+        {"env": {"strategy_actions": False, "obs_window": 10}, "data": {"raw_dir": str(tmp_path)}}
+    )
+    ticks = pd.DatetimeIndex(bars.index).to_numpy(dtype="datetime64[ns]").astype(np.int64)
+    bid = np.full(len(ticks), 100.0, dtype=np.float32)
+    book = TickBook(ticks, bid, bid + 1.0)
+    paths = [
+        build_env_bundle(
+            tmp_path,
+            bars,
+            features,
+            config,
+            raw_columns=BaselineStrategy().raw_columns,
+            feature_config_hash="tick-key-v1",
+            tickbook=quotes,
+            pre_ny_by_date=None,
+        )
+        for quotes in (book, book.with_spread_multiplier(2.0))
+    ]
+
+    assert paths[0] != paths[1]
+    assert load_bundle(paths[1]).arrays["tick_ask"][0] == 102.0
+
+
 def test_bundle_materializes_and_keys_the_exact_observation_allowlist(tmp_path: Path) -> None:
     from simulation.environment.bundles import build_env_bundle
     from simulation.environment.shared_bundle import load_bundle
@@ -141,6 +174,25 @@ def test_bundle_source_identity_hashes_native_timeframe_files(tmp_path: Path) ->
     assert before != after
 
 
+def test_bundle_preserves_exact_bar_ohlc_ticks_and_legacy_frames(tmp_path: Path) -> None:
+    import pytest
+
+    from simulation.environment.bundles import _bar_tick_arrays
+
+    bars = _make_deterministic_bars(n=4)
+    exact = np.array([[80001, 80002, 80000, 80001]] * len(bars), dtype=np.int64)
+    bars[["open", "high", "low", "close"]] = exact * 0.25
+    bars[["open_ticks", "high_ticks", "low_ticks", "close_ticks"]] = exact
+
+    result = _bar_tick_arrays(bars)
+    np.testing.assert_array_equal(result["bar_ohlc_ticks"], exact)
+    assert _bar_tick_arrays(_make_deterministic_bars(n=4)) == {}
+
+    partial = bars.drop(columns="close_ticks")
+    with pytest.raises(ValueError, match="all four"):
+        _bar_tick_arrays(partial)
+
+
 def test_bundled_observation_matrix_matches_frames_path(tmp_path: Path) -> None:
     """The bundle observation matrix is byte-identical to the frame conversion."""
     from configuration import load_config
@@ -151,6 +203,12 @@ def test_bundled_observation_matrix_matches_frames_path(tmp_path: Path) -> None:
     from trading.strategies import BaselineStrategy
 
     bars = _make_deterministic_bars(n=64)
+    bars[["open_ticks", "high_ticks", "low_ticks", "close_ticks"]] = np.tile(
+        np.array([80001, 80002, 80000, 80001], dtype=np.int64), (len(bars), 1)
+    )
+    bars[["open", "high", "low", "close"]] = (
+        bars[["open_ticks", "high_ticks", "low_ticks", "close_ticks"]] * 0.25
+    )
     bars["session"] = np.where(np.arange(len(bars)) % 2, "ny", "off")
     features = _make_features(bars)
     features["atr_5"] = ["invalid" if index == 0 else str(index + 1) for index in range(len(bars))]
@@ -183,6 +241,9 @@ def test_bundled_observation_matrix_matches_frames_path(tmp_path: Path) -> None:
     assert actual.tobytes() == expected.tobytes()
     np.testing.assert_array_equal(
         bundle["bar_ohlc"], bars[["open", "high", "low", "close"]].to_numpy(dtype=np.float64)
+    )
+    np.testing.assert_array_equal(
+        bundle["bar_ohlc_ticks"], bars[["open_ticks", "high_ticks", "low_ticks", "close_ticks"]]
     )
     np.testing.assert_array_equal(bundle["bar_spread"], bars["spread"].to_numpy(dtype=np.float64))
     source_clock_model = str(cfg.data.get("timestamp_clock", "native"))

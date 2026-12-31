@@ -19,7 +19,8 @@ def test_architecture_docs_cover_active_production_packages() -> None:
     for package in packages:
         assert f"`{package}/`" in building_blocks, package
         assert package in dependency_model, package
-        assert (ROOT / package / "README.md").is_file(), package
+        package_path = Path(*package.split("."))
+        assert (ROOT / package_path / "README.md").is_file(), package
 
     architecture_views = (
         "context.md",

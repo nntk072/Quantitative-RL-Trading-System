@@ -20,6 +20,7 @@ from training.runner import seed, seed_runtime
         ("survival", True, None, "survival_qualification"),
         ("equity_log_growth", True, "gate/model.zip", "portfolio_after_survival"),
         ("equity_log_growth", False, None, "direct_economic_optimization"),
+        ("equity_log_growth", False, "run/ppo_ckpt.zip", "direct_economic_optimization"),
     ],
 )
 def test_training_phase_records_the_authorized_optimization_path(
@@ -153,6 +154,7 @@ def test_write_artifacts_exports_state_or_fails_when_train_fit_state_is_absent(
                 },
                 "datasets": {
                     "training": {"start_date": "2025-01-01"},
+                    "validation": {"start_date": "2025-07-01"},
                     "testing": {"start_date": "2025-07-01"},
                 },
             },

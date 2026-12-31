@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -19,6 +18,8 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
+
+from artifacts.atomic import exclusive_file_lock, fsync_directory
 
 BUNDLE_VERSION = 8
 _ARRAY_NAME = re.compile(r"^[A-Za-z0-9_]+$")
@@ -219,11 +220,7 @@ def _fsync_directory(path: Path) -> None:
     Args:
         path: Directory to fsync.
     """
-    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
+    fsync_directory(path)
 
 
 def _sha256_file(path: Path) -> str:
@@ -360,8 +357,7 @@ def build_bundle(
     if reuse_only and not bundle_path.is_dir():
         raise FileNotFoundError(f"required reusable bundle does not exist: {bundle_path}")
     lock_path = root / f"{key}.lock"
-    with lock_path.open("a+b") as lock_handle:
-        fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX)
+    with exclusive_file_lock(lock_path):
         if bundle_path.exists():
             loaded = load_bundle(bundle_path)
             if reuse_only:

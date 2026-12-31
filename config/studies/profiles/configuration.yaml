@@ -7,6 +7,8 @@ api_paths:
 - configuration/paths.py
 - configuration/schema.py
 caller_paths:
+- tests/unit/live/test_contract_coverage.py
+- tests/unit/simulation/test_environment/test_train_eval_env_parity.py
 - tests/unit/features/test_feature_matrix_builder_remaining_contracts.py
 - tests/unit/training/test_data_stage_remaining_contracts.py
 - tests/research/test_simulator_local_session_trace_verifier.py
@@ -38,6 +40,7 @@ caller_paths:
 - tests/research/test_simulator_local_session_trace_verifier.py
 - tests/research/test_trade_setup_opportunity_census.py
 - tests/unit/configuration/test_candidate_limit_sensitivity_config.py
+- tests/unit/configuration/test_data_split_sections.py
 - tests/unit/configuration/test_config_typo_safety.py
 - tests/unit/configuration/test_configuration_helpers.py
 - tests/unit/configuration/test_survival_candidate_geometry_config.py
@@ -98,6 +101,16 @@ caller_paths:
 - training/runner/training.py
 - training/runner/walk_forward_validation.py
 - tools/quality/local_checks/product_oracles.py
+- evaluation/promoted_feature_admission.py
+- market_data/transforms/live_bar_calendar.py
+- tests/unit/qrl/test_studio_admission.py
+- tests/unit/qrl/test_studio_research_contracts.py
+- tests/unit/qrl/test_studio_training_plan.py
+- training/configuration/studio_checkpoint.py
+- training/runner/feature_preparation.py
+- tests/unit/configuration/test_configuration_hashing.py
+- tests/unit/evaluation/test_promoted_feature_admission.py
+- tests/unit/features/test_promoted_expressions.py
 source_scopes:
   - {path: configuration/schema.py, study_ids: [configuration.schema_and_domain_validation]}
   - {path: configuration/configuration_loader.py, study_ids: [configuration.schema_and_domain_validation, configuration.merge_precedence_and_overrides]}

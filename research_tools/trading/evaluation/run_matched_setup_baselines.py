@@ -39,6 +39,7 @@ from evaluation.period_role import (
     evaluation_input_end,
     evaluation_period_role,
     evaluation_period_start,
+    evaluation_stages,
 )
 from evaluation.reporting.matched_setup_baseline_bundle import (
     write_matched_setup_baseline_bundle,
@@ -198,6 +199,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Declare which configured chronological split is evaluated",
     )
     parser.add_argument("--dataset", default="training", help="Configured local dataset name")
+    parser.add_argument(
+        "--stage",
+        choices=("validation", "testing"),
+        default=None,
+        help="With --period-role exposed_report_only, replay only this configured stage window",
+    )
     parser.add_argument("--execution-seed", type=int, required=True)
     parser.add_argument("--random-policy-seed", type=int, required=True)
     parser.add_argument("--absolute-risk-budget-usd", type=float, required=True)
@@ -321,6 +328,7 @@ def select_period(
     features: pd.DataFrame,
     cfg: Any,
     period_role: str,
+    stage: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Select the configured development, validation, or exposed report window.
 
@@ -328,6 +336,7 @@ def select_period(
         bars: Bar frame with a ``DatetimeIndex``. Its rows are filtered to the selected window.
         features: Feature frame with exactly the same rows and timestamps as ``bars``.
         cfg: Loaded configuration. Supplies the train/test split boundaries and the evaluation period bounds and role.
+        stage: Optional ``evaluation_stages`` name (``validation`` or ``testing``). With ``exposed_report_only`` it narrows the 2026 report interval to that stage's own window, so each stage is replayed from a fresh account.
         period_role: ``"development"`` selects the training split. ``"development_validation"`` selects the configured evaluation bounds. ``"exposed_report_only"`` selects the 2026-01-01 through 2026-10-16 report interval, inclusive.
 
     Returns:
@@ -363,6 +372,20 @@ def select_period(
         validation_mask = (dates >= start_ts) & (dates < end_exclusive)
         selected_bars = bars.loc[validation_mask]
         selected_features = features.loc[validation_mask]
+    elif period_role == "exposed_report_only" and stage is not None:
+        windows = {item.name: item for item in evaluation_stages(cfg)}
+        if stage not in windows:
+            raise ValueError(f"stage {stage!r} is not configured in evaluation.stages")
+        window = windows[stage]
+        dates = bars.index.tz_localize(None) if bars.index.tz is not None else bars.index
+        stage_mask = (
+            (dates >= pd.Timestamp(window.start))
+            & (dates < pd.Timestamp(window.end) + pd.DateOffset(days=1))
+            & (dates >= pd.Timestamp("2026-01-01"))
+            & (dates < pd.Timestamp("2026-10-17"))
+        )
+        selected_bars = bars.loc[stage_mask]
+        selected_features = features.loc[stage_mask]
     elif period_role == "exposed_report_only":
         train_end, test_start = get_split_config(cfg)
         train_start = get_train_start_config(cfg)
@@ -445,6 +468,7 @@ def _prepare_inputs(
     config_path: Path,
     registered_data_bundle_manifest: Path | None = None,
     expected_feature_config_hash: str | None = None,
+    stage: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, Any, dict[str, Path]]:
     """Run the configured local data/features path with train-only fitting.
 
@@ -535,7 +559,7 @@ def _prepare_inputs(
         session_tz=str(cfg.session.tz),
         source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
     )
-    selected_bars, selected_features = select_period(primary, features, cfg, period_role)
+    selected_bars, selected_features = select_period(primary, features, cfg, period_role, stage)
     return (
         selected_bars,
         selected_features,
@@ -595,6 +619,7 @@ def main(argv: Sequence[str] | None = None) -> Path:
         config_path=config_path,
         registered_data_bundle_manifest=bundle_path,
         expected_feature_config_hash=feature_config_hash,
+        stage=args.stage,
     )
     outputs = evaluate_tier0_setup_baselines(
         cfg,

@@ -224,6 +224,8 @@ def _encoded_centers(name: str, threshold: float) -> tuple[float, ...]:
 class HybridActorHeads(nn.Module):
     """Separate categorical logits and Gaussian means over semantic coordinates."""
 
+    bound_mean: bool = False
+
     def __init__(
         self, latent_dim: int, coordinates: Sequence[str], thresholds: dict[str, float]
     ) -> None:
@@ -291,7 +293,8 @@ class HybridActorHeads(nn.Module):
             logits keyed by coordinate name.
         """
         logits = {name: layer(latent) for name, layer in self.categorical_logits.items()}
-        return self.continuous_mean(latent), logits
+        means = self.continuous_mean(latent)
+        return (torch.tanh(means) if self.bound_mean else means), logits
 
     def center_tensor(self, name: str, like: torch.Tensor) -> torch.Tensor:
         """Return encoded categorical centers cached by device and dtype.
@@ -775,6 +778,7 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
             self.hybrid_action_coordinates,
             self.hybrid_thresholds,
         )
+        actor_heads.bound_mean = self.bound_action_mean
         self.action_net = actor_heads
         continuous_count = len(actor_heads.continuous_indices)
         self.log_std = nn.Parameter(
@@ -1038,6 +1042,8 @@ class HybridClampedStdMultiInputPolicy(ClampedStdMultiInputPolicy):
 class TradeSetupConditionedActorHeads(nn.Module):
     """Market-only trade_setup selector with an execution actor conditioned on that trade_setup."""
 
+    bound_mean: bool = False
+
     def __init__(
         self,
         latent_dim: int,
@@ -1197,7 +1203,8 @@ class TradeSetupConditionedActorHeads(nn.Module):
         )
         latent = self.execution_body(context)
         logits = {name: layer(latent) for name, layer in self.execution_categorical_logits.items()}
-        return cast(torch.Tensor, self.continuous_mean(latent)), logits
+        means = cast(torch.Tensor, self.continuous_mean(latent))
+        return (torch.tanh(means) if self.bound_mean else means), logits
 
 
 class TradeSetupConditionedHybridBoxDistribution(SB3Distribution):
@@ -1643,6 +1650,7 @@ class TradeSetupConditionedClampedStdMultiInputPolicy(HybridClampedStdMultiInput
             self.trade_setup_embedding_dim,
             self.trade_setup_execution_hidden_dim,
         )
+        actor_heads.bound_mean = self.bound_action_mean
         self.action_net = actor_heads
         self.conditioned_actor = actor_heads
         self.log_std = nn.Parameter(

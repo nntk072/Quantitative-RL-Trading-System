@@ -313,6 +313,27 @@ def test_progress_logger_skips_non_numeric_values_and_writes_rollout_rows(tmp_pa
     assert callback._rows == [{"timestep": 12, "train/loss": 0.25}]
 
 
+def test_progress_logger_records_mean_finished_episode_reward(tmp_path: Any) -> None:
+    model = SimpleNamespace(num_timesteps=0, logger=SimpleNamespace(name_to_value={}))
+    callback = ProgressLoggerCallback(tmp_path / "progress.csv")
+    callback.init_callback(model)  # type: ignore[arg-type]
+    callback.locals = {
+        "dones": np.array([True, False, True]),
+        "infos": [
+            {"episode_equity": {"reward_sum": 2.0}},
+            {"episode_equity": {"reward_sum": 9.0}},
+            {"episode_equity": {"reward_sum": 4.0}},
+        ],
+    }
+    callback._on_step()
+    callback.num_timesteps = 8
+    callback._on_rollout_end()
+    callback._on_rollout_end()
+
+    assert callback._rows[0] == {"timestep": 8, "ep_rew_mean": 3.0}
+    assert callback._rows[1] == {"timestep": 8}
+
+
 def test_episode_equity_callback_warns_on_positive_reward_with_falling_equity(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

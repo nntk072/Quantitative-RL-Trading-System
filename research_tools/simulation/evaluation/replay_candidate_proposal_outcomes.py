@@ -15,6 +15,7 @@ import json
 import os
 import subprocess
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -23,16 +24,25 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from omegaconf import OmegaConf
 
+from artifacts.blobs import BlobStore
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from evaluation.candidate_execution import replay_candidate_proposal
 from evaluation.candidate_outcomes import (
     CandidateBinaryLabel,
+    CandidateLabelCriterion,
+    CandidateOutcomeHorizonMapping,
     candidate_supervised_label,
     partition_candidate_labels,
 )
 from evaluation.candidate_proposals import CandidateProposal
 from evaluation.candidate_quote_coverage import CandidateQuoteCoverage
+from experiments.registry.projection import open_registry
+from experiments.registry.queries import (
+    resolve_candidate_horizon_mapping_from_set,
+    resolve_candidate_label_contract,
+)
+from experiments.registry.records import RegistryLayout
 from market_data.loading import build_tick_books
 
 ROOT = repository_root(__file__)
@@ -60,6 +70,107 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def resolve_registered_label_criterion(
+    *,
+    registry_root: Path,
+    study_id: str,
+    run_id: str,
+    dataset_id: str,
+    protocol_sha256: str,
+    mapping_set_id: str,
+    contract_id: str,
+) -> CandidateLabelCriterion:
+    """Resolve an exact registered label rule and convert its declarative R rule."""
+    layout = RegistryLayout(registry_root)
+    blobs = BlobStore(layout.blobs)
+    con = open_registry(layout, blobs)
+    try:
+        contract = resolve_candidate_label_contract(
+            con,
+            blobs=blobs,
+            study_id=study_id,
+            run_id=run_id,
+            dataset_id=dataset_id,
+            protocol_sha256=protocol_sha256,
+            mapping_set_id=mapping_set_id,
+            contract_id=contract_id,
+        )
+    finally:
+        con.close()
+    operator = str(contract["operator"])
+    threshold = float(contract["threshold"])
+    comparisons = {
+        "gt": lambda value: value > threshold,
+        "gte": lambda value: value >= threshold,
+        "lt": lambda value: value < threshold,
+        "lte": lambda value: value <= threshold,
+    }
+    if operator not in comparisons or contract["input_unit"] != "R":
+        raise ValueError("registered candidate label rule is unsupported")
+    return CandidateLabelCriterion(
+        criterion_id=contract_id,
+        input_unit="R",
+        evaluator=lambda value, _unit: comparisons[operator](float(value)),
+    )
+
+
+def resolve_registered_horizon_mapping(
+    *,
+    registry_root: Path,
+    study_id: str,
+    run_id: str,
+    dataset_id: str,
+    protocol_sha256: str,
+    mapping_set_id: str,
+    proposal: CandidateProposal,
+    bar_grid: pd.DatetimeIndex,
+) -> CandidateOutcomeHorizonMapping:
+    """Resolve one proposal from the exact registered mapping-set inventory.
+
+    Args:
+        registry_root: Registry containing the immutable mapping-set publication.
+        study_id: Registered study expected by the inventory.
+        run_id: Registered member run expected by the inventory.
+        dataset_id: Dataset registered to the study.
+        protocol_sha256: Registered protocol artifact digest.
+        mapping_set_id: Exact immutable proposal-to-mapping inventory identity.
+        proposal: Proposal whose concrete mapping is requested.
+        bar_grid: Complete M1 timestamp grid used to verify the mapping digest.
+
+    Returns:
+        A concrete mapping validated against the proposal and full grid.
+
+    Raises:
+        LookupError: If the exact mapping set or proposal entry is absent.
+        ValueError: If the grid or concrete mapping does not match the proposal.
+        RegistryIntegrityError: If registry context, payload, or protocol bytes fail verification.
+    """
+    grid = pd.DatetimeIndex(bar_grid)
+    if grid.tz is None or grid.hasnans or not grid.is_monotonic_increasing or not grid.is_unique:
+        raise ValueError("complete registered bar grid must be timezone-aware, sorted, and unique")
+    grid = grid.tz_convert("UTC")
+    grid_ns = grid.to_numpy(dtype="datetime64[ns]").view("i8")
+    grid_sha256 = hashlib.sha256(grid_ns.tobytes()).hexdigest()
+    layout = RegistryLayout(registry_root)
+    blobs = BlobStore(layout.blobs)
+    con = open_registry(layout, blobs)
+    try:
+        record = resolve_candidate_horizon_mapping_from_set(
+            con,
+            blobs=blobs,
+            study_id=study_id,
+            run_id=run_id,
+            dataset_id=dataset_id,
+            protocol_sha256=protocol_sha256,
+            mapping_set_id=mapping_set_id,
+            proposal_id=proposal.proposal_id,
+            bar_grid_sha256=grid_sha256,
+        )
+    finally:
+        con.close()
+    return CandidateOutcomeHorizonMapping.from_registry_record(record, proposal, grid)
 
 
 def _verify_packet(packet: Path) -> None:
@@ -124,6 +235,16 @@ def build_outcome_ledger(
     proposal_dir: Path,
     coverage_dir: Path,
     output_dir: Path,
+    label_criterion: CandidateLabelCriterion | None = None,
+    horizon_mapping_resolver: Callable[[CandidateProposal], CandidateOutcomeHorizonMapping]
+    | None = None,
+    bar_grid: pd.DatetimeIndex | None = None,
+    mapping_set_id: str | None = None,
+    registry_root: Path | None = None,
+    study_id: str | None = None,
+    run_id: str | None = None,
+    dataset_id: str | None = None,
+    protocol_sha256: str | None = None,
     max_proposals: int | None = None,
     batch_proposals: int = 128,
 ) -> dict[str, Any]:
@@ -137,6 +258,15 @@ def build_outcome_ledger(
         coverage_dir: Quote-coverage packet directory. It is verified before use and must contain
             ``minute_quote_coverage.csv`` and ``coverage_manifest.json``.
         output_dir: Directory to create for the outputs. It must not already exist.
+        label_criterion: Registered criterion used for binary labels when label splitting applies.
+        horizon_mapping_resolver: Registry lookup returning a proposal-bound mapping result.
+        bar_grid: Complete M1 timestamp index used by the registered mappings.
+        mapping_set_id: Registered immutable proposal-to-mapping inventory identity.
+        registry_root: Registry location used to resolve ``mapping_set_id``.
+        study_id: Registered study identity expected by the mapping set.
+        run_id: Registered member run identity expected by the mapping set.
+        dataset_id: Registered dataset identity expected by the mapping set.
+        protocol_sha256: Registered protocol artifact digest expected by the mapping set.
         max_proposals: Replay only the first this-many proposals. ``None`` replays all of them. When
             set, the manifest status records an incomplete pilot rather than evidence.
         batch_proposals: Number of replayed proposals per Parquet write, which is also the progress
@@ -153,6 +283,34 @@ def build_outcome_ledger(
             TickBook is missing or does not match the proposal packet, a proposal lacks replay
             timestamps or a fixed bracket, or no proposal was replayed.
     """
+    if label_criterion is None:
+        raise ValueError("a registered candidate-label criterion must be supplied")
+    if bar_grid is None:
+        raise ValueError("registered horizon mapping and complete M1 bar grid are required")
+    if horizon_mapping_resolver is None:
+        if (
+            mapping_set_id is None
+            or registry_root is None
+            or study_id is None
+            or run_id is None
+            or dataset_id is None
+            or protocol_sha256 is None
+        ):
+            raise ValueError("mapping-set identity and exact registry context are required")
+
+        def _resolve_mapping(proposal: CandidateProposal) -> CandidateOutcomeHorizonMapping:
+            return resolve_registered_horizon_mapping(
+                registry_root=registry_root,
+                study_id=study_id,
+                run_id=run_id,
+                dataset_id=dataset_id,
+                protocol_sha256=protocol_sha256,
+                mapping_set_id=mapping_set_id,
+                proposal=proposal,
+                bar_grid=bar_grid,
+            )
+
+        horizon_mapping_resolver = _resolve_mapping
     if batch_proposals <= 0:
         raise ValueError("batch_proposals must be positive")
     _verify_packet(proposal_dir)
@@ -240,7 +398,8 @@ def build_outcome_ledger(
                 stop_choice=proposal.selected_stop_choice[0],
                 target_choice=proposal.selected_target_choice[0],
                 observed_until=training_cutoff,
-                exit_horizon=session_close,
+                horizon_mapping=horizon_mapping_resolver(proposal),
+                bar_grid=bar_grid,
                 max_quote_wait_ms=max_quote_wait_ms,
                 randomized_fill_latency_ms=randomized_latency_ms,
                 limit_require_trade_through=limit_require_trade_through,
@@ -252,7 +411,7 @@ def build_outcome_ledger(
             )
             batch.append(outcome.to_record())
             if persist_label_split:
-                label = candidate_supervised_label(proposal, outcome)
+                label = candidate_supervised_label(proposal, outcome, label_criterion)
                 if label is not None:
                     labels.append(label)
             status_counts[outcome.status] += 1
@@ -318,7 +477,11 @@ def build_outcome_ledger(
             validation_end=validation_bounds[1],
         )
         split_manifest = {
-            "schema_version": 1,
+            "schema_version": 2,
+            "label_criterion": {
+                "criterion_id": label_criterion.criterion_id,
+                "input_unit": label_criterion.input_unit,
+            },
             "status": "resolved_labels_partitioned_training_and_development_only",
             "timezone": timezone,
             "evaluation_role": evaluation_role,
@@ -342,13 +505,15 @@ def build_outcome_ledger(
         outcome_outputs.append(split_manifest_path)
 
     manifest: dict[str, Any] = {
-        "schema_version": "training-candidate-conditional-outcomes-v2",
+        "schema_version": "training-candidate-conditional-outcomes-v4",
         "status": (
             "pilot_incomplete_not_evidence"
             if max_proposals is not None
             else "training_conditional_outcomes_with_coverage_dispositions"
         ),
         "estimand": "conditional_fixed_entry",
+        "label_contract_id": label_criterion.criterion_id,
+        "horizon_mapping_set_id": mapping_set_id,
         "fixed_bracket_selector": "production_structural_sl_fraction_0.5_tp_fraction_0.5",
         "policy_value_claim": False,
         "account_state_evaluated": False,
@@ -411,8 +576,23 @@ def build_outcome_ledger(
     return manifest
 
 
-def main() -> None:
-    """Replay candidate proposal outcomes from the command line."""
+def main(
+    *,
+    label_criterion: CandidateLabelCriterion | None = None,
+    horizon_mapping_resolver: Callable[[CandidateProposal], CandidateOutcomeHorizonMapping]
+    | None = None,
+    bar_grid: pd.DatetimeIndex | None = None,
+) -> None:
+    """Replay candidate proposal outcomes from the command line.
+
+    Args:
+        label_criterion: Caller-supplied criterion resolved by the study registry.
+        horizon_mapping_resolver: Registry lookup returning a proposal-bound mapping result.
+        bar_grid: Complete M1 timestamp index used by the registered mappings.
+
+    The command-line path resolves the required ``--horizon-mapping-set-id`` against the exact
+    registry context and reads the complete M1 grid from ``--bar-grid-parquet``.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--proposal-dir", type=Path, default=DEFAULT_PROPOSALS)
@@ -420,7 +600,37 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--max-proposals", type=int)
     parser.add_argument("--batch-proposals", type=int, default=128)
+    parser.add_argument("--registry-root", type=Path, required=True)
+    parser.add_argument("--study-id", required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--dataset-id", required=True)
+    parser.add_argument("--protocol-sha256", required=True)
+    parser.add_argument("--label-contract-id", required=True)
+    parser.add_argument("--horizon-mapping-set-id", required=True)
+    parser.add_argument(
+        "--bar-grid-parquet",
+        type=Path,
+        help="Parquet input whose DatetimeIndex is the complete registered M1 grid",
+    )
     args = parser.parse_args()
+    if label_criterion is not None:
+        raise ValueError("CLI replay does not accept caller-provided label criteria")
+    label_criterion = resolve_registered_label_criterion(
+        registry_root=args.registry_root,
+        study_id=args.study_id,
+        run_id=args.run_id,
+        dataset_id=args.dataset_id,
+        protocol_sha256=args.protocol_sha256,
+        mapping_set_id=args.horizon_mapping_set_id,
+        contract_id=args.label_contract_id,
+    )
+    if horizon_mapping_resolver is None and bar_grid is None:
+        if args.bar_grid_parquet is None:
+            raise ValueError("--bar-grid-parquet is required for registered horizon resolution")
+        bar_grid_path = args.bar_grid_parquet
+        if not bar_grid_path.is_absolute():
+            bar_grid_path = ROOT / bar_grid_path
+        bar_grid = pd.DatetimeIndex(pd.read_parquet(bar_grid_path).index)
     resolved = [
         value if value.is_absolute() else ROOT / value
         for value in (args.config, args.proposal_dir, args.coverage_dir, args.output_dir)
@@ -430,6 +640,15 @@ def main() -> None:
         proposal_dir=resolved[1],
         coverage_dir=resolved[2],
         output_dir=resolved[3],
+        label_criterion=label_criterion,
+        horizon_mapping_resolver=horizon_mapping_resolver,
+        bar_grid=bar_grid,
+        mapping_set_id=args.horizon_mapping_set_id,
+        registry_root=args.registry_root,
+        study_id=args.study_id,
+        run_id=args.run_id,
+        dataset_id=args.dataset_id,
+        protocol_sha256=args.protocol_sha256,
         max_proposals=args.max_proposals,
         batch_proposals=args.batch_proposals,
     )

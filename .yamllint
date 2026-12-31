@@ -1,0 +1,3 @@
+# Check YAML syntax and duplicate keys without imposing formatting on research artifacts.
+rules:
+  key-duplicates: enable

@@ -25,6 +25,7 @@ because their exact intrabar time is not observable without ticks.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast
@@ -98,6 +99,7 @@ from trading.execution import (
     COST_US100,
     Broker,
     CostModel,
+    validate_execution_asset_class,
 )
 from trading.orders import (
     limit_order_expiry,
@@ -723,6 +725,10 @@ def run_backtest(
     allowed_trade_patterns: Sequence[Mapping[str, Any]] | None = None,
     session_timezone: str | None = None,
     source_clock_model: str = "native",
+    asset_class: str = "non_futures",
+    record_decision_snapshots: bool = False,
+    observation_feature_allowlist: Sequence[str] | None = None,
+    reachable_r_validity_mask: bool = False,
 ) -> dict[str, Any]:
     """Run a full backtest over aligned bars + features.
 
@@ -811,6 +817,7 @@ def run_backtest(
         trade_pattern_filter: Open only trades matching ``allowed_trade_patterns``.
         allowed_trade_patterns: Pattern mappings from ``trading.orders.patterns``.
         source_clock_model: Interpretation of raw chart-index wall labels.
+        asset_class: Configured data asset class. Futures require a validated execution profile.
         daily_pnl_basis: Optional daily-loss basis override. Session net equity
             includes realized and open PnL since the supplied session reset;
             legacy gross closed losses does not offset wins or include open PnL.
@@ -847,6 +854,9 @@ def run_backtest(
             selected resting limit.
         limit_order_require_trade_through: Require the executable quote to
             move strictly beyond the limit for queue-position sensitivity.
+        record_decision_snapshots: Save the last observed feature row and masks in the audit.
+        observation_feature_allowlist: Optional ordered subset of policy sequence columns.
+        reachable_r_validity_mask: Include the reachability validity channel when available.
 
     Returns:
         Result mapping including ``equity`` and ``total_economic_value_curve`` series,
@@ -859,8 +869,8 @@ def run_backtest(
             inconsistent (for example a negative ``fill_latency_bars``, a non-finite
             ``sl_buffer_pts``, an unordered ``policy_rr_ratio_range``, or a repeated-payout
             policy that conflicts with ``initial_balance``, ``risk_frac`` or stop placement),
-            if required regime features are missing, or if the pre-NY VAE sequence is not
-            one- or two-dimensional.
+            the asset class lacks a validated execution profile, required regime features are
+            missing, or the pre-NY VAE sequence is not one- or two-dimensional.
         TypeError: If ``trading_policy``, ``observation_schema`` or
             ``trade_setup_action_schema`` has an unsupported type.
         TickExecutionUnavailable: If tick execution is required or latency is randomized
@@ -878,6 +888,7 @@ def run_backtest(
     )
     from simulation.backtest.runtime import BacktestSettings, BacktestState
 
+    asset_class = validate_execution_asset_class(asset_class)
     if isinstance(fill_latency_bars, bool):
         raise ValueError("fill_latency_bars must be a non-negative integer")
     raw_fill_latency_bars = fill_latency_bars
@@ -1146,7 +1157,7 @@ def run_backtest(
     ):
         raise ValueError("broker_kwargs.contract_size must match contract_size")
     broker_options["contract_size"] = contract_size
-    broker = Broker(cost_model=cost_model, **broker_options)
+    broker = Broker(cost_model=cost_model, asset_class=asset_class, **broker_options)
     resolved_guardrails = dict(guardrail_kwargs or {})
     if repeated_payout:
         assert resolved_trading_policy is not None
@@ -1357,20 +1368,27 @@ def run_backtest(
             state_phase="post_action_valuation",
         )
 
-    if setup_action_schema is None:
+    if setup_action_schema is None and observation_feature_allowlist is None:
         observation_features = select_obs_columns(features)
     else:
+        selected_features = select_obs_columns(
+            features, getattr(resolved_strategy, "raw_columns", ()), observation_feature_allowlist
+        )
         observation_features = attach_reachable_r(
-            select_obs_columns(features, getattr(resolved_strategy, "raw_columns", ())),
+            selected_features,
             bars,
-            features,
+            features if observation_feature_allowlist is None else selected_features,
+            include_validity_mask=reachable_r_validity_mask,
             session_tz=session_timezone,
             source_clock_model=source_clock_model,
         )
-        setup_feature_names = {name for _, name in trade_setup_candidate_feature_columns()}
-        observation_features = observation_features.drop(
-            columns=[name for name in observation_features.columns if name in setup_feature_names]
-        )
+        if setup_action_schema is not None:
+            setup_feature_names = {name for _, name in trade_setup_candidate_feature_columns()}
+            observation_features = observation_features.drop(
+                columns=[
+                    name for name in observation_features.columns if name in setup_feature_names
+                ]
+            )
     observation_columns = list(observation_features.columns)
     observation_feature_array: np.ndarray[Any, Any] | None = None
     session_start_indices: np.ndarray[Any, Any] | None = None
@@ -1810,6 +1828,24 @@ def run_backtest(
                 features.iloc[index], candidate_ids=(candidate.candidate_id,)
             )
             setup_identity = identities[0] if identities else None
+        snapshot = {}
+        if record_decision_snapshots:
+            row = observation_features.iloc[index - 1]
+            feature_values = {
+                name: float(row[name]) if np.isfinite(float(row[name])) else None
+                for name in observation_columns
+            }
+            masks = {
+                key: np.asarray(value).reshape(-1).tolist()
+                for key, value in (observation.items() if isinstance(observation, Mapping) else ())
+                if key.endswith("_mask") or key.startswith("mask_")
+            }
+            snapshot = {
+                "features_json": json.dumps(feature_values, allow_nan=False, separators=(",", ":")),
+                "mask_json": json.dumps(masks, allow_nan=False, separators=(",", ":")),
+                "feature_as_of": str(pd.Timestamp(bar_times[index - 1]) + bar_duration),
+                "rejection_reason": "",
+            }
         policy_decision_rows.append(
             {
                 "schema_version": "event_backtest_policy_decision.v2",
@@ -1860,6 +1896,7 @@ def run_backtest(
                     if state.pending_entry_order is None
                     else state.pending_entry_order.get("order_id")
                 ),
+                **snapshot,
             }
         )
         if candidate is not None and candidate.candidate_id != NO_TRADE_ID and not eligible:
@@ -3163,6 +3200,13 @@ def run_backtest(
     trades_df = pd.DataFrame(state.trade_log)
     if "type" not in trades_df.columns:
         trades_df["type"] = pd.Series(dtype=object)
+    if record_decision_snapshots:
+        reasons: dict[str, str] = {}
+        for event in state.trade_log:
+            if event.get("type") == "reject" and event.get("decision_id"):
+                reasons.setdefault(str(event["decision_id"]), str(event.get("reason", "")))
+        for decision in policy_decision_rows:
+            decision["rejection_reason"] = reasons.get(str(decision["decision_id"]), "")
     return _assemble_backtest_result(
         state=state,
         bar_times=bar_times,

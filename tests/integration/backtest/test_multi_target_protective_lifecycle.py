@@ -104,6 +104,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
             }
 
         env = SimpleNamespace(
+            asset_class="non_futures",
             account=account,
             broker=broker,
             cost_model=cost_model,
@@ -120,6 +121,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
             _last_realized_close_r=None,
             _pending_realized_r=None,
             strategy_actions=False,
+            entry_rules_active=False,
             trade_log=[],
             sessions_with_trades=set(),
             _current_session_id=lambda: 0,
@@ -140,6 +142,7 @@ class MultiTargetProtectiveLifecycleTest(unittest.TestCase):
             "_check_multi_tp_ticks",
             "_adverse_tick_fill_quote",
             "_close_at_quote",
+            "_target_close_quantity",
             "_tick_fill_mode",
             "_untriggered_level_quote",
             "_untriggered_level_execution",

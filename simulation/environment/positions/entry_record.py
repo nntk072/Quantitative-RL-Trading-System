@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from fractions import Fraction
 from typing import Any
 
 import pandas as pd
@@ -9,11 +10,50 @@ from features.context.trade_setup_candidates import (
     trade_setup_event_identity_record,
 )
 from simulation.entry_state import EntryCandidate
-from trading.execution import TRADE_CASHFLOW_SCHEMA_VERSION
+from trading.execution import TRADE_CASHFLOW_SCHEMA_VERSION, Broker, Position
 
 from ..entry_diagnostics import _previous_session_audit
 from ..market_view import BarView, FeatureRow
 from ..mixin_base import RuntimeMixinBase
+
+
+def _open_commission_fields(broker: Broker, position: Position) -> dict[str, float | int]:
+    """Return the exact policy entry-side fee fields for an open-trade record.
+
+    Args:
+        broker: Broker carrying the active asset and fee policy.
+        position: Open position with recorded entry and exit fee totals.
+
+    Returns:
+        Commission fields for the open-trade record.
+    """
+    if broker.asset_class != "futures":
+        return {
+            "commission_per_lot": float(broker.cost_model.commission_per_lot),
+            "entry_commission": float(broker.cost_model.total_cost(position.size)),
+        }
+    profile = broker.futures_execution_profile
+    if profile is None:
+        raise ValueError("futures open record requires its execution profile")
+    round_trip_cents = profile.policy.round_trip_fee_per_contract_cents
+    entry_cents_per_contract = round_trip_cents // 2
+    exit_cents_per_contract = round_trip_cents - entry_cents_per_contract
+    contracts_per_lot = Fraction(
+        profile.mapping.contracts_per_lot_num, profile.mapping.contracts_per_lot_den
+    )
+    return {
+        "commission_per_lot": float(Fraction(entry_cents_per_contract, 100) * contracts_per_lot),
+        "entry_commission": position.futures_entry_fee_cents_total / 100.0,
+        "futures_round_trip_fee_cents_per_contract": round_trip_cents,
+        "futures_round_trip_fee_cents_total": (
+            position.futures_entry_fee_cents_total + position.futures_exit_fee_cents_total
+        ),
+        "futures_entry_fee_cents": position.futures_entry_fee_cents_total,
+        "futures_exit_fee_cents": position.futures_exit_fee_cents_total,
+        "futures_exit_commission_per_lot": float(
+            Fraction(exit_cents_per_contract, 100) * contracts_per_lot
+        ),
+    }
 
 
 class TradeEntryRecordRuntimeMixin(RuntimeMixinBase):
@@ -94,6 +134,7 @@ class TradeEntryRecordRuntimeMixin(RuntimeMixinBase):
             )
         else:
             setup_identity = {}
+        commission_fields = _open_commission_fields(self.broker, self.position)
 
         self.trade_log.append(
             {
@@ -111,7 +152,7 @@ class TradeEntryRecordRuntimeMixin(RuntimeMixinBase):
                 "cashflow_schema_version": TRADE_CASHFLOW_SCHEMA_VERSION,
                 "contract_size": float(self.broker.contract_size),
                 "point_value": float(self.broker.cost_model.point_value),
-                "commission_per_lot": float(self.broker.cost_model.commission_per_lot),
+                **commission_fields,
                 **setup_identity,
                 "primary_idea": selected_setup.idea if selected_setup is not None else "",
                 "primary_setup_timeframe": (
@@ -120,7 +161,6 @@ class TradeEntryRecordRuntimeMixin(RuntimeMixinBase):
                 "primary_direction": selected_setup.direction if selected_setup is not None else 0,
                 "supporting_idea_timeframes": supporting,
                 "price": self.position.entry_price,
-                "entry_commission": float(self.broker.cost_model.total_cost(self.position.size)),
                 "bar": self.step_idx if decision_bar_idx is None else decision_bar_idx,
                 "signal_bar": signal_bar,
                 "signal_time": signal_time,

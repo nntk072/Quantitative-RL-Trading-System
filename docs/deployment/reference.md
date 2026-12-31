@@ -96,7 +96,10 @@ Triggers: `pull_request`, `push`.
 | `dependency-lock` | `ubuntu-latest` | `deps` | none |
 | `security-deps` | `ubuntu-latest` | `security` | none |
 | `security-secrets` | `ubuntu-latest` | `security` | none |
+| `language-quality` | `ubuntu-latest` | none | none |
 | `quality` | `ubuntu-latest` | `quality` | none |
+| `python-compatibility` | `ubuntu-latest` | none | none |
+| `postgres-integration` | `ubuntu-24.04` | none | none |
 | `docs` | `ubuntu-latest` | `docs` | none |
 | `architecture` | `ubuntu-latest` | `architecture` | none |
 | `graph-quality` | `ubuntu-latest` | `graph` | none |
@@ -110,6 +113,13 @@ Triggers: `pull_request`, `push`.
 | `advisory-coverage` | `ubuntu-latest` | `local` | none |
 | `parity` | `ubuntu-latest` | `parity` | none |
 | `training-smoke` | `ubuntu-latest` | `training` | none |
+| `studio-frontend` | `ubuntu-latest` | none | none |
+| `studio-models` | `ubuntu-latest` | none | none |
+| `studio-browser` | `ubuntu-latest` | none | none |
+| `studio-browser-engines` | `ubuntu-latest` | none | none |
+| `studio-windows` | `windows-latest` | none | none |
+| `studio-container` | `ubuntu-latest` | none | none |
+| `rithmic-offline` | `ubuntu-latest` | none | none |
 | `ci-success` | `ubuntu-latest` | none | none |
 
 ### Critical mutation checks (`mutation-critical.yml`)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -20,8 +21,11 @@ from evaluation.reporting.run_manifest import build_stop_candidate_schema, sourc
 from evaluation.reporting.run_summary import performance_metrics_payload, ratio_value_display
 from features import build_walkforward_fold_features
 from features.context.policy_market import attach_policy_market_context
+from features.contracts import FeatureAssetClass
+from features.input_view import FuturesFeatureIdentity
 from learning.rl.agent import build_agent
 from learning.rl.checkpoint import load_sb3_training_checkpoint
+from learning.rl.checkpoint_runtime import callbacks_with_restored_runtime
 from market_data.loading.ticks import ticks_covering
 from market_data.splits.walkforward import purged_walk_forward
 from training.artifacts.flags import strict_nonnegative_int
@@ -37,20 +41,84 @@ from training.runner.seed import _setup_rngs
 from training.setup.callbacks import _periodic_checkpoint_callback
 from training.setup.environments import (
     _evaluate_final_split,
+    build_eval_common,
     build_eval_provider,
-    configured_min_sl_points,
-    eval_guardrail_kwargs,
-    fill_delay_ms,
     final_evaluation_deterministic,
     make_env,
-    max_episode_steps,
-    max_loss_per_trade,
-    strategy_from_cfg,
-    strategy_risk_ranges,
 )
 from training.setup.observation_memmap import publish_observation_memmap
 
 log = logging.getLogger(__name__)
+
+
+def prepare_registered_fold_resume(*, args: Any, cfg: Any, destination: Path) -> None:
+    """Verify a pinned interrupted fold and prepare a separate continuation output.
+
+    Args:
+        args: Arguments supplied to the registered command.
+        cfg: Resolved configuration used by the caller.
+        destination: New destination for the copied or restored artifacts.
+    """
+    from artifacts.checkpoint_resume import checkpoint_receipt_path
+    from artifacts.identity import file_sha256
+    from training.artifacts.walk_forward import prepare_walk_forward_resume
+    from training.configuration.studio_checkpoint import (
+        interrupted_studio_fold,
+        registered_fold_checkpoint_identity,
+        studio_checkpoint_boundary,
+        studio_walk_forward_contract,
+        validate_studio_fold_resume_args,
+    )
+
+    validate_studio_fold_resume_args(args)
+    root = repository_root(__file__)
+    checkpoint = Path(args.resume_checkpoint).expanduser().resolve()
+    source = checkpoint.parents[2]
+    fold = int(args.studio_resume_fold)
+    interrupted_studio_fold(root, checkpoint, source, fold)
+    receipt_path = checkpoint_receipt_path(checkpoint)
+    if (
+        file_sha256(checkpoint) != args.resume_checkpoint_sha256
+        or file_sha256(receipt_path) != args.resume_receipt_sha256
+    ):
+        raise ValueError("registered fold checkpoint or receipt changed")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    split = str(receipt.get("identity", {}).get("studio_scope", {}).get("split_sha256", ""))
+    state = source_state(root)
+    if not state.get("available") or state.get("dirty_files") != []:
+        raise ValueError("registered fold resume requires a clean source revision")
+    identity = registered_fold_checkpoint_identity(
+        root=root,
+        run=source,
+        cfg=cfg,
+        args=args,
+        seed=int(args.seed),
+        source_commit=str(state["head"]),
+        fold=fold,
+        split_sha256=split,
+    )
+    budget = int(identity["requested_transitions"])
+    receipt = validate_checkpoint_receipt(
+        checkpoint, expected_identity=identity, maximum_timesteps=budget
+    )
+    if not studio_checkpoint_boundary(
+        cfg, int(receipt["num_timesteps"]), algo=args.algo, budget=budget
+    ):
+        raise ValueError("registered fold checkpoint is outside its collection boundary")
+    contract = studio_walk_forward_contract(args, cfg)
+    assert contract is not None
+    protocol = build_walk_forward_identity(
+        run_manifest_path=source / "run_manifest.json",
+        seed=int(args.seed),
+        wf_splits=contract["n_splits"],
+        purge_bars=contract["purge_bars"],
+        embargo_bars=contract["embargo_bars"],
+        label_horizon_bars=contract["label_horizon_bars"],
+        wf_steps=budget,
+    )
+    prepare_walk_forward_resume(
+        source=source, destination=destination, identity=protocol, fold=fold, checkpoint=checkpoint
+    )
 
 
 def run_walk_forward_validation(
@@ -75,6 +143,8 @@ def run_walk_forward_validation(
     resume_checkpoint: str | Path | None = None,
     primary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
     secondary_timeframe_bars: dict[str, pd.DataFrame] | None = None,
+    futures_identity: FuturesFeatureIdentity | None = None,
+    asset_class: FeatureAssetClass = "non_futures",
 ) -> None:
     """Run the purged walk-forward validation folds for one seed without changing the main split flow.
 
@@ -99,6 +169,8 @@ def run_walk_forward_validation(
         resume_checkpoint: Receipt-validated checkpoint for one fold fit, or ``None``.
         primary_timeframe_bars: Cached primary bars used by fold feature construction.
         secondary_timeframe_bars: Cached secondary bars used by fold feature construction.
+        futures_identity: Resolved futures feature identity from the data-stage caller.
+        asset_class: Explicit configured source asset class.
 
     Raises:
         FileNotFoundError: When the seed run manifest is missing.
@@ -110,6 +182,18 @@ def run_walk_forward_validation(
         return
 
     deterministic_eval = final_evaluation_deterministic(cfg)
+    purge_bars = strict_nonnegative_int(args.purge_bars)
+    embargo_bars = strict_nonnegative_int(args.embargo_bars)
+    label_horizon_bars = strict_nonnegative_int(getattr(args, "label_horizon_bars", 0))
+    if purge_bars is None or embargo_bars is None or label_horizon_bars is None:
+        raise ValueError(
+            "walk-forward purge, embargo, and label horizon must be nonnegative integers"
+        )
+    split_config: dict[str, int] = {
+        "purge_bars": purge_bars,
+        "embargo_bars": embargo_bars,
+        "label_horizon_bars": label_horizon_bars,
+    }
     log.info("Running walk-forward validation with %d splits...", args.wf_splits)
     wf_steps = args.wf_steps or timesteps
     wf_steps = int(wf_steps)
@@ -123,8 +207,9 @@ def run_walk_forward_validation(
         run_manifest_path=manifest_path,
         seed=int(seed),
         wf_splits=int(args.wf_splits),
-        purge_bars=int(args.purge_bars),
-        embargo_bars=int(args.embargo_bars),
+        purge_bars=split_config["purge_bars"],
+        embargo_bars=split_config["embargo_bars"],
+        label_horizon_bars=split_config["label_horizon_bars"],
         wf_steps=wf_steps,
     )
     wf_path = run_dir / "walk_forward.json"
@@ -133,11 +218,16 @@ def run_walk_forward_validation(
         purged_walk_forward(
             len(train_bars),
             n_splits=args.wf_splits,
-            purge_bars=args.purge_bars,
-            embargo_bars=args.embargo_bars,
+            purge_bars=split_config["purge_bars"],
+            embargo_bars=split_config["embargo_bars"],
+            label_horizon=split_config["label_horizon_bars"],
         )
     )
     expected_fold_ids = {int(split.fold) for split in splits}
+    if getattr(args, "registered_study_id", None) and expected_fold_ids != set(
+        range(int(args.wf_splits))
+    ):
+        raise ValueError("registered walk-forward cannot construct the complete purged split set")
     previous_folds = load_walk_forward_progress(
         wf_path,
         identity=identity,
@@ -152,8 +242,9 @@ def run_walk_forward_validation(
         payload = build_walk_forward_progress(
             identity=identity,
             expected_fold_ids=expected_fold_ids,
-            purge_bars=int(args.purge_bars),
-            embargo_bars=int(args.embargo_bars),
+            purge_bars=split_config["purge_bars"],
+            embargo_bars=split_config["embargo_bars"],
+            label_horizon_bars=split_config["label_horizon_bars"],
             folds=previous_folds,
         )
         write_text_atomic(wf_path, json.dumps(payload, indent=2))
@@ -185,6 +276,8 @@ def run_walk_forward_validation(
             str(primary_sym),
             timeframe_bars=primary_timeframe_bars,
             secondary_timeframe_bars=secondary_timeframe_bars,
+            futures_identity=futures_identity,
+            asset_class=asset_class,
         )
         fold_train_feat = attach_policy_market_context(
             fold_train_bars,
@@ -258,6 +351,7 @@ def run_walk_forward_validation(
             arch=args.arch,
         )
         checkpoint_identity = None
+        resume_identity = None
         checkpoint_dir = run_dir / "walk_forward_checkpoints" / f"fold_{fold_id}"
         selected_checkpoint: Path | None = None
         if getattr(args, "survival_campaign_phase", None) == "walk_forward_fold":
@@ -292,6 +386,43 @@ def run_walk_forward_validation(
                         f"walk-forward fold {fold_id} has checkpoint files but none are "
                         "intact and identity-matched; refusing to restart from zero"
                     )
+        elif getattr(args, "registered_study_id", None):
+            from training.configuration.studio_checkpoint import (
+                interrupted_studio_fold,
+                registered_fold_checkpoint_identity,
+            )
+
+            root = repository_root(__file__)
+            source_commit = str(manifest["source"]["head"])
+            checkpoint_identity = registered_fold_checkpoint_identity(
+                root=root,
+                run=run_dir,
+                cfg=cfg,
+                args=args,
+                seed=seed,
+                source_commit=source_commit,
+                fold=fold_id,
+                split_sha256=split_sha256,
+            )
+            if resume_checkpoint and fold_id == getattr(args, "studio_resume_fold", None):
+                selected_checkpoint = Path(resume_checkpoint).expanduser().resolve()
+                source_run = selected_checkpoint.parents[2]
+                interrupted_studio_fold(root, selected_checkpoint, source_run, fold_id)
+                resume_identity = registered_fold_checkpoint_identity(
+                    root=root,
+                    run=source_run,
+                    cfg=cfg,
+                    args=args,
+                    seed=seed,
+                    source_commit=source_commit,
+                    fold=fold_id,
+                    split_sha256=split_sha256,
+                )
+                validate_checkpoint_receipt(
+                    selected_checkpoint,
+                    expected_identity=resume_identity,
+                    maximum_timesteps=wf_steps,
+                )
 
         if selected_checkpoint is None:
             fold_model = build_agent(
@@ -321,6 +452,14 @@ def run_walk_forward_validation(
                 env=fold_resume_env,
                 device=device,
                 algo=str(args.algo),
+                expected_identity=resume_identity,
+                maximum_timesteps=wf_steps if resume_identity is not None else None,
+                expected_checkpoint_sha256=getattr(args, "resume_checkpoint_sha256", None)
+                if resume_identity is not None
+                else None,
+                expected_receipt_sha256=getattr(args, "resume_receipt_sha256", None)
+                if resume_identity is not None
+                else None,
             )
             validate_model_architecture(fold_model, args.arch, use_vae=args.use_vae)
             validate_model_observation_schema(
@@ -359,12 +498,20 @@ def run_walk_forward_validation(
         model_timesteps = int(getattr(fold_model, "num_timesteps", 0))
         remaining_steps = max(0, wf_steps - model_timesteps)
         if remaining_steps:
-            fold_model.learn(
-                total_timesteps=remaining_steps,
-                callback=checkpoint_callback,
-                progress_bar=False,
-                reset_num_timesteps=reset_num_timesteps,
-            )
+            from training.configuration.studio_checkpoint import registered_fit_lease
+
+            callbacks = callbacks_with_restored_runtime(checkpoint_callback, fold_model)
+            with (
+                registered_fit_lease(checkpoint_dir)
+                if getattr(args, "registered_study_id", None)
+                else nullcontext()
+            ):
+                fold_model.learn(
+                    total_timesteps=remaining_steps,
+                    callback=callbacks,
+                    progress_bar=False,
+                    reset_num_timesteps=reset_num_timesteps,
+                )
 
         provider = build_eval_provider(
             fold_model,
@@ -376,74 +523,20 @@ def run_walk_forward_validation(
         )
 
         _setup_rngs(int(seed))
+        # The shared builder keeps the fold replay on the same action, observation and risk contract as the main run.
+        eval_common, *_ = build_eval_common(cfg, args, env_vae, pre_ny_by_date, arch=args.arch)
         fold_result = _evaluate_final_split(
             provider,
             bars=fold_test_bars,
             features=fold_test_feat,
-            obs_window=cfg.env.obs_window,
-            initial_balance=cfg.account.initial_balance,
-            guardrail_kwargs=eval_guardrail_kwargs(cfg),
-            risk_frac_range=strategy_risk_ranges(cfg)[0],
-            rr_ratio_range=strategy_risk_ranges(cfg)[1],
-            swing_buffer_pts=cfg.risk.swing_buffer_pts,
-            sl_mode=str(cfg.risk.get("sl_mode", "fixed")),
-            contract_size=cfg.account.contract_size,
-            max_loss_per_trade_usd=max_loss_per_trade(cfg),
-            dsr_eta=cfg.env.reward_dsr_eta,
-            max_episode_steps=max_episode_steps(cfg),
-            continuous_actions=(args.algo == "sac"),
-            use_sweep_reward=(args.reward == "sweep"),
-            block_overnight=bool(cfg.env.get("block_overnight", True)),
-            eod_risk=dict(cfg.env.get("eod_risk", {})),
-            strategy=strategy_from_cfg(cfg)[0],
-            strategy_actions=bool(cfg.env.get("strategy_actions", False)),
-            trade_setup_actions=bool(cfg.env.get("trade_setup_actions", False)),
-            candidate_geometry_actions=bool(cfg.env.get("candidate_geometry_actions", False)),
-            agent_entry_execution=bool(cfg.env.get("agent_entry_execution", False)),
-            entry_state_machine=bool(cfg.env.get("entry_state_machine", False)),
-            candidate_max_age_bars=int(cfg.env.get("candidate_max_age_bars", 5)),
-            arm_requires_retest=bool(cfg.env.get("arm_requires_retest", False)),
-            entry_state_observation=bool(cfg.env.get("entry_state_observation", True)),
-            entry_budget_observation=bool(cfg.env.get("entry_budget_observation", False)),
-            feature_validity_channels=bool(cfg.env.get("feature_validity_channels", False)),
-            strict_research_eligibility=bool(cfg.env.get("strict_research_eligibility", False)),
-            use_vae=args.use_vae,
-            vae=env_vae,
-            pre_ny_by_date=pre_ny_by_date,
-            min_sl_atr_mult=float(cfg.risk.get("min_sl_atr_mult", 0.5)),
-            min_sl_points=configured_min_sl_points(cfg),
-            max_entries_per_session=int(cfg.env.get("max_entries_per_session", 0)),
-            entry_cooldown_bars=int(cfg.env.get("entry_cooldown_bars", 0)),
-            reward_mode=str(cfg.env.get("reward_mode", "dsr")),
-            equity_log_growth_scale=float(cfg.env.get("equity_log_growth_scale", 100.0)),
-            equity_log_growth_peak_dd_weight=float(
-                cfg.env.get("equity_log_growth_peak_dd_weight", 0.5)
-            ),
-            equity_log_growth_daily_dd_weight=float(
-                cfg.env.get("equity_log_growth_daily_dd_weight", 1.0)
-            ),
-            equity_log_growth_breach_penalty=float(
-                cfg.env.get("equity_log_growth_breach_penalty", -10.0)
-            ),
-            entry_intensity_threshold=float(cfg.env.get("entry_intensity_threshold", 0.0)),
-            agent_direction_control=bool(cfg.env.get("agent_direction_control", False)),
-            direction_override_threshold=float(cfg.env.get("direction_override_threshold", 0.0)),
-            allow_agent_sl_mode=bool(cfg.env.get("allow_agent_sl_mode", True)),
-            sl_mode_defer_threshold=float(cfg.env.get("sl_mode_defer_threshold", 0.1)),
-            allow_agent_tp_mode=bool(cfg.env.get("allow_agent_tp_mode", False)),
-            tp_mode_defer_threshold=float(cfg.env.get("tp_mode_defer_threshold", 0.1)),
-            allow_multi_tp=bool(cfg.env.get("allow_multi_tp", False)),
-            allow_ema_exit=bool(cfg.env.get("allow_ema_exit", True)),
-            ema_runner_fraction=float(cfg.env.get("ema_runner_fraction", 0.0)),
-            allow_simplex=bool(cfg.env.get("allow_simplex", True)),
-            tp_breakeven_alpha=float(cfg.env.get("tp_breakeven_alpha", 0.5)),
+            max_episode_steps=None,
             tickbook=ticks_covering(
                 primary_ticks,
                 fold_test_bars,
                 source_clock_model=str(cfg.data.get("timestamp_clock", "native")),
             ),
-            fill_delay_ms=fill_delay_ms(cfg),
             deterministic=deterministic_eval,
+            **eval_common,
         )
         fold_result["policy_action_mode"] = "deterministic" if deterministic_eval else "stochastic"
         fold_result["action_rng_seed"] = int(seed) if not deterministic_eval else None

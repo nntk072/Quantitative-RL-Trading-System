@@ -193,7 +193,7 @@ def _builder_env(**overrides: Any) -> Any:
     values: dict[str, Any] = {
         "cost_model": SimpleNamespace(point_size=0.25),
         "_bundle_arrays": {"bar_time_ns": [10, 20]},
-        "_spread_arr": np.array([0.5, 0.25]),
+        "_spread_arr": np.array([2.0, 1.0]),
         "_minutes_per_step": 1,
         "_n_bars": 2,
         "_open_arr": [100.0, 100.25],
@@ -234,6 +234,8 @@ def test_native_bars_refuse_bad_spread_and_times() -> None:
 
     with pytest.raises(NativeBuildRefused, match="spread"):
         builder.native_bars(_builder_env(_spread_arr=np.array([float("nan"), 1.0])))
+    with pytest.raises(NativeBuildRefused, match="spread"):
+        builder.native_bars(_builder_env(_spread_arr=np.array([0.5, 1.0])))
     with pytest.raises(NativeBuildRefused, match="strictly increasing"):
         builder.native_bars(_builder_env(_bundle_arrays={"bar_time_ns": [20, 10]}))
 
@@ -347,3 +349,36 @@ def test_facade_refuses_unsupported_main_features_by_name() -> None:
             guardrails=SimpleNamespace(max_room_risk_frac=0.0),
         )
         assert facade.refusals(clean) == []
+
+
+def test_reward_spec_maps_equity_log_growth_drawdown() -> None:
+    from types import SimpleNamespace
+
+    from simulation.environment import native_environment_builder as builder
+
+    fn = SimpleNamespace(
+        scale=100.0,
+        peak_drawdown_weight=0.5,
+        daily_drawdown_weight=1.0,
+        breach_penalty=-10.0,
+        daily_room_weight=0.2,
+        max_loss_room_weight=0.3,
+        daily_room_start=0.5,
+        daily_room_end=0.8,
+        max_loss_room_start=0.5,
+        max_loss_room_end=0.8,
+        entry_friction_weight=0.05,
+        entry_friction_free=1,
+        realized_r_weight=0.25,
+    )
+    spec = builder._reward_spec(
+        _builder_env(
+            reward_mode="equity_log_growth_drawdown",
+            reward_fn=fn,
+            entry_rules_active=True,
+        )
+    )
+    assert spec["kind"] == "equity_log_growth_drawdown"
+    assert spec["entry_friction_weight"] == 0.05
+    assert spec["entry_friction_free"] == 1
+    assert spec["realized_r_weight"] == 0.25

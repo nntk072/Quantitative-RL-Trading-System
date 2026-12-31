@@ -74,14 +74,22 @@ def _unit_shard(shard: str, paths: str) -> Gate:
     )
 
 
+# These jobs require hosted platform matrices, a disposable database service,
+# or installed browser engines and system dependencies.
+HOSTED_ONLY_JOBS = frozenset(
+    {"studio-windows", "python-compatibility", "postgres-integration", "studio-browser-engines"}
+)
+
 # Same order as the ``needs`` chain in .github/workflows/ci.yml.
 REQUIRED_GATES: tuple[Gate, ...] = (
     Gate("dependency-lock", "dependency-lock", "deps"),
+    Gate("language-quality", "language-quality", "language-quality"),
     Gate("security-deps", "security-deps", "security-deps"),
     Gate("security-secrets", "security-secrets", "security-secrets"),
     Gate("quality", "quality", "quality"),
     Gate("architecture", "architecture", "architecture"),
-    Gate("docs", "docs", "docs", exclusive=True),
+    Gate("docs-checks", "docs", "docs-checks"),
+    Gate("docs-build", "docs", "docs-build", exclusive=True),
     Gate("graph-quality", "graph-quality", "graph-quality"),
     Gate("contracts", "contracts", "contracts"),
     Gate("rust-quality", "rust-quality", "rust-quality"),
@@ -90,7 +98,7 @@ REQUIRED_GATES: tuple[Gate, ...] = (
     _unit_shard(
         "features-and-contracts",
         "tests/unit/features tests/unit/decisioning tests/unit/artifacts "
-        "tests/unit/research_tools tests/unit/tooling",
+        "tests/unit/research_tools tests/unit/tooling tests/unit/qrl",
     ),
     _unit_shard("training-data", "tests/unit/training tests/unit/market_data tests/unit/research"),
     _unit_shard(
@@ -110,6 +118,11 @@ REQUIRED_GATES: tuple[Gate, ...] = (
     ),
     Gate("parity", "parity", "parity"),
     Gate("training-smoke", "training-smoke", "training-smoke"),
+    Gate("studio-frontend", "studio-frontend", "studio-frontend", exclusive=True),
+    Gate("studio-models", "studio-models", "studio-models"),
+    Gate("studio-browser", "studio-browser", "studio-browser", exclusive=True),
+    Gate("studio-container", "studio-container", "studio-container", exclusive=True),
+    Gate("rithmic-offline", "rithmic-offline", "rithmic-offline"),
     Gate(
         "coverage-report",
         "coverage-report",

@@ -216,7 +216,7 @@ run_gate "scoped unit, integration, and research tests" "$PYTHON_BIN" -m pytest 
   tests/research/test_market_data_quality_plot.py \
   tests/research/test_function_test_reference_map.py \
   tests/research/test_model_observation_action_artifact_inventory.py \
-  tests/research/test_selected_checkpoint_recoverability.py \
+  tests/research/test_selected_checkpoint_recoverability.py
 
 if [[ "${QRL_SKIP_DOCS:-0}" == "1" ]]; then
   printf 'Documentation inventory, evidence audit, and Sphinx are deferred by QRL_SKIP_DOCS=1.\n'

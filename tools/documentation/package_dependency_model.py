@@ -43,7 +43,7 @@ def package_imports(root: Path) -> dict[str, tuple[str, ...]]:
     graph: dict[str, set[str]] = {package: set() for package in PACKAGES}
     for package in PACKAGES:
         for path in sorted((root / package).rglob("*.py")):
-            if "__pycache__" in path.parts:
+            if any(part in {"__pycache__", "node_modules", ".venv"} for part in path.parts):
                 continue
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             for node in ast.walk(tree):

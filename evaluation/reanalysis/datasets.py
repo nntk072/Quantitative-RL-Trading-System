@@ -24,7 +24,9 @@ from evaluation.reanalysis.provenance import (
 from evaluation.reanalysis.validation import validate_train_only_feature_snapshot_request
 from features import build_features
 from features.context.policy_market import attach_policy_market_context
+from features.pipeline.feature_cache_identity import feature_cache_content_hash
 from market_data.loading import build_tick_books, run_pipeline
+from market_data.loading.verified_sources import verified_sources
 from market_data.splits.definitions import (
     get_split_config,
     get_train_start_config,
@@ -126,23 +128,55 @@ def reconstruct_reanalysis_datasets(
     )
     selected_datasets = ["training"] if args.train_only_screen else None
     input_end = evaluation_input_end(cfg, testing_dataset_requested=not args.train_only_screen)
-    data = run_pipeline(
+    if input_end is None and getattr(args, "test_window", None) is not None:
+        # Final-report role loads to the end of the data; a test-window override must cut there.
+        input_end = str(cfg.data.split.test_end)
+    with verified_sources(
         cfg,
-        force=args.force,
-        datasets=selected_datasets,
-        end_inclusive=input_end,
-    )
-    primary_m1 = data[cfg.data.primary]["M1"]
-    secondary_m1 = data.get(cfg.data.secondary, {}).get("M1")
-    primary_timeframe_bars = data[cfg.data.primary]
-    secondary_timeframe_bars = data.get(cfg.data.secondary, {})
-    primary_symbol = str(cfg.data.primary)
-    primary_ticks = build_tick_books(
-        cfg,
-        symbols=[primary_symbol],
-        datasets=selected_datasets,
-        end_inclusive=input_end,
-    ).get(primary_symbol)
+        repository_root(__file__),
+        getattr(args, "verified_input_manifest", None),
+        getattr(args, "verified_input_sha256", None),
+    ):
+        data = run_pipeline(
+            cfg,
+            force=args.force,
+            datasets=selected_datasets,
+            end_inclusive=input_end,
+        )
+        primary_m1 = data[cfg.data.primary]["M1"]
+        secondary_m1 = data.get(cfg.data.secondary, {}).get("M1")
+        primary_timeframe_bars = data[cfg.data.primary]
+        secondary_timeframe_bars = data.get(cfg.data.secondary, {})
+        primary_symbol = str(cfg.data.primary)
+        primary_ticks = build_tick_books(
+            cfg,
+            symbols=[primary_symbol],
+            datasets=selected_datasets,
+            end_inclusive=input_end,
+        ).get(primary_symbol)
+
+    promoted_fit = None
+    if (cfg.get("features") or {}).get("expressions"):
+        from evaluation.promoted_feature_admission import verify_promoted_bindings
+
+        verify_promoted_bindings(
+            repository_root(__file__),
+            cfg,
+            manifest_path=getattr(args, "verified_input_manifest", None),
+            manifest_sha256=getattr(args, "verified_input_sha256", None),
+            bars=primary_timeframe_bars,
+        )
+        fit_record = source_manifest.get("feature_normalization") or {}
+        fit_path = (run_dir / str(fit_record.get("path", ""))).resolve()
+        if (
+            not fit_path.is_relative_to(run_dir.resolve())
+            or not fit_path.is_file()
+            or file_sha256(fit_path) != fit_record.get("sha256")
+        ):
+            raise ValueError("promoted feature replay requires the manifest-pinned training fit")
+        import json
+
+        promoted_fit = json.loads(fit_path.read_text())
 
     cache_dir = Path(cfg.data.cache_dir)
     train_end, test_start = get_split_config(cfg)
@@ -190,7 +224,17 @@ def reconstruct_reanalysis_datasets(
             evaluated_feature_cache_hash,
             evaluated_feature_cache_file_sha256,
         ) = _load_exact_source_feature_cache(source_feature_cache, source_cache_replay_path)
-        feature_cache_disposition = "source_cache_replay_verified"
+        recorded_cache: dict[str, Any] = (
+            source_feature_cache if isinstance(source_feature_cache, dict) else {}
+        )
+        cache_recorded_identical = evaluated_feature_cache_hash == recorded_cache.get(
+            "sha256"
+        ) and evaluated_feature_cache_file_sha256 == recorded_cache.get("file_sha256")
+        feature_cache_disposition = (
+            "source_cache_replay_verified"
+            if cache_recorded_identical
+            else "source_cache_replay_unverified"
+        )
     else:
         train_mask, feature_cache = _feature_build_scope(
             primary_m1,
@@ -203,6 +247,10 @@ def reconstruct_reanalysis_datasets(
             timeframe_bars=primary_timeframe_bars,
             secondary_timeframe_bars=secondary_timeframe_bars,
         )
+        if promoted_fit is not None:
+            feature_cache = feature_cache.with_name(
+                feature_cache.stem + ".fit-" + str(fit_record["sha256"]) + feature_cache.suffix
+            )
         features = build_features(
             primary_m1,
             secondary=secondary_m1,
@@ -211,8 +259,16 @@ def reconstruct_reanalysis_datasets(
             cache_path=feature_cache,
             timeframe_bars=primary_timeframe_bars,
             secondary_timeframe_bars=secondary_timeframe_bars,
+            fitted_normalization_state=promoted_fit,
         )
-        if args.train_only_screen:
+        if promoted_fit is not None:
+            from evaluation.promoted_feature_admission import verify_promoted_fit
+
+            verify_promoted_fit(repository_root(__file__), cfg, promoted_fit)
+            evaluated_feature_cache_hash = Path(f"{feature_cache}.hash").read_text().strip()
+            evaluated_feature_cache_file_sha256 = file_sha256(feature_cache)
+            feature_cache_disposition = "manifest_pinned_fit_rebuild"
+        elif args.train_only_screen:
             hash_path = Path(f"{feature_cache}.hash")
             evaluated_feature_cache_hash = hash_path.read_text(encoding="utf-8").strip()
             evaluated_feature_cache_file_sha256 = file_sha256(feature_cache)
@@ -226,6 +282,15 @@ def reconstruct_reanalysis_datasets(
                 source_feature_cache,
                 feature_cache,
                 allow_legacy=bool(args.allow_legacy_data_provenance),
+                test_window_override=getattr(args, "test_window", None) is not None,
+                recomputed_content_hash=feature_cache_content_hash(
+                    cfg,
+                    primary_m1,
+                    train_mask=train_mask,
+                    secondary=secondary_m1,
+                    timeframe_bars=primary_timeframe_bars,
+                    secondary_timeframe_bars=secondary_timeframe_bars,
+                ),
             )
 
     schedule_path = Path(str(cfg.data.session_schedule_file))
@@ -265,6 +330,7 @@ def reconstruct_reanalysis_datasets(
         evaluated_datasets,
         allow_legacy=bool(args.allow_legacy_data_provenance),
         train_only=bool(args.train_only_screen),
+        test_window_override=getattr(args, "test_window", None) is not None,
     )
     if train_feature_snapshot_path is not None:
         feature_cache_disposition = "train_only_feature_snapshot_verified_by_frame_sha256"

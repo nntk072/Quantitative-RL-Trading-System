@@ -46,6 +46,7 @@ generated/learning/index
 generated/live/index
 generated/market_data/index
 generated/models/index
+generated/qrl/index
 generated/simulation/index
 generated/trading/index
 generated/training/index

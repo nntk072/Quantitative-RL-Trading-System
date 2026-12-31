@@ -17,6 +17,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pyarrow as pa
 
 from artifacts.atomic import write_json_atomic
@@ -279,7 +280,7 @@ def _trade_row(index: int, row: Mapping[str, Any]) -> dict[str, Any]:
     if event_type is None:
         raise EpisodeLedgerError(f"trade row {index} has no event type")
     completion = row.get("position_complete")
-    if completion is not None and not isinstance(completion, bool):
+    if completion is not None and not isinstance(completion, (bool, np.bool_)):
         raise EpisodeLedgerError(f"trade row {index} position_complete must be bool or None")
     return {
         "row_index": index,
@@ -287,7 +288,7 @@ def _trade_row(index: int, row: Mapping[str, Any]) -> dict[str, Any]:
         "type": str(event_type),
         "pnl": _optional_float(row.get("pnl")),
         "net_pnl": _optional_float(row.get("net_pnl")),
-        "position_complete": completion,
+        "position_complete": None if completion is None else bool(completion),
         "position_net_pnl": _optional_float(row.get("position_net_pnl")),
     }
 

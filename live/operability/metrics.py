@@ -20,17 +20,22 @@ class Counter:
     value: float = 0.0
 
     def inc(self, amount: float = 1.0) -> None:
-        """Add a non-negative amount.
+        """Add a finite, non-negative amount.
 
         Raises:
-            ValueError: If the amount is negative.
+            ValueError: If the amount is negative or not finite.
 
         Args:
             amount: Non-negative amount to add.
         """
+        if not math.isfinite(amount):
+            raise ValueError("counter increments must be finite")
         if amount < 0:
             raise ValueError("a counter cannot decrease")
-        self.value += amount
+        total = self.value + amount
+        if not math.isfinite(total):
+            raise ValueError("counter total must remain finite")
+        self.value = total
 
 
 @dataclass
@@ -42,12 +47,18 @@ class Gauge:
     value: float = 0.0
 
     def set(self, value: float) -> None:
-        """Set the gauge to ``value``.
+        """Set the gauge to a finite ``value``.
+
+        Raises:
+            ValueError: If ``value`` is not finite.
 
         Args:
             value: New gauge value.
         """
-        self.value = float(value)
+        value = float(value)
+        if not math.isfinite(value):
+            raise ValueError("gauge values must be finite")
+        self.value = value
 
 
 @dataclass

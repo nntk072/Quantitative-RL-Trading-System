@@ -13,20 +13,27 @@ import pyarrow.parquet as pq
 import pytest
 
 from market_data.arrow_schemas import (
+    DEPTH_EVENT_SCHEMA_ID,
     FEATURE_ROW_SCHEMA_ID,
+    FUTURES_TRADE_SCHEMA_ID,
     NORMALIZED_EVENT_SCHEMA_ID,
     require_schema_id,
 )
 from market_data.event_schemas import (
+    DEPTH_EVENT_SCHEMA,
     FEATURE_ROW_SCHEMA,
+    FUTURES_TRADE_SCHEMA,
     NORMALIZED_EVENT_SCHEMA,
     normalized_events_from_arrays,
+    validate_depth_events,
     validate_feature_rows,
+    validate_futures_trades,
     validate_normalized_events,
 )
 
 T0 = datetime(2026, 1, 2, 9, 30, tzinfo=UTC)
 T1 = datetime(2026, 1, 2, 9, 31, tzinfo=UTC)
+T2 = datetime(2026, 1, 2, 9, 32, tzinfo=UTC)
 T0_NS = np.datetime64("2026-01-02T09:30:00", "ns")
 T1_NS = np.datetime64("2026-01-02T09:31:00", "ns")
 
@@ -63,6 +70,53 @@ def _replace_column(table: pa.Table, name: str, values: pa.Array) -> pa.Table:
     return table.set_column(table.schema.get_field_index(name), table.schema.field(name), values)
 
 
+def _futures_trades() -> pa.Table:
+    return pa.table(
+        {
+            "event_time": pa.array([T0], type=pa.timestamp("ns", tz="UTC")),
+            "received_at": pa.array([T0], type=pa.timestamp("ns", tz="UTC")),
+            "available_at": pa.array([T1], type=pa.timestamp("ns", tz="UTC")),
+            "source_sequence": pa.array([7], type=pa.int64()),
+            "event_index": pa.array([0], type=pa.int64()),
+            "instrument_id": ["CME.ESZ6"],
+            "venue": ["CME"],
+            "source_id": ["databento"],
+            "channel_id": ["GLBX.MDP3:7"],
+            "schema_id": [FUTURES_TRADE_SCHEMA_ID],
+            "price_ticks": pa.array([-1], type=pa.int64()),
+            "quantity": pa.array([2], type=pa.int64()),
+            "source_flags": pa.array([0], type=pa.int32()),
+        },
+        schema=FUTURES_TRADE_SCHEMA,
+    )
+
+
+def _depth_events() -> pa.Table:
+    return pa.table(
+        {
+            "event_time": pa.array([T0, T1], type=pa.timestamp("ns", tz="UTC")),
+            "received_at": pa.array([T0, T1], type=pa.timestamp("ns", tz="UTC")),
+            "available_at": pa.array([T0, T1], type=pa.timestamp("ns", tz="UTC")),
+            "source_sequence": pa.array([8, 9], type=pa.int64()),
+            "event_index": pa.array([0, 0], type=pa.int64()),
+            "instrument_id": ["CME.ESZ6", "CME.ESZ6"],
+            "venue": ["CME", "CME"],
+            "source_id": ["databento", "databento"],
+            "channel_id": ["GLBX.MDP3:7", "GLBX.MDP3:7"],
+            "schema_id": [DEPTH_EVENT_SCHEMA_ID, DEPTH_EVENT_SCHEMA_ID],
+            "record_type": ["snapshot", "delta"],
+            "side": ["bid", "ask"],
+            "level": pa.array([0, 1], type=pa.int32()),
+            "order_id": [None, "actual-provider-order-id"],
+            "action": ["snapshot", "add"],
+            "price_ticks": pa.array([-1, 0], type=pa.int64()),
+            "quantity": pa.array([2, 1], type=pa.int64()),
+            "source_flags": pa.array([0, 0], type=pa.int32()),
+        },
+        schema=DEPTH_EVENT_SCHEMA,
+    )
+
+
 def test_builders_produce_the_declared_schema_and_null_non_applicable_fields() -> None:
     quotes = _quote_table()
     assert quotes.schema.equals(NORMALIZED_EVENT_SCHEMA)
@@ -85,6 +139,88 @@ def test_valid_quotes_trades_and_bars_have_no_problems() -> None:
         values={"value_a": np.array([100.1]), "size": np.array([3.0])},
     )
     assert validate_normalized_events(trades) == []
+
+
+def test_futures_trade_schema_preserves_signed_ticks_and_causal_availability() -> None:
+    table = _futures_trades()
+
+    assert validate_futures_trades(table) == []
+    assert table.schema.equals(FUTURES_TRADE_SCHEMA)
+    assert table.column("price_ticks").to_pylist() == [-1]
+
+
+def test_futures_trades_reject_bad_availability_duplicate_sequence_and_zero_quantity() -> None:
+    table = pa.concat_tables([_futures_trades(), _futures_trades()])
+    table = _replace_column(
+        table, "available_at", pa.array([T1, T0], type=pa.timestamp("ns", tz="UTC"))
+    )
+    table = _replace_column(
+        table, "received_at", pa.array([T0, T1], type=pa.timestamp("ns", tz="UTC"))
+    )
+    table = _replace_column(table, "quantity", pa.array([2, 0], type=pa.int64()))
+
+    assert [(problem.row, problem.reason) for problem in validate_futures_trades(table)] == [
+        (1, "duplicate (source_id, channel_id, source_sequence, event_index)"),
+        (1, "available_at precedes received_at"),
+        (1, "quantity must be positive"),
+    ]
+
+
+def test_futures_trade_availability_cannot_precede_exchange_event_time() -> None:
+    table = _replace_column(
+        _futures_trades(),
+        "event_time",
+        pa.array([T2], type=pa.timestamp("ns", tz="UTC")),
+    )
+
+    assert [problem.reason for problem in validate_futures_trades(table)] == [
+        "available_at precedes event_time"
+    ]
+
+
+def test_futures_trade_identity_includes_event_index_not_only_source_sequence() -> None:
+    table = pa.concat_tables([_futures_trades(), _futures_trades()])
+    table = _replace_column(table, "event_index", pa.array([0, 1], type=pa.int64()))
+
+    assert validate_futures_trades(table) == []
+
+
+def test_depth_events_allow_absent_mbp_order_ids_and_actual_mbo_ids() -> None:
+    table = _depth_events()
+
+    assert validate_depth_events(table) == []
+    assert table.column("order_id").to_pylist() == [None, "actual-provider-order-id"]
+
+
+def test_mbo_cancel_and_fill_keep_order_identity_without_fabricated_level() -> None:
+    table = _depth_events().slice(1, 1)
+    table = _replace_column(table, "level", pa.array([None], type=pa.int32()))
+    table = _replace_column(table, "action", pa.array(["cancel"]))
+    table = _replace_column(table, "quantity", pa.array([1], type=pa.int64()))
+
+    assert validate_depth_events(table) == []
+    assert table.column("order_id").to_pylist() == ["actual-provider-order-id"]
+
+
+def test_depth_reset_must_not_fabricate_a_book_level() -> None:
+    table = _depth_events().slice(0, 1)
+    for name, value in (("record_type", "reset"), ("action", "reset")):
+        table = _replace_column(table, name, pa.array([value]))
+    table = _replace_column(table, "price_ticks", pa.array([None], type=pa.int64()))
+    table = _replace_column(table, "quantity", pa.array([None], type=pa.int64()))
+    table = _replace_column(table, "side", pa.array([None], type=pa.string()))
+    table = _replace_column(table, "level", pa.array([None], type=pa.int32()))
+    table = _replace_column(table, "order_id", pa.array([None], type=pa.string()))
+
+    assert validate_depth_events(table) == []
+
+
+def test_depth_record_type_and_action_must_agree() -> None:
+    table = _replace_column(_depth_events(), "action", pa.array(["add", "add"]))
+
+    assert [problem.reason for problem in validate_depth_events(table)] == [
+        "snapshot record_type requires snapshot action"
+    ]
 
 
 def test_unknown_event_type_is_flagged_and_not_checked_further() -> None:

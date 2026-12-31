@@ -135,3 +135,12 @@ def test_release_tag_prefixes_in_delivery_page_match_the_workflow() -> None:
     for prefix in ("sha-", "dev-", "test-"):
         assert prefix in release, f"release workflow no longer emits the {prefix} prefix"
         assert f"`{prefix}" in delivery, f"delivery page omits the {prefix} tag prefix"
+
+
+def test_dockerfile_enforces_torch_device_selection_and_assertion() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "ARG TORCH_DEVICE=cpu" in dockerfile
+    assert 'case "$TORCH_DEVICE" in' in dockerfile
+    assert "https://download.pytorch.org/whl/cpu" in dockerfile
+    assert "torch.version.cuda is None" in dockerfile
+    assert "torch.version.cuda is not None" in dockerfile

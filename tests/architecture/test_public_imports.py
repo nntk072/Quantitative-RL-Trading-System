@@ -42,9 +42,14 @@ def test_mt5_package_exposes_lazy_integration_api() -> None:
     package = importlib.import_module("integrations.mt5")
 
     assert set(package.__all__) == {
+        "InstrumentMapping",
         "MT5Data",
         "MT5Trader",
+        "MetaTrader5Terminal",
+        "Mt5BrokerAdapter",
         "RiskManager",
+        "TerminalApi",
+        "create_mt5_adapter_from_profile",
         "ensure_mt5_logged_in",
     }
 

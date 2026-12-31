@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `features.input_view`. Sta
 
 **Purpose:** Select declared columns from a tabular source without adding features.
 
-**Exact API:** {py:obj}`features.input_view.input_view_from_frame` · **Source:** [features/input_view.py:10](../../../../features/input_view.py#L10)
+**Exact API:** {py:obj}`features.input_view.input_view_from_frame` · **Source:** [features/input_view.py:11](../../../../features/input_view.py#L11)
 
 **Inputs and outputs:**
 
@@ -18,6 +18,7 @@ This page contains 1 public callable records owned by `features.input_view`. Sta
   frame: Source rows; only the schema columns are read, in schema order.
   dataset_id: Stable identity of the source dataset recorded on the view.
   schema: Schema that names the columns to select.
+  futures_identity: Futures mapping, selected calendar revision, rule, and resolved-ledger identity.
   ```
 
 - **Returns:**
@@ -29,7 +30,8 @@ This page contains 1 public callable records owned by `features.input_view`. Sta
 - **Raises:**
 
   ```text
-  ValueError: If ``frame`` lacks any schema column.
+  ValueError: If ``frame`` lacks a schema column or a futures schema has no identity.
+      Also raised when ``futures_identity`` is supplied for a non-futures schema.
   ```
 
 **Observed usage:**

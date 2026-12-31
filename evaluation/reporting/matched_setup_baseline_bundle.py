@@ -47,6 +47,10 @@ def _json_value(value: Any) -> Any:
         return {str(key): _json_value(child) for key, child in value.items()}
     if isinstance(value, (list, tuple)):
         return [_json_value(child) for child in value]
+    if isinstance(value, pd.DataFrame):
+        return _json_value(value.to_dict(orient="records"))
+    if isinstance(value, pd.Series):
+        return _json_value(value.to_dict())
     if isinstance(value, np.ndarray):
         return _json_value(value.tolist())
     if isinstance(value, np.generic):

@@ -1,12 +1,138 @@
+import hashlib
 from dataclasses import replace
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from evaluation.candidate_execution import replay_candidate_proposal
+from evaluation.candidate_execution import RegisteredHorizonMapping, replay_candidate_proposal
+from evaluation.candidate_outcomes import CandidateOutcomeHorizonMapping
 from evaluation.candidate_proposals import CandidateProposal
 from market_data.loading.ticks import TickBook, TickExecutionUnavailable
+
+
+def _bar_grid() -> pd.DatetimeIndex:
+    return pd.date_range("2025-01-02T09:00:00Z", "2025-01-02T12:00:00Z", freq="min")
+
+
+def _horizon_mapping(proposal: CandidateProposal, cutoff: str) -> CandidateOutcomeHorizonMapping:
+    grid = _bar_grid()
+    return CandidateOutcomeHorizonMapping(
+        mapping_id="synthetic-test-horizon-v1",
+        proposal_id=proposal.proposal_id,
+        anchor_at=proposal.eligible_action_fill_time or proposal.valid_from,
+        cutoff_at=cutoff,
+        bar_grid_sha256=hashlib.sha256(
+            grid.to_numpy(dtype="datetime64[ns]").view("i8").tobytes()
+        ).hexdigest(),
+    )
+
+
+def _registered_mapping(
+    parameters: dict[str, Any] | None = None,
+    *,
+    grid: pd.DatetimeIndex | None = None,
+) -> RegisteredHorizonMapping:
+    grid = _bar_grid() if grid is None else grid
+    return RegisteredHorizonMapping(
+        mapping_id="synthetic-fixture-map-v1",
+        parameters=parameters or {"fixture_cutoff": "2025-01-02T10:03:00Z"},
+        bar_grid_sha256=hashlib.sha256(
+            grid.to_numpy(dtype="datetime64[ns]").view("i8").tobytes()
+        ).hexdigest(),
+        cutoff_resolver=lambda _proposal, _grid, params: params["fixture_cutoff"],
+    )
+
+
+def test_horizon_mapping_rejects_a_different_complete_bar_grid() -> None:
+    proposal = _proposal()
+    mapping = _horizon_mapping(proposal, "2025-01-02T10:03:00Z")
+    with pytest.raises(ValueError, match="does not match the complete bar grid"):
+        mapping.validate(proposal, _bar_grid()[:-1])
+
+
+def test_synthetic_registered_mapping_resolves_cutoff_and_persists_identity() -> None:
+    proposal = _proposal()
+    mapping = _registered_mapping()
+
+    outcome = replay_candidate_proposal(
+        proposal,
+        _book(
+            [
+                ("2025-01-02T10:01:00Z", 100.0, 100.5),
+                ("2025-01-02T10:03:10Z", 101.0, 101.5),
+            ]
+        ),
+        stop_choice="swing_low",
+        target_choice="tp1",
+        observed_until="2025-01-02T10:04:00Z",
+        horizon_mapping=mapping,
+        bar_grid=_bar_grid(),
+    )
+
+    assert outcome.status == "censored_exit_horizon"
+    assert outcome.horizon_mapping_id == "synthetic-fixture-map-v1"
+    assert outcome.horizon_cutoff_at == "2025-01-02T10:03:00+00:00"
+
+
+def test_synthetic_registered_mapping_rejects_naive_or_pre_action_cutoff() -> None:
+    proposal = _proposal()
+    for cutoff in ("2025-01-02T10:03:00", "2025-01-02T10:00:00Z"):
+        mapping = _registered_mapping({"fixture_cutoff": cutoff})
+        with pytest.raises(ValueError):
+            mapping.resolve(proposal, _bar_grid())
+
+
+def test_synthetic_registered_mapping_rejects_sparse_hourly_and_altered_grids() -> None:
+    proposal = _proposal()
+    mapping = _registered_mapping()
+    with pytest.raises(ValueError, match="does not match the complete bar grid"):
+        mapping.resolve(proposal, _bar_grid()[::2])
+    with pytest.raises(ValueError, match="does not match the complete bar grid"):
+        mapping.resolve(proposal, pd.date_range("2025-01-02T09:00:00Z", periods=4, freq="h"))
+    altered_grid = _bar_grid().delete(30)
+    with pytest.raises(ValueError, match="does not match the complete bar grid"):
+        mapping.resolve(proposal, altered_grid)
+    shifted_grid = _bar_grid() + pd.Timedelta(minutes=1)
+    with pytest.raises(ValueError, match="does not match the complete bar grid"):
+        mapping.resolve(proposal, shifted_grid)
+
+
+def test_synthetic_registered_mapping_accepts_m1_grid_with_session_gap() -> None:
+    proposal = _proposal()
+    full_grid = _bar_grid()
+    session_gap_grid = pd.DatetimeIndex(full_grid[:62].append(full_grid[63:]))
+    mapping = _registered_mapping(grid=session_gap_grid)
+
+    resolved = mapping.resolve(proposal, session_gap_grid)
+
+    assert resolved == pd.Timestamp("2025-01-02T10:03:00Z")
+
+
+def test_synthetic_registered_mapping_freezes_copied_parameters() -> None:
+    proposal = _proposal()
+    parameters: dict[str, Any] = {
+        "fixture_cutoff": "2025-01-02T10:03:00Z",
+        "nested": {"count": 1},
+    }
+    mapping = _registered_mapping(parameters)
+    parameters["fixture_cutoff"] = "2025-01-02T10:04:00Z"
+    parameters["nested"]["count"] = 2
+
+    assert mapping.resolve(proposal, _bar_grid()) == pd.Timestamp("2025-01-02T10:03:00Z")
+    with pytest.raises(TypeError):
+        mapping.parameters["nested"]["count"] = 3
+
+
+def test_synthetic_registered_mapping_rejects_mutable_parameter_leaf() -> None:
+    with pytest.raises(ValueError, match="JSON-like values"):
+        _registered_mapping(
+            {
+                "fixture_cutoff": "2025-01-02T10:03:00Z",
+                "mutable_array": np.array([1, 2]),
+            }
+        )
 
 
 def _reason(outcome: Any) -> str:
@@ -68,7 +194,8 @@ def test_market_entry_replays_to_first_target_with_real_tick_sides() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "filled_resolved"
@@ -87,7 +214,8 @@ def test_market_entry_without_an_executable_quote_is_unresolved_not_expired() ->
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:02:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "unresolved_data"
@@ -111,7 +239,8 @@ def test_market_entry_and_exit_costs_reduce_realized_net_r() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
         tick_fill_slippage_points=0.25,
         commission_per_lot=0.25,
         contract_size=10.0,
@@ -144,7 +273,8 @@ def test_market_entry_waits_until_the_configured_eligible_fill_bar() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "filled_resolved"
@@ -168,7 +298,8 @@ def test_fixed_bracket_replays_across_minute_boundaries() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "filled_resolved"
@@ -191,7 +322,8 @@ def test_tick_after_exit_horizon_cannot_resolve_the_candidate() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "censored_exit_horizon"
@@ -213,7 +345,8 @@ def test_unresolved_bracket_is_force_closed_at_local_session_deadline() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:04:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:04:00Z"),
+        bar_grid=_bar_grid(),
         session_close_time="2025-01-02T10:03:00Z",
     )
 
@@ -232,7 +365,8 @@ def test_missing_session_close_quote_is_unresolved_with_known_fill() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:04:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:04:00Z"),
+        bar_grid=_bar_grid(),
         session_close_time="2025-01-02T10:03:00Z",
     )
 
@@ -264,7 +398,8 @@ def test_session_close_quote_before_fill_is_not_used_as_a_close() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:04:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:04:00Z"),
+        bar_grid=_bar_grid(),
         session_close_time="2025-01-02T10:03:00Z",
     )
 
@@ -289,7 +424,8 @@ def test_limit_entry_requires_an_executable_touch_and_uses_price_improvement() -
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "filled_resolved"
@@ -312,7 +448,8 @@ def test_limit_fill_sensitivity_requires_trade_through_when_requested() -> None:
         "stop_choice": "swing_low",
         "target_choice": "tp1",
         "observed_until": "2025-01-02T10:04:00Z",
-        "exit_horizon": "2025-01-02T10:03:00Z",
+        "horizon_mapping": _horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        "bar_grid": _bar_grid(),
     }
 
     exact_touch = replay_candidate_proposal(proposal, book, **common)
@@ -343,7 +480,8 @@ def test_limit_fill_keeps_hard_price_bound_and_ignores_market_slippage() -> None
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
         tick_fill_slippage_points=5.0,
     )
 
@@ -373,7 +511,8 @@ def test_limit_fill_uses_deterministic_latency_and_inclusive_expiry() -> None:
             stop_choice="swing_low",
             target_choice="tp1",
             observed_until="2025-01-02T10:04:00Z",
-            exit_horizon="2025-01-02T10:03:00Z",
+            horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+            bar_grid=_bar_grid(),
             randomized_fill_latency_ms=500.0,
             execution_seed=19,
         )
@@ -408,7 +547,8 @@ def test_short_limit_fill_keeps_minimum_price_bound() -> None:
         stop_choice="swing_high",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "filled_resolved"
@@ -430,14 +570,16 @@ def test_short_limit_fill_keeps_minimum_price_bound() -> None:
 def test_replay_rejects_invalid_execution_contract_values(
     overrides: dict[str, Any], message: str
 ) -> None:
+    proposal = _proposal()
     with pytest.raises(ValueError, match=message):
         replay_candidate_proposal(
-            _proposal(),
+            proposal,
             _book([]),
             stop_choice="swing_low",
             target_choice="tp1",
             observed_until="2025-01-02T10:04:00Z",
-            exit_horizon="2025-01-02T10:03:00Z",
+            horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+            bar_grid=_bar_grid(),
             **overrides,
         )
 
@@ -448,7 +590,8 @@ def test_limit_without_touch_is_unfilled_after_expiry_but_censored_before_it() -
     common: dict[str, Any] = {
         "stop_choice": "swing_low",
         "target_choice": "tp1",
-        "exit_horizon": "2025-01-02T10:04:00Z",
+        "horizon_mapping": _horizon_mapping(proposal, "2025-01-02T10:04:00Z"),
+        "bar_grid": _bar_grid(),
     }
 
     censored = replay_candidate_proposal(
@@ -480,7 +623,8 @@ def test_limit_without_touch_before_quote_coverage_gap_is_unresolved() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:04:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:04:00Z"),
+        bar_grid=_bar_grid(),
         quote_coverage_cutoff="2025-01-02T10:01:30Z",
     )
 
@@ -500,7 +644,8 @@ def test_filled_trade_without_exit_before_quote_coverage_gap_is_unresolved() -> 
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:04:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:04:00Z"),
+        bar_grid=_bar_grid(),
         quote_coverage_cutoff="2025-01-02T10:02:00Z",
     )
 
@@ -525,7 +670,8 @@ def test_resolved_exit_before_quote_coverage_gap_remains_resolved() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:04:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:04:00Z"),
+        bar_grid=_bar_grid(),
         quote_coverage_cutoff="2025-01-02T10:02:00Z",
     )
 
@@ -543,7 +689,8 @@ def test_filled_trade_without_a_protective_exit_is_right_censored() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(_proposal(), "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "censored_exit_horizon"
@@ -553,7 +700,7 @@ def test_filled_trade_without_a_protective_exit_is_right_censored() -> None:
 
 def test_fill_after_declared_exit_horizon_is_unresolved_with_fill() -> None:
     proposal = _proposal()
-    book = _book([("2025-01-02T10:01:00Z", 100.0, 100.5)])
+    book = _book([("2025-01-02T10:02:00Z", 100.0, 100.5)])
 
     outcome = replay_candidate_proposal(
         proposal,
@@ -561,11 +708,12 @@ def test_fill_after_declared_exit_horizon_is_unresolved_with_fill() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:00:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:01:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "unresolved_data"
-    assert outcome.fill_time == "2025-01-02T10:01:00+00:00"
+    assert outcome.fill_time == "2025-01-02T10:02:00+00:00"
     assert "after the declared exit observation horizon" in _reason(outcome)
 
 
@@ -586,7 +734,8 @@ def test_stop_trigger_without_timely_exit_quote_preserves_known_fill(monkeypatch
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "unresolved_data"
@@ -606,7 +755,8 @@ def test_market_gap_through_stop_is_unresolved_and_keeps_fill() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "unresolved_data"
@@ -624,7 +774,8 @@ def test_market_gap_past_target_is_unresolved_and_keeps_fill() -> None:
         stop_choice="swing_low",
         target_choice="tp1",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
     )
 
     assert outcome.status == "unresolved_data"
@@ -692,7 +843,8 @@ def test_fixed_brackets_execute_on_first_server_side_trigger_without_second_late
         stop_choice="protective_stop",
         target_choice="protective_target",
         observed_until="2025-01-02T10:04:00Z",
-        exit_horizon="2025-01-02T10:03:00Z",
+        horizon_mapping=_horizon_mapping(proposal, "2025-01-02T10:03:00Z"),
+        bar_grid=_bar_grid(),
         randomized_fill_latency_ms=500.0,
         execution_seed=19,
     )

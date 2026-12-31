@@ -8,13 +8,27 @@
 //! Parts are the named components of the reward. Only the components the formula produces are
 //! listed; Python also lists zero-valued keys, which carry no information and are not reproduced.
 
-use crate::spec::{DsrSpec, PnlSpec, RewardSpec, SweepBase, SweepComposite};
+use crate::spec::{
+    DsrSpec, EquityLogGrowthDrawdownSpec, PnlSpec, RewardSpec, SweepBase, SweepComposite,
+};
 
 /// Weight of each band penalty in the DSR reward (`_soft_band_penalty` default).
 const DSR_BAND_WEIGHT: f64 = 0.5;
 
 /// Named reward components of one transition, summing to the clipped reward.
 pub type Parts = Vec<(&'static str, f64)>;
+
+/// Episode-local state of `EquityLogGrowthDrawdownReward`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+struct EquityLogGrowthDrawdownState {
+    peak_drawdown_pct: f64,
+    daily_drawdown_pct: f64,
+    daily_room_use: f64,
+    max_loss_room_use: f64,
+    daily_room_session: Option<i64>,
+    entry_session: Option<i64>,
+    entry_count_seen: usize,
+}
 
 /// Mutable reward state of one episode: the DSR moments and the band flags.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -28,6 +42,8 @@ pub struct RewardState {
     inside_soft_trailing: bool,
     /// The sweep-confirmation track (`SweepConfirmationReward`), reset with the episode.
     sweep: SweepTrack,
+    /// Episode-local state for `EquityLogGrowthDrawdownReward`.
+    log_dd: EquityLogGrowthDrawdownState,
 }
 
 /// Account quantities a reward may read, in account currency and fractions.
@@ -59,6 +75,16 @@ pub struct RewardInputs {
     pub planned_risk_usd: Option<f64>,
     /// The per-bar sweep inputs, for the sweep composite. None when the composite has no bar inputs.
     pub sweep: Option<SweepBar>,
+    /// Hard maximum-loss limit in account currency, if configured.
+    pub max_loss_limit: Option<f64>,
+    /// Daily drawdown percentage (`daily_loss / session_start_equity * 100`).
+    pub daily_drawdown_pct: f64,
+    /// Current session/day id for session-scoped room & entry-friction counters.
+    pub session_id: Option<i64>,
+    /// Entries opened so far in the current session, including any opened this step.
+    pub session_entry_count: usize,
+    /// Whether this transition triggered a hard risk breach.
+    pub hard_breach: bool,
 }
 
 /// Reward and its parts for one transition that did not breach. The caller guarantees positive
@@ -72,6 +98,9 @@ pub fn transition_reward(
         RewardSpec::EquityLogGrowth { scale } => {
             let reward = scale * (inputs.after.ln() - inputs.before.ln());
             (reward, vec![("equity_growth", reward)])
+        }
+        RewardSpec::EquityLogGrowthDrawdown(dd) => {
+            equity_log_growth_drawdown_reward(&dd, &mut state.log_dd, inputs)
         }
         RewardSpec::EquityDeltaR { fixed_risk_usd } => {
             let raw = inputs.step_pnl / fixed_risk_usd;
@@ -91,6 +120,120 @@ pub fn transition_reward(
         RewardSpec::Survival => (0.0, vec![("survival", 0.0)]),
         RewardSpec::Sweep(composite) => sweep_composite(&composite, state, inputs),
     }
+}
+
+fn room_potential(use_fraction: f64, start: f64, end: f64) -> f64 {
+    let excess = (use_fraction - start).max(0.0) / (end - start);
+    excess * excess
+}
+
+fn room_penalty(
+    weight: f64,
+    used: f64,
+    limit: Option<f64>,
+    previous_use: f64,
+    start: f64,
+    end: f64,
+) -> (f64, f64) {
+    if weight <= 0.0 {
+        return (0.0, 0.0);
+    }
+    let Some(lim) = limit.filter(|v| v.is_finite() && *v > 0.0) else {
+        return (0.0, previous_use);
+    };
+    let use_frac = (used.max(0.0) / lim).min(1.0);
+    let increase = room_potential(use_frac, start, end) - room_potential(previous_use, start, end);
+    (-weight * increase.max(0.0), previous_use.max(use_frac))
+}
+
+fn equity_log_growth_drawdown_reward(
+    spec: &EquityLogGrowthDrawdownSpec,
+    state: &mut EquityLogGrowthDrawdownState,
+    inputs: &RewardInputs,
+) -> (f64, Parts) {
+    let growth = if inputs.after > 0.0 {
+        spec.scale * (inputs.after.ln() - inputs.before.ln())
+    } else {
+        0.0
+    };
+    let peak_dd = inputs.trailing_dd * 100.0;
+    let daily_dd = inputs.daily_drawdown_pct;
+    let peak_penalty = -spec.peak_drawdown_weight * (peak_dd - state.peak_drawdown_pct).max(0.0);
+    let daily_penalty =
+        -spec.daily_drawdown_weight * (daily_dd - state.daily_drawdown_pct).max(0.0);
+    if inputs.session_id.is_some() && inputs.session_id != state.daily_room_session {
+        state.daily_room_session = inputs.session_id;
+        state.daily_room_use = 0.0;
+    }
+    let (daily_room, daily_use) = room_penalty(
+        spec.daily_room_weight,
+        inputs.daily_loss,
+        inputs.daily_loss_limit,
+        state.daily_room_use,
+        spec.daily_room_start,
+        spec.daily_room_end,
+    );
+    let (max_loss_room, max_loss_use) = room_penalty(
+        spec.max_loss_room_weight,
+        inputs.loss_from_initial,
+        inputs.max_loss_limit,
+        state.max_loss_room_use,
+        spec.max_loss_room_start,
+        spec.max_loss_room_end,
+    );
+    let mut entry_friction = 0.0;
+    if spec.entry_friction_weight > 0.0 {
+        if inputs.session_id != state.entry_session {
+            state.entry_session = inputs.session_id;
+            state.entry_count_seen = 0;
+        }
+        let count = inputs.session_entry_count;
+        if count > state.entry_count_seen {
+            for ordinal in (state.entry_count_seen + 1)..=count {
+                let over = ordinal.saturating_sub(spec.entry_friction_free);
+                entry_friction -= spec.entry_friction_weight * over as f64;
+            }
+            state.entry_count_seen = count;
+        }
+    }
+    let realized_r_term = if spec.realized_r_weight > 0.0 {
+        match (inputs.realized_close_pnl, inputs.planned_risk_usd) {
+            (Some(close), Some(risk)) if risk > 0.0 && close.is_finite() => {
+                spec.realized_r_weight * (close / risk)
+            }
+            _ => 0.0,
+        }
+    } else {
+        0.0
+    };
+    let breach = if inputs.hard_breach {
+        spec.breach_penalty
+    } else {
+        0.0
+    };
+    state.peak_drawdown_pct = peak_dd;
+    state.daily_drawdown_pct = daily_dd;
+    state.daily_room_use = daily_use;
+    state.max_loss_room_use = max_loss_use;
+    let raw = growth
+        + peak_penalty
+        + daily_penalty
+        + daily_room
+        + max_loss_room
+        + entry_friction
+        + realized_r_term
+        + breach;
+    let parts = vec![
+        ("equity_growth", growth),
+        ("peak_dd", peak_penalty),
+        ("soft_daily", daily_penalty),
+        ("daily_room", daily_room),
+        ("max_loss_room", max_loss_room),
+        ("entry_friction", entry_friction),
+        ("realized_r", realized_r_term),
+        ("breach", breach),
+    ];
+    (raw, parts)
 }
 
 /// Realized-PnL reward (`PnLReward` with `dsr_weight = 0`): the net realized close P&L over the
@@ -361,6 +504,11 @@ mod tests {
                 daily_loss_limit: Some(5_000.0),
                 soft_daily_loss_limit: Some(*soft_daily),
                 realized_close_pnl: *close,
+                max_loss_limit: None,
+                daily_drawdown_pct: 0.0,
+                session_id: None,
+                session_entry_count: 0,
+                hard_breach: false,
             };
             let (reward, _) = pnl_reward(&pnl, &mut state, &inputs);
             assert!(
@@ -396,6 +544,11 @@ mod tests {
                 daily_loss_limit: None,
                 soft_daily_loss_limit: None,
                 realized_close_pnl: None,
+                max_loss_limit: None,
+                daily_drawdown_pct: 0.0,
+                session_id: None,
+                session_entry_count: 0,
+                hard_breach: false,
             };
             let (reward, parts) = dsr_reward(&dsr, &mut state, &inputs);
             assert!(

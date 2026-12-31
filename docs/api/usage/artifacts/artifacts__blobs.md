@@ -12,35 +12,44 @@ This page contains 7 public callable records owned by `artifacts.blobs`. Status 
 
 **Observed usage:**
 
-1. [test fixture: `publish_study`](../../../../tests/integration/parity/result_registry_support.py#L302)
+1. [test fixture: `test_synthetic_run_publication_joins_each_dev_arm_model_and_ledger`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L307)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-    families, plan, effective = synthetic_effective()
+# … caller setup omitted …
+) -> None:
+    layout = RegistryLayout(tmp_path / "registry")
+    work = tmp_path / "study-work"
+    work.mkdir()
+    plan, _ = registry_support.publish_study(layout, work)
     blobs = BlobStore(layout.blobs)
-    publish_rows(
-        layout,
-        "planner",
-        merge_rows(
-            dataset_and_feature_rows(),
+    identity = plan.runs[0].identity
+    con = open_registry(layout, blobs)
+    try:
+        identity = registered_run_identity(
+            con, study_id=registry_support.STUDY, run_id=identity.run_id
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `_comparison_view`](../../../../tests/integration/parity/test_evidence_index_registry_figures.py#L29)
+2. [test fixture: `test_process_exit_leaves_registered_attempt_unresolved_for_recovery`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L704)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def _comparison_view(tmp_path: Path) -> Table:
-    layout = RegistryLayout(tmp_path / "registry")
-    support.publish_study(layout, tmp_path / "work")
-    rebuild_registry(layout, BlobStore(layout.blobs))
-    con = open_registry(layout, BlobStore(layout.blobs))
+# … caller setup omitted …
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode == 23, completed.stderr
+
+    blobs = BlobStore(layout.blobs)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
     try:
-        return queries.compare_metrics(con, metric="avg_trade")
+        unresolved = incomplete_attempts(con).rows
     finally:
-        con.close()
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -138,7 +147,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `_persist`](../../../../tests/integration/parity/test_manifest_persistence.py#L37)
+1. [test fixture: `test_main_impl_uses_registered_candidate_context_and_publishes_dev_only`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L969)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+    dataset_id = "ds-synthetic"
+    blobs = BlobStore(layout.blobs)
+
+    protocol_bytes = b"synthetic supervised caller protocol\n"
+    protocol_sha256 = hashlib.sha256(protocol_bytes).hexdigest()
+    blobs.put_bytes(protocol_bytes, media_type="application/json")
+    publish_rows(
+        layout,
+        f"synthetic-protocol-{protocol_sha256}",
+        {
+            "artifact_refs": [
+# … caller assertions omitted …
+```
+
+2. [test fixture: `_persist`](../../../../tests/integration/parity/test_manifest_persistence.py#L37)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -153,19 +182,6 @@ def _persist(run_dir: Path, store: BlobStore, manifest_text: str) -> dict[str, A
     write_json_atomic(run_dir / RUN_RECORD, record, default=None)
     write_file_index(run_dir)
     return record
-```
-
-2. [test fixture: `test_storing_the_same_manifest_twice_is_idempotent`](../../../../tests/integration/parity/test_manifest_persistence.py#L72)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def test_storing_the_same_manifest_twice_is_idempotent(tmp_path: Path) -> None:
-    manifest_text = _engine_manifest(build_cases()[0]["config"])
-    store = BlobStore(tmp_path / "blobs")
-    first = store.put_bytes(manifest_text.encode(), media_type=MANIFEST_MEDIA_TYPE)
-    second = store.put_bytes(manifest_text.encode(), media_type=MANIFEST_MEDIA_TYPE)
-    assert first == second
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
@@ -387,7 +403,27 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_put_bytes_returns_digest_reference_and_stores_read_only_object`](../../../../tests/unit/artifacts/test_artifact_blobs.py#L48)
+1. [test fixture: `test_main_impl_uses_registered_candidate_context_and_publishes_dev_only`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L1294)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+        model_refs[arm_id] = model_sha
+        bundle = json.loads(bundle_path.read_bytes())["payload"]
+        assert bundle["dataset_id"] == dataset_id
+        assert bundle["dataset_sha256"] == manifest["dataset_sha256"]
+        assert bundle["config_sha256"] == manifest["resolved_config_sha256"]
+        assert blobs.verified_path(model_sha).read_bytes() == bundle_path.read_bytes()
+        loaded_model: LightGBMBinaryClassifier | WeightedLogisticRegression
+        if arm_id.endswith("_gbdt"):
+            loaded_model, loaded_calibrator, loaded_threshold = load_lightgbm_inference_bundle(
+                bundle_path.read_bytes(),
+                feature_names=tuple(bundle["feature_names"]),
+# … caller assertions omitted …
+```
+
+2. [test fixture: `test_put_bytes_returns_digest_reference_and_stores_read_only_object`](../../../../tests/unit/artifacts/test_artifact_blobs.py#L48)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -404,23 +440,6 @@ def test_put_bytes_returns_digest_reference_and_stores_read_only_object(tmp_path
     assert stat_mode(stored) == 0o444
     assert store.read_bytes(DIGEST) == PAYLOAD
     assert store.verified_path(DIGEST) == stored
-```
-
-2. [test fixture: `test_corrupted_stored_blob_is_refused_by_read_and_duplicate_publish`](../../../../tests/unit/artifacts/test_artifact_blobs.py#L204)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-# … caller setup omitted …
-    stored.write_bytes(bytes(corrupted))
-
-    with pytest.raises(ArtifactChecksumError, match=DIGEST):
-        store.read_bytes(DIGEST)
-    with pytest.raises(ArtifactChecksumError, match=DIGEST):
-        store.verified_path(DIGEST)
-    with pytest.raises(ArtifactChecksumError, match=DIGEST):
-        store.put_bytes(PAYLOAD, media_type=MEDIA)
-    assert stored.read_bytes() == bytes(corrupted)
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

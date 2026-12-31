@@ -7,6 +7,7 @@
 | `features/pipeline/feature_matrix_builder.py` | Full feature pipeline orchestrator; composes feature stages and schema selection |
 | `features/pipeline/feature_build_inputs.py` | Resolves source timeframes, pair resampling, raw FVG columns, and fit masks |
 | `features/pipeline/feature_cache_identity.py` | Feature cache version, content identity, and cache path construction |
+| `features/input_view.py` | Raw and forward-linked feature price views with source identity |
 | `features/pipeline/schema.py` | Model-observation column selection and raw-price exclusion rules |
 | `features/pipeline/session_stage.py` | Session OHLC, prior-period, and previous-session feature assembly |
 | `features/pipeline/po3_stage.py` | PO3/IFVG state assembly and confirmed-sweep audit output |
@@ -39,7 +40,7 @@
 | `resample_market_pair()` | `features.pipeline.feature_build_inputs` | Reuse native timeframes or resample each symbol's own M1 bars |
 | `source_timeframe_training_mask()` | `features.pipeline.feature_build_inputs` | Restrict source-timeframe fits to candles completed by the training cutoff |
 | `FEATURE_CACHE_VERSION` | `features/pipeline/feature_cache_identity.py` | Cache version; bump when feature semantics/output schema change |
-| `feature_cache_content_hash()` | `features/pipeline/feature_cache_identity.py` | Content-sensitive feature-cache identity |
+| `feature_cache_content_hash()` | `features/pipeline/feature_cache_identity.py` | Content-sensitive feature-cache identity, including futures calendar and roll-ledger provenance |
 | `MTF_RAW_SUFFIXES` | `features/pipeline/schema.py` | Raw price-level columns excluded from model sequence observations |
 | `build_indicators()` | `features/technical/indicators.py` | Compute configured technical indicators |
 | `smt_divergence()` | `features/context/smt.py` | SMT divergence between symbols |
@@ -89,6 +90,7 @@
 | `tests/unit/features/test_session_ohlc.py` | Session OHLC |
 | `tests/unit/features/test_variants.py` | Feature variants |
 | `tests/unit/features/test_causal_features.py` | Causal feature verification |
+| `tests/unit/features/test_futures_feature_identity.py` | Raw-price preservation and calendar/roll cache identity |
 
 ## Do NOT Read For Feature Tasks
 
@@ -105,6 +107,7 @@
 3. **Training-only fit scope** — fitted normalization uses training rows and remains fixed on validation/evaluation rows.
 4. **Cache identity** — source bars, feature configuration, output ordering, and normalization semantics contribute to cache identity; update the feature-cache version when schema or meaning changes.
 5. **Observation schema** — raw price-level context is not silently added to normalized model sequences; validity and eligibility stay separate from feature values.
+6. **Futures rolls** — forward-linked prices are feature-only; raw contract prices remain available for execution/accounting, and caches bind calendar revision and roll-decision ledger identities.
 
 ## Change Map
 

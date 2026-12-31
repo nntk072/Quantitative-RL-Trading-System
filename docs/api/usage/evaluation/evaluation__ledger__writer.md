@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `evaluation.ledger.writer`
 
 **Purpose:** Write one episode ledger as immutable chunks plus a commit manifest.
 
-**Exact API:** {py:obj}`evaluation.ledger.writer.write_episode_ledger` · **Source:** [evaluation/ledger/writer.py:37](../../../../evaluation/ledger/writer.py#L37)
+**Exact API:** {py:obj}`evaluation.ledger.writer.write_episode_ledger` · **Source:** [evaluation/ledger/writer.py:38](../../../../evaluation/ledger/writer.py#L38)
 
 **Inputs and outputs:**
 
@@ -63,23 +63,38 @@ def _ledger(directory: Path, equity: list[float | None], trades: list[dict[str, 
     return open_episode_ledger(directory)
 ```
 
-2. [test fixture: `_write`](../../../../tests/unit/research_tools/test_query_episode_ledger.py#L47)
+2. [test fixture: `test_historical_view_requires_ledger_and_manifest_lineage`](../../../../tests/unit/qrl/test_studio_research_contracts.py#L533)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def _write(directory: Path) -> Path:
-    spec = EpisodeLedgerSpec(
-        initial_balance=100.0,
-        periods_per_year=252,
-        n_sessions=1,
-        n_breach_sessions=0,
-        breach_count=0,
-        completed_data_split=True,
-        account_state_trace_complete=True,
-    )
-    write_episode_ledger(directory, spec, equity=EQUITY, trades=TRADES, chunk_rows=3)
-    return directory
+# … caller setup omitted …
+        )
+        (data / "ticks.csv").write_text(
+            "time,bid,ask\n2025-01-02T00:01:59Z,2,3\n2025-01-02T00:02:01Z,3,4\n"
+        )
+        bars_identity = dataset_record(load_research_bars(data / "bars.csv", tz="UTC"))
+        write_episode_ledger(
+            run,
+            EpisodeLedgerSpec(100, 252, 1, None, 0, True, False),
+            equity=[100, 101],
+            trades=[
+                {
+                    "position_id": "p1",
+                    "type": "close",
+                    "position_complete": True,
+                    "position_net_pnl": 1,
+                    "pnl": 1,
+                    "net_pnl": 1,
+                }
+            ],
+        )
+        (run / "run_manifest.json").write_text(
+            json.dumps({"datasets": {"test_bars": bars_identity}})
+        )
+        split = run / "testing"
+        split.mkdir()
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

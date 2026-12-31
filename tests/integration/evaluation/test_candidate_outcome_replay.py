@@ -4,13 +4,65 @@ import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
+import pytest
 from omegaconf import OmegaConf
+from research_tools.evaluation.evaluation import run_supervised_candidate_controls as controls
 from research_tools.simulation.evaluation import replay_candidate_proposal_outcomes as replay
 
+from artifacts.blobs import BlobStore
+from evaluation.candidate_outcomes import CandidateLabelCriterion, CandidateOutcomeHorizonMapping
 from evaluation.candidate_proposals import CandidateProposal
+
+
+def test_registered_label_criterion_uses_exact_resolved_rule(monkeypatch, tmp_path: Path) -> None:
+    calls: list[dict[str, object]] = []
+    opened_blobs: list[BlobStore] = []
+
+    def resolve(_con, **identity):
+        calls.append(identity)
+        return {
+            "operator": "gte",
+            "threshold": 0.5,
+            "input_unit": "R",
+        }
+
+    class Connection:
+        def close(self) -> None:
+            pass
+
+    def open_registry(_layout, blobs: BlobStore) -> Connection:
+        opened_blobs.append(blobs)
+        return Connection()
+
+    monkeypatch.setattr(replay, "open_registry", open_registry)
+    monkeypatch.setattr(replay, "resolve_candidate_label_contract", resolve)
+    criterion = replay.resolve_registered_label_criterion(
+        registry_root=tmp_path,
+        study_id="study-a",
+        run_id="run-a",
+        dataset_id="dataset-a",
+        protocol_sha256="a" * 64,
+        mapping_set_id="c" * 64,
+        contract_id="b" * 64,
+    )
+
+    assert criterion.criterion_id == "b" * 64
+    assert criterion.evaluate(0.5) == 1
+    assert criterion.evaluate(0.49) == 0
+    assert len(calls) == 1
+    assert isinstance(calls[0].get("blobs"), BlobStore)
+    assert calls[0]["blobs"] is opened_blobs[0]
+    assert {key: value for key, value in calls[0].items() if key != "blobs"} == {
+        "study_id": "study-a",
+        "run_id": "run-a",
+        "dataset_id": "dataset-a",
+        "protocol_sha256": "a" * 64,
+        "mapping_set_id": "c" * 64,
+        "contract_id": "b" * 64,
+    }
 
 
 def test_candidate_outcome_replay_uses_one_persisted_fixed_bracket(
@@ -66,6 +118,14 @@ def test_candidate_outcome_replay_uses_one_persisted_fixed_bracket(
         selected_stop_choice=("atr", 99.5),
         selected_target_choice=("tp1", 102.0),
     )
+    bar_grid = pd.date_range("2025-01-02T10:00:00Z", "2025-01-02T10:10:00Z", freq="min")
+    horizon_mapping = CandidateOutcomeHorizonMapping(
+        "synthetic-test-horizon-v1",
+        proposal.proposal_id,
+        proposal.eligible_action_fill_time or proposal.valid_from,
+        "2025-01-02T10:04:00Z",
+        hashlib.sha256(bar_grid.to_numpy(dtype="datetime64[ns]").view("i8").tobytes()).hexdigest(),
+    )
     proposal_dir = tmp_path / "proposals"
     coverage_dir = tmp_path / "coverage"
     output_dir = tmp_path / "outcomes"
@@ -110,6 +170,7 @@ def test_candidate_outcome_replay_uses_one_persisted_fixed_bracket(
         return SimpleNamespace(
             status="filled_resolved",
             proposal_id=proposal.proposal_id,
+            outcome_id="synthetic-test-outcome-v1",
             exit_time="2025-01-02T10:02:00Z",
             net_r=0.5,
             to_record=lambda: {
@@ -133,6 +194,13 @@ def test_candidate_outcome_replay_uses_one_persisted_fixed_bracket(
         proposal_dir=proposal_dir,
         coverage_dir=coverage_dir,
         output_dir=output_dir,
+        label_criterion=CandidateLabelCriterion(
+            "synthetic-test-positive-v1",
+            "R",
+            lambda value, unit: int(unit == "R" and value > 0.0),
+        ),
+        horizon_mapping_resolver=lambda _proposal: horizon_mapping,
+        bar_grid=bar_grid,
     )
 
     assert len(calls) == 1
@@ -141,6 +209,11 @@ def test_candidate_outcome_replay_uses_one_persisted_fixed_bracket(
     split_manifest_path = output_dir / "candidate_label_split_manifest.json"
     assert split_manifest_path.is_file()
     split_manifest = json.loads(split_manifest_path.read_text(encoding="utf-8"))
+    assert split_manifest["schema_version"] == 2
+    assert split_manifest["label_criterion"] == {
+        "criterion_id": "synthetic-test-positive-v1",
+        "input_unit": "R",
+    }
     assignments = split_manifest["interval_split"]["assignments"]
     assert assignments == [
         {
@@ -162,3 +235,25 @@ def test_candidate_outcome_replay_uses_one_persisted_fixed_bracket(
     )
     checksums = (output_dir / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8")
     assert f"{hashlib.sha256(split_manifest_path.read_bytes()).hexdigest()}  " in checksums
+
+
+def test_candidate_outcome_ledger_requires_registered_label_criterion(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="registered candidate-label criterion"):
+        replay.build_outcome_ledger(
+            config_path=tmp_path / "missing-config.yaml",
+            proposal_dir=tmp_path / "missing-proposals",
+            coverage_dir=tmp_path / "missing-coverage",
+            output_dir=tmp_path / "unused-output",
+        )
+
+
+def test_supervised_candidate_samples_require_registered_label_criterion() -> None:
+    with pytest.raises(ValueError, match="registered candidate-label criterion"):
+        controls._build_candidate_samples(
+            cfg=cast(Any, None),
+            bars=pd.DataFrame(),
+            features=pd.DataFrame(),
+            tickbook=None,
+            b_columns=(),
+            c_columns=(),
+        )

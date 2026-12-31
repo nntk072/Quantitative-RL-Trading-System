@@ -16,9 +16,33 @@ import torch
 from stable_baselines3.common.callbacks import BaseCallback, CallbackList
 
 from artifacts.atomic import write_bytes_atomic
+from artifacts.checkpoint_resume import copy_checkpoint_artifact
+from learning.rl.resume import capture_replay_buffer, restore_replay_buffer
 
 RUNTIME_STATE_SCHEMA = "sb3-training-runtime-v1"
 _JSON_PAYLOAD_SCHEMA = "sb3-training-runtime-json-v1"
+
+
+def collection_steps(model: Any) -> int:
+    """Return transitions in one complete SB3 collection cycle.
+
+    Args:
+        model: Local model identifier or model being inspected.
+
+    Returns:
+        Number of transitions collected in one complete cycle.
+    """
+    if hasattr(model, "n_steps"):
+        steps = int(model.n_steps)
+    else:
+        frequency = model.train_freq
+        if isinstance(frequency, int):
+            steps = frequency
+        elif getattr(frequency.unit, "value", None) == "step":
+            steps = int(frequency.frequency)
+        else:
+            raise ValueError("resumable off-policy collection requires a step frequency")
+    return steps * int(model.n_envs)
 
 
 def _encode_runtime_value(value: Any) -> Any:
@@ -139,7 +163,7 @@ def capture_training_runtime(model: Any, callback_root: Any | None = None) -> di
     env_states = [
         env.env_method("checkpoint_state", indices=index)[0] for index in range(env.num_envs)
     ]
-    return {
+    state = {
         "schema": RUNTIME_STATE_SCHEMA,
         "num_timesteps": int(model.num_timesteps),
         "device": str(model.device),
@@ -156,6 +180,11 @@ def capture_training_runtime(model: Any, callback_root: Any | None = None) -> di
             else [],
         },
     }
+    replay = getattr(model, "replay_buffer", None)
+    if replay is not None:
+        state["replay_buffer"] = capture_replay_buffer(replay)
+        state["last_original_obs"] = copy.deepcopy(getattr(model, "_last_original_obs", None))
+    return state
 
 
 def restore_training_runtime(model: Any, state: Mapping[str, Any]) -> None:
@@ -204,6 +233,15 @@ def restore_training_runtime(model: Any, state: Mapping[str, Any]) -> None:
         not torch.cuda.is_available() or len(cuda_states) != torch.cuda.device_count()
     ):
         raise ValueError("checkpoint CUDA RNG state does not match the available CUDA devices")
+    replay = getattr(model, "replay_buffer", None)
+    replay_state = state.get("replay_buffer")
+    if (replay is None) != (replay_state is None):
+        raise ValueError("checkpoint replay buffer does not match the loaded model")
+    if replay is not None:
+        if not isinstance(replay_state, dict):
+            raise ValueError("checkpoint replay state is invalid")
+        restore_replay_buffer(replay, replay_state)
+        model._last_original_obs = copy.deepcopy(state.get("last_original_obs"))
     for index, env_state in enumerate(env_states):
         env.env_method("restore_checkpoint_state", env_state, indices=index)
     model._last_obs = copy.deepcopy(last_obs)
@@ -317,7 +355,9 @@ def capture_callback_states(callback_root: Any | None) -> list[dict[str, Any]]:
     return states
 
 
-def restore_callback_states(callback_root: Any, states: list[dict[str, Any]]) -> None:
+def restore_callback_states(
+    callback_root: Any, states: list[dict[str, Any]], *, studio_checkpoint: Path | None = None
+) -> None:
     """Apply captured callback state, but only when the rebuilt callbacks match the snapshot.
 
     Restore callbacks are excluded from the comparison. Each rebuilt callback must have the
@@ -327,6 +367,7 @@ def restore_callback_states(callback_root: Any, states: list[dict[str, Any]]) ->
     Args:
         callback_root: Rebuilt callbacks, in the same accepted forms as ``capture_callback_states``.
         states: Records produced by ``capture_callback_states``.
+        studio_checkpoint: Source checkpoint when restoring into a new Studio output.
 
     Raises:
         ValueError: If the callback count differs, a callback's position or class differs, or a
@@ -351,7 +392,26 @@ def restore_callback_states(callback_root: Any, states: list[dict[str, Any]]) ->
         values = state.get("values")
         if not isinstance(values, Mapping):
             raise ValueError("checkpoint callback state has no values mapping")
+        if (
+            studio_checkpoint is not None
+            and type(callback).__name__ == "BestCheckpointEvalCallback"
+            and values.get("_has_best_checkpoint")
+        ):
+            digest = values.get("_best_model_sha256")
+            if not isinstance(digest, str):
+                raise ValueError("checkpoint has no pinned best model")
+            copy_checkpoint_artifact(
+                Path(f"{studio_checkpoint}.best.zip"),
+                Path(f"{callback._best_model_path}.zip"),
+                digest,
+            )
         for key, value in values.items():
+            # A resumed Studio fit owns new output paths and a new checkpoint identity.
+            if studio_checkpoint is not None and (
+                isinstance(getattr(callback, str(key), None), Path)
+                or key in {"checkpoint_identity", "_previous_sample"}
+            ):
+                continue
             setattr(callback, str(key), copy.deepcopy(value))
 
 
@@ -362,16 +422,24 @@ class TrainingRuntimeRestoreCallback(BaseCallback):
     Its ``_on_training_start`` hook runs after theirs, so the restored values are the last word.
     """
 
-    def __init__(self, states: list[dict[str, Any]], callback_root: Any) -> None:
+    def __init__(
+        self,
+        states: list[dict[str, Any]],
+        callback_root: Any,
+        *,
+        studio_checkpoint: Path | None = None,
+    ) -> None:
         """Store the captured callback records and the rebuilt callbacks they apply to.
 
         Args:
             states: Records produced by ``capture_callback_states``.
             callback_root: Rebuilt callbacks that receive the records.
+            studio_checkpoint: Source checkpoint for a registered resume, when applicable.
         """
         super().__init__(verbose=0)
         self.states = states
         self.callback_root = callback_root
+        self.studio_checkpoint = studio_checkpoint
 
     def _on_training_start(self) -> None:
         """Apply the captured callback state through ``restore_callback_states``.
@@ -380,7 +448,9 @@ class TrainingRuntimeRestoreCallback(BaseCallback):
             ValueError: Propagated from ``restore_callback_states`` when the rebuilt callbacks do
                 not match the snapshot.
         """
-        restore_callback_states(self.callback_root, self.states)
+        restore_callback_states(
+            self.callback_root, self.states, studio_checkpoint=self.studio_checkpoint
+        )
 
     def _on_step(self) -> bool:
         """Let training continue after the one-time restore.
@@ -417,7 +487,10 @@ def callbacks_with_restored_runtime(callbacks: Any, model: Any) -> Any:
         callback_root = [*callbacks.callbacks]
     else:
         callback_root = [callbacks]
-    restore_callback = TrainingRuntimeRestoreCallback(states, callback_root)
+    studio_path = getattr(model, "_studio_resume_checkpoint", None)
+    restore_callback = TrainingRuntimeRestoreCallback(
+        states, callback_root, studio_checkpoint=Path(studio_path) if studio_path else None
+    )
     callback_root.append(restore_callback)
     delattr(model, "_pending_training_callback_states")
     model._checkpoint_callback_root = callback_root

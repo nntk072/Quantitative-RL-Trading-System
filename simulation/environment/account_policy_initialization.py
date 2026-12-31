@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from trading.execution import Broker, CostModel
+from trading.execution import Broker, CostModel, FuturesExecutionProfile
 from trading.policy import TradingPolicyConfig
 from trading.risk import FTMOGuardrails
 
@@ -36,6 +36,8 @@ class AccountPolicyInitializationMixin(RuntimeMixinBase):
         max_loss_per_trade_usd: float,
         block_overnight: bool,
         eod_risk: dict[str, Any] | None,
+        asset_class: str,
+        futures_execution_profile: FuturesExecutionProfile | None = None,
     ) -> None:
         """Build the broker, validated trading policy, guardrails and account-risk settings.
 
@@ -63,12 +65,15 @@ class AccountPolicyInitializationMixin(RuntimeMixinBase):
             max_lot: Largest tradable size in lots.
             lot_step: Broker volume increment for risk-based sizing.
             contract_size: Contract multiplier applied to size in PnL and risk.
+            asset_class: Configured asset class; futures require a complete execution profile.
             max_loss_per_trade_usd: Per-trade loss cap in account currency.
             block_overnight: Block entries and holds across the session close.
             eod_risk: Intraday and end-of-day risk-management settings.
+            futures_execution_profile: Effective account and fill profile for futures execution.
 
         Raises:
-            ValueError: If ``broker_kwargs.contract_size`` differs from ``contract_size``, a
+            ValueError: If the asset class lacks a validated execution profile,
+                ``broker_kwargs.contract_size`` differs from ``contract_size``, a
                 repeated-payout policy has an ``initial_balance`` different from its operating
                 balance or no maximum-loss percentage, ``sl_mode`` or ``tp_mode`` is unknown,
                 ``lot_step`` is not finite and positive, or ``peak_trailing_dd_limit_usd`` is negative.
@@ -82,7 +87,12 @@ class AccountPolicyInitializationMixin(RuntimeMixinBase):
         ):
             raise ValueError("broker_kwargs.contract_size must match account.contract_size")
         broker_options["contract_size"] = contract_size
-        self.broker = Broker(cost_model=cost_model, **broker_options)
+        self.broker = Broker(
+            cost_model=cost_model,
+            asset_class=asset_class,
+            futures_execution_profile=futures_execution_profile,
+            **broker_options,
+        )
         policy_values = dict(trading_policy or {})
         self.trading_policy = TradingPolicyConfig(**policy_values).validate()
         self.repeated_payout_policy = self.trading_policy.repeated_payout

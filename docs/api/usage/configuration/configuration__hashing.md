@@ -8,7 +8,7 @@ This page contains 1 public callable records owned by `configuration.hashing`. S
 
 **Purpose:** Hash the canonical representation of a configuration mapping.
 
-**Exact API:** {py:obj}`configuration.hashing.config_sha256` · **Source:** [configuration/hashing.py:23](../../../../configuration/hashing.py#L23)
+**Exact API:** {py:obj}`configuration.hashing.config_sha256` · **Source:** [configuration/hashing.py:37](../../../../configuration/hashing.py#L37)
 
 **Inputs and outputs:**
 
@@ -26,7 +26,20 @@ This page contains 1 public callable records owned by `configuration.hashing`. S
 
 **Observed usage:**
 
-1. [test fixture: `test_configuration_serialization_and_repository_path_helpers`](../../../../tests/unit/configuration/test_configuration_helpers.py#L19)
+1. [test fixture: `test_configuration_hash_is_independent_of_mapping_order`](../../../../tests/unit/configuration/test_configuration_hashing.py#L20)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_configuration_hash_is_independent_of_mapping_order() -> None:
+    first = resolved_config_mapping({"b": 2, "a": "đ"})
+    second = resolved_config_mapping({"a": "đ", "b": 2})
+    assert canonical_config_bytes(first) == '{"a":"đ","b":2}'.encode()
+    assert config_sha256(first) == config_sha256(second)
+    assert config_sha256(first) != config_sha256({"a": "đ", "b": 3})
+```
+
+2. [test fixture: `test_configuration_serialization_and_repository_path_helpers`](../../../../tests/unit/configuration/test_configuration_helpers.py#L19)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

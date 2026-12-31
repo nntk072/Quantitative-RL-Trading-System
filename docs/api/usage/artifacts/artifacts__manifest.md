@@ -134,20 +134,24 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
   Field mapping with ``retention`` rendered as its string value.
   ```
 
-**Usage status:** No statically resolved project call site or source example was found. This entry is documented as an available contract, not as a tested end-user recipe.
+**Observed usage:**
 
-**Invocation shape (placeholders):**
+1. [production caller: `promote_and_publish_baseline`](../../../../experiments/registry/baseline_promotion.py#L223)
 
-Replace `...` with values that satisfy the input contract. This syntax guide is not a runnable example; the linked project call sites above are the verified recipes when available.
+Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-instance = ArtifactManifest(...)
-result = instance.to_dict()
+    promoted_path = Path(destination).resolve()
+    if promoted_path.exists():
+        stored_manifest = ArtifactManifest.read(promoted_path / "manifest.json")
+        stored_data = stored_manifest.to_dict()
+        requested_data = manifest.to_dict()
+        stored_promotion = stored_data["provenance"].pop("promotion", None)
+        if (
+            stored_data != requested_data
+            or not isinstance(stored_promotion, dict)
+# … caller assertions omitted …
 ```
-
-**Lifecycle context:** This callable participates in `ArtifactManifest`: Provenance and retention metadata associated with a stored artifact. Related public lifecycle methods: {py:obj}`artifacts.manifest.ArtifactManifest.to_dict`, {py:obj}`artifacts.manifest.ArtifactManifest.read`
-
-The input, output, and error contract above is the safe boundary for a caller. Follow the source and domain guide before integrating it; this page does not invent example values or side effects.
 
 **Workflow context:**
 

@@ -1,6 +1,6 @@
 # Features function usage
 
-This guide contains 48 public callable records across 20 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
+This guide contains 52 public callable records across 22 source modules. Choose a module for function-level purpose, contract, verified call paths, and lifecycle context.
 
 ```{toctree}
 :maxdepth: 1
@@ -10,6 +10,7 @@ features__context__policy_market
 features__context__reachability
 features__contracts
 features__input_view
+features__microstructure__book
 features__pipeline__feature_cache_identity
 features__pipeline__feature_matrix_builder
 features__pipeline__normalization
@@ -26,4 +27,5 @@ features__po3__trigger_rules
 features__po3__zones
 features__technical__indicators
 features__technical__swings
+market_data__futures__rollover
 ```

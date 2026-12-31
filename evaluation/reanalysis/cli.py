@@ -16,6 +16,9 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--run", required=True, help="Existing source RL run (read-only)")
     parser.add_argument("--output", required=True, help="New, non-existing reanalysis directory")
+    parser.add_argument("--development-validation", action="store_true")
+    parser.add_argument("--verified-input-manifest", default=None)
+    parser.add_argument("--verified-input-sha256", default=None)
     parser.add_argument(
         "--allow-historical",
         action="store_true",
@@ -25,6 +28,25 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
         "--allow-legacy-action-schema",
         action="store_true",
         help="Explicitly opt in to an unversioned checkpoint using the selected legacy layout",
+    )
+    parser.add_argument(
+        "--emulate-cuda-tf32",
+        action="store_true",
+        help=(
+            "Round the policy's float32 matmul and convolution operands to TF32 precision, as the "
+            "recorded CUDA run did, to test whether TF32 explains a CPU replay's differences."
+        ),
+    )
+    parser.add_argument(
+        "--test-window",
+        nargs=2,
+        metavar=("START", "END"),
+        default=None,
+        help=(
+            "Replace the scored test window with START..END (YYYY-MM-DD, inclusive). The source "
+            "config file is not rewritten; test dataset identity is reported as unverified "
+            "against the source run, while train identities stay verified."
+        ),
     )
     parser.add_argument(
         "--allow-legacy-observation-schema",
@@ -117,6 +139,17 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
         default=None,
         help="Render interactive HTML (default: config output.save_html).",
     )
+    parser.add_argument(
+        "--episode-eval",
+        type=int,
+        default=0,
+        metavar="N",
+        help=(
+            "Also score the test window as N sampled-start training-style episodes "
+            "(seeded by evaluation.episode_eval.base_seed); writes episodes_test.csv. "
+            "Each episode is about a third of a validation replay; 0 turns it off."
+        ),
+    )
     action_mode = parser.add_mutually_exclusive_group()
     action_mode.add_argument(
         "--stochastic",
@@ -146,6 +179,17 @@ def build_reanalysis_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.0,
         help="Evaluation-only adverse price adjustment on the executed tick side.",
+    )
+    parser.add_argument(
+        "--spread-multiplier",
+        type=float,
+        default=1.0,
+        help="Evaluation-only factor on the quoted spread of every tick; the bid is kept.",
+    )
+    parser.add_argument(
+        "--skip-train-replay",
+        action="store_true",
+        help="Replay the test window only and write no training split.",
     )
     parser.add_argument(
         "--disable-peak-eod-dd-policy",

@@ -119,6 +119,139 @@ def test_identical_duplicates_are_reconciled_and_different_attempts_are_refused(
         rebuild_registry(layout, blobs)
 
 
+def test_different_optuna_trial_outcomes_for_same_identity_are_refused(
+    tmp_path: Path,
+) -> None:
+    layout, blobs = _published(tmp_path)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        study_row = con.execute("SELECT study_id, dataset_id FROM study_specs LIMIT 1").fetchone()
+        assert study_row is not None
+        study_id, dataset_id = study_row
+    finally:
+        con.close()
+
+    objective_sha256 = hashlib.sha256(b"frozen objective").hexdigest()
+    design_sha256 = hashlib.sha256(b"frozen study design").hexdigest()
+    params_refs = [
+        blobs.put_bytes(
+            b'{"threshold":0.4}',
+            media_type="application/vnd.qrl.optuna-trial-params+json",
+        ),
+        blobs.put_bytes(
+            b'{"threshold":0.5}',
+            media_type="application/vnd.qrl.optuna-trial-params+json",
+        ),
+    ]
+    for params_ref, value in zip(params_refs, (0.25, 0.5), strict=True):
+        publish_rows(
+            layout,
+            "optuna-trial",
+            {
+                "artifact_refs": [
+                    {
+                        "sha256": params_ref.sha256,
+                        "media_type": params_ref.media_type,
+                        "size_bytes": blobs.path_for(params_ref.sha256).stat().st_size,
+                    }
+                ],
+                "optuna_trials": [
+                    {
+                        "study_id": study_id,
+                        "trial_number": 0,
+                        "trial_id": f"{study_id}/trial-000000",
+                        "dataset_id": dataset_id,
+                        "study_design_sha256": design_sha256,
+                        "objective_sha256": objective_sha256,
+                        "sampler_seed": 17,
+                        "state": "complete",
+                        "params_sha256": params_ref.sha256,
+                        "value": value,
+                        "failure_reason": None,
+                    }
+                ],
+            },
+        )
+
+    with pytest.raises(RegistryConflictError, match="stated differently"):
+        rebuild_registry(layout, blobs)
+
+
+@pytest.mark.parametrize(
+    ("identity_field", "other_value"),
+    [
+        ("study_design_sha256", "d" * 64),
+        ("objective_sha256", "e" * 64),
+        ("dataset_id", "another-development-dataset"),
+        ("sampler_seed", 18),
+    ],
+)
+def test_optuna_trial_publications_cannot_mix_frozen_study_identity(
+    tmp_path: Path, identity_field: str, other_value: str | int
+) -> None:
+    layout, blobs = _published(tmp_path)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        study_row = con.execute("SELECT study_id, dataset_id FROM study_specs LIMIT 1").fetchone()
+        assert study_row is not None
+        study_id, dataset_id = study_row
+    finally:
+        con.close()
+
+    shared = {
+        "study_id": study_id,
+        "dataset_id": dataset_id,
+        "study_design_sha256": hashlib.sha256(b"frozen study design").hexdigest(),
+        "objective_sha256": hashlib.sha256(b"frozen objective").hexdigest(),
+        "sampler_seed": 17,
+    }
+    for trial_number in (0, 1):
+        params_ref = blobs.put_bytes(
+            f'{{"trial":{trial_number}}}'.encode(),
+            media_type="application/vnd.qrl.optuna-trial-params+json",
+        )
+        trial_identity = dict(shared)
+        if trial_number == 1:
+            trial_identity[identity_field] = other_value
+        rows: dict[str, list[dict[str, Any]]] = {
+            "artifact_refs": [
+                {
+                    "sha256": params_ref.sha256,
+                    "media_type": params_ref.media_type,
+                    "size_bytes": blobs.path_for(params_ref.sha256).stat().st_size,
+                }
+            ],
+            "optuna_trials": [
+                {
+                    **trial_identity,
+                    "trial_number": trial_number,
+                    "trial_id": f"{study_id}/trial-{trial_number:06d}",
+                    "state": "complete",
+                    "params_sha256": params_ref.sha256,
+                    "value": 0.25,
+                    "failure_reason": None,
+                }
+            ],
+        }
+        if trial_identity["dataset_id"] != dataset_id:
+            rows["datasets"] = [
+                {
+                    "dataset_id": str(trial_identity["dataset_id"]),
+                    "root": "another-development-dataset",
+                    "source_id": "fixture",
+                    "instrument_id": "US100",
+                    "event_kind": "quote",
+                    "row_count": 10,
+                }
+            ]
+        publish_rows(layout, f"optuna-trial-{trial_number}", rows)
+
+    with pytest.raises(RegistryIntegrityError, match="mix frozen study identities"):
+        rebuild_registry(layout, blobs)
+
+
 def _attempt_row(layout: RegistryLayout, outcome: str) -> dict[str, Any]:
     for _, path in list_publication_files(layout):
         document = json.loads(path.read_text(encoding="utf-8"))
@@ -316,6 +449,113 @@ def test_the_schema_enforces_vocabularies_and_projection_refuses_dangling_refere
     )
     with pytest.raises(RegistryIntegrityError, match="dangling"):
         rebuild_registry(layout, blobs)
+
+
+@pytest.mark.parametrize("missing_reference", ["source_run_id", "artifact_manifest_sha256"])
+def test_baseline_promotion_with_unresolved_reference_is_refused(
+    tmp_path: Path, missing_reference: str
+) -> None:
+    layout, blobs = _published(tmp_path)
+    rebuild_registry(layout, blobs)
+    manifest_ref = blobs.put_bytes(
+        b"manifest", media_type="application/vnd.qrl.artifact-manifest+json"
+    )
+    validation_ref = blobs.put_bytes(
+        b"validation", media_type="application/vnd.qrl.baseline-validation+json"
+    )
+    con = open_registry(layout, blobs)
+    try:
+        run_row = con.execute("SELECT run_id FROM run_specs LIMIT 1").fetchone()
+        assert run_row is not None
+        run_id = run_row[0]
+    finally:
+        con.close()
+    row = {
+        "promotion_id": "p" * 64,
+        "source_run_id": run_id,
+        "artifact_manifest_sha256": manifest_ref.sha256,
+        "validation_evidence_sha256": validation_ref.sha256,
+        "status": "blocked",
+        "decided_at": "2026-12-19T00:00:00Z",
+    }
+    row[missing_reference] = "f" * 64
+    publish_rows(
+        layout,
+        "baseline-promotion",
+        {
+            "artifact_refs": [
+                {
+                    "sha256": ref.sha256,
+                    "media_type": ref.media_type,
+                    "size_bytes": blobs.path_for(ref.sha256).stat().st_size,
+                }
+                for ref in (manifest_ref, validation_ref)
+            ],
+            "baseline_promotions": [row],
+        },
+    )
+    with pytest.raises(RegistryIntegrityError, match="dangling"):
+        rebuild_registry(layout, blobs)
+
+
+@pytest.mark.parametrize(
+    ("wrong_role", "expected_manifest_type", "expected_validation_type"),
+    [
+        (
+            "artifact_manifest_sha256",
+            "application/yaml",
+            "application/vnd.qrl.baseline-validation+json",
+        ),
+        (
+            "validation_evidence_sha256",
+            "application/vnd.qrl.artifact-manifest+json",
+            "application/yaml",
+        ),
+    ],
+)
+def test_baseline_promotion_rejects_artifacts_with_wrong_media_roles(
+    tmp_path: Path,
+    wrong_role: str,
+    expected_manifest_type: str,
+    expected_validation_type: str,
+) -> None:
+    layout, blob_store = _published(tmp_path)
+    rebuild_registry(layout, blob_store)
+    con = open_registry(layout, blob_store)
+    try:
+        run_row = con.execute("SELECT run_id FROM run_specs LIMIT 1").fetchone()
+        assert run_row is not None
+        run_id = run_row[0]
+    finally:
+        con.close()
+
+    manifest_ref = blob_store.put_bytes(b"manifest", media_type=expected_manifest_type)
+    validation_ref = blob_store.put_bytes(b"validation", media_type=expected_validation_type)
+    row = {
+        "promotion_id": "p" * 64,
+        "source_run_id": run_id,
+        "artifact_manifest_sha256": manifest_ref.sha256,
+        "validation_evidence_sha256": validation_ref.sha256,
+        "status": "blocked",
+        "decided_at": "2026-12-19T00:00:00Z",
+    }
+    publish_rows(
+        layout,
+        "baseline-promotion",
+        {
+            "artifact_refs": [
+                {
+                    "sha256": ref.sha256,
+                    "media_type": ref.media_type,
+                    "size_bytes": blob_store.path_for(ref.sha256).stat().st_size,
+                }
+                for ref in (manifest_ref, validation_ref)
+            ],
+            "baseline_promotions": [row],
+        },
+    )
+    with pytest.raises(RegistryIntegrityError, match="must reference"):
+        rebuild_registry(layout, blob_store)
 
 
 def _publish_worker(root: str, worker: int, count: int) -> None:

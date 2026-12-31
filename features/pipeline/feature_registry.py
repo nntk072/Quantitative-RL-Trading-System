@@ -15,6 +15,7 @@ from omegaconf import DictConfig, OmegaConf
 
 from features import source_identity
 from features.context.liquidity import detect_bos
+from features.expressions import compute_expression_series
 from features.pipeline.feature_build_inputs import (
     DEFAULT_MTF_CONTEXT_TIMEFRAMES,
     RAW_PRICE_LEVEL_COLUMNS,
@@ -26,6 +27,11 @@ from features.pipeline.opt_in_nodes import opt_in_nodes, opt_in_timeframes
 from features.pipeline.schema import UNSWEPT_SWING_SLOTS
 from features.pipeline.session_context_features import ensure_london_atr_distances
 from features.pipeline.structure_stage import htf_swing_distances
+from features.pipeline.walkforward_feature_fitting import (
+    apply_fixed_width_fractional_difference,
+    fixed_width_fractional_difference_state,
+)
+from features.promoted import expression_bindings
 from features.technical import indicators as ind
 from features.technical import structure as struct
 from features.technical import swings as sw
@@ -82,6 +88,10 @@ IMPLEMENTATIONS: dict[str, tuple[Callable[..., Any], ...]] = {
     "wick_ratio": (ind.wick_ratio,),
     "london_distance": (ensure_london_atr_distances,),
     "ny_session": (ind.ny_session_clock,),
+    "fixed_width_fractional_difference": (
+        apply_fixed_width_fractional_difference,
+        fixed_width_fractional_difference_state,
+    ),
 }
 # fmt: on
 
@@ -496,6 +506,21 @@ def registry_nodes(
         _node("bars", PRIMARY, (), (), 0, {}),
         *_technical(PRIMARY, f, with_session_id=with_session_id, split_raw_ema=True),
     ]
+    ffd_cfg = f.get("fixed_width_fractional_difference", {})
+    if isinstance(ffd_cfg, dict) and bool(ffd_cfg.get("enabled", False)):
+        degree = float(ffd_cfg["degree"])
+        threshold = float(ffd_cfg["threshold"])
+        ffd_state = fixed_width_fractional_difference_state(degree, threshold)
+        nodes.append(
+            _node(
+                "fixed_width_fractional_difference",
+                PRIMARY,
+                (f"{PRIMARY}.bars",),
+                (("ffd_close", "price"),),
+                len(ffd_state.weights) - 1,
+                {"degree": degree, "threshold": threshold, "width": len(ffd_state.weights)},
+            )
+        )
     nodes += opt["smt"]
     for tf in htf_tfs:
         nodes += [_node("bars", tf, (), (), 0, {}), *_technical(tf, f)]
@@ -557,4 +582,25 @@ def registry_nodes(
     declared_bars = {node.timeframe for node in nodes if node.node_id.endswith(".bars")}
     for tf in sorted(opt_in_timeframes(features_cfg) - declared_bars):
         nodes.append(_node("bars", tf, (), (), 0, {}))
+    for binding in expression_bindings(f.get("expressions") or []):
+        tf, name = binding["timeframe"], binding["name"]
+        if not any(n.node_id == f"{tf}.bars" for n in nodes):
+            nodes.append(_node("bars", tf, (), (), 0, {}))
+        column = name if tf == PRIMARY else f"{tf}_{name}"
+        nodes.append(
+            FeatureNode(
+                node_id=f"{tf}.expression_{name}",
+                version="1",
+                dependencies=(f"{tf}.bars",),
+                required_columns=BAR_COLUMNS,
+                timeframe=tf,
+                warmup_bars=0,
+                availability="bar_close",
+                validity="finite_after_first_confirmation",
+                outputs=(OutputColumn(column, "float64", "ratio"),),
+                fit_scope="none",
+                config=binding,
+                implementation=(compute_expression_series,),
+            )
+        )
     return nodes

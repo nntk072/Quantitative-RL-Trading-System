@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import hashlib
+import json
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -11,6 +14,12 @@ import numpy as np
 import pandas as pd
 from research_tools.simulation.evaluation.action_tape import ActionTape
 
+from evaluation.ledger.reconciliation import (
+    ShadowExecutionEvent,
+    ShadowExecutionProvenance,
+    build_shadow_discrepancy_report,
+    reconcile_shadow_executions,
+)
 from simulation.backtest import run_backtest
 from simulation.environment.env import TradingEnv
 
@@ -127,6 +136,8 @@ def _load_tapes(
     backtest_kwargs: Mapping[str, Any],
     *,
     backtest_tape_path: Path | None = None,
+    tape_bytes: bytes | None = None,
+    backtest_tape_bytes: bytes | None = None,
 ) -> tuple[ActionTape, ActionTape, pd.DatetimeIndex]:
     """Load the bar, feature, and action-tape inputs and check their alignment.
 
@@ -138,8 +149,16 @@ def _load_tapes(
     utc_index = _utc_index(bars.index)
     if not bars.index.equals(features.index):
         raise ValueError("bars and features must have exactly aligned indices")
-    environment_tape = ActionTape.load(tape_path)
-    backtest_tape = ActionTape.load(backtest_tape_path or tape_path)
+    environment_tape = (
+        ActionTape.from_bytes(tape_bytes, source=str(tape_path))
+        if tape_bytes is not None
+        else ActionTape.load(tape_path)
+    )
+    backtest_tape = (
+        ActionTape.from_bytes(backtest_tape_bytes, source=str(backtest_tape_path or tape_path))
+        if backtest_tape_bytes is not None
+        else ActionTape.load(backtest_tape_path or tape_path)
+    )
     times = pd.DatetimeIndex([timestamp for timestamp, _ in environment_tape.actions])
     positions = utc_index.get_indexer(times)
     if np.any(positions < 0):
@@ -684,6 +703,8 @@ def replay_simulator_action_tape(
     run_provenance: Mapping[str, Any],
     seed: int,
     backtest_tape_path: Path | None = None,
+    tape_bytes: bytes | None = None,
+    backtest_tape_bytes: bytes | None = None,
 ) -> dict[str, Any]:
     """Replay exact UTC decision-bar timestamps through both simulator APIs.
 
@@ -699,6 +720,8 @@ def replay_simulator_action_tape(
         run_provenance: Provenance mapping that identifies the frozen train-only input window and the hashes of the bars, features, resolved configuration, and source revision. ``ticks_sha256`` is required when ``environment_kwargs`` sets a ``tickbook``.
         seed: Random seed for the environment replay. It is recorded in the result and must match the matched-settings check.
         backtest_tape_path: Optional separate action tape for the backtest. ``None`` reuses ``tape_path``.
+        tape_bytes: Optional serialized environment action tape, consumed directly from memory.
+        backtest_tape_bytes: Optional serialized backtest action tape, consumed directly from memory.
 
     Returns:
         Dict with ``trace_passed`` (``True`` only when every entry in ``checks`` is ``True``), ``checks`` (boolean results for decision timing, lifecycle, event fields, order events, account-state trace, and final balance), the tape hashes and decision times for each simulator, the lifecycle and event records, the account-state parity counts, the final balances, and the environment's terminated and truncated flags.
@@ -714,6 +737,8 @@ def replay_simulator_action_tape(
         environment_kwargs,
         backtest_kwargs,
         backtest_tape_path=backtest_tape_path,
+        tape_bytes=tape_bytes,
+        backtest_tape_bytes=backtest_tape_bytes,
     )
     decision_times = [timestamp for timestamp, _ in environment_tape.actions]
     environment, environment_times, environment_account_rows, terminated, truncated = (
@@ -752,6 +777,7 @@ def replay_simulator_action_tape(
             np.isclose(environment_balance, backtest_balance, rtol=0, atol=1e-8)
         ),
     }
+
     return {
         "schema_version": 1,
         "tape_sha256": environment_tape.sha256,
@@ -783,3 +809,142 @@ def replay_simulator_action_tape(
         "environment_terminated": terminated,
         "environment_truncated": truncated,
     }
+
+
+def replay_and_compare_shadow_action_tape(
+    *,
+    replay_kwargs: Mapping[str, Any],
+    observed_events: Sequence[ShadowExecutionEvent],
+    observed_rows: Sequence[Mapping[str, Any]],
+    observed_provenance: ShadowExecutionProvenance,
+    replay_provenance: ShadowExecutionProvenance,
+    replay_event_builder: Callable[
+        [Mapping[str, Any]], tuple[Sequence[ShadowExecutionEvent], Sequence[Mapping[str, Any]]]
+    ],
+    output_root: Path,
+    allowed_row_statuses: frozenset[str],
+    minimum_matched_samples: int,
+    maximum_p95_absolute_slippage_ticks: float,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Replay a frozen action tape and compare caller-identified execution fills.
+
+    The builder must provide stable intent, submission, and fill-sequence identities
+    and all execution fields. It may return refused, no-trade, and other terminal
+    rows separately; the caller retains them in mode-specific artifacts and report.
+    This path has no broker or order-submission interface.
+    """
+    if observed_provenance.mode != "observed_shadow":
+        raise ValueError("observed provenance must use observed_shadow mode")
+    if replay_provenance.mode != "offline_replay":
+        raise ValueError("replay provenance must use offline_replay mode")
+    if observed_provenance.tape_sha256 != replay_provenance.tape_sha256:
+        raise ValueError("observed and replay provenance must name the same frozen action tape")
+    replay_arguments = dict(replay_kwargs)
+    tape_source = Path(replay_arguments["tape_path"])
+    tape_bytes = tape_source.read_bytes()
+    tape_sha256 = hashlib.sha256(tape_bytes).hexdigest()
+    backtest_source_value = replay_arguments.get("backtest_tape_path")
+    backtest_source = (
+        Path(backtest_source_value) if backtest_source_value is not None else tape_source
+    )
+    backtest_tape_bytes = backtest_source.read_bytes()
+    backtest_tape_sha256 = hashlib.sha256(backtest_tape_bytes).hexdigest()
+    if tape_sha256 != replay_provenance.tape_sha256:
+        raise ValueError("frozen tape bytes do not match replay provenance")
+    if backtest_tape_sha256 != tape_sha256:
+        raise ValueError("environment and backtest must consume identical frozen tape bytes")
+    replay_arguments["tape_bytes"] = tape_bytes
+    replay_arguments["backtest_tape_bytes"] = backtest_tape_bytes
+    replay_result = replay_simulator_action_tape(**replay_arguments)
+    if (
+        tape_source.read_bytes() != tape_bytes
+        or backtest_source.read_bytes() != backtest_tape_bytes
+    ):
+        raise ValueError("source action tape changed during deterministic replay")
+    if (
+        replay_result["tape_sha256"] != tape_sha256
+        or replay_result["backtest_tape_sha256"] != backtest_tape_sha256
+    ):
+        raise ValueError("replay-consumed action tape hashes differ from frozen source bytes")
+    if replay_result["tape_sha256"] != replay_provenance.tape_sha256:
+        raise ValueError("replay provenance tape hash differs from consumed action tape")
+    replay_events, replay_rows = replay_event_builder(replay_result)
+    if any(not isinstance(event, ShadowExecutionEvent) for event in replay_events):
+        raise TypeError("replay event builder must return ShadowExecutionEvent records")
+    reconciliation = reconcile_shadow_executions(
+        observed_events,
+        replay_events,
+        observed_provenance=observed_provenance,
+        replay_provenance=replay_provenance,
+    )
+    report = build_shadow_discrepancy_report(
+        reconciliation,
+        observed_rows=observed_rows,
+        replay_rows=replay_rows,
+        allowed_row_statuses=allowed_row_statuses,
+        minimum_matched_samples=minimum_matched_samples,
+        maximum_p95_absolute_slippage_ticks=maximum_p95_absolute_slippage_ticks,
+        seed=seed,
+    )
+    for lane, rows in (("observed_shadow", observed_rows), ("offline_replay", replay_rows)):
+        if any(
+            str(row.get("status", "")).lower().startswith(("invalid", "incomplete")) for row in rows
+        ):
+            report["blockers"].append(f"{lane}_contains_invalid_or_incomplete_rows")
+    if not replay_result.get("trace_passed", False):
+        report["blockers"].append("exact_tape_simulator_parity_failed")
+        report["status"] = "blocked"
+    output_root.mkdir(parents=True, exist_ok=False)
+    observed_dir = output_root / "observed_shadow"
+    replay_dir = output_root / "offline_replay"
+    comparison_dir = output_root / "comparison"
+    for directory in (observed_dir, replay_dir, comparison_dir):
+        directory.mkdir()
+    (observed_dir / "events.json").write_text(
+        json.dumps(
+            {
+                "mode": observed_provenance.mode,
+                "provenance": asdict(observed_provenance),
+                "events": [asdict(event) for event in observed_events],
+                "rows": list(observed_rows),
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            default=_json_default,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (replay_dir / "replay.json").write_text(
+        json.dumps(
+            {
+                "mode": replay_provenance.mode,
+                "provenance": asdict(replay_provenance),
+                "events": [asdict(event) for event in replay_events],
+                "result": replay_result,
+                "rows": list(replay_rows),
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            default=_json_default,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (replay_dir / "action_tape.json").write_bytes(tape_bytes)
+    if backtest_source != tape_source:
+        (replay_dir / "backtest_action_tape.json").write_bytes(backtest_tape_bytes)
+    (comparison_dir / "discrepancy_report.json").write_text(
+        json.dumps(report, sort_keys=True, separators=(",", ":"), default=_json_default) + "\n",
+        encoding="utf-8",
+    )
+    return report
+
+
+def _json_default(value: Any) -> Any:
+    if isinstance(value, (np.integer, np.floating, np.bool_)):
+        return value.item()
+    if isinstance(value, (pd.Timestamp, datetime)):
+        return value.isoformat()
+    raise TypeError(f"value is not JSON serializable: {type(value).__name__}")

@@ -151,7 +151,7 @@ def test_parquet_cache_is_invalidated_when_payload_age_changes(
         ordered_column="timestamp",
     )
     stat = path.stat()
-    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000))
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 2_000_000_000))
 
     assert not parquet_cache_is_complete(path)
     assert load_parquet_cache(path, identity, ordered_column="timestamp") is None

@@ -8,7 +8,7 @@ This page contains 2 public callable records owned by `training.configuration.va
 
 **Purpose:** Resolve one experiment variant into a fully explicit, validated configuration.
 
-**Exact API:** {py:obj}`training.configuration.variant_resolution.resolve_variant` · **Source:** [training/configuration/variant_resolution.py:169](../../../../training/configuration/variant_resolution.py#L169)
+**Exact API:** {py:obj}`training.configuration.variant_resolution.resolve_variant` · **Source:** [training/configuration/variant_resolution.py:178](../../../../training/configuration/variant_resolution.py#L178)
 
 **Inputs and outputs:**
 
@@ -84,7 +84,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the ``training.runner.training`` argument list for one seed.
 
-**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:561](../../../../training/configuration/variant_resolution.py#L561)
+**Exact API:** {py:obj}`training.configuration.variant_resolution.train_args` · **Source:** [training/configuration/variant_resolution.py:570](../../../../training/configuration/variant_resolution.py#L570)
 
 **Inputs and outputs:**
 
@@ -123,7 +123,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_strategy_rungs_use_strategy_flag_not_name_override`](../../../../tests/unit/training/test_variant_resolver.py#L248)
+2. [test fixture: `test_strategy_rungs_use_strategy_flag_not_name_override`](../../../../tests/unit/training/test_variant_resolver.py#L249)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

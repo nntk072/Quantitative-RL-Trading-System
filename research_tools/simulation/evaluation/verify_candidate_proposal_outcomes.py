@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,7 @@ from research_tools.simulation.evaluation.candidate_outcome_reference import (
 
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
+from evaluation.candidate_outcomes import CandidateOutcomeHorizonMapping
 from evaluation.candidate_quote_coverage import CandidateQuoteCoverage
 from market_data.loading import build_tick_books
 
@@ -372,7 +374,13 @@ def _independently_recompute_resolved_values(
 
 
 def verify_outcome_packet(
-    *, config_path: Path, proposal_dir: Path, coverage_dir: Path, outcome_dir: Path
+    *,
+    config_path: Path,
+    proposal_dir: Path,
+    coverage_dir: Path,
+    outcome_dir: Path,
+    horizon_mapping_resolver: Callable[[str], CandidateOutcomeHorizonMapping] | None = None,
+    bar_grid: pd.DatetimeIndex | None = None,
 ) -> dict[str, Any]:
     """Verify a candidate outcome packet against its proposal packet and replay sources.
 
@@ -382,6 +390,8 @@ def verify_outcome_packet(
         coverage_dir: Quote-coverage packet directory that the outcomes reference.
         outcome_dir: Outcome packet directory to verify. The verification report and checksums are
             written there.
+        horizon_mapping_resolver: Registry lookup returning a proposal-bound mapping result.
+        bar_grid: Complete M1 timestamp index used to independently validate the cutoff mapping.
 
     Returns:
         The verification report dict.
@@ -394,6 +404,10 @@ def verify_outcome_packet(
             outcome fill, exit, or observation falls after the training cutoff or otherwise violates
             the replay invariants.
     """
+    if horizon_mapping_resolver is None or bar_grid is None:
+        raise ValueError(
+            "registered horizon policy and complete M1 bar grid are required; v2 migration is unsupported"
+        )
     _verify_packet(proposal_dir)
     _verify_packet(coverage_dir)
     _verify_packet(outcome_dir)
@@ -609,8 +623,8 @@ def verify_outcome_packet(
     }
     if set(status_counts).difference(allowed_statuses):
         record_violations.append("unsupported outcome status")
-    if set(outcomes["schema_version"].astype(str)) != {"candidate-conditional-outcome-v2"}:
-        record_violations.append("unexpected outcome schema version")
+    if set(outcomes["schema_version"].astype(str)) != {"candidate-conditional-outcome-v3"}:
+        record_violations.append("unsupported outcome schema version; v2 requires migration")
     if set(outcomes["estimand"].astype(str)) != {"conditional_fixed_entry"}:
         record_violations.append("unexpected outcome estimand")
     for outcome_record in _records(outcomes):
@@ -626,10 +640,13 @@ def verify_outcome_packet(
             "proposal_id": proposal_id,
             "stop_choice": stop_choice,
             "target_choice": target_choice,
+            "horizon_mapping_id": str(outcome_record["horizon_mapping_id"]),
+            "horizon_cutoff_at": str(outcome_record["horizon_cutoff_at"]),
+            "horizon_bar_grid_sha256": str(outcome_record["horizon_bar_grid_sha256"]),
             "schema_version": schema_version,
         }
         expected_id = (
-            "co2-"
+            "co3-"
             + hashlib.sha256(
                 json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest()[:24]
@@ -747,6 +764,8 @@ def verify_outcome_packet(
         tickbook._ask,
         coverage_cutoffs=replay_coverage_cutoffs,
         training_cutoff=cutoff,
+        horizon_mapping_resolver=horizon_mapping_resolver,
+        bar_grid=bar_grid,
         slippage_points=float(execution["tick_fill_slippage_points"]),
         commission_per_lot=float(execution["commission_per_lot"]),
         contract_size=float(execution["contract_size"]),

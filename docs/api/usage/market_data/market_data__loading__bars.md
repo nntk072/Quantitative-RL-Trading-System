@@ -86,7 +86,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Stream a raw MT5 tick CSV in bounded-size chunks.
 
-**Exact API:** {py:obj}`market_data.loading.bars.iter_ticks_chunks` · **Source:** [market_data/loading/bars.py:204](../../../../market_data/loading/bars.py#L204)
+**Exact API:** {py:obj}`market_data.loading.bars.iter_ticks_chunks` · **Source:** [market_data/loading/bars.py:324](../../../../market_data/loading/bars.py#L324)
 
 **Inputs and outputs:**
 
@@ -122,7 +122,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_tick_chunk_parser_yields_only_development_rows`](../../../../tests/unit/market_data/test_ticks.py#L1191)
+1. [test fixture: `test_tick_chunk_parser_yields_only_development_rows`](../../../../tests/unit/market_data/test_ticks.py#L1203)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -140,7 +140,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert chunks[0]["bid"].tolist() == [100.0]
 ```
 
-2. [test fixture: `test_tick_chunk_parser_continues_until_start_date_across_chunks`](../../../../tests/unit/market_data/test_ticks.py#L1252)
+2. [test fixture: `test_tick_chunk_parser_continues_until_start_date_across_chunks`](../../../../tests/unit/market_data/test_ticks.py#L1264)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

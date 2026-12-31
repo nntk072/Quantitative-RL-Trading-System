@@ -41,6 +41,7 @@ This is a responsibility view, not a dependency graph. See the generated
 |---|---|---|
 | `configuration/` | Load, merge, validate, and resolve runtime settings | Does not construct training workers or models |
 | `market_data/` | Load bars and ticks, transform timeframes, define splits, and manage data caches | Does not assign strategy meaning to raw prices |
+| `market_data.futures/` | Resolve versioned contract specs, venue calendars, roll decisions, and causal feature links | Provides reference facts, not execution prices or unverified provider rules |
 | `features/` | Build causal technical and market-context measurements | Does not place orders or depend on trading execution |
 | `decisioning/` | Define versioned observations, actions, and backend-neutral decision providers | Does not implement PPO, simulation, or broker execution |
 | `trading/` | Own account, order, position, risk, execution, policy, and strategy contracts | Does not own the RL environment or learning algorithm |

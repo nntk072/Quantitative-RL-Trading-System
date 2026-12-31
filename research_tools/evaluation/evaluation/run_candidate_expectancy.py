@@ -17,6 +17,7 @@ import argparse
 import json
 import multiprocessing
 import subprocess
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
@@ -24,6 +25,9 @@ from typing import Any, cast
 import numpy as np
 import pandas as pd
 from omegaconf import DictConfig, OmegaConf
+from research_tools.simulation.evaluation.replay_candidate_proposal_outcomes import (
+    resolve_registered_horizon_mapping,
+)
 
 from artifacts.atomic import write_json_atomic
 from artifacts.identity import file_sha256
@@ -32,6 +36,7 @@ from configuration.paths import repository_root
 from decisioning.trade_setup import TRADE_SETUP_CANDIDATES, TRADE_SETUP_CATEGORY_COUNT
 from evaluation import candidate_expectancy as expectancy
 from evaluation.candidate_execution import replay_candidate_proposal
+from evaluation.candidate_outcomes import CandidateOutcomeHorizonMapping
 from evaluation.candidate_proposals import CandidateProposal, build_decision_proposals
 from features.context.policy_market import attach_policy_market_context
 from features.context.reachability import max_tp_distance
@@ -46,6 +51,33 @@ from training.setup.environments import strategy_from_cfg
 ROOT = repository_root(__file__)
 DRIFT_MINUTES = (5, 15, 60)
 _STATE: dict[str, Any] = {}
+
+
+def _registered_mapping_resolver(
+    *,
+    registry_root: Path,
+    study_id: str,
+    run_id: str,
+    dataset_id: str,
+    protocol_sha256: str,
+    mapping_set_id: str,
+    bar_grid: pd.DatetimeIndex,
+) -> Callable[[CandidateProposal], CandidateOutcomeHorizonMapping]:
+    """Build the exact registered resolver for one study context and full grid."""
+
+    def resolve(proposal: CandidateProposal) -> CandidateOutcomeHorizonMapping:
+        return resolve_registered_horizon_mapping(
+            registry_root=registry_root,
+            study_id=study_id,
+            run_id=run_id,
+            dataset_id=dataset_id,
+            protocol_sha256=protocol_sha256,
+            mapping_set_id=mapping_set_id,
+            proposal=proposal,
+            bar_grid=bar_grid,
+        )
+
+    return resolve
 
 
 def _load_train_inputs(cfg: DictConfig, feature_cache: Path) -> dict[str, Any]:
@@ -80,7 +112,13 @@ def _load_train_inputs(cfg: DictConfig, feature_cache: Path) -> dict[str, Any]:
     return {"bars": bars, "features": features, "book": book}
 
 
-def _prepare_state(cfg: DictConfig, inputs: dict[str, Any], seed: int, multipliers: Any) -> None:
+def _prepare_state(
+    cfg: DictConfig,
+    inputs: dict[str, Any],
+    seed: int,
+    multipliers: Any,
+    horizon_mapping_resolver: Callable[[CandidateProposal], CandidateOutcomeHorizonMapping],
+) -> None:
     """Precompute the arrays shared with forked session workers."""
     bars, features, book = inputs["bars"], inputs["features"], inputs["book"]
     index = pd.DatetimeIndex(bars.index)
@@ -133,6 +171,8 @@ def _prepare_state(cfg: DictConfig, inputs: dict[str, Any], seed: int, multiplie
         bars=bars,
         features=features,
         book=book,
+        horizon_mapping_resolver=horizon_mapping_resolver,
+        bar_grid=bars_utc,
         bars_utc=bars_utc,
         bar_ns=bar_ns,
         active=active,
@@ -156,11 +196,12 @@ def _mid_at(book: Any, when_ns: int) -> float:
     return float(book._bid[i] + book._ask[i]) / 2.0
 
 
-def _replay_kwargs(session_close: pd.Timestamp) -> dict[str, Any]:
+def _replay_kwargs(session_close: pd.Timestamp, proposal: CandidateProposal) -> dict[str, Any]:
     cfg = _STATE["cfg"]
     return {
         "observed_until": _STATE["observed_until"],
-        "exit_horizon": session_close,
+        "horizon_mapping": _STATE["horizon_mapping_resolver"](proposal),
+        "bar_grid": _STATE["bar_grid"],
         "session_close": session_close,
         "slippage_points": float(cfg.costs.slippage_points),
         "commission_per_lot": float(cfg.costs.commission_per_lot),
@@ -180,7 +221,7 @@ def _order_rows(
     """Replay one placed order under every scenario and exit mode."""
     cfg = _STATE["cfg"]
     book = _STATE["book"]
-    kwargs = _replay_kwargs(session_close)
+    kwargs = _replay_kwargs(session_close, proposal)
     runner = float(cfg.env.ema_runner_fraction)
     outcomes = {
         s.name: expectancy.replay_scenario(proposal, book, s, **kwargs) for s in _STATE["scenarios"]
@@ -388,15 +429,10 @@ def _add_market_diagnostics(
     ordinal: int,
 ) -> None:
     """Add the stage-1 horizon replay, exit-free drift, and a sampled replay check."""
-    cfg = _STATE["cfg"]
     book = _STATE["book"]
     net = next(s for s in _STATE["scenarios"] if s.name == expectancy.net_name(1.0))
-    ttl_bars = int(cfg.execution.get("limit_order_max_ttl_bars", 60))
-    horizon = fill_ts + pd.Timedelta(minutes=max(ttl_bars, 240))
-    kwargs = _replay_kwargs(session_close)
-    stage1 = expectancy.replay_scenario(
-        proposal, book, net, **{**kwargs, "exit_horizon": horizon, "session_close": None}
-    )
+    kwargs = _replay_kwargs(session_close, proposal)
+    stage1 = expectancy.replay_scenario(proposal, book, net, **{**kwargs, "session_close": None})
     structural["stage1_horizon_r"] = stage1.net_r
 
     start = pd.Timestamp(proposal.valid_from).value
@@ -425,7 +461,8 @@ def _add_market_diagnostics(
             stop_choice=proposal.selected_stop_choice[0],
             target_choice=proposal.selected_target_choice[0],
             observed_until=kwargs["observed_until"],
-            exit_horizon=session_close,
+            horizon_mapping=kwargs["horizon_mapping"],
+            bar_grid=kwargs["bar_grid"],
             session_close_time=session_close,
             max_quote_wait_ms=kwargs["max_quote_wait_ms"],
             tick_fill_slippage_points=kwargs["slippage_points"],
@@ -519,11 +556,17 @@ def _summaries(
     return pooled
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    horizon_mapping_resolver: Callable[[CandidateProposal], CandidateOutcomeHorizonMapping]
+    | None = None,
+) -> int:
     """Write the train-split expectancy decomposition and gate artifacts.
 
     Args:
         argv: Command-line arguments without the program name. ``None`` parses ``sys.argv[1:]``.
+        horizon_mapping_resolver: Registry lookup returning a proposal-bound horizon mapping.
 
     Returns:
         Process exit status (``int``). ``0`` after the identity, orders, drift, cells, gate, and summary artifacts are written under a new ``setup_expectancy_*`` directory in ``--output-root``.
@@ -537,7 +580,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--builder-parity-samples", type=int, default=1000)
     parser.add_argument("--max-sessions", type=int, default=None, help="Smoke runs only")
+    parser.add_argument("--registry-root", type=Path)
+    parser.add_argument("--study-id")
+    parser.add_argument("--run-id")
+    parser.add_argument("--dataset-id")
+    parser.add_argument("--protocol-sha256")
+    parser.add_argument("--horizon-mapping-set-id")
     args = parser.parse_args(argv)
+    if horizon_mapping_resolver is None and any(
+        value is None
+        for value in (
+            args.registry_root,
+            args.study_id,
+            args.run_id,
+            args.dataset_id,
+            args.protocol_sha256,
+            args.horizon_mapping_set_id,
+        )
+    ):
+        raise ValueError("registered horizon mapping set and exact registry context are required")
 
     resolved = json.loads(args.resolved_configs.read_text())["variants"][args.variant]
     cfg = OmegaConf.create(resolved["cfg"])
@@ -553,6 +614,7 @@ def main(argv: list[str] | None = None) -> int:
         "split": "train",
         "train_start": str(cfg.data.split.train_start),
         "train_end": str(cfg.data.split.train_end),
+        "horizon_mapping_set_id": args.horizon_mapping_set_id,
         "gate": OmegaConf.to_container(gate_cfg),
         "seed": args.seed,
         "max_sessions": args.max_sessions,
@@ -578,7 +640,17 @@ def main(argv: list[str] | None = None) -> int:
     out_dir.mkdir(exist_ok=False)
 
     inputs = _load_train_inputs(cfg, args.feature_cache)
-    _prepare_state(cfg, inputs, args.seed, multipliers)
+    if horizon_mapping_resolver is None:
+        horizon_mapping_resolver = _registered_mapping_resolver(
+            registry_root=args.registry_root,
+            study_id=args.study_id,
+            run_id=args.run_id,
+            dataset_id=args.dataset_id,
+            protocol_sha256=args.protocol_sha256,
+            mapping_set_id=args.horizon_mapping_set_id,
+            bar_grid=pd.DatetimeIndex(inputs["bars"].index),
+        )
+    _prepare_state(cfg, inputs, args.seed, multipliers, horizon_mapping_resolver)
     book, bars = inputs["book"], inputs["bars"]
     identity.update(
         run_id=run_id,

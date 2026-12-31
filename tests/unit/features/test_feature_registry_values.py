@@ -14,7 +14,7 @@ from typing import Any, cast
 import numpy as np
 import pandas as pd
 import pytest
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 
 from configuration.configuration_loader import load_config
 from features import build_features
@@ -81,6 +81,28 @@ def test_future_append_leaves_earlier_values_identical(bars, cfg, base) -> None:
     future[PRICE] = future[PRICE] * 1.1
     extended = build_features(pd.concat([bars.iloc[:cut], future]), cfg=cfg)
     assert_same_values(extended.loc[bars.index[:cut]], base.loc[bars.index[:cut]])
+
+
+def test_fixed_width_fractional_difference_is_opt_in_and_declared(bars, cfg) -> None:
+    disabled_nodes = registry_nodes(cfg.features)
+    assert not any(
+        node.node_id == "M1.fixed_width_fractional_difference" for node in disabled_nodes
+    )
+
+    enabled = cast(DictConfig, OmegaConf.create(OmegaConf.to_container(cfg, resolve=True)))
+    enabled.features.fixed_width_fractional_difference.enabled = True
+    enabled.features.fixed_width_fractional_difference.degree = 0.5
+    enabled.features.fixed_width_fractional_difference.threshold = 0.1
+    nodes = registry_nodes(enabled.features)
+    declared = next(
+        node for node in nodes if node.node_id == "M1.fixed_width_fractional_difference"
+    )
+    actual = build_features(bars, cfg=enabled)
+
+    assert tuple(column.name for column in declared.outputs) == ("ffd_close",)
+    assert declared.config == {"degree": 0.5, "threshold": 0.1, "width": 3}
+    assert "ffd_close" in actual.columns
+    assert actual["ffd_close"].notna().any()
 
 
 def test_held_out_perturbation_leaves_pre_cutoff_values_identical(bars, cfg) -> None:

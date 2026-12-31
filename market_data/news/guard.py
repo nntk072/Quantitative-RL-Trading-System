@@ -27,6 +27,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from market_data.news.calendar import MacroReleaseCalendar
+
 _NEWS_MASK_CACHE_LIMIT = 4
 _NEWS_MASK_CACHE: OrderedDict[Hashable, np.ndarray[Any, Any]] = OrderedDict()
 _NEWS_MASK_CACHE_LOCK = RLock()
@@ -53,6 +55,10 @@ def load_release_times(calendar_path: Path) -> list[datetime]:
 
     Returns:
         Release times as timezone-aware UTC datetimes.
+
+    Raises:
+        OSError: If ``calendar_path`` cannot be read.
+        ValueError: If the CSV does not contain usable UTC timestamps.
     """
     frame = pd.read_csv(calendar_path, usecols=["utc_time"])
     return [
@@ -110,6 +116,7 @@ def news_block_mask(
     config: NewsGuardConfig,
     *,
     open_manipulation_bars: int,
+    publication_aware_calendar: MacroReleaseCalendar | None = None,
 ) -> np.ndarray[Any, Any]:
     """Boolean mask over bars: True where new entries are blocked.
 
@@ -123,10 +130,21 @@ def news_block_mask(
         config: Guard settings.
         open_manipulation_bars: Number of bars at the start of each NY session that are exempt
             from the spike rule when ``config.exempt_open_manipulation`` is set.
+        publication_aware_calendar: Optional futures calendar whose scheduled and actual times are
+            applied only from their source publication or observation timestamps.
 
     Returns:
         Boolean mask, True where new entries are blocked.
+
+    Raises:
+        ValueError: If static release times are combined with a publication-aware calendar,
+            or a publication-aware calendar has a negative blackout window or naive bar
+            times.
     """
+    if publication_aware_calendar is not None and len(release_times) > 0:
+        raise ValueError(
+            "publication-aware futures guards cannot use unversioned static release times"
+        )
     times = np.array([pd.Timestamp(t).timestamp() for t in bar_times], dtype=float)
     releases = np.sort(np.array([pd.Timestamp(t).timestamp() for t in release_times], dtype=float))
     before = config.blackout_minutes_before * 60.0
@@ -134,6 +152,13 @@ def news_block_mask(
     lo = np.searchsorted(releases, times - after, side="left")
     hi = np.searchsorted(releases, times + before, side="right")
     blackout = hi > lo
+    if publication_aware_calendar is not None:
+        blackout |= causal_release_blackout_mask(
+            bar_times,
+            publication_aware_calendar,
+            minutes_before=config.blackout_minutes_before,
+            minutes_after=config.blackout_minutes_after,
+        )
 
     close = np.asarray(close, dtype=float)
     window = config.spike_window_bars
@@ -165,12 +190,14 @@ def cached_news_block_mask(
     config: NewsGuardConfig,
     *,
     open_manipulation_bars: int,
+    publication_aware_calendar: MacroReleaseCalendar | None = None,
 ) -> np.ndarray[Any, Any]:
     """Reuse an immutable news mask when the caller supplies a content identity.
 
-    The cache is process-local and bounded. ``cache_key`` must identify every input,
-    including source arrays, release-calendar contents, guard settings, and the open
-    manipulation window. Bundle-backed environments use the verified bundle key.
+    The cache is process-local and bounded. ``cache_key`` must identify source arrays,
+    static release times, guard settings, and the open manipulation window. When supplied,
+    the publication-aware calendar's content digest is added to the cache identity.
+    Bundle-backed environments use the verified bundle key.
 
     Args:
         cache_key: Content identity covering every input that affects the mask.
@@ -182,14 +209,24 @@ def cached_news_block_mask(
         release_times: Scheduled news release timestamps.
         config: News guard settings.
         open_manipulation_bars: NY opening bars exempt from spike blocking when enabled.
+        publication_aware_calendar: Optional futures calendar. Its contents are filtered
+            by each bar's timestamp before they can affect the blackout mask.
 
     Returns:
         A read-only boolean mask that is true where entries are blocked.
+
+    Raises:
+        ValueError: If static release times are combined with a publication-aware
+            calendar, or that calendar is used with naive bar times or negative blackout
+            windows.
     """
+    effective_cache_key: Hashable = cache_key
+    if publication_aware_calendar is not None:
+        effective_cache_key = (cache_key, publication_aware_calendar.content_sha256)
     with _NEWS_MASK_CACHE_LOCK:
-        cached = _NEWS_MASK_CACHE.get(cache_key)
+        cached = _NEWS_MASK_CACHE.get(effective_cache_key)
         if cached is not None:
-            _NEWS_MASK_CACHE.move_to_end(cache_key)
+            _NEWS_MASK_CACHE.move_to_end(effective_cache_key)
             return cached
         mask = news_block_mask(
             bar_times,
@@ -200,12 +237,102 @@ def cached_news_block_mask(
             release_times,
             config,
             open_manipulation_bars=open_manipulation_bars,
+            publication_aware_calendar=publication_aware_calendar,
         )
         mask.setflags(write=False)
-        _NEWS_MASK_CACHE[cache_key] = mask
+        _NEWS_MASK_CACHE[effective_cache_key] = mask
         while len(_NEWS_MASK_CACHE) > _NEWS_MASK_CACHE_LIMIT:
             _NEWS_MASK_CACHE.popitem(last=False)
         return mask
+
+
+def causal_release_blackout_mask(
+    bar_times: Sequence[datetime],
+    calendar: MacroReleaseCalendar,
+    *,
+    minutes_before: int,
+    minutes_after: int,
+) -> np.ndarray[Any, Any]:
+    """Apply scheduled and observed release windows using only timestamps known per bar.
+
+    Args:
+        bar_times: Ordered bar timestamps; every value must be timezone-aware.
+        calendar: Versioned schedule and observation rows with source availability times.
+        minutes_before: Scheduled-release blackout length before the event, in minutes.
+        minutes_after: Blackout length after a scheduled or observed release, in minutes.
+
+    Returns:
+        Boolean NumPy array with one entry per bar, true when a release blackout applies.
+
+    Raises:
+        ValueError: If a blackout length is negative or any bar time is timezone-naive.
+    """
+    if minutes_before < 0 or minutes_after < 0:
+        raise ValueError("release blackout windows must be non-negative")
+    before_ns = minutes_before * 60 * 1_000_000_000
+    after_ns = minutes_after * 60 * 1_000_000_000
+    result = np.zeros(len(bar_times), dtype=bool)
+    for position, value in enumerate(bar_times):
+        timestamp = pd.Timestamp(value)
+        if timestamp.tzinfo is None:
+            raise ValueError("publication-aware release calendars require timezone-aware bar times")
+        as_of_ns = int(timestamp.tz_convert("UTC").value)
+        schedules = calendar.scheduled_as_of(as_of_ns)
+        if any(
+            event.scheduled_ns is not None
+            and event.scheduled_ns - before_ns <= as_of_ns <= event.scheduled_ns + after_ns
+            for event in schedules
+        ):
+            result[position] = True
+            continue
+        observations = calendar.observed_as_of(as_of_ns)
+        result[position] = any(
+            event.observed_at_ns <= as_of_ns <= event.actual_ns + after_ns for event in observations
+        )
+    return result
+
+
+def futures_news_block_mask(
+    bar_times: Sequence[datetime],
+    close: np.ndarray[Any, Any],
+    atr: np.ndarray[Any, Any],
+    session_ids: np.ndarray[Any, Any],
+    session_labels: np.ndarray[Any, Any],
+    calendar: MacroReleaseCalendar,
+    config: NewsGuardConfig,
+    *,
+    open_manipulation_bars: int,
+) -> np.ndarray[Any, Any]:
+    """Build the futures guard from publication-aware schedule and observation records.
+
+    Args:
+        bar_times: Ordered, timezone-aware bar timestamps used for as-of release lookup.
+        close: Close price for each bar, used by the spike guard.
+        atr: Average true range for each bar, used to scale the spike threshold.
+        session_ids: Session identifier for each bar.
+        session_labels: Session label for each bar, including ``ny`` for open exemption.
+        calendar: Versioned release schedule and observed-time calendar.
+        config: Blackout and spike thresholds for the guard.
+        open_manipulation_bars: NY opening bars exempt from spike blocking when enabled.
+
+    Returns:
+        Boolean NumPy mask with one entry per bar, true where new entries are blocked.
+
+    Raises:
+        ValueError: If bar timestamps are timezone-naive or the configured blackout
+            windows are negative.
+    """
+    return news_block_mask(
+        bar_times,
+        close,
+        atr,
+        session_ids,
+        session_labels,
+        release_times=(),
+        config=config,
+        open_manipulation_bars=open_manipulation_bars,
+        publication_aware_calendar=calendar,
+    )
 
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -219,6 +346,11 @@ def news_guard_config(block: Mapping[str, Any] | None) -> NewsGuardConfig | None
 
     Returns:
         The guard settings, or None when the guard is disabled or absent.
+
+    Raises:
+        KeyError: If an enabled mapping omits a required guard setting.
+        TypeError: If a setting cannot be converted to its configured value type.
+        ValueError: If a setting contains an invalid numeric value.
     """
     if block is None or not bool(block.get("enabled", False)):
         return None

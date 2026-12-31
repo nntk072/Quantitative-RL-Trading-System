@@ -11,17 +11,25 @@ and exposed report-only splits through the shared ``TradingEnv`` rollout path.
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, is_dataclass
+import hashlib
+import json
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
+from research_tools.simulation.evaluation.replay_candidate_proposal_outcomes import (
+    resolve_registered_horizon_mapping,
+    resolve_registered_label_criterion,
+)
 
-from artifacts.atomic import write_json_atomic
+from artifacts.atomic import write_bytes_atomic, write_json_atomic
+from artifacts.blobs import BlobStore
 from artifacts.identity import file_sha256
 from configuration.configuration_loader import apply_overrides, load_config
 from configuration.paths import repository_root
@@ -40,22 +48,46 @@ from evaluation.candidate_expectancy import candidate_geometry
 from evaluation.candidate_outcomes import (
     CandidateConditionalOutcome,
     CandidateEpisodeSelectionRecord,
+    CandidateLabelCriterion,
+    CandidateOutcomeHorizonMapping,
     candidate_interval_uniqueness_weights,
     candidate_supervised_label,
     partition_candidate_labels,
     summarize_common_replay_selection,
 )
-from evaluation.candidate_proposals import CandidateProposalGeometry, build_decision_proposals
+from evaluation.candidate_proposals import (
+    CandidateProposal,
+    CandidateProposalGeometry,
+    build_decision_proposals,
+)
+from evaluation.ledger import EpisodeLedgerSpec, write_episode_ledger
 from evaluation.rollout.matched_setup_baselines import (
     ExistingPolicyArm,
     evaluate_tier0_setup_baselines,
 )
 from evaluation.supervised_controls import (
+    LightGBMBinaryClassifier,
     PlattCalibrator,
-    WeightedGBDTClassifier,
     WeightedLogisticRegression,
     compute_binary_classification_metrics,
+    export_lightgbm_inference_bundle,
+    export_logistic_inference_bundle,
     fit_chronological_meta_model,
+    load_lightgbm_inference_bundle,
+    load_logistic_inference_bundle,
+)
+from experiments.registry.projection import open_registry
+from experiments.registry.publish import (
+    EvaluationLedgerInput,
+    attempt_rows,
+    attempt_with_evaluation_ledgers_rows,
+    publish_rows,
+)
+from experiments.registry.queries import registered_run_identity
+from experiments.registry.records import RegistryLayout
+from experiments.registry.run_completion import (
+    record_run_attempt_started,
+    record_run_attempt_terminal,
 )
 from features import feature_cache_path
 from features.context.policy_market import attach_policy_market_context
@@ -65,21 +97,205 @@ from features.pipeline.schema import select_obs_columns
 from market_data.loading import build_tick_books, run_pipeline
 from market_data.splits.definitions import get_split_config, get_train_start_config, make_train_mask
 from simulation.environment.trading_environment_factory import configured_min_sl_points
+from training.configuration.variant_registry import RunIdentity
 from training.configuration.variant_resolution import resolve_variant
 from training.setup.environments import strategy_from_cfg
 
 ROOT = repository_root(__file__)
 HTF_PREFIXES = ("M3_", "M5_", "M10_", "M15_", "M30_", "H1_", "H4_", "D1_")
+CANDIDATE_META_FEATURE_NAMES = (
+    "candidate_meta.candidate_id",
+    "candidate_meta.direction",
+    "candidate_meta.idea_index",
+    "candidate_meta.timeframe_index",
+)
+
+
+@dataclass(slots=True)
+class _FailureProgress:
+    """In-memory supervised outputs available to the registered failure handler."""
+
+    config_bytes: bytes | None = None
+    committed_evaluations: list[EvaluationLedgerInput] = field(default_factory=list)
+    code_identity: str | None = None
 
 
 def _utc_now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _write_registered_episode_ledger(directory: Path, payload: dict[str, Any]) -> Path:
+    """Commit an episode ledger from the exact shared evaluator output.
+
+    Args:
+        directory: New per-arm ledger directory.
+        payload: One matched-baseline rollout payload.
+
+    Returns:
+        The committed ledger manifest path.
+
+    Raises:
+        ValueError: If evaluator evidence required by the ledger contract is absent.
+    """
+    evaluation = payload.get("evaluation")
+    equity = payload.get("equity")
+    trades = payload.get("trade_fill_event_ledger")
+    if not isinstance(evaluation, dict):
+        raise ValueError("rollout did not return evaluation provenance")
+    if not isinstance(equity, pd.Series) or not isinstance(trades, pd.DataFrame):
+        raise ValueError("rollout did not return exact equity and trade-event rows")
+    account_trace = evaluation.get("account_state_trace")
+    trace_complete = evaluation.get("account_state_trace_complete")
+    breach_events = evaluation.get("breach_events")
+    if not isinstance(account_trace, pd.DataFrame) or not isinstance(trace_complete, bool):
+        raise ValueError("rollout did not return account-state trace and completeness")
+    if not isinstance(breach_events, list):
+        raise ValueError("rollout did not return recorded breach events")
+    equity_rows = [None if pd.isna(value) else float(value) for value in equity.to_list()]
+    trade_rows = cast(list[dict[str, Any]], trades.to_dict(orient="records"))
+    for row in trade_rows:
+        completion = row.get("position_complete")
+        missing = pd.isna(completion)
+        if isinstance(missing, (bool, np.bool_)) and bool(missing):
+            row["position_complete"] = None
+    return write_episode_ledger(
+        directory,
+        EpisodeLedgerSpec(
+            initial_balance=float(evaluation["initial_balance"]),
+            periods_per_year=int(evaluation["periods_per_year"]),
+            n_sessions=int(evaluation["n_sessions"]),
+            n_breach_sessions=int(evaluation["n_breach_sessions"]),
+            breach_count=len(breach_events),
+            completed_data_split=evaluation.get("completed_data_split"),
+            account_state_trace_complete=trace_complete,
+        ),
+        equity=equity_rows,
+        trades=trade_rows,
+        account_state=cast(list[dict[str, Any]], account_trace.to_dict(orient="records")),
+        breach_events=breach_events,
+        trades_completion_marker_recorded="position_complete" in trades.columns,
+    )
+
+
+def _stage_registered_evaluation(
+    *,
+    registry_blobs: BlobStore,
+    evaluation_input: EvaluationLedgerInput,
+    payload: dict[str, Any],
+    model_path: Path,
+    expected_model_sha256: str,
+    failure_progress: _FailureProgress | None,
+) -> None:
+    """Stage one model and ledger before exposing it to failure retention."""
+    if file_sha256(model_path) != expected_model_sha256:
+        raise ValueError("model artifact changed before registry staging")
+    _write_registered_episode_ledger(evaluation_input.ledger_dir, payload)
+    model_ref = registry_blobs.put_file(
+        model_path, media_type=evaluation_input.model_artifact_media_type
+    )
+    if model_ref.sha256 != expected_model_sha256:
+        raise ValueError("model artifact changed while registry staging")
+    if failure_progress is not None:
+        failure_progress.committed_evaluations.append(evaluation_input)
+
+
+def _registered_evaluation_input(
+    split_role: str,
+    arm_id: str,
+    arm_directory: Path,
+    payload: dict[str, Any],
+    model_artifacts: dict[str, tuple[Path, str]],
+) -> EvaluationLedgerInput | None:
+    """Build a registry input only for a development arm with a real model bundle."""
+    if split_role == "exposed_report_only":
+        return None
+    if split_role != "development_validation":
+        raise ValueError(f"unsupported supervised evaluation split role: {split_role}")
+    if arm_id not in model_artifacts:
+        raise ValueError(f"development arm {arm_id} has no registered model artifact")
+    ledger_dir = arm_directory / "episode_ledger"
+    _model_path, model_sha = model_artifacts[arm_id]
+    return EvaluationLedgerInput(
+        ledger_dir=ledger_dir,
+        window=f"development_validation/{arm_id}",
+        model_artifact_sha256=model_sha,
+        model_artifact_media_type="application/json",
+    )
+
+
 def _to_utc_iso(ts: pd.Timestamp) -> str:
     stamp = pd.Timestamp(ts)
     stamp = stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")
     return stamp.isoformat()
+
+
+def _candidate_model_feature_names(feature_columns: tuple[str, ...]) -> tuple[str, ...]:
+    """Return the exact ordered feature names consumed by candidate estimators."""
+    return (*feature_columns, *CANDIDATE_META_FEATURE_NAMES)
+
+
+def _export_reload_native_logistic_bundle(
+    *,
+    output_path: Path,
+    model: WeightedLogisticRegression,
+    calibrator: PlattCalibrator,
+    threshold: float,
+    feature_columns: tuple[str, ...],
+    dataset_id: str,
+    dataset_sha256: str,
+    config_sha256: str,
+) -> tuple[WeightedLogisticRegression, PlattCalibrator, float]:
+    """Persist and reload a registered native-logistic candidate inference bundle."""
+    feature_names = _candidate_model_feature_names(feature_columns)
+    bundle = export_logistic_inference_bundle(
+        model,
+        calibrator,
+        threshold,
+        feature_names=feature_names,
+        dataset_id=dataset_id,
+        dataset_sha256=dataset_sha256,
+        config_sha256=config_sha256,
+    )
+    write_bytes_atomic(output_path, bundle)
+    return load_logistic_inference_bundle(
+        output_path.read_bytes(),
+        feature_names=feature_names,
+        dataset_id=dataset_id,
+        dataset_sha256=dataset_sha256,
+        config_sha256=config_sha256,
+    )
+
+
+def _export_reload_native_lightgbm_bundle(
+    *,
+    output_path: Path,
+    model: LightGBMBinaryClassifier,
+    calibrator: PlattCalibrator,
+    threshold: float,
+    feature_columns: tuple[str, ...],
+    dataset_id: str,
+    dataset_sha256: str,
+    config_sha256: str,
+) -> tuple[LightGBMBinaryClassifier, PlattCalibrator, float]:
+    """Persist and reload a registered native-LightGBM candidate bundle."""
+    feature_names = _candidate_model_feature_names(feature_columns)
+    bundle = export_lightgbm_inference_bundle(
+        model,
+        calibrator,
+        threshold,
+        feature_names=feature_names,
+        dataset_id=dataset_id,
+        dataset_sha256=dataset_sha256,
+        config_sha256=config_sha256,
+    )
+    write_bytes_atomic(output_path, bundle)
+    return load_lightgbm_inference_bundle(
+        output_path.read_bytes(),
+        feature_names=feature_names,
+        dataset_id=dataset_id,
+        dataset_sha256=dataset_sha256,
+        config_sha256=config_sha256,
+    )
 
 
 class SupervisedCandidateRolloutPolicy:
@@ -89,7 +305,7 @@ class SupervisedCandidateRolloutPolicy:
         self,
         *,
         action_schema: TradeSetupActionSchema,
-        model: WeightedLogisticRegression | WeightedGBDTClassifier,
+        model: WeightedLogisticRegression | LightGBMBinaryClassifier,
         calibrator: PlattCalibrator,
         threshold: float,
         feature_columns: tuple[str, ...],
@@ -193,15 +409,26 @@ def _build_candidate_samples(
     tickbook: Any,
     b_columns: tuple[str, ...],
     c_columns: tuple[str, ...],
+    label_criterion: CandidateLabelCriterion | None = None,
+    horizon_mapping_resolver: Callable[[CandidateProposal], CandidateOutcomeHorizonMapping]
+    | None = None,
+    bar_grid: pd.DatetimeIndex | None = None,
     max_samples_per_split: int = 8000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Construct in-memory fixed-management candidate proposals, outcomes, and B/C matrices."""
+    """Construct in-memory candidate proposals, outcomes, and B/C matrices.
+
+    Raises:
+        ValueError: If no caller-supplied registered label criterion is provided.
+    """
+    if label_criterion is None:
+        raise ValueError("a registered candidate-label criterion must be supplied")
+    if horizon_mapping_resolver is None or bar_grid is None:
+        raise ValueError("registered horizon mapping and complete M1 bar grid are required")
     strat, _, _ = strategy_from_cfg(cfg)
     point_inc = float(cfg.costs.point_size)
     max_wait_ms = int(cfg.execution.get("max_tick_quote_wait_ms", 5000))
     max_wait_s = float(max_wait_ms) / 1000.0
-    max_ttl_bars = int(cfg.execution.get("limit_order_max_ttl_bars", 60))
     rr_values = tuple(float(v) for v in cfg.risk.get("rr_range", (1.0, 5.0)))
     rr_bounds = (rr_values[0], rr_values[1])
     target_tfs = tuple(str(v) for v in cfg.risk.get("target_timeframes", ("M5", "M15", "H1")))
@@ -368,14 +595,14 @@ def _build_candidate_samples(
                 continue
             prop = proposals[0]
             assert prop.selected_stop_choice is not None and prop.selected_target_choice is not None
-            horizon_end_ts = fill_ts + pd.Timedelta(minutes=max(max_ttl_bars, 240))
             outcome: CandidateConditionalOutcome = replay_candidate_proposal(
                 prop,
                 tickbook,
                 stop_choice=str(prop.selected_stop_choice[0]),
                 target_choice=str(prop.selected_target_choice[0]),
                 observed_until=last_tick_iso,
-                exit_horizon=_to_utc_iso(horizon_end_ts),
+                horizon_mapping=horizon_mapping_resolver(prop),
+                bar_grid=bar_grid,
                 max_quote_wait_ms=max_wait_ms,
                 tick_fill_slippage_points=float(cfg.costs.slippage_points),
                 commission_per_lot=float(cfg.costs.commission_per_lot),
@@ -383,7 +610,7 @@ def _build_candidate_samples(
                 execution_seed=seed,
             )
             seen_events.add(ev_key)
-            label = candidate_supervised_label(prop, outcome)
+            label = candidate_supervised_label(prop, outcome, label_criterion)
             meta = np.asarray(
                 [
                     float(cid),
@@ -429,12 +656,22 @@ def _build_candidate_samples(
     }
 
 
-def main(argv: list[str] | None = None) -> int:
+def _main_impl(
+    argv: list[str] | None = None,
+    *,
+    label_criterion: CandidateLabelCriterion | None = None,
+    horizon_mapping_resolver: Callable[[CandidateProposal], CandidateOutcomeHorizonMapping]
+    | None = None,
+    failure_progress: _FailureProgress | None = None,
+) -> int:
     """Run B/C-matched supervised meta-labeling controls and export their artifacts.
 
     Args:
         argv: Command-line arguments without the program name. ``None`` reads
             ``sys.argv``.
+        label_criterion: Caller-supplied criterion resolved by the study registry.
+        horizon_mapping_resolver: Registry lookup returning a proposal-bound horizon mapping.
+        failure_progress: Mutable record of frozen config and fully staged registered evaluations.
 
     Returns:
         ``0`` after the controls and their artifacts are exported.
@@ -442,6 +679,7 @@ def main(argv: list[str] | None = None) -> int:
     Raises:
         FileNotFoundError: If the feature file is missing.
         RuntimeError: If the TickBook for the primary symbol is unavailable.
+        ValueError: If no caller-supplied registered label criterion is provided.
     """
     parser = argparse.ArgumentParser(description="Run E04 supervised candidate controls.")
     parser.add_argument("--config", type=Path, required=True, help="Base config YAML")
@@ -449,13 +687,46 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", type=Path, required=True, help="Stage 1 E04 output root")
     parser.add_argument("--overrides", nargs="*", default=(), help="Config key=value overrides")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--attempt-number", type=int, default=1)
     parser.add_argument("--max-samples-per-split", type=int, default=6000)
+    parser.add_argument("--registry-root", type=Path, required=True)
+    parser.add_argument("--study-id", required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--dataset-id", required=True)
+    parser.add_argument("--protocol-sha256", required=True)
+    parser.add_argument("--label-contract-id", required=True)
+    parser.add_argument("--horizon-mapping-set-id", required=True)
     args = parser.parse_args(argv)
+    if label_criterion is not None:
+        raise ValueError("supervised controls do not accept caller-provided label criteria")
+    label_criterion = resolve_registered_label_criterion(
+        registry_root=args.registry_root,
+        study_id=args.study_id,
+        run_id=args.run_id,
+        dataset_id=args.dataset_id,
+        protocol_sha256=args.protocol_sha256,
+        mapping_set_id=args.horizon_mapping_set_id,
+        contract_id=args.label_contract_id,
+    )
+    registry_layout = RegistryLayout(args.registry_root)
+    registry_blobs = BlobStore(registry_layout.blobs)
+    registry_connection = open_registry(registry_layout, registry_blobs)
+    try:
+        run_identity = registered_run_identity(
+            registry_connection, study_id=args.study_id, run_id=args.run_id
+        )
+    finally:
+        registry_connection.close()
+    if args.attempt_number < 1:
+        raise ValueError("attempt-number must be a positive integer")
 
     resolved = resolve_variant(args.variant, config_overrides=list(args.overrides))
     cfg = load_config(config_path=args.config)
     if resolved.get("overrides"):
         cfg = apply_overrides(cfg, list(resolved["overrides"]))
+    frozen_config_bytes = OmegaConf.to_yaml(cfg, resolve=True).encode("utf-8")
+    if failure_progress is not None:
+        failure_progress.config_bytes = frozen_config_bytes
 
     out_dir = args.output_dir.resolve()
     model_dir = out_dir / "model_artifacts"
@@ -511,6 +782,23 @@ def main(argv: list[str] | None = None) -> int:
     tickbook = tick_books[primary_sym]
     if tickbook is None:
         raise RuntimeError(f"TickBook unavailable for {primary_sym}")
+    feature_cache_sha256 = file_sha256(feat_path)
+    bar_frame_sha256 = hashlib.sha256(
+        pd.util.hash_pandas_object(full_bars, index=True).to_numpy(dtype=np.uint64).tobytes()
+    ).hexdigest()
+    tickbook_sha256 = tickbook.content_sha256()
+    dataset_identity = {
+        "registered_dataset_id": args.dataset_id,
+        "feature_cache_sha256": feature_cache_sha256,
+        "bar_frame_sha256": bar_frame_sha256,
+        "tickbook_sha256": tickbook_sha256,
+    }
+    dataset_sha256 = hashlib.sha256(
+        json.dumps(dataset_identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    resolved_config_sha256 = hashlib.sha256(
+        OmegaConf.to_yaml(cfg, resolve=True).encode("utf-8")
+    ).hexdigest()
     features = attach_policy_market_context(
         full_bars,
         features,
@@ -526,6 +814,23 @@ def main(argv: list[str] | None = None) -> int:
     b_columns = tuple(col for col in all_feature_cols if not col.startswith(HTF_PREFIXES))
     c_columns = all_feature_cols
 
+    if horizon_mapping_resolver is None:
+        bar_grid = pd.DatetimeIndex(full_bars.index)
+
+        def _resolve_mapping(proposal: CandidateProposal) -> CandidateOutcomeHorizonMapping:
+            return resolve_registered_horizon_mapping(
+                registry_root=args.registry_root,
+                study_id=args.study_id,
+                run_id=args.run_id,
+                dataset_id=args.dataset_id,
+                protocol_sha256=args.protocol_sha256,
+                mapping_set_id=args.horizon_mapping_set_id,
+                proposal=proposal,
+                bar_grid=bar_grid,
+            )
+
+        horizon_mapping_resolver = _resolve_mapping
+
     sample_bundle = _build_candidate_samples(
         cfg=cfg,
         bars=full_bars,
@@ -533,6 +838,9 @@ def main(argv: list[str] | None = None) -> int:
         tickbook=tickbook,
         b_columns=b_columns,
         c_columns=c_columns,
+        label_criterion=label_criterion,
+        horizon_mapping_resolver=horizon_mapping_resolver,
+        bar_grid=pd.DatetimeIndex(full_bars.index),
         max_samples_per_split=args.max_samples_per_split,
         seed=args.seed,
     )
@@ -611,7 +919,14 @@ def main(argv: list[str] | None = None) -> int:
     calibration_manifest: dict[str, Any] = {
         "generated_at_utc": _utc_now(),
         "feature_cache_path": str(feat_path),
-        "feature_cache_sha256": file_sha256(feat_path),
+        "feature_cache_sha256": feature_cache_sha256,
+        "dataset_id": args.dataset_id,
+        "dataset_sha256": dataset_sha256,
+        "resolved_config_sha256": resolved_config_sha256,
+        "bar_frame_sha256": bar_frame_sha256,
+        "tickbook_sha256": tickbook_sha256,
+        "label_contract_id": label_criterion.criterion_id,
+        "horizon_mapping_set_id": args.horizon_mapping_set_id,
         "purged_training_count": len(label_split.purged_training),
         "purged_validation_count": len(label_split.purged_validation),
         "arms": {},
@@ -620,6 +935,7 @@ def main(argv: list[str] | None = None) -> int:
     assert isinstance(action_schema, TradeSetupActionSchema)
     dev_additional_policies: dict[str, ExistingPolicyArm] = {}
     rep_additional_policies: dict[str, ExistingPolicyArm] = {}
+    model_artifacts: dict[str, tuple[Path, str]] = {}
 
     bars_dt = pd.DatetimeIndex(full_bars.index)
     bars_naive = bars_dt.tz_localize(None) if bars_dt.tz is not None else bars_dt
@@ -654,6 +970,30 @@ def main(argv: list[str] | None = None) -> int:
         model = bundle["model"]
         calibrator: PlattCalibrator = bundle["calibrator"]
         threshold = float(bundle["threshold"])
+        model_path = model_dir / f"{arm_id}.json"
+        inference_bundle_path = model_dir / f"{arm_id}.inference.json"
+        if isinstance(model, WeightedLogisticRegression):
+            model, calibrator, threshold = _export_reload_native_logistic_bundle(
+                output_path=inference_bundle_path,
+                model=model,
+                calibrator=calibrator,
+                threshold=threshold,
+                feature_columns=cols,
+                dataset_id=args.dataset_id,
+                dataset_sha256=dataset_sha256,
+                config_sha256=resolved_config_sha256,
+            )
+        elif isinstance(model, LightGBMBinaryClassifier):
+            model, calibrator, threshold = _export_reload_native_lightgbm_bundle(
+                output_path=inference_bundle_path,
+                model=model,
+                calibrator=calibrator,
+                threshold=threshold,
+                feature_columns=cols,
+                dataset_id=args.dataset_id,
+                dataset_sha256=dataset_sha256,
+                config_sha256=resolved_config_sha256,
+            )
 
         model_meta = {
             "arm_id": arm_id,
@@ -665,10 +1005,21 @@ def main(argv: list[str] | None = None) -> int:
             "threshold_info": bundle["threshold_info"],
             "calibrator": asdict(calibrator),
             "n_features": int(mat.shape[1]),
+            "ordered_feature_names": list(_candidate_model_feature_names(cols)),
+            "dataset_id": args.dataset_id,
+            "dataset_sha256": dataset_sha256,
+            "resolved_config_sha256": resolved_config_sha256,
         }
-        model_path = model_dir / f"{arm_id}.json"
+        model_meta["inference_bundle_path"] = inference_bundle_path.name
+        model_meta["inference_bundle_sha256"] = file_sha256(inference_bundle_path)
+        model_meta["model_artifact_type"] = (
+            "native_lightgbm_inference_bundle"
+            if isinstance(model, LightGBMBinaryClassifier)
+            else "native_logistic_inference_bundle"
+        )
         write_json_atomic(model_path, model_meta)
-        model_sha = file_sha256(model_path)
+        model_sha = file_sha256(inference_bundle_path)
+        model_artifacts[arm_id] = (inference_bundle_path, model_sha)
 
         for split_name, indices, y_vec, r_vec, w_vec, pids in (
             ("development_validation", dv_indices, y_dev, r_dev, w_dev, dev_pids),
@@ -759,6 +1110,8 @@ def main(argv: list[str] | None = None) -> int:
     pd.DataFrame(meta_result_rows).to_csv(out_dir / "meta_labeling_results.csv", index=False)
     write_json_atomic(out_dir / "calibration_manifest.json", calibration_manifest)
 
+    registered_evaluations: list[EvaluationLedgerInput] = []
+    pending_development_ledgers: list[tuple[Path, dict[str, Any]]] = []
     for split_role, mask, add_pols in (
         ("development_validation", dev_mask, dev_additional_policies),
         ("exposed_report_only", rep_mask, rep_additional_policies),
@@ -791,7 +1144,10 @@ def main(argv: list[str] | None = None) -> int:
             arm_dir = split_out / arm_id
             arm_dir.mkdir(parents=True, exist_ok=True)
             pd.DataFrame(payload.get("equity", [])).to_csv(arm_dir / "equity.csv", index=False)
-            pd.DataFrame(payload.get("trades", [])).to_csv(arm_dir / "trades.csv", index=False)
+            trade_events = payload.get("trade_fill_event_ledger")
+            if not isinstance(trade_events, pd.DataFrame):
+                raise ValueError(f"{arm_id} rollout did not return its trade event ledger")
+            trade_events.to_csv(arm_dir / "trades.csv", index=False)
             m_raw = payload.get("metrics", {})
             m = (
                 asdict(m_raw)
@@ -799,9 +1155,214 @@ def main(argv: list[str] | None = None) -> int:
                 else dict(m_raw)
             )
             summary_rows.append({"arm_id": arm_id, "split": split_role, **m})
+            evaluation_input = _registered_evaluation_input(
+                split_role, arm_id, arm_dir, payload, model_artifacts
+            )
+            if evaluation_input is not None:
+                registered_evaluations.append(evaluation_input)
+                pending_development_ledgers.append((evaluation_input.ledger_dir, payload))
         pd.DataFrame(summary_rows).to_csv(split_out / "supervised_account_summary.csv", index=False)
 
+    if registered_evaluations:
+        for ledger_input, (_ledger_dir, payload) in zip(
+            registered_evaluations, pending_development_ledgers, strict=True
+        ):
+            arm_id = ledger_input.window.rsplit("/", 1)[-1]
+            model_path, model_sha = model_artifacts[arm_id]
+            if model_sha != ledger_input.model_artifact_sha256:
+                raise ValueError(f"{arm_id} model artifact changed before registry publication")
+            _stage_registered_evaluation(
+                registry_blobs=registry_blobs,
+                evaluation_input=ledger_input,
+                payload=payload,
+                model_path=model_path,
+                expected_model_sha256=model_sha,
+                failure_progress=failure_progress,
+            )
+        rows = attempt_with_evaluation_ledgers_rows(
+            registry_blobs,
+            identity=run_identity,
+            attempt_number=args.attempt_number,
+            evaluations=registered_evaluations,
+            config_bytes=frozen_config_bytes,
+            code_identity=failure_progress.code_identity if failure_progress is not None else None,
+        )
+        publish_rows(registry_layout, "supervised_candidate_controls", rows)
+    else:
+        rows = attempt_rows(
+            registry_blobs,
+            identity=run_identity,
+            attempt_number=args.attempt_number,
+            engineering_status="succeeded",
+            config_bytes=frozen_config_bytes,
+            code_identity=failure_progress.code_identity if failure_progress is not None else None,
+        )
+        publish_rows(registry_layout, "supervised_candidate_controls", rows)
+
     return 0
+
+
+def _failure_context(argv: list[str] | None) -> argparse.Namespace:
+    """Parse registry and output arguments needed to retain a failed attempt."""
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--variant", default="setup_mtf_completed_history")
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--overrides", nargs="*", default=())
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--max-samples-per-split", type=int, default=6000)
+    parser.add_argument("--attempt-number", type=int, default=1)
+    parser.add_argument("--registry-root", type=Path, required=True)
+    parser.add_argument("--study-id", required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--dataset-id", required=True)
+    parser.add_argument("--protocol-sha256", required=True)
+    parser.add_argument("--label-contract-id", required=True)
+    parser.add_argument("--horizon-mapping-set-id", required=True)
+    values, _unknown = parser.parse_known_args(argv)
+    return values
+
+
+def _failure_config_bytes(args: argparse.Namespace) -> bytes:
+    """Bind the original config bytes and selection inputs for an early failure."""
+    try:
+        source_bytes = Path(args.config).read_bytes()
+    except OSError:
+        source_bytes = b""
+    envelope = json.dumps(
+        {
+            "schema": "qrl.supervised_failure_config.v2",
+            "source_config_sha256": hashlib.sha256(source_bytes).hexdigest(),
+            "variant": args.variant,
+            "overrides": list(args.overrides),
+            "seed": args.seed,
+            "max_samples_per_split": args.max_samples_per_split,
+            "study_id": args.study_id,
+            "run_id": args.run_id,
+            "dataset_id": args.dataset_id,
+            "protocol_sha256": args.protocol_sha256,
+            "label_contract_id": args.label_contract_id,
+            "horizon_mapping_set_id": args.horizon_mapping_set_id,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return envelope + b"\n" + source_bytes
+
+
+def main(
+    argv: list[str] | None = None,
+    *,
+    label_criterion: CandidateLabelCriterion | None = None,
+    horizon_mapping_resolver: Callable[[CandidateProposal], CandidateOutcomeHorizonMapping]
+    | None = None,
+) -> int:
+    """Run controls and retain a registered failure if computation raises.
+
+    Args:
+        argv: Command-line arguments without the program name.
+        label_criterion: Unsupported caller override; registered labels are always resolved.
+        horizon_mapping_resolver: Optional registered resolver forwarded to the implementation.
+
+    Returns:
+        ``0`` after the evaluation artifacts are written.
+
+    Raises:
+        Exception: Re-raises the original failure after best-effort attempt retention.
+    """
+    failure_progress = _FailureProgress()
+    context: argparse.Namespace | None = None
+    identity: RunIdentity | None = None
+    if label_criterion is None:
+        context = _failure_context(argv)
+        if context.attempt_number < 1:
+            raise ValueError("attempt-number must be a positive integer")
+        layout = RegistryLayout(context.registry_root)
+        blobs = BlobStore(layout.blobs)
+        con = open_registry(layout, blobs)
+        try:
+            identity = registered_run_identity(
+                con, study_id=context.study_id, run_id=context.run_id
+            )
+        finally:
+            con.close()
+        start_publication = record_run_attempt_started(
+            context.registry_root,
+            identity=identity,
+            attempt_number=context.attempt_number,
+            invocation_config_bytes=_failure_config_bytes(context),
+        )
+        start_event = start_publication.tables["run_attempt_events"][0]
+        failure_progress.code_identity = str(start_event["code_identity"])
+
+    try:
+        result = _main_impl(
+            argv,
+            label_criterion=label_criterion,
+            horizon_mapping_resolver=horizon_mapping_resolver,
+            failure_progress=failure_progress,
+        )
+    except Exception as exc:
+        if label_criterion is not None:
+            raise
+        try:
+            if context is None or identity is None:
+                raise RuntimeError("failed attempt has no registered lifecycle context")
+            layout = RegistryLayout(context.registry_root)
+            blobs = BlobStore(layout.blobs)
+            config_bytes = (
+                failure_progress.config_bytes
+                if failure_progress.config_bytes is not None
+                else _failure_config_bytes(context)
+            )
+            failure_reason = f"supervised evaluation failure: {type(exc).__name__}"
+            if failure_progress.committed_evaluations:
+                rows = attempt_with_evaluation_ledgers_rows(
+                    blobs,
+                    identity=identity,
+                    attempt_number=context.attempt_number,
+                    evaluations=tuple(failure_progress.committed_evaluations),
+                    config_bytes=config_bytes,
+                    code_identity=failure_progress.code_identity,
+                    engineering_status="failed",
+                    failure_reason=failure_reason,
+                )
+            else:
+                rows = attempt_rows(
+                    blobs,
+                    identity=identity,
+                    attempt_number=context.attempt_number,
+                    engineering_status="failed",
+                    config_bytes=config_bytes,
+                    code_identity=failure_progress.code_identity,
+                    failure_reason=failure_reason,
+                )
+            publish_rows(layout, "supervised_candidate_controls", rows)
+        except Exception as retention_error:
+            exc.add_note(f"failed to retain failed attempt: {type(retention_error).__name__}")
+        if context is not None and identity is not None:
+            try:
+                record_run_attempt_terminal(
+                    context.registry_root,
+                    identity=identity,
+                    attempt_number=context.attempt_number,
+                    engineering_status="failed",
+                    failure_reason=f"supervised evaluation failure: {type(exc).__name__}",
+                )
+            except Exception as lifecycle_error:
+                exc.add_note(
+                    f"failed to retain failed attempt lifecycle: {type(lifecycle_error).__name__}"
+                )
+        raise
+
+    if context is not None and identity is not None:
+        record_run_attempt_terminal(
+            context.registry_root,
+            identity=identity,
+            attempt_number=context.attempt_number,
+            engineering_status="succeeded",
+        )
+    return result
 
 
 if __name__ == "__main__":

@@ -31,6 +31,7 @@ def test_survival_smoke_checkpoint_excludes_runtime_training_hooks(
         "collect_rollouts",
         "_checkpoint_callback_root",
         "_pending_training_callback_states",
+        "_studio_resume_checkpoint",
     ]
 
 

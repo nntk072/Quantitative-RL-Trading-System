@@ -150,16 +150,17 @@ def compare_baseline(current: dict[str, Any], baseline: dict[str, Any]) -> list[
 
 
 def require_main_baseline(baseline_document: dict[str, Any]) -> None:
-    """Reject coverage floors that were not measured from the main branch.
+    """Reject coverage floors that were not measured from a protected main branch.
 
     Args:
         baseline_document: Parsed coverage baseline JSON. Its ``source_branch``
-            must be ``"main"``.
+            must be ``"main"`` or ``"main-native"``.
 
     Raises:
-        ValueError: If the baseline's ``source_branch`` is not ``"main"``.
+        ValueError: If the baseline's ``source_branch`` is not ``"main"`` or
+            ``"main-native"``.
     """
-    if baseline_document.get("source_branch") != "main":
+    if baseline_document.get("source_branch") not in {"main", "main-native"}:
         raise ValueError("coverage baseline must be captured from main")
 
 

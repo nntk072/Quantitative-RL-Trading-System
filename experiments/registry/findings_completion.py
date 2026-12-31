@@ -18,8 +18,8 @@ from pathlib import Path
 from artifacts.blobs import BlobStore
 from evaluation.metrics.study_findings import ResearchFinding
 
-from .publish import _artifact_row, publish_rows
-from .records import Publication, RegistryLayout
+from .publish import publish_rows
+from .records import Publication, RegistryLayout, _artifact_row
 
 FINDINGS_PRODUCER = "evaluation.metrics.study_findings"
 EVIDENCE_MEDIA_TYPE = "application/octet-stream"

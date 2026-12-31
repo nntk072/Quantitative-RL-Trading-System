@@ -35,7 +35,7 @@ if [[ ! -x "$venv/bin/python" ]]; then
       echo "ERROR: x86 venv not found at $venv — run: tools/setup-venv-x86" >&2
     fi
   else
-      echo "ERROR: aarch64 venv not found at $venv — run: tools/setup-venv (on aarch64)" >&2
+    echo "ERROR: aarch64 venv not found at $venv — run: tools/setup-venv (on aarch64)" >&2
   fi
   return 1 2>/dev/null || exit 1
 fi

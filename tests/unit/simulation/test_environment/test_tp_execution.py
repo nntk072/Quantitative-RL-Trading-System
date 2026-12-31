@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from types import SimpleNamespace
-from typing import Any
+from types import MethodType, SimpleNamespace
+from typing import Any, cast
 from unittest import mock
 
 import numpy as np
@@ -17,6 +17,7 @@ from tests.unit.simulation.test_environment._tp_mode_fixtures import (
     _make_tp_env,
 )
 from trading.execution.broker import Position
+from trading.execution.futures_profile import FuturesExecutionProfile
 from trading.positions import target_close_size
 
 
@@ -187,6 +188,76 @@ class TestTPExecution:
         )
 
         assert target_close_size(pos, 3, is_final=True) == pytest.approx(0.75)
+
+    def test_futures_partial_target_closes_whole_contracts_and_resizes_position(self) -> None:
+        env = _make_tp_env()
+        env.reset(seed=42)
+        env.asset_class = "futures"
+        env.broker.futures_execution_profile = cast(
+            FuturesExecutionProfile,
+            SimpleNamespace(
+                mapping=SimpleNamespace(contracts_per_lot_num=4, contracts_per_lot_den=1)
+            ),
+        )
+        position = Position(
+            direction=1,
+            size=0.75,
+            entry_price=100.0,
+            margin_used=0.0,
+            initial_size=0.75,
+            tp_initial_size=0.75,
+            futures_contracts=3,
+            futures_initial_contracts=3,
+            sl_price=99.0,
+            tp1_price=101.0,
+            tp2_price=102.0,
+            tp_lot_fractions=(0.34, 0.66),
+        )
+        env.position = position
+        closed_quantities: list[int] = []
+
+        def close_at_quote(
+            self: Any,
+            current: Position,
+            quote: tuple[float, float],
+            *,
+            contracts: int | None = None,
+            **_kwargs: Any,
+        ) -> tuple[float, float]:
+            closed = current.futures_contracts if contracts is None else contracts
+            closed_quantities.append(closed)
+            current.futures_contracts -= closed
+            current.size = current.futures_contracts / 4
+            return 0.0, quote[0]
+
+        with (
+            mock.patch.object(env, "_close_at_quote", MethodType(close_at_quote, env)),
+            mock.patch.object(
+                env, "_stamp_exit", MethodType(lambda self, _record, _fill: None, env)
+            ),
+        ):
+            env._check_sl_tp(
+                BarView(open=100.0, high=101.2, low=100.1, close=101.0, spread=0.0),
+                fill_bid=101.2,
+                fill_ask=101.2,
+            )
+
+            assert closed_quantities == [1]
+            assert position.futures_contracts == 2
+            assert position.size == pytest.approx(0.5)
+            assert position.tp_hit_mask == 1
+            assert position.tp2_price == 102.0
+
+            env._check_sl_tp(
+                BarView(open=100.0, high=100.2, low=98.8, close=99.0, spread=0.0),
+                fill_bid=98.8,
+                fill_ask=98.8,
+            )
+
+        assert closed_quantities == [1, 2]
+        assert position.futures_contracts == 0
+        assert position.size == 0.0
+        assert env.position is None
 
     def test_tick_ema_exit_uses_next_observed_bar_after_timestamp_gap(self) -> None:
         bars = _make_deterministic_bars()

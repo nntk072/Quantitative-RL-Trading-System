@@ -4,6 +4,8 @@ Metric functions summarize a chronological equity curve and trade ledger.
 The core performance record is framework-neutral; specialized helpers cover
 trade completion, return distributions, calibration, action diversity,
 matched comparisons, cost/reward attribution, and leakage diagnostics.
+`classification.py` provides weighted binary classification and calibration
+metrics independently of any supervised model implementation.
 
 Research inference lives beside the metrics. `inference.py` provides
 predeclared moving-block and paired-unit intervals, paired sign-flip tests,

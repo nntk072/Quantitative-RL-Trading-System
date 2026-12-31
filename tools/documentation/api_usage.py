@@ -293,7 +293,12 @@ def _function_return_types(
         if entry["kind"] == "class" and entry.get("source_module")
     }
     package_roots = _production_roots(root)
-    files = [path for package in package_roots for path in sorted((root / package).rglob("*.py"))]
+    files = [
+        path
+        for package in package_roots
+        for path in sorted((root / package).rglob("*.py"))
+        if not any(part in {"__pycache__", "node_modules", ".venv"} for part in path.parts)
+    ]
     results: dict[tuple[str, str], tuple[str, str]] = {}
     for path in files:
         try:
@@ -359,6 +364,8 @@ def _class_bases(
     result: dict[tuple[str, str], tuple[tuple[str, str], ...]] = {}
     for package in _production_roots(root):
         for path in sorted((root / package).rglob("*.py")):
+            if any(part in {"__pycache__", "node_modules", ".venv"} for part in path.parts):
+                continue
             try:
                 tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             except (OSError, SyntaxError, UnicodeDecodeError):
@@ -424,7 +431,12 @@ def collect_call_sites(root: Path = ROOT) -> dict[str, list[CallSite]]:
     BASE_CLASSES.clear()
     BASE_CLASSES.update(_class_bases(root, entries))
     package_roots = (*_production_roots(root), "tests")
-    files = [path for package in package_roots for path in sorted((root / package).rglob("*.py"))]
+    files = [
+        path
+        for package in package_roots
+        for path in sorted((root / package).rglob("*.py"))
+        if not any(part in {"__pycache__", "node_modules", ".venv"} for part in path.parts)
+    ]
     files.extend(
         path
         for path in sorted((root / "docs").rglob("*.ipynb"))
@@ -432,7 +444,7 @@ def collect_call_sites(root: Path = ROOT) -> dict[str, list[CallSite]]:
     )
     results: dict[str, list[CallSite]] = defaultdict(list)
     for path in files:
-        if "__pycache__" in path.parts:
+        if any(part in {"__pycache__", "node_modules", ".venv"} for part in path.parts):
             continue
         notebook_cells: list[tuple[int, int, int]] = []
         try:
@@ -775,6 +787,7 @@ def render_usage_pages(root: Path = ROOT) -> dict[Path, str]:
         "live": "Live runtime",
         "market_data": "Market data",
         "models": "Models",
+        "qrl": "QRL Studio & CLI",
         "simulation": "Simulation",
         "tools": "Tooling",
         "trading": "Trading",
@@ -793,6 +806,7 @@ def render_usage_pages(root: Path = ROOT) -> dict[Path, str]:
         "live": "runtime",
         "market_data": "data",
         "models": "models",
+        "qrl": "engineering",
         "simulation": "trading",
         "tools": "engineering",
         "trading": "trading",

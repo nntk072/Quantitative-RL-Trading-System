@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -14,19 +14,26 @@ from market_data.news.guard import NewsGuardConfig
 from market_data.transforms.sessions import session_reference_index
 from simulation.contracts import SimulationTransition
 from simulation.environment.diagnostics.errors import DebugStepError
-from trading.execution import COST_US100, CostModel
+from trading.execution import (
+    COST_US100,
+    CostModel,
+    FuturesExecutionProfile,
+    Position,
+    validate_execution_asset_class,
+)
 from trading.orders import pattern_context, validate_trade_patterns
 from trading.strategies import TradingStrategy
 
 from .actions.decoding import ActionDecodingMixin
 from .checkpoint_state import EnvironmentCheckpointStateMixin
 from .diagnostics.runtime import DiagnosticsRuntimeMixin
-from .entries.execution import EntryExecutionRuntimeMixin
+from .entries.execution import EntryExecutionRuntimeMixin, FuturesPendingOrderContext
 from .entries.lifecycle import EntryRuntimeMixin
 from .episode.initialization import InitializationRuntimeMixin
 from .episode.lifecycle import RESET_START_MODES, EpisodeRuntimeMixin
 from .episode.step import StepRuntimeMixin
 from .exits.execution import ExecutionRuntimeMixin
+from .futures_execution import FuturesSimulatorAccountTransition, FuturesVerifiedOrderInput
 from .market_access import MarketAccessMixin
 from .native_feature_block import build_native_feature_block
 from .observations.runtime import ObservationRuntimeMixin
@@ -127,6 +134,15 @@ class TradingEnv(
         equity_log_growth_scale: float = 100.0,
         equity_log_growth_peak_dd_weight: float = 0.5,
         equity_log_growth_daily_dd_weight: float = 1.0,
+        equity_log_growth_daily_room_weight: float = 0.0,
+        equity_log_growth_max_loss_room_weight: float = 0.0,
+        equity_log_growth_daily_room_start: float = 0.5,
+        equity_log_growth_daily_room_end: float = 0.8,
+        equity_log_growth_max_loss_room_start: float = 0.5,
+        equity_log_growth_max_loss_room_end: float = 0.8,
+        equity_log_growth_entry_friction_weight: float = 0.0,
+        equity_log_growth_entry_friction_free: int = 2,
+        equity_log_growth_realized_r_weight: float = 0.0,
         equity_log_growth_breach_penalty: float = -10.0,
         fixed_risk_usd: float = 0.0,
         risk_band_max_usd: float = 0.0,
@@ -178,6 +194,7 @@ class TradingEnv(
         bundle_data: Any | None = None,
         native_data_abi: bool = False,
         strict_research_eligibility: bool = False,
+        entry_not_before_index: int = 0,
         legacy_sequence_columns: bool | None = None,
         trading_policy: dict[str, Any] | None = None,
         feature_validity_channels: bool = False,
@@ -190,6 +207,14 @@ class TradingEnv(
         lot_step: float = 0.01,
         native_environment: bool = False,
         reset_start_mode: str = "first_bar",
+        asset_class: str = "non_futures",
+        futures_admission_provider: Callable[
+            [FuturesPendingOrderContext],
+            FuturesVerifiedOrderInput | None,
+        ]
+        | None = None,
+        instrument_symbol: str | None = None,
+        futures_execution_profile: FuturesExecutionProfile | None = None,
     ):
         """Initialize the trading environment through semantic runtime stages.
 
@@ -213,6 +238,7 @@ class TradingEnv(
             max_lot: Largest tradable size in lots.
             lot_step: Broker volume increment used for risk-based sizing.
             contract_size: Contract multiplier applied to size in PnL and risk.
+            asset_class: Configured asset class; futures require a complete execution profile.
             max_loss_per_trade_usd: Per-trade loss cap in account currency.
             dsr_eta: Adaptation rate of the differential Sharpe estimates.
             episodic: Whether the episode ends on account failure.
@@ -257,6 +283,7 @@ class TradingEnv(
             strategy_reward: Optional per-strategy alignment reward.
             strategy_weight: Weight of the strategy alignment reward.
             block_overnight: Block entries and holds across the session close.
+            entry_not_before_index: Bars before this index are warmup; no entries are taken there.
             eod_risk: Intraday and end-of-day risk-management settings.
             min_sl_atr_mult: Minimum stop distance as a multiple of ATR-5.
             min_sl_points: Minimum stop distance in price points.
@@ -269,6 +296,15 @@ class TradingEnv(
             equity_log_growth_scale: Scale of the equity log-growth reward.
             equity_log_growth_peak_dd_weight: R1 penalty per peak drawdown percentage point.
             equity_log_growth_daily_dd_weight: R1 penalty per daily drawdown percentage point.
+            equity_log_growth_daily_room_weight: Penalty weight for increases of the daily-loss room potential; zero disables it.
+            equity_log_growth_max_loss_room_weight: Penalty weight for increases of the maximum-loss room potential; zero disables it.
+            equity_log_growth_daily_room_start: Fraction of the daily-loss limit that may be used before the daily room penalty starts.
+            equity_log_growth_daily_room_end: Fraction of the daily-loss limit at which the daily room potential reaches one.
+            equity_log_growth_max_loss_room_start: Fraction of the maximum-loss limit that may be used before the max-loss room penalty starts.
+            equity_log_growth_max_loss_room_end: Fraction of the maximum-loss limit at which the max-loss room potential reaches one.
+            equity_log_growth_entry_friction_weight: Reward penalty per entry ordinal above the free entries within one session; zero disables entry friction.
+            equity_log_growth_entry_friction_free: Number of entries per session that carry no entry friction.
+            equity_log_growth_realized_r_weight: Nonnegative weight on the net R multiple realized on the step a trade closes; zero disables the term.
             equity_log_growth_breach_penalty: Negative R1 penalty for a new hard risk event.
             fixed_risk_usd: Dollar risk per trade in ``fixed`` risk mode.
             risk_band_max_usd: Dollar ceiling of the ``dollar_band`` risk coordinate.
@@ -329,6 +365,9 @@ class TradingEnv(
             feature_validity_channels: Whether to append per-feature finite-value masks.
             sequence_columns_override: Exact saved feature order for a bounded replay.
             observation_feature_allowlist: Exact ordered subset of policy input feature columns.
+            futures_admission_provider: Source-bound exact futures-order and account-policy provider.
+            instrument_symbol: Exact futures instrument passed to the admission provider.
+            futures_execution_profile: Explicit effective units, policy and simulator fill profile.
 
         Raises:
             ValueError: If server-side protective orders are not boolean or lack tick-only
@@ -340,10 +379,22 @@ class TradingEnv(
                 ``random_session`` is used without an episodic env. Component initializers
                 raise their own ``ValueError`` for invalid settings.
         """
+        self.asset_class = validate_execution_asset_class(
+            asset_class, futures_execution_profile=futures_execution_profile
+        )
+        if self.asset_class == "futures" and futures_admission_provider is None:
+            raise ValueError("futures runs require an exact futures admission provider")
+        self.futures_admission_provider = futures_admission_provider
+        self.futures_execution_profile = futures_execution_profile
+        self._futures_simulator_account_transition: FuturesSimulatorAccountTransition | None = None
+        self._pending_futures_closed_position: Position | None = None
+        self.instrument_symbol = instrument_symbol
         self._session_start = str(session_start)
         self._session_end = str(session_end)
         self._session_timezone = str(session_timezone)
         self._source_clock_model = str(source_clock_model)
+        # Bars before this index are warmup: no new entries are taken there (replay only).
+        self.entry_not_before_index = max(0, int(entry_not_before_index))
         self._initialize_market_source(bars, features, bundle_data, strict_research_eligibility)
         self.native_candidate_observation = bool(native_candidate_observation)
         self.native_feature_block: Any | None = None
@@ -371,6 +422,8 @@ class TradingEnv(
             max_loss_per_trade_usd,
             block_overnight,
             eod_risk,
+            self.asset_class,
+            self.futures_execution_profile,
         )
         self._initialize_risk_and_entry_controls(
             episodic,
@@ -440,6 +493,15 @@ class TradingEnv(
             equity_log_growth_scale,
             equity_log_growth_peak_dd_weight,
             equity_log_growth_daily_dd_weight,
+            equity_log_growth_daily_room_weight,
+            equity_log_growth_max_loss_room_weight,
+            equity_log_growth_daily_room_start,
+            equity_log_growth_daily_room_end,
+            equity_log_growth_max_loss_room_start,
+            equity_log_growth_max_loss_room_end,
+            equity_log_growth_entry_friction_weight,
+            equity_log_growth_entry_friction_free,
+            equity_log_growth_realized_r_weight,
             equity_log_growth_breach_penalty,
         )
         if trade_setup_actions and not resolved_strategy_actions:

@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import math
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,8 @@ from research_tools.simulation.evaluation.replay_candidate_proposal_outcomes imp
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from evaluation.candidate_execution import replay_candidate_proposal
+from evaluation.candidate_outcomes import CandidateOutcomeHorizonMapping
+from evaluation.candidate_proposals import CandidateProposal
 from evaluation.candidate_quote_coverage import CandidateQuoteCoverage
 from market_data.loading import build_tick_books
 
@@ -77,6 +80,9 @@ def audit_sample(
     proposal_dir: Path,
     coverage_dir: Path,
     outcome_dir: Path,
+    horizon_mapping_resolver: Callable[[CandidateProposal], CandidateOutcomeHorizonMapping]
+    | None = None,
+    bar_grid: pd.DatetimeIndex | None = None,
     per_stratum: int = 1,
 ) -> dict[str, Any]:
     """Audit a stratified sample of candidate outcomes by independently replaying it.
@@ -91,6 +97,8 @@ def audit_sample(
         outcome_dir: Training conditional-outcome packet holding ``outcome_manifest.json`` and
             ``conditional_outcomes.parquet``. Its manifest must reference the proposal
             manifest and the source files it was replayed from.
+        horizon_mapping_resolver: Registry lookup returning a proposal-bound horizon mapping.
+        bar_grid: Complete M1 timestamp index used by the registered mappings.
         per_stratum: Rows sampled from each stratum. Must be positive.
 
     Returns:
@@ -107,6 +115,8 @@ def audit_sample(
     """
     if per_stratum <= 0:
         raise ValueError("per_stratum must be positive")
+    if horizon_mapping_resolver is None or bar_grid is None:
+        raise ValueError("registered horizon mapping and complete M1 bar grid are required")
     _verify_packet(proposal_dir)
     _verify_packet(coverage_dir)
     _verify_packet(outcome_dir)
@@ -179,7 +189,8 @@ def audit_sample(
             stop_choice=str(row["stop_choice"]),
             target_choice=str(row["target_choice"]),
             observed_until=cutoff,
-            exit_horizon=session_close,
+            horizon_mapping=horizon_mapping_resolver(proposal),
+            bar_grid=bar_grid,
             max_quote_wait_ms=int(execution["max_quote_wait_ms"]),
             randomized_fill_latency_ms=float(execution["randomized_fill_latency_ms"]),
             limit_require_trade_through=bool(execution.get("limit_require_trade_through", False)),

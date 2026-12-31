@@ -15,6 +15,7 @@ api_paths:
 - artifacts/identity.py
 - artifacts/integrity.py
 - artifacts/inventory.py
+- artifacts/executed_code.py
 - artifacts/layout.py
 - artifacts/manifest.py
 - artifacts/promotion.py
@@ -25,7 +26,22 @@ api_paths:
 - artifacts/typed_manifests.py
 - artifacts/checkpoint_resume.py
 - artifacts/plot_sources.py
+- research_tools/artifacts/evidence/audit_checkpoint_frame_bundle_parity.py
+- artifacts/invariants.py
 caller_paths:
+- tests/integration/evaluation/test_candidate_outcome_replay.py
+- tests/integration/evaluation/test_supervised_candidate_controls.py
+- tests/unit/integrations/databento/test_stream.py
+- integrations/databento/historical.py
+- integrations/databento/stream.py
+- experiments/tracking/dvc_adapter.py
+- experiments/tracking/mlflow_adapter.py
+- experiments/tracking/optuna_adapter.py
+- tests/unit/experiments/test_tracking_adapters.py
+- tests/unit/experiments/test_candidate_label_contract_registry.py
+- tests/unit/experiments/test_baseline_promotion_publication.py
+- tests/unit/integrations/databento/test_historical.py
+- tests/unit/artifacts/test_checkpoint_receipt_schema.py
 - tests/unit/artifacts/test_plot_sources.py
 - tests/unit/tooling/test_qrl_plot_report.py
 - tests/unit/evaluation/test_reanalysis_validation.py
@@ -56,6 +72,7 @@ caller_paths:
 - experiments/registry/findings_completion.py
 - experiments/registry/projection.py
 - experiments/registry/publish.py
+- experiments/registry/baseline_promotion.py
 - experiments/registry/queries.py
 - experiments/registry/records.py
 - experiments/registry/reports.py
@@ -64,6 +81,7 @@ caller_paths:
 - experiments/runs/cache_failure_recovery.py
 - experiments/runs/checkpoint_lineage.py
 - experiments/runs/execution.py
+- experiments/runs/promotion.py
 - experiments/runs/identity_migration.py
 - experiments/runs/reporting.py
 - experiments/runs/state_store.py
@@ -93,6 +111,8 @@ caller_paths:
 - tests/unit/artifacts/test_artifact_lifecycle.py
 - tests/unit/artifacts/test_artifact_mirror.py
 - tests/unit/artifacts/test_artifact_promotion.py
+- tests/integration/parity/test_result_registry_registered_promotion_caller.py
+- tests/unit/models/test_action_schema_sb3_roundtrip.py
 - tests/unit/artifacts/test_artifact_promotion_statistical_gate.py
 - tests/unit/artifacts/test_artifact_store_offline.py
 - tests/unit/artifacts/test_checkpoint_durability_coverage.py
@@ -110,6 +130,7 @@ caller_paths:
 - tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/evaluation/test_checkpoint_reanalysis_edge_contracts.py
 - tests/unit/artifacts/test_checkpoint_resume_receipts.py
+- tests/unit/artifacts/test_executed_code.py
 - tests/unit/evaluation/test_evaluation_manifest.py
 - tests/unit/evaluation/test_pbo.py
 - tests/unit/evaluation/test_ledger_engine_blobs.py
@@ -159,11 +180,43 @@ caller_paths:
 - tests/unit/training/test_data_stage_remaining_contracts.py
 - training/runner/training.py
 - training/runner/data_stage.py
+- tests/unit/research/test_checkpoint_bundle_parity.py
+- evaluation/promoted_feature_admission.py
+- experiments/runs/task_controller.py
+- features/expressions.py
+- features/promoted.py
+- market_data/catalog.py
+- market_data/dataset_sql.py
+- market_data/loading/verified_sources.py
+- simulation/environment/shared_bundle.py
+- tests/unit/qrl/test_studio_admission.py
+- tests/unit/qrl/test_studio_chart_replay.py
+- tests/unit/qrl/test_studio_datasets.py
+- tests/unit/qrl/test_studio_feature_lab.py
+- tests/unit/qrl/test_studio_governance.py
+- tests/unit/qrl/test_studio_jobs.py
+- tests/unit/qrl/test_studio_market_calendar.py
+- tests/unit/qrl/test_studio_market_depth.py
+- tests/unit/qrl/test_studio_paper_store.py
+- tests/unit/qrl/test_studio_replay_events.py
+- tests/unit/qrl/test_studio_research_contracts.py
+- tests/unit/qrl/test_studio_research_workspace.py
+- tests/unit/qrl/test_studio_risk.py
+- tests/unit/qrl/test_studio_security.py
+- tests/unit/qrl/test_studio_source_edits.py
+- tests/unit/qrl/test_studio_tickets.py
+- tests/unit/qrl/test_studio_training_plan.py
+- tests/unit/qrl/test_studio_v5_platform.py
+- training/configuration/studio_checkpoint.py
+- tests/unit/artifacts/test_atomic_checkpoint_locks.py
+- tests/unit/evaluation/test_promoted_feature_admission.py
+- tests/unit/features/test_promoted_expressions.py
 source_scopes:
   - {path: artifacts/integrity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/identity.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/dataset_fingerprint.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/executed_code.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/layout.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/checkpoint_resume.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/plot_sources.py, study_ids: [artifacts.identity_and_atomic_storage]}
@@ -183,6 +236,7 @@ source_scopes:
   - {path: artifacts/safetensors_format.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/typed_manifests.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/stage_verify.py, study_ids: [artifacts.identity_and_atomic_storage]}
+  - {path: artifacts/invariants.py, study_ids: [artifacts.identity_and_atomic_storage]}
 config_paths: []
 test_paths: [tests/unit/artifacts]
 studies:

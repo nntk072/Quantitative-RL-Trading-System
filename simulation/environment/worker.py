@@ -8,7 +8,7 @@ from omegaconf import OmegaConf
 
 from decisioning.observations import OBSERVATION_SCHEMA_REPEATED_PAYOUT
 from market_data.news.guard import news_guard_config
-from trading.execution import CostModel, min_sl_points_floor
+from trading.execution import CostModel, min_sl_points_floor, validate_execution_asset_class
 from trading.policy import resolve_trading_policy_mapping
 from trading.strategies import BaselineStrategy, DistributionStrategy, PO3IFVGStrategy
 
@@ -135,6 +135,8 @@ def cost_model(config: dict[str, Any]) -> CostModel:
     Returns:
         Cost assumptions for spread, slippage, commission, and point size.
     """
+    asset_class = str(_block(config, "data").get("asset_class", "non_futures"))
+    validate_execution_asset_class(asset_class)
     costs = _block(config, "costs")
     primary = str(_block(config, "data").get("primary", "US100.cash"))
     spread_key = "spread_us500" if "US500" in primary else "spread_us100"
@@ -181,6 +183,9 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
             "bundle workers with VAE require the separately approved latent-table phase"
         )
     cfg = dict(spec.config)
+    asset_class = validate_execution_asset_class(
+        str(_block(cfg, "data").get("asset_class", "non_futures"))
+    )
     env = _block(cfg, "env")
     features = _block(cfg, "features")
     risk = _block(cfg, "risk")
@@ -279,6 +284,7 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         obs_window=int(env.get("obs_window", 60)),
         initial_balance=float(account.get("initial_balance", 100_000.0)),
         cost_model=cost_model(cfg),
+        asset_class=asset_class,
         guardrail_kwargs=guardrail_kwargs,
         risk_frac_range=risk_frac_range,
         rr_ratio_range=rr_ratio_range,
@@ -293,7 +299,9 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         # The step cap bounds training episodes only; evaluation covers the whole split.
         max_episode_steps=max_episode_steps(cfg) if spec.episodic else None,
         episodic=spec.episodic,
-        reset_start_mode=reset_start_mode(cfg, episodic=spec.episodic and not spec.evaluation),
+        reset_start_mode=reset_start_mode(
+            cfg, episodic=spec.episodic and (not spec.evaluation or spec.sampled_starts)
+        ),
         continuous_actions=spec.algo == "sac",
         use_sweep_reward=spec.reward == "sweep",
         strategy=strategy,
@@ -349,6 +357,31 @@ def make_bundle_env(spec: EnvSpec) -> TradingEnv:
         equity_log_growth_scale=float(env.get("equity_log_growth_scale", 100.0)),
         equity_log_growth_peak_dd_weight=float(env.get("equity_log_growth_peak_dd_weight", 0.5)),
         equity_log_growth_daily_dd_weight=float(env.get("equity_log_growth_daily_dd_weight", 1.0)),
+        equity_log_growth_daily_room_weight=float(
+            env.get("equity_log_growth_daily_room_weight", 0.0)
+        ),
+        equity_log_growth_max_loss_room_weight=float(
+            env.get("equity_log_growth_max_loss_room_weight", 0.0)
+        ),
+        equity_log_growth_daily_room_start=float(
+            env.get("equity_log_growth_daily_room_start", 0.5)
+        ),
+        equity_log_growth_daily_room_end=float(env.get("equity_log_growth_daily_room_end", 0.8)),
+        equity_log_growth_max_loss_room_start=float(
+            env.get("equity_log_growth_max_loss_room_start", 0.5)
+        ),
+        equity_log_growth_max_loss_room_end=float(
+            env.get("equity_log_growth_max_loss_room_end", 0.8)
+        ),
+        equity_log_growth_entry_friction_weight=float(
+            env.get("equity_log_growth_entry_friction_weight", 0.0)
+        ),
+        equity_log_growth_entry_friction_free=int(
+            env.get("equity_log_growth_entry_friction_free", 2)
+        ),
+        equity_log_growth_realized_r_weight=float(
+            env.get("equity_log_growth_realized_r_weight", 0.0)
+        ),
         equity_log_growth_breach_penalty=float(env.get("equity_log_growth_breach_penalty", -10.0)),
         fixed_risk_usd=float(env.get("fixed_risk_usd", 0.0)),
         risk_band_max_usd=float(env.get("risk_band_max_usd", 0.0)),

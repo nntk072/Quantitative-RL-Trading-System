@@ -18,7 +18,10 @@ from experiments.registry import projection, publish, queries
 from experiments.registry.catalog import METRIC_CATALOG
 from experiments.registry.projection import open_registry, rebuild_registry
 from experiments.registry.publish import (
+    EvaluationLedgerInput,
     _metric_value,
+    attempt_rows,
+    attempt_with_evaluation_ledgers_rows,
     attempt_with_evaluation_rows,
     merge_rows,
     plan_rows,
@@ -31,6 +34,7 @@ from experiments.registry.records import (
     normalize_row,
     parse_publication,
     publication_from_rows,
+    store_publication,
 )
 from experiments.registry.schema import PUBLICATION_SCHEMA, TABLE_BY_NAME
 from tests.integration.parity import result_registry_support as support
@@ -101,7 +105,7 @@ def test_an_outcome_without_any_evaluation_is_refused(tmp_path: Path) -> None:
         ledger_artifacts=lambda _rows: [],
         metrics=lambda _rows: [],
     )
-    with pytest.raises(RegistryIntegrityError, match="has an outcome but no evaluation"):
+    with pytest.raises(RegistryIntegrityError, match="evaluations require not_evaluated"):
         rebuild_registry(layout, BlobStore(layout.blobs))
 
 
@@ -227,6 +231,214 @@ def test_evaluation_rows_refuse_empty_identity_and_mismatched_ledgers(
         attempt_with_evaluation_rows(blobs, **kwargs)
 
 
+def test_model_artifact_digest_joins_published_evaluation_attempt_and_ledger(
+    tmp_path: Path,
+) -> None:
+    layout = RegistryLayout(tmp_path / "reg")
+    work = tmp_path / "work"
+    work.mkdir()
+    plan, _ = support.publish_study(layout, work)
+    run_identity = plan.runs[0].identity
+    blobs = BlobStore(layout.blobs)
+    model_ref = blobs.put_bytes(b"synthetic-model-bundle", media_type="application/octet-stream")
+    ledger_dir = support.write_scenario(tmp_path / "joined-ledger", "complete")
+    for media_type in ("   ", "application"):
+        with pytest.raises(ValueError, match="media_type must be a type/subtype token"):
+            attempt_with_evaluation_rows(
+                blobs,
+                identity=run_identity,
+                attempt_number=2,
+                ledger_dir=ledger_dir,
+                window=WINDOW,
+                config_bytes=b"x: model-identity\n",
+                code_identity=CODE,
+                model_artifact_sha256=model_ref.sha256,
+                model_artifact_media_type=media_type,
+            )
+    rows = attempt_with_evaluation_rows(
+        blobs,
+        identity=run_identity,
+        attempt_number=2,
+        ledger_dir=ledger_dir,
+        window=WINDOW,
+        config_bytes=b"x: model-identity\n",
+        code_identity=CODE,
+        model_artifact_sha256=model_ref.sha256,
+    )
+    publish_rows(layout, "model-artifact-join", rows)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        joined = con.execute(
+            "SELECT e.model_artifact_sha256, r.run_id, a.attempt_id, e.ledger_identity, "
+            "ar.sha256, la.evaluation_id FROM evaluations e "
+            "JOIN run_attempts a ON a.attempt_id = e.attempt_id "
+            "JOIN run_specs r ON r.run_id = a.run_id "
+            "JOIN artifact_refs ar ON ar.sha256 = e.model_artifact_sha256 "
+            "JOIN ledger_artifacts la ON la.evaluation_id = e.evaluation_id "
+            "WHERE e.model_artifact_sha256 = ?",
+            [model_ref.sha256],
+        ).fetchall()
+    finally:
+        con.close()
+    assert joined
+    assert all(row[0] == model_ref.sha256 and row[1] == run_identity.run_id for row in joined)
+    assert all(row[2].endswith("/attempt-002") and row[4] == model_ref.sha256 for row in joined)
+    assert all(row[3] == evaluate_episode_ledger(ledger_dir).ledger_identity for row in joined)
+
+
+def test_multiple_registered_arm_evaluations_share_one_attempt_and_keep_artifact_identity(
+    tmp_path: Path,
+) -> None:
+    layout = RegistryLayout(tmp_path / "reg")
+    work = tmp_path / "work"
+    work.mkdir()
+    plan, _ = support.publish_study(layout, work)
+    run_identity = plan.runs[0].identity
+    blobs = BlobStore(layout.blobs)
+    con = open_registry(layout, blobs)
+    try:
+        canonical_identity = queries.registered_run_identity(
+            con, study_id=support.STUDY, run_id=run_identity.run_id
+        )
+        with pytest.raises(RegistryIntegrityError, match="exact study/run membership"):
+            queries.registered_run_identity(
+                con, study_id="unregistered-study", run_id=run_identity.run_id
+            )
+    finally:
+        con.close()
+    assert canonical_identity == run_identity
+    model_a = blobs.put_bytes(b"multi-arm-test-model-a", media_type="application/octet-stream")
+    model_b = blobs.put_bytes(b"multi-arm-test-model-b", media_type="application/octet-stream")
+    ledger_a = support.write_scenario(tmp_path / "ledger-a", "complete")
+    ledger_b = support.write_scenario(tmp_path / "ledger-b", "no_trade")
+
+    rows = attempt_with_evaluation_ledgers_rows(
+        blobs,
+        identity=run_identity,
+        attempt_number=2,
+        evaluations=(
+            EvaluationLedgerInput(
+                ledger_dir=ledger_a,
+                window="development_validation/arm-a",
+                model_artifact_sha256=model_a.sha256,
+            ),
+            EvaluationLedgerInput(
+                ledger_dir=ledger_b,
+                window="development_validation/arm-b",
+                model_artifact_sha256=model_b.sha256,
+            ),
+        ),
+        config_bytes=config_bytes("shared", 1),
+        code_identity=CODE,
+    )
+    assert len(rows["run_attempts"]) == 1
+    assert len(rows["evaluations"]) == 2
+    assert rows["run_attempts"][0]["scientific_outcome"] == "mixed"
+    assert {row["status"] for row in rows["evaluations"]} == {"complete", "no_trade"}
+    assert {row["model_artifact_sha256"] for row in rows["evaluations"]} == {
+        model_a.sha256,
+        model_b.sha256,
+    }
+    publish_rows(layout, "multi-arm-model-artifact-join", rows)
+
+    partial_rows = attempt_with_evaluation_ledgers_rows(
+        blobs,
+        identity=run_identity,
+        attempt_number=3,
+        evaluations=(
+            EvaluationLedgerInput(
+                ledger_dir=ledger_a,
+                window="development_validation/arm-a",
+                model_artifact_sha256=model_a.sha256,
+            ),
+        ),
+        config_bytes=config_bytes("shared", 1),
+        code_identity=CODE,
+        engineering_status="failed",
+        failure_reason="second arm ledger could not be staged",
+    )
+    assert partial_rows["run_attempts"][0]["engineering_status"] == "failed"
+    assert partial_rows["run_attempts"][0]["scientific_outcome"] == "complete"
+    publish_rows(layout, "partial-multi-arm-failure", partial_rows)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        joined = con.execute(
+            "SELECT DISTINCT e.metric_window, e.model_artifact_sha256, e.ledger_identity, "
+            "a.attempt_id FROM evaluations e "
+            "JOIN run_attempts a ON a.attempt_id = e.attempt_id "
+            "JOIN artifact_refs ar ON ar.sha256 = e.model_artifact_sha256 "
+            "JOIN ledger_artifacts la ON la.evaluation_id = e.evaluation_id "
+            "WHERE a.run_id = ? AND a.attempt_number = ? "
+            "AND e.model_artifact_sha256 IN (?, ?) "
+            "ORDER BY e.metric_window",
+            [run_identity.run_id, 2, model_a.sha256, model_b.sha256],
+        ).fetchall()
+        failed_attempt = con.execute(
+            "SELECT engineering_status, scientific_outcome, failure_reason "
+            "FROM run_attempts WHERE attempt_id = ?",
+            [partial_rows["run_attempts"][0]["attempt_id"]],
+        ).fetchone()
+        failed_evaluations = con.execute(
+            "SELECT metric_window FROM evaluations WHERE attempt_id = ? ORDER BY metric_window",
+            [partial_rows["run_attempts"][0]["attempt_id"]],
+        ).fetchall()
+    finally:
+        con.close()
+    assert len(joined) == 2
+    assert [row[0] for row in joined] == [
+        "development_validation/arm-a",
+        "development_validation/arm-b",
+    ]
+    assert {row[1] for row in joined} == {model_a.sha256, model_b.sha256}
+    assert len({row[3] for row in joined}) == 1
+    assert failed_attempt == (
+        "failed",
+        "complete",
+        "second arm ledger could not be staged",
+    )
+    assert failed_evaluations == [("development_validation/arm-a",)]
+
+
+def test_registered_failed_attempt_is_retained_without_an_evaluation(tmp_path: Path) -> None:
+    layout = RegistryLayout(tmp_path / "reg")
+    work = tmp_path / "work"
+    work.mkdir()
+    plan, _ = support.publish_study(layout, work)
+    identity = plan.runs[0].identity
+    blobs = BlobStore(layout.blobs)
+
+    rows = attempt_rows(
+        blobs,
+        identity=identity,
+        attempt_number=3,
+        engineering_status="failed",
+        config_bytes=config_bytes("shared", 1),
+        code_identity=CODE,
+        failure_reason="synthetic pre-ledger validation failure",
+    )
+    publish_rows(layout, "registered-pre-ledger-failure", rows)
+    rebuild_registry(layout, blobs)
+    con = open_registry(layout, blobs)
+    try:
+        retained = con.execute(
+            "SELECT engineering_status, scientific_outcome, failure_reason "
+            "FROM run_attempts WHERE attempt_id = ?",
+            [rows["run_attempts"][0]["attempt_id"]],
+        ).fetchall()
+        evaluation_row = con.execute(
+            "SELECT count(*) FROM evaluations WHERE attempt_id = ?",
+            [rows["run_attempts"][0]["attempt_id"]],
+        ).fetchone()
+        assert evaluation_row is not None
+        evaluations = evaluation_row[0]
+    finally:
+        con.close()
+    assert retained == [("failed", "not_evaluated", "synthetic pre-ledger validation failure")]
+    assert evaluations == 0
+
+
 def test_an_unavailable_metric_keeps_its_reason_and_a_missing_one_has_none(tmp_path: Path) -> None:
     record = evaluate_episode_ledger(support.write_scenario(tmp_path / "ledger", "complete"))
     assert record.metrics is not None
@@ -315,6 +527,25 @@ def test_publication_builder_refuses_an_empty_producer_and_unknown_tables() -> N
         publication_from_rows("", {"datasets": []})
     with pytest.raises(RegistryIntegrityError, match="unknown registry table"):
         publication_from_rows("worker", {"nonexistent": []})
+
+
+def test_publish_rows_accepts_a_publication_stored_before_the_writer_raised(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout = RegistryLayout(tmp_path / "reg")
+    store = store_publication
+
+    def store_then_raise(target: RegistryLayout, publication: Any) -> None:
+        store(target, publication)
+        raise OSError("writer acknowledgement lost")
+
+    monkeypatch.setattr(publish, "store_publication", store_then_raise)
+
+    result = publish.publish_rows(layout, "ambiguous-store", {})
+
+    publication_files = list_publication_files(layout)
+    assert len(publication_files) == 1
+    assert publication_files[0][1].read_bytes() == result.to_bytes()
 
 
 def _document_bytes(body: dict[str, Any]) -> tuple[bytes, str]:
@@ -484,6 +715,7 @@ def test_a_boolean_column_refuses_a_number() -> None:
                 "evaluation_id": "e" * 64,
                 "attempt_id": f"{RESUME_ID}/attempt-001",
                 "ledger_identity": "b" * 64,
+                "model_artifact_sha256": None,
                 "engine_version": "engine",
                 "metric_definition_version": "metrics",
                 "metric_window": "holdout",

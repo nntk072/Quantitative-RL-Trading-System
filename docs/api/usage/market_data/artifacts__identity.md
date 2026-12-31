@@ -46,22 +46,23 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_inventory_reports_kind_owner_size_and_hash_without_changing_the_tree`](../../../../tests/unit/artifacts/test_artifact_inventory.py#L67)
+2. [test fixture: `test_registered_evaluation_input_is_development_only_and_binds_arm_model`](../../../../tests/integration/evaluation/test_supervised_candidate_controls.py#L258)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-# … caller setup omitted …
-
-    assert _snapshot(root) == before
-    metrics = _entry(inventory, "candidate-v1/payload/metrics.json")
-    assert metrics.kind == "file"
-    assert metrics.size == (artifact / "payload" / "metrics.json").stat().st_size
-    assert metrics.sha256 == file_sha256(artifact / "payload" / "metrics.json")
-    assert metrics.owner_uid == os.getuid()
-    assert metrics.owner_gid == os.getgid()
-    assert metrics.symlink_target is None
-    assert metrics.dangling is False and metrics.escapes_root is False
+def test_registered_evaluation_input_is_development_only_and_binds_arm_model(
+    tmp_path: Path,
+) -> None:
+    model_path = tmp_path / "arm.inference.json"
+    model_path.write_bytes(b"synthetic inference bundle")
+    model_sha = file_sha256(model_path)
+    payload = {
+        "equity": pd.Series([100.0, 101.0]),
+        "trade_fill_event_ledger": pd.DataFrame(columns=["type", "position_complete"]),
+        "evaluation": {
+            "initial_balance": 100.0,
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

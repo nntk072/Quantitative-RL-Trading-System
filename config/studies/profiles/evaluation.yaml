@@ -1,6 +1,10 @@
 module_id: evaluation
-source_roots: [evaluation, research_tools/evaluation]
+source_roots:
+- evaluation
+- research_tools/evaluation
+- research_tools/simulation/evaluation/replay_candidate_proposal_outcomes.py
 api_paths:
+- evaluation/reporting/stage_equity_figure.py
 - evaluation/period_role.py
 - evaluation/metrics/calibration.py
 - evaluation/metrics/candle_quality.py
@@ -20,6 +24,7 @@ api_paths:
 - evaluation/plotting/shared/labels.py
 - evaluation/plotting/shared/review_pdf.py
 - evaluation/plotting/shared/schematic.py
+- evaluation/reanalysis/behaviour_identity.py
 - evaluation/reanalysis/checkpoint.py
 - evaluation/__init__.py
 - evaluation/candidate_eligibility.py
@@ -27,9 +32,13 @@ api_paths:
 - evaluation/candidate_expectancy.py
 - evaluation/candidate_outcomes.py
 - evaluation/candidate_proposals.py
+- evaluation/candidate_proposal.py
 - evaluation/candidate_quote_coverage.py
+- evaluation/ledger/reconciliation.py
 - evaluation/cli.py
 - evaluation/contracts.py
+- evaluation/reporting/learning_diagnostics.py
+- evaluation/reporting/stage_summary.py
 - evaluation/supervised_controls.py
 - evaluation/metrics/__init__.py
 - evaluation/metrics/bootstrap.py
@@ -97,6 +106,7 @@ api_paths:
 - evaluation/reporting/trade_setup_plots.py
 - evaluation/rollout/baseline_signal_actions.py
 - evaluation/rollout/episode_rollout.py
+- evaluation/rollout/sampled_episodes.py
 - evaluation/rollout/matched_setup_baselines.py
 - evaluation/rollout/provider.py
 - evaluation/rollout/random_eligible_setup.py
@@ -104,7 +114,9 @@ api_paths:
 - evaluation/rollout/trained_policy_rollout.py
 - evaluation/plotting/interactive_performance.py
 - evaluation/rollout/technical_rule_setup.py
+- evaluation/trade_ideas/__init__.py
 - evaluation/trade_ideas/costs.py
+- evaluation/trade_ideas/stop_geometry.py
 - evaluation/trade_ideas/descriptions.py
 - evaluation/trade_ideas/gate.py
 - evaluation/trade_ideas/outcomes.py
@@ -128,8 +140,27 @@ api_paths:
 - evaluation/reanalysis/ledger_reanalysis.py
 - evaluation/rollout/decision_tape.py
 - evaluation/rollout/ledger_episode.py
+- research_tools/evaluation/evaluation/run_baseline_eval.py
+- research_tools/evaluation/evaluation/run_candidate_expectancy.py
+- research_tools/evaluation/evaluation/run_supervised_candidate_controls.py
+- research_tools/evaluation/evidence/synthesize_campaign_results.py
+- evaluation/promoted_feature_admission.py
 caller_paths:
+- tests/integration/evaluation/test_supervised_candidate_controls.py
+- experiments/tracking/optuna_adapter.py
+- tests/integration/evaluation/test_shadow_action_tape_replay.py
+- tests/unit/evaluation/test_stage_equity_figure.py
+- tests/unit/training/test_seed_runtime_validation_folder.py
+- tests/unit/evaluation/test_learning_diagnostics.py
+- tests/unit/evaluation/test_reanalysis_behaviour_identity.py
+- tests/unit/evaluation/test_reanalysis_tf32_emulation.py
+- tests/unit/evaluation/test_stage_summary.py
+- tests/unit/training/test_stage_evaluation.py
+- training/runner/run_assets_stage.py
+- training/runner/stage_evaluation.py
 - tests/integration/evaluation/test_figure_set_manifest.py
+- tests/integration/evaluation/test_reanalysis_recorded_outcomes.py
+- tests/integration/evaluation/test_stage_summary_run_artifacts.py
 - tests/unit/evaluation/test_arm_diagnostics.py
 - tests/unit/evaluation/test_dataset_profile.py
 - tests/unit/evaluation/test_figure_manifest.py
@@ -146,7 +177,9 @@ caller_paths:
 - tests/unit/evaluation/test_review_pdf.py
 - tests/unit/evaluation/test_publication_figures.py
 - tests/unit/evaluation/test_trade_idea_summary.py
+- tests/unit/evaluation/test_trade_idea_figures.py
 - tests/unit/evaluation/test_trade_ideas_costs.py
+- tests/unit/evaluation/test_trade_ideas_stop_geometry.py
 - tests/unit/evaluation/test_trade_ideas_gate.py
 - tests/unit/evaluation/test_trade_ideas_report.py
 - tests/unit/evaluation/test_trade_ideas_settings.py
@@ -187,6 +220,7 @@ caller_paths:
 - tests/unit/evaluation/test_overlay_events_remaining_contracts.py
 - tests/unit/evaluation/test_account_state_trace_reconciliation_remaining_contracts.py
 - tests/unit/evaluation/test_episode_rollout_contracts.py
+- tests/unit/evaluation/test_sampled_episodes.py
 - experiments/variants/variant_ablation_runner.py
 - tests/integration/backtest/test_account_transition_parity.py
 - tests/integration/backtest/test_agent_selected_entry_execution.py
@@ -210,6 +244,7 @@ caller_paths:
 - tests/unit/evaluation/test_candidate_eligibility.py
 - tests/unit/evaluation/test_candidate_execution.py
 - tests/unit/evaluation/test_candidate_expectancy.py
+- tests/unit/research_tools/test_candidate_expectancy_mapping.py
 - tests/unit/evaluation/test_candidate_outcomes.py
 - tests/unit/evaluation/test_candidate_proposals.py
 - tests/unit/evaluation/test_candidate_quote_coverage.py
@@ -325,6 +360,19 @@ caller_paths:
 - tests/unit/training/test_study_design_gate_cli.py
 - tools/documentation/evidence_index/build.py
 - training/configuration/study_design_gate.py
+- tests/research/test_candidate_outcome_independent_arithmetic.py
+- tests/unit/evaluation/test_baseline_eval_strategy_catalog.py
+- tests/unit/research/test_synthesize_campaign_results.py
+- tests/unit/configuration/test_data_split_sections.py
+- tests/unit/training/test_seed_runner_evaluate_stages.py
+- tests/unit/qrl/test_studio_admission.py
+- tests/unit/qrl/test_studio_research_contracts.py
+- tests/unit/qrl/test_studio_research_workspace.py
+- training/configuration/promoted_features.py
+- training/configuration/studio_checkpoint.py
+- training/runner/feature_preparation.py
+- tests/unit/evaluation/test_promoted_feature_admission.py
+- tests/unit/evaluation/test_trade_idea_outcomes.py
 source_scopes:
   - {path: evaluation/metrics, study_ids: [evaluation.metrics_and_inference, evaluation.cohorts_and_baseline_matching, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons, evaluation.research_statistics_preregistration]}
   - {path: evaluation/rollout, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value, evaluation.primary_value_vs_no_trade, evaluation.secondary_matched_comparisons]}
@@ -339,6 +387,8 @@ source_scopes:
   - {path: evaluation/candidate_proposal.py, study_ids: [evaluation.candidate_geometry_value]}
   - {path: evaluation/candidate_proposals.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
   - {path: evaluation/candidate_quote_coverage.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.candidate_geometry_value]}
+  - {path: research_tools/simulation/evaluation/replay_candidate_proposal_outcomes.py, study_ids: [evaluation.candidate_geometry_value]}
+  - {path: research_tools/evaluation/evaluation/run_supervised_candidate_controls.py, study_ids: [evaluation.candidate_geometry_value]}
   - {path: evaluation/period_role.py, study_ids: [evaluation.provenance_and_checkpoint_reanalysis]}
   - {path: evaluation/contracts.py, study_ids: [evaluation.metrics_and_inference]}
   - {path: evaluation/supervised_controls.py, study_ids: [evaluation.cohorts_and_baseline_matching, evaluation.secondary_matched_comparisons]}
@@ -348,20 +398,21 @@ source_scopes:
   - {path: evaluation/ledger/fingerprint.py, study_ids: [evaluation.retained_ledger_storage_and_reanalysis]}
   - {path: evaluation/reanalysis/ledger_reanalysis.py, study_ids: [evaluation.retained_ledger_storage_and_reanalysis]}
   - {path: evaluation/ledger, study_ids: [evaluation.metrics_and_inference, evaluation.reporting_and_exports]}
+  - {path: evaluation/promoted_feature_admission.py, study_ids: [evaluation.provenance_and_checkpoint_reanalysis]}
 config_paths: [config/base/default.yaml, config/research/research_output_contract.yaml, config/research/representation_study.yaml]
 test_paths: [tests/unit/evaluation, tests/integration/evaluation]
 studies:
   - id: evaluation.metrics_and_inference
     type: code_check
     question: Are metric sources, estimands, pairing, uncertainty, multiplicity, and valid outcome states explicit?
-    source_paths: [evaluation/metrics/performance.py, evaluation/metrics/matched_comparison.py, evaluation/metrics/bootstrap.py]
-    checks: [tests/unit/evaluation/test_metrics.py, tests/unit/evaluation/test_matched_comparison.py, tests/unit/training/test_seed_runtime_additional_coverage.py]
+    source_paths: [evaluation/metrics/performance.py, evaluation/metrics/classification.py, evaluation/metrics/matched_comparison.py, evaluation/metrics/bootstrap.py]
+    checks: [tests/unit/evaluation/test_metrics.py, tests/unit/evaluation/test_supervised_controls.py, tests/unit/evaluation/test_matched_comparison.py, tests/unit/training/test_seed_runtime_additional_coverage.py]
     outputs: [metric_and_inference_check]
   - id: evaluation.cohorts_and_baseline_matching
     type: code_check
     question: Do baselines and treatments use the same timestamps, candidate cohort, execution model, and account limits?
-    source_paths: [evaluation/rollout/episode_rollout.py, evaluation/rollout/trained_policy_rollout.py]
-    checks: [tests/unit/evaluation/test_rollout.py, tests/unit/evaluation/test_baseline_eval_strategy_catalog.py]
+    source_paths: [evaluation/rollout/episode_rollout.py, evaluation/rollout/sampled_episodes.py, evaluation/rollout/trained_policy_rollout.py]
+    checks: [tests/unit/evaluation/test_rollout.py, tests/unit/evaluation/test_sampled_episodes.py, tests/unit/evaluation/test_baseline_eval_strategy_catalog.py]
     outputs: [cohort_and_baseline_check]
   - id: evaluation.provenance_and_checkpoint_reanalysis
     type: code_check
@@ -379,7 +430,7 @@ studies:
     type: empirical
     question: After candidate proposal, outcome, censoring, quote-coverage, and purge contracts pass, does explicit price geometry add decision value beyond the existing setup-class representation?
     acceptance: Candidate proposals and outcomes are causal, censoring and local quote gaps remain explicit, and the matched control and treatment complete the registered paths; any positive claim requires a pre-outcome multiplicity rule and a paired interval whose lower bound exceeds zero, otherwise report no demonstrated value.
-    source_paths: [evaluation/candidate_proposal.py, evaluation/candidate_proposals.py, evaluation/candidate_outcomes.py, evaluation/candidate_quote_coverage.py, scripts/research/analysis/features/candidate_geometry_support.py, scripts/research/analysis/evidence/analyze_paired_seed_results.py]
+    source_paths: [evaluation/candidate_proposal.py, evaluation/candidate_proposals.py, evaluation/candidate_outcomes.py, evaluation/candidate_quote_coverage.py, research_tools/simulation/evaluation/replay_candidate_proposal_outcomes.py, research_tools/evaluation/evaluation/run_supervised_candidate_controls.py, scripts/research/analysis/features/candidate_geometry_support.py, scripts/research/analysis/evidence/analyze_paired_seed_results.py]
     checks: [tests/research/test_candidate_geometry_support.py, tests/research/test_candidate_event_cardinality_register.py, tests/unit/evaluation/test_rollout.py]
     outputs: [candidate_support_and_coverage, proposal_outcome_censoring_ledger, matched_geometry_comparison]
     prerequisites: [market_data.raw_data_quality_and_coverage, features.prefix_causality_and_fit_scope, simulation.tick_execution_accounting_parity, training.full_path_survival_qualification]

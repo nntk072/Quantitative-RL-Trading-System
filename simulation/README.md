@@ -19,6 +19,13 @@ The package does not define PPO or SAC, own reusable neural networks, build
 market features, or connect to a broker. Those responsibilities belong to
 `learning/`, `models/`, `features/`, and `integrations/` respectively.
 
+Futures closes require an explicit identified `FuturesDepthBook` and order
+arrival timestamp at the execution adapter. The adapter sweeps finite bid depth
+for long exits and ask depth for short exits, retains IOC partial fills as a
+residual position, and passes exact level fills to broker accounting. Missing,
+stale, unavailable, or mismatched depth fails closed; the simulator does not
+invent a passive queue or obtain depth from a provider on its own.
+
 ## Components
 
 | Area | Role |

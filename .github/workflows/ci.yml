@@ -48,6 +48,35 @@ jobs:
           profile: bootstrap
       - run: ./tools/check security-secrets
 
+  language-quality:
+    name: Language quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned language analyzers
+        run: |
+          python -m pip install shellcheck-py==0.12.0.1 yamllint==1.38.0 sqlfluff==4.6.1 check-jsonschema==0.40.0
+          mkdir -p "$RUNNER_TEMP/language-bin"
+          curl -fsSL --retry 2 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/language-bin" actionlint
+          curl -fsSL --retry 2 https://github.com/hadolint/hadolint/releases/download/v2.20.0/hadolint-linux-x86_64 -o "$RUNNER_TEMP/language-bin/hadolint"
+          echo "dd80566ef40c34262073b2a01cef83e1d7c7aabafcc389723cc8e2d8a1688c3a  $RUNNER_TEMP/language-bin/hadolint" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/language-bin/hadolint"
+          curl -fsSL --retry 2 https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_amd64 -o "$RUNNER_TEMP/language-bin/shfmt"
+          echo "d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea  $RUNNER_TEMP/language-bin/shfmt" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/language-bin/shfmt"
+          echo "$RUNNER_TEMP/language-bin" >> "$GITHUB_PATH"
+      - name: Check shell, YAML, workflows, Docker and PostgreSQL
+        run: |
+          bash tools/quality/check_languages.sh
+          check-jsonschema --builtin-schema vendor.github-workflows .github/workflows/*.yml
+      - name: Verify language analyzers reject invalid input
+        run: bash tools/quality/test_language_detectors.sh
+
   quality:
     needs: dependency-lock
     runs-on: ubuntu-latest
@@ -57,6 +86,82 @@ jobs:
         with:
           profile: dev
       - run: ./tools/check quality
+
+  python-compatibility:
+    name: Python compatibility / ${{ matrix.python }}
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.17"
+      - name: Test locked dependencies and Python contracts
+        run: |
+          uv sync --frozen --extra dev --python "${{ matrix.python }}"
+          uv run --no-sync python -m pytest -q tests/unit/tooling/test_ci_gates.py tests/unit/qrl/test_studio_model_checkpoints.py tests/unit/trading/test_cash_hold.py
+
+  postgres-integration:
+    name: PostgreSQL integration and restore
+    needs: dependency-lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qrl
+          # Disposable service on the isolated hosted runner.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: qrl_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qrl -d qrl_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGDSN: postgresql://qrl@127.0.0.1:5432/qrl_ci
+      QRL_LOCAL_POSTGRES_ADMIN_DSN: postgresql://qrl@127.0.0.1:5432/qrl_ci
+      QRL_ENABLE_LOCAL_POSTGRES_RESTORE: "1"
+      OMP_NUM_THREADS: "1"
+      CUDA_VISIBLE_DEVICES: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.0
+      - name: Install PostgreSQL test dependencies
+        run: uv sync --frozen --extra dev --extra db-test
+      - name: Build native binding and install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+          /usr/lib/postgresql/16/bin/pg_dump --version
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          PYO3_PYTHON="$PWD/.venv/bin/python" cargo build --locked -p qrl-native
+          cp target/debug/libqrl_native.so "$RUNNER_TEMP/qrl_native.so"
+          echo "PYTHONPATH=$RUNNER_TEMP:$PWD" >> "$GITHUB_ENV"
+      - name: Verify database contracts without skips
+        run: |
+          uv run --no-sync python -m pytest -q tests/integration/live/test_control_plane_postgres.py tests/integration/live/test_control_plane_postgres_restore.py tests/integration/framework/test_paper_scenario.py --junitxml="$RUNNER_TEMP/postgres.xml"
+          python - "$RUNNER_TEMP/postgres.xml" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).findall(".//testcase")
+          required = ("test_control_plane_postgres", "test_control_plane_postgres_restore", "test_paper_scenario")
+          assert all(any(name in case.get("classname", "") for case in cases) for name in required), "Missing database test module"
+          assert not any(case.find("skipped") is not None for case in cases), "Database tests must not skip"
+          PY
 
   docs:
     needs: dependency-lock
@@ -134,10 +239,23 @@ jobs:
           if ! command -v cargo-deny >/dev/null; then
             cargo install cargo-deny --version 0.22.2 --locked
           fi
+          if ! command -v cargo-hack >/dev/null; then
+            curl -fsSL --retry 2 https://github.com/taiki-e/cargo-hack/releases/download/v0.6.48/cargo-hack-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/cargo-hack.tar.gz"
+            echo "45c033a88668a4ed9b38505c8ac13c60797d4db7a82a9eee240b4fb57c556eb9  $RUNNER_TEMP/cargo-hack.tar.gz" | sha256sum -c -
+            mkdir -p "$HOME/.cargo/bin"
+            tar -xzf "$RUNNER_TEMP/cargo-hack.tar.gz" -C "$HOME/.cargo/bin" cargo-hack
+          fi
       - name: Run mandatory Rust checks
         env:
           RUST_QUALITY_REPORT_PATH: ${{ runner.temp }}/rust-quality.json
         run: python3 -m tools.quality.rust_ci check
+      - uses: ./.github/actions/qrl-environment
+        if: steps.rust-scope.outputs.has_rust == 'true'
+        with:
+          profile: dev
+      - name: Build and test native Python binding
+        if: steps.rust-scope.outputs.has_rust == 'true'
+        run: uv run --no-sync python -m tools.quality.native_python_ci
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -157,7 +275,7 @@ jobs:
           - shard: simulation-config
             paths: tests/unit/simulation tests/unit/configuration
           - shard: features-and-contracts
-            paths: tests/unit/features tests/unit/decisioning tests/unit/artifacts tests/unit/research_tools tests/unit/tooling
+            paths: tests/unit/features tests/unit/decisioning tests/unit/artifacts tests/unit/research_tools tests/unit/tooling tests/unit/qrl
           - shard: training-data
             paths: tests/unit/training tests/unit/market_data tests/unit/research
           - shard: trading-and-experiments
@@ -363,9 +481,260 @@ jobs:
           profile: dev
       - run: ./tools/check training-smoke
 
+  studio-frontend:
+    name: Studio frontend build & CDN check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: qrl/studio/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+          cache: "npm"
+          cache-dependency-path: qrl/studio/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run lint:styles
+      - run: npm run lint:html
+      - run: npm run test:coverage
+      - run: npm run build
+      - name: Verify Studio bundle manifest
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("../static/dist").resolve()
+          manifest = json.loads((root / "bundle-manifest.json").read_text())
+          version = json.loads(Path("package.json").read_text())["version"]
+          assert manifest["schema"] == 1 and manifest["version"] == version
+          assert "index.html" in manifest["files"]
+          for name, digest in manifest["files"].items():
+              path = (root / name).resolve()
+              assert path.is_relative_to(root) and path.is_file(), name
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
+          PY
+      - name: Verify zero external CDN URLs in bundled dist
+        run: |
+          if grep -rnE 'https?://(cdn\.|unpkg\.|fonts\.googleapis|cdnjs)' ../static/dist/; then
+            echo "ERROR: External CDN URL detected in bundled Studio dist!" >&2
+            exit 1
+          fi
+          echo "ZERO EXTERNAL CDN URLS"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify Studio assets in Python wheel
+        run: |
+          python -m pip install "hatchling>=1.27"
+          python -m pip wheel --no-deps --no-build-isolation "$GITHUB_WORKSPACE" -w "$RUNNER_TEMP/studio-wheel"
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          wheel, = (Path(os.environ["RUNNER_TEMP"]) / "studio-wheel").glob("*.whl")
+          prefix = "qrl/studio/static/dist/"
+          with ZipFile(wheel) as archive:
+              manifest = json.loads(archive.read(prefix + "bundle-manifest.json"))
+              assert "index.html" in manifest["files"]
+              for name, digest in manifest["files"].items():
+                  assert hashlib.sha256(archive.read(prefix + name)).hexdigest() == digest, name
+          PY
+
+  studio-models:
+    name: Studio PPO and SAC checkpoint contracts
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      CUDA_VISIBLE_DEVICES: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
+      - run: uv run --no-sync pytest tests/unit/qrl/test_studio_model_checkpoints.py tests/unit/qrl/test_studio_training_plan.py tests/unit/qrl/test_studio_admission.py
+
+  studio-browser:
+    name: Studio offline browser recovery
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+          cache: "npm"
+          cache-dependency-path: qrl/studio/frontend/package-lock.json
+      - name: Build Studio
+        working-directory: qrl/studio/frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Verify Linux launcher and installed CLI
+        run: |
+          bash -n scripts/start_studio.sh
+          uv run --no-sync python tools/studio_launcher_check.py
+      - name: Install browser fixture
+        run: |
+          npm install --prefix "$RUNNER_TEMP/studio-browser" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/studio-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Verify offline recovery and lifecycle
+        run: |
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/studio-browser/node_modules/playwright"
+          uv run --no-sync python -m tools.studio_browser_offline --playwright-module "$PLAYWRIGHT_MODULE"
+          uv run --no-sync python -m tools.studio_browser_soak --seconds 12 --interval 1 --tick-ms 500 --ticks-per-burst 1 --playwright-module "$PLAYWRIGHT_MODULE"
+      - name: Verify Studio workflows and accessibility
+        run: |
+          set -o pipefail
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/studio-browser/node_modules/playwright"
+          uv run --no-sync python -m tools.studio_browser_workflow --output "$RUNNER_TEMP/studio-evidence/workflow" --playwright-module "$PLAYWRIGHT_MODULE"
+          uv run --no-sync python -m tools.studio_browser_accessibility --playwright-module "$PLAYWRIGHT_MODULE" | tee "$RUNNER_TEMP/studio-evidence/accessibility.json"
+          uv run --no-sync python -m tools.studio_browser_accessibility --contrast-audit --playwright-module "$PLAYWRIGHT_MODULE" | tee "$RUNNER_TEMP/studio-evidence/contrast.json"
+      - name: Measure Studio browser performance
+        run: |
+          set -o pipefail
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/studio-browser/node_modules/playwright"
+          uv run --no-sync python -m tools.studio_browser_performance --playwright-module "$PLAYWRIGHT_MODULE" | tee "$RUNNER_TEMP/studio-evidence/performance.json"
+      - name: Upload Studio browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-browser-evidence
+          path: ${{ runner.temp }}/studio-evidence
+          if-no-files-found: warn
+
+  studio-browser-engines:
+    name: Studio browser engine compatibility
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+      - name: Build Studio
+        working-directory: qrl/studio/frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Check portable interactions across browser engines
+        run: |
+          npm install --prefix "$RUNNER_TEMP/studio-engines" --no-save --ignore-scripts playwright@1.66.1
+          module="$RUNNER_TEMP/studio-engines/node_modules/playwright"
+          node "$module/cli.js" install --with-deps chromium firefox webkit
+          for engine in chromium firefox webkit; do
+            uv run --no-sync python -m tools.studio_browser_workflow --engine "$engine" --output "$RUNNER_TEMP/studio-engines/$engine" --playwright-module "$module"
+          done
+
+  studio-windows:
+    name: Studio Windows launcher
+    needs: dependency-lock
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+          cache: npm
+          cache-dependency-path: qrl/studio/frontend/package-lock.json
+      - name: Analyze the PowerShell launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force -AllowClobber
+          # The launcher intentionally writes user-facing status to the host.
+          $settings = @{ ExcludeRules = @('PSAvoidUsingWriteHost') }
+          $issues = @(Invoke-ScriptAnalyzer -Path scripts/start_studio.ps1 -Settings $settings -Severity Error,Warning)
+          $issues | Format-Table -AutoSize | Out-String | Write-Output
+          if ($issues.Count -gt 0) { exit 1 }
+          $invalid = @(Invoke-ScriptAnalyzer -ScriptDefinition 'Write-Output test' -IncludeRule PSAvoidUsingWriteHost)
+          $control = @(Invoke-ScriptAnalyzer -ScriptDefinition 'Write-Host test' -IncludeRule PSAvoidUsingWriteHost)
+          if ($invalid.Count -ne 0 -or $control.Count -eq 0) { exit 1 }
+      - name: Parse the PowerShell launcher
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          $path = (Resolve-Path scripts/start_studio.ps1).Path
+          [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+      - name: Build the Studio bundle
+        working-directory: qrl/studio/frontend
+        run: |
+          npm.cmd ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run build
+      - name: Install a clean CPU environment
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pip install .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m pip check
+      - name: Verify the installed launcher and CLI
+        run: |
+          .\.venv\Scripts\python.exe tools/studio_launcher_check.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\.venv\Scripts\qrl.exe --help
+
+  studio-container:
+    name: Studio container build and startup
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify the Studio container
+        run: |
+          docker build --file deploy/studio/Dockerfile --tag qrl-studio-ci .
+          container=$(docker run --detach --network none --env QRL_STUDIO_PORT=18080 --env QRL_STUDIO_API_TOKEN=studio-ci-fixture-token-0123456789abcdef --env QRL_STUDIO_PUBLIC_ORIGIN=http://127.0.0.1:18080 qrl-studio-ci)
+          trap 'docker rm --force "$container" >/dev/null' EXIT
+          docker exec "$container" python tools/studio_launcher_check.py --probe-url http://127.0.0.1:18080
+
+  rithmic-offline:
+    name: Rithmic offline protocol fixtures
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
+      - name: Install locked broker clients
+        run: uv sync --frozen --extra dev --extra broker-providers
+      - name: Verify the SDK and offline order fixtures
+        run: |
+          uv run --no-sync python -c 'import async_rithmic, google.protobuf'
+          uv run --no-sync python -c 'import asyncio; loop=asyncio.new_event_loop(); asyncio.set_event_loop(loop); import ib_async; assert not ib_async.IB().isConnected(); loop.close(); asyncio.set_event_loop(None)'
+          uv run --no-sync python -m pytest -q tests/unit/integrations/rithmic tests/unit/integrations/ibkr
+
   ci-success:
     if: always()
-    needs: [dependency-lock, security-deps, security-secrets, quality, docs, architecture, graph-quality, contracts, rust-quality, unit, build-smoke, integration, coverage-report, parity, training-smoke]
+    needs: [dependency-lock, language-quality, security-deps, security-secrets, quality, python-compatibility, postgres-integration, docs, architecture, graph-quality, contracts, rust-quality, unit, build-smoke, integration, coverage-report, parity, training-smoke, studio-frontend, studio-models, studio-browser, studio-browser-engines, studio-windows, studio-container, rithmic-offline]
     runs-on: ubuntu-latest
     steps:
       - name: Require all semantic gates

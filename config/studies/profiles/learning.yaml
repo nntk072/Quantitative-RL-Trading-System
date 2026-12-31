@@ -1,6 +1,7 @@
 module_id: learning
 source_roots: [learning, research_tools/learning]
 api_paths:
+- learning/rl/policy_architecture.py
 - learning/__init__.py
 - learning/contracts.py
 - learning/rl/__init__.py
@@ -30,7 +31,10 @@ api_paths:
 - learning/self_supervised/vae_pre_ny.py
 - learning/supervised/reference.py
 - learning/rl/checkpoint_runtime.py
+- research_tools/learning/benchmarks/measure_ppo_throughput.py
+- research_tools/learning/benchmarks/profile_env_step.py
 caller_paths:
+- tests/unit/learning/test_policy_architecture.py
 - tests/unit/learning/test_update_guards.py
 - tests/unit/learning/test_hybrid_rollout_contracts.py
 - tests/unit/learning/test_vector_environment_factory_contracts.py
@@ -38,6 +42,7 @@ caller_paths:
 - tests/unit/learning/test_hybrid_distribution_contracts.py
 - tests/unit/learning/test_lagrangian_callback_config_boundaries.py
 - tests/unit/learning/test_environment_adapter_coverage.py
+- training/runner/seed.py
 - evaluation/reanalysis/sb3_checkpoint_backend.py
 - experiments/runs/checkpoint_lineage.py
 - tests/architecture/test_public_imports.py
@@ -63,6 +68,7 @@ caller_paths:
 - tests/unit/learning/test_learning_callbacks_coverage.py
 - tests/unit/learning/test_learning_contracts.py
 - tests/unit/learning/test_learning_callbacks_coverage.py
+- tests/unit/learning/test_reapply_run_device_policy.py
 - tests/unit/learning/test_rl_edge_contracts.py
 - tests/unit/learning/test_rl_agent_additional_runtime_contracts.py
 - tests/unit/learning/test_learning_supervised_reference.py
@@ -115,6 +121,13 @@ caller_paths:
 - tests/unit/learning/test_ppo_training_resume.py
 - tests/unit/artifacts/test_checkpoint_resume_receipts.py
 - tests/unit/learning/test_checkpoint_runtime.py
+- tests/integration/test_measure_ppo_throughput.py
+- tests/unit/research_tools/test_profile_env_step.py
+- tests/unit/qrl/test_studio_admission.py
+- tests/unit/qrl/test_studio_model_checkpoints.py
+- tests/unit/qrl/test_studio_training_diagnostics.py
+- tests/unit/qrl/test_studio_training_plan.py
+- tests/unit/learning/test_agent_action_contracts.py
 source_scopes:
   - {path: learning/rl, study_ids: [learning.ppo_action_probability_contract, learning.sac_action_replay_and_budget, learning.seed_resume_and_fit_identity, learning.agent_factory_and_action_schema]}
   - {path: learning/supervised, study_ids: [learning.auxiliary_target_isolation]}

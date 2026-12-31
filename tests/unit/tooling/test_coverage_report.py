@@ -116,11 +116,15 @@ def test_coverage_packages_keep_nested_training_paths_separate() -> None:
     assert coverage["packages"]["training"]["files"] == 1
 
 
-def test_main_coverage_gate_rejects_a_non_main_baseline() -> None:
-    require_main_baseline({"source_branch": "main"})
+@pytest.mark.parametrize("branch", ["main", "main-native"])
+def test_main_coverage_gate_accepts_protected_baselines(branch: str) -> None:
+    require_main_baseline({"source_branch": branch})
 
+
+@pytest.mark.parametrize("branch", ["feature/refactor", "", None])
+def test_main_coverage_gate_rejects_a_non_main_baseline(branch: str | None) -> None:
     with pytest.raises(ValueError, match="captured from main"):
-        require_main_baseline({"source_branch": "feature/refactor"})
+        require_main_baseline({"source_branch": branch})
 
 
 def test_coverage_report_main_accepts_existing_product_gaps_at_main_baseline(

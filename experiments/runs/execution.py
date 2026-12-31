@@ -10,7 +10,6 @@ import argparse
 import contextlib
 import csv
 import datetime as dt
-import fcntl
 import hashlib
 import json
 import math
@@ -65,6 +64,10 @@ from compute.slurm.worker_resources import (
 from compute.slurm.worker_resources import (
     worker_node_resources as worker_node_resources,
 )
+from compute.slurm.worker_resources import (
+    write_resource_summary as write_resource_summary,
+)
+from experiments.registry.records import RegistryLayout
 from experiments.registry.run_completion import record_run_completion
 from experiments.runs.artifact_validation import (
     hash_run_artifacts as hash_run_artifacts,
@@ -135,7 +138,9 @@ from experiments.runs.state_store import (
 from experiments.runs.state_store import (
     validate_inputs as validate_inputs,
 )
-from training.configuration.variant_registry import EffectiveVariant
+from experiments.tracking.errors import TrackingError
+from experiments.tracking.mlflow_adapter import MlflowProjectionClient, project_run
+from training.configuration.variant_registry import EffectiveVariant, attempt_key
 
 VARIANT_WORKER_MODULE = "experiments.runs.variant_worker"
 RESOURCE_SAMPLER_SCRIPT = ROOT / "compute" / "slurm" / "resources.py"
@@ -173,6 +178,7 @@ __all__ = [
     "runtime_metadata",
     "sample_resources",
     "plan_worker_capacity",
+    "project_run",
     "sha256_file",
     "STOP",
     "utc",
@@ -281,11 +287,14 @@ def normalize_experiment_run_config_overrides(value: Any) -> dict[str, Experimen
             normalized[key] = raw_value
         elif isinstance(raw_value, str) and key in {
             "data.datasets.training.start_date",
+            "data.datasets.validation.start_date",
             "data.datasets.testing.start_date",
             "data.split.train_start",
             "data.split.train_end",
             "data.split.test_start",
             "data.split.test_end",
+            "data.split.validation_start",
+            "data.split.validation_end",
             "evaluation.development_start",
             "evaluation.development_end",
         }:
@@ -441,7 +450,11 @@ def load_experiment_run_data_profile(profile: Any) -> dict[str, ExperimentRunOve
     return normalize_experiment_run_config_overrides(flattened)
 
 
-def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str]:
+# Validation-section window: null keeps the run to its testing window only.
+_OPTIONAL_SPLIT_KEYS = frozenset({"validation_start", "validation_end"})
+
+
+def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str | None]:
     """Validate the run-specific train and test dates against the base split schema.
 
     Args:
@@ -461,9 +474,12 @@ def normalize_experiment_run_split(value: Any, base_split: Any) -> dict[str, str
         raise ValueError("experiment run split must use exactly the base configuration fields")
 
     parsed: dict[str, dt.date] = {}
-    normalized: dict[str, str] = {}
+    normalized: dict[str, str | None] = {}
     for key in base_split:
         raw_date = value[key]
+        if raw_date is None and key in _OPTIONAL_SPLIT_KEYS:
+            normalized[key] = None
+            continue
         if not isinstance(raw_date, str):
             raise ValueError("invalid chronological experiment run split: dates must be ISO text")
         try:
@@ -834,10 +850,14 @@ def _print_dry_run_summary(
     )
 
 
-def main() -> int:
+def main(*, tracking_client: MlflowProjectionClient | None = None) -> int:
     """Parse the experiment-run command line, validate the schedule, and run its worker jobs.
 
     With ``--dry-run``, the resolved plan is printed and the function returns before any worker starts.
+
+    Args:
+        tracking_client: Optional caller-provided metadata projection client. The canonical local registry is
+            published first; projection failures are logged without changing the run outcome.
 
     Returns:
         ``1`` when the run was stopped or any job did not succeed; otherwise ``0``.
@@ -1009,6 +1029,10 @@ def main() -> int:
     estimated_per_worker = {4: 12, 8: 19, 16: 35, 32: 67, 64: 132}.get(args.n_envs)
     if args.data_source == "bundle" and args.n_envs == 64:
         estimated_per_worker = 30
+    # shortcut: measured 3-worker job RAM peak was 38 GiB (about 8 GiB per added worker), so 8 GiB
+    # per worker allows five workers in a 128 GiB job; re-measure from resources.csv before raising.
+    if args.data_source == "bundle" and args.n_envs == 16:
+        estimated_per_worker = 8
     if estimated_per_worker is None and not args.test_worker:
         raise ValueError("n-envs not benchmarked for memory: choose 4,8,16,32,64")
     if not worker_nodes and memory_limit_bytes and estimated_per_worker and not args.test_worker:
@@ -1022,9 +1046,11 @@ def main() -> int:
     )
     out = experiment_run_artifacts.root
     experiment_run_artifacts.ensure_controller_directories()
+    from artifacts.atomic import lock_file_handle
+
     lock = experiment_run_artifacts.controller_lock.open("w")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        lock_file_handle(lock, non_blocking=True)
     except BlockingIOError:
         raise RuntimeError("another controller owns this experiment run") from None
     archived_bootstrap = archive_initial_checkpoints(out, initial_checkpoints)
@@ -1594,6 +1620,14 @@ def main() -> int:
             expected_wall_seconds=int(args.timesteps) if args.timesteps else 3600,
         )
         dag_bridge.open()
+    base_config = (
+        yaml.safe_load((ROOT / "config" / "base" / "default.yaml").read_text(encoding="utf-8"))
+        or {}
+    )
+    resources_cfg = dict(base_config.get("resources") or {})
+    resource_sampling = bool(resources_cfg.get("enabled", True))
+    resource_interval = float(resources_cfg.get("sample_interval_seconds", 30))
+    resource_started = time.monotonic()
     last_sample = 0.0
     stop_sent = False
     stop_deadline: float | None = None
@@ -1669,7 +1703,7 @@ def main() -> int:
             effective_variant = registry_variants.get(key)
             if effective_variant is not None:
                 try:
-                    record_run_completion(
+                    publication = record_run_completion(
                         out / "registry",
                         effective=effective_variant,
                         identity=effective_variant.run_identity(int(job["seed"])),
@@ -1696,6 +1730,38 @@ def main() -> int:
                             "reason": str(exc),
                         },
                     )
+                else:
+                    if tracking_client is not None:
+                        attempt_id = attempt_key(
+                            effective_variant.run_identity(int(job["seed"])),
+                            int(job["attempts"]),
+                        )
+                        try:
+                            project_run(
+                                tracking_client,
+                                RegistryLayout(out / "registry"),
+                                publication.digest(),
+                                attempt_id,
+                            )
+                        except (TrackingError, OSError, ValueError) as exc:
+                            tracking_error = f"{type(exc).__name__}: {exc}"
+                            job["tracking_error"] = tracking_error
+                            try:
+                                record(
+                                    events,
+                                    {
+                                        "event": "tracking_projection_failed",
+                                        "key": key,
+                                        "attempt": job["attempts"],
+                                        "reason": tracking_error,
+                                    },
+                                )
+                            except OSError as log_error:
+                                print(
+                                    "WARNING: tracking projection failed and its event could not be recorded: "
+                                    f"{log_error}",
+                                    flush=True,
+                                )
             if success:
                 experiment_run_artifacts.completion_marker(key).touch()
                 if dag_bridge is not None:
@@ -1738,8 +1804,15 @@ def main() -> int:
             )
             del running[key]
             snapshot()
-        if not worker_nodes and time.monotonic() - last_sample >= 30:
-            sample_resources(experiment_run_artifacts.log("resources.csv"))
+        if (
+            resource_sampling
+            and not worker_nodes
+            and time.monotonic() - last_sample >= resource_interval
+        ):
+            sample_resources(
+                experiment_run_artifacts.log("resources.csv"),
+                started_monotonic=resource_started,
+            )
             last_sample = time.monotonic()
         if dag_bridge is not None and not STOP:
             dag_bridge.step()
@@ -1759,6 +1832,9 @@ def main() -> int:
                 os.killpg(sampler_proc.pid, signal.SIGKILL)
                 sampler_proc.wait()
         sampler_log_handle.close()
+    resources_csv = experiment_run_artifacts.log("resources.csv")
+    if resource_sampling and resources_csv.is_file():
+        write_resource_summary(resources_csv)
     if args.benchmark:
         elapsed = max(time.monotonic() - started_time, 0.001)
         with experiment_run_artifacts.report("benchmarks.csv").open(

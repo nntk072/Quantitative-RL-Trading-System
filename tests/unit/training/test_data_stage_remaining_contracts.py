@@ -286,3 +286,73 @@ def test_read_only_feature_cache_pins_artifacts_and_requires_a_cache_hit(
     assert observed["cache_required"] is True
     assert prepared.feature_cache_hash == "frozen-feature-identity"
     assert prepared.feature_cache_materialized is False
+
+
+@pytest.mark.parametrize(
+    ("case", "message"),
+    [
+        ("unknown_mode", "feature_cache_mode must be"),
+        ("memory_prebuilt", "cannot be used with memory_only"),
+        ("readonly_without_path", "read_only feature mode requires"),
+        ("readonly_without_pins", "requires pinned cache and normalization"),
+        ("missing_sidecar", "cache or its .hash sidecar is missing"),
+        ("changed_identity", "does not match the effective data/config hash"),
+        ("missing_normalization", "missing its train-fitted normalization state"),
+    ],
+)
+def test_feature_cache_configuration_rejects_unverified_artifacts(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, case: str, message: str
+) -> None:
+    cfg = load_config(config_path="config/research/survival_qualification.yaml")
+    cfg.evaluation.development_only = False
+    OmegaConf.update(cfg, "features.expressions", [], force_add=True)
+    cache = tmp_path / "features.parquet"
+    cache.write_bytes(b"synthetic cache")
+    mode = {
+        "unknown_mode": "unknown",
+        "memory_prebuilt": "memory_only",
+        "readonly_without_path": "read_only",
+        "readonly_without_pins": "read_only",
+    }.get(case, "read_write")
+    OmegaConf.update(cfg, "data.feature_cache_mode", mode, force_add=True)
+    cfg.data.prebuilt_feature_cache = None if case == "readonly_without_path" else str(cache)
+    cfg.data.prebuilt_feature_cache_sha256 = None
+    cfg.data.prebuilt_feature_normalization_sha256 = None
+    if case not in {"missing_sidecar"}:
+        Path(str(cache) + ".hash").write_text(
+            "changed" if case == "changed_identity" else "expected", encoding="utf-8"
+        )
+    primary = str(cfg.data.primary)
+    bars = pd.DataFrame({"close": [100.0]}, index=pd.DatetimeIndex(["2025-01-02 14:30:00Z"]))
+    monkeypatch.setattr(
+        "training.runner.data_stage.run_pipeline", lambda *_a, **_kw: {primary: {"M1": bars}}
+    )
+    monkeypatch.setattr("training.runner.data_stage.build_tick_books", lambda *_a, **_kw: {})
+    monkeypatch.setattr(
+        "training.runner.data_stage.get_split_config", lambda _cfg: ("2025-01-02", "2025-01-03")
+    )
+    monkeypatch.setattr("training.runner.data_stage.get_train_start_config", lambda _cfg: None)
+    monkeypatch.setattr("training.runner.data_stage.evaluation_input_end", lambda _cfg: None)
+    monkeypatch.setattr("training.runner.data_stage.evaluation_period_start", lambda _cfg: None)
+    monkeypatch.setattr(
+        "training.runner.data_stage.make_train_mask",
+        lambda index, *_a: pd.Series(True, index=index),
+    )
+    monkeypatch.setattr(
+        "training.runner.data_stage.resolve_randomized_fill_latency_ms", lambda _cfg: 0.0
+    )
+    monkeypatch.setattr(
+        "training.runner.data_stage.resolve_tick_execution_required", lambda _cfg: False
+    )
+    monkeypatch.setattr(
+        "training.runner.data_stage.feature_cache_content_hash", lambda *_a, **_kw: "expected"
+    )
+    stage = TrainingConfigurationStage(
+        args=SimpleNamespace(force=False, mvp=False, use_vae=False),
+        cfg=cfg,
+        device="cpu",
+        lagrangian_cb=None,
+    )
+
+    with pytest.raises((ValueError, FileNotFoundError), match=message):
+        _prepare_training_data(stage)

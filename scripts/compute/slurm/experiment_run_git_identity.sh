@@ -14,7 +14,8 @@ if [[ "${EXPERIMENT_RUN_GIT_IDENTITY_ACTIVE:-}" == "1" ]]; then
   return 0
 fi
 
-experiment_run_recorded_git_sha="$(python - "$experiment_run_manifest" <<'PY'
+experiment_run_recorded_git_sha="$(
+  python - "$experiment_run_manifest" <<'PY'
 import json
 import sys
 
@@ -48,7 +49,8 @@ SH
 chmod 700 "$experiment_run_git_shim_dir/git"
 
 export EXPERIMENT_RUN_GIT_IDENTITY_SHA="$experiment_run_recorded_git_sha"
-export EXPERIMENT_RUN_GIT_IDENTITY_REPO="$(cd "$TRITON_REPO" && pwd -P)"
+EXPERIMENT_RUN_GIT_IDENTITY_REPO="$(cd "$TRITON_REPO" && pwd -P)"
+export EXPERIMENT_RUN_GIT_IDENTITY_REPO
 export EXPERIMENT_RUN_GIT_IDENTITY_REAL_GIT="$experiment_run_real_git"
 export EXPERIMENT_RUN_GIT_IDENTITY_ACTIVE=1
 export PATH="$experiment_run_git_shim_dir:$PATH"

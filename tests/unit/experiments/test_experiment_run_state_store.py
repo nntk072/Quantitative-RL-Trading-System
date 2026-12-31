@@ -31,7 +31,7 @@ def test_resolved_comparison_arms_expand_into_one_run_matrix(tmp_path: Path) -> 
 
     assert [job["key"] for job in jobs] == [
         "control__seed42",
-        "control__seed43",
         "history__seed42",
+        "control__seed43",
         "history__seed43",
     ]

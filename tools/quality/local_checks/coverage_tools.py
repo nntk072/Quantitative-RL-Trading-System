@@ -11,7 +11,12 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-from tools.quality.coverage_report import PRODUCT_PACKAGES, aggregate_coverage, compare_baseline
+from tools.quality.coverage_report import (
+    PRODUCT_PACKAGES,
+    aggregate_coverage,
+    compare_baseline,
+    require_main_baseline,
+)
 from tools.quality.local_checks.receipts import read_collected_inventory, validate_test_receipts
 from tools.quality.local_checks.run_evidence import (
     HERE,
@@ -414,8 +419,7 @@ def analyze_local_coverage(
         findings.append("Branch coverage data unavailable")
     if full:
         baseline = json.loads(quality_git("show", f"{base}:tools/quality/coverage_baseline.json"))
-        if baseline.get("source_branch") != "main":
-            raise ValueError("Expected the committed main baseline")
+        require_main_baseline(baseline)
         findings.extend(compare_baseline(summary, baseline))
         for name, row in {"overall": baseline["overall"], **baseline["packages"]}.items():
             prior = row["branch_ratio"]

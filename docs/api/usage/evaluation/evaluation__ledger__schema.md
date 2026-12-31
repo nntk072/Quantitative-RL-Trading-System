@@ -91,23 +91,24 @@ def _ledger(directory: Path, equity: list[float | None], trades: list[dict[str, 
     return open_episode_ledger(directory)
 ```
 
-2. [test fixture: `_write`](../../../../tests/unit/research_tools/test_query_episode_ledger.py#L38)
+2. [test fixture: `test_historical_view_requires_ledger_and_manifest_lineage`](../../../../tests/unit/qrl/test_studio_research_contracts.py#L535)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def _write(directory: Path) -> Path:
-    spec = EpisodeLedgerSpec(
-        initial_balance=100.0,
-        periods_per_year=252,
-        n_sessions=1,
-        n_breach_sessions=0,
-        breach_count=0,
-        completed_data_split=True,
-        account_state_trace_complete=True,
-    )
-    write_episode_ledger(directory, spec, equity=EQUITY, trades=TRADES, chunk_rows=3)
-    return directory
+# … caller setup omitted …
+            "time,bid,ask\n2025-01-02T00:01:59Z,2,3\n2025-01-02T00:02:01Z,3,4\n"
+        )
+        bars_identity = dataset_record(load_research_bars(data / "bars.csv", tz="UTC"))
+        write_episode_ledger(
+            run,
+            EpisodeLedgerSpec(100, 252, 1, None, 0, True, False),
+            equity=[100, 101],
+            trades=[
+                {
+                    "position_id": "p1",
+                    "type": "close",
+# … caller assertions omitted …
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

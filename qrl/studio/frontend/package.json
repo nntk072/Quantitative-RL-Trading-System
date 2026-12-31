@@ -1,0 +1,36 @@
+{
+  "name": "qrl-studio-frontend",
+  "private": true,
+  "version": "5.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "lint": "eslint .",
+    "lint:styles": "stylelint \"src/**/*.css\"",
+    "lint:html": "html-validate index.html",
+    "test:coverage": "node --experimental-strip-types --test --experimental-test-coverage --test-coverage-include=\"src/chart/{clock,content,frameBatch,groups,ranges,ticket,widgetLifecycle}.ts\" --test-coverage-include=\"src/settings/*.ts\" --test-coverage-include=src/workspace.ts --test-coverage-include=src/tableWindow.ts --test-coverage-include=src/i18n.ts --test-coverage-include-all --test-coverage-lines=90 --test-coverage-branches=82 --test-coverage-functions=90 tests/*.test.ts tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@klinecharts/pro": "0.1.1",
+    "flexlayout-react": "^0.11.2",
+    "klinecharts": "9.8.12",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "html-validate": "11.30.0",
+    "stylelint": "18.3.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "8.79.0",
+    "vite": "^6.0.5"
+  }
+}

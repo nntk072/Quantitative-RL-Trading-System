@@ -8,7 +8,7 @@ This page contains 3 public callable records owned by `evaluation.period_role`. 
 
 **Purpose:** Return the last date a run may load for its declared evaluation role.
 
-**Exact API:** {py:obj}`evaluation.period_role.evaluation_input_end` · **Source:** [evaluation/period_role.py:104](../../../../evaluation/period_role.py#L104)
+**Exact API:** {py:obj}`evaluation.period_role.evaluation_input_end` · **Source:** [evaluation/period_role.py:110](../../../../evaluation/period_role.py#L110)
 
 **Inputs and outputs:**
 
@@ -33,7 +33,7 @@ This page contains 3 public callable records owned by `evaluation.period_role`. 
 
 **Observed usage:**
 
-1. [test fixture: `test_development_validation_caps_loaded_data_at_its_end`](../../../../tests/unit/evaluation/test_period_role.py#L34)
+1. [test fixture: `test_development_validation_caps_loaded_data_at_its_end`](../../../../tests/unit/evaluation/test_period_role.py#L36)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -47,7 +47,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert evaluation_input_end(cfg) == "2025-12-23"
 ```
 
-2. [test fixture: `test_development_validation_rejects_source_window_starting_after_decisions`](../../../../tests/unit/evaluation/test_period_role.py#L58)
+2. [test fixture: `test_development_validation_rejects_source_window_starting_after_decisions`](../../../../tests/unit/evaluation/test_period_role.py#L60)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -74,7 +74,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the validated role assigned to the configured evaluation period.
 
-**Exact API:** {py:obj}`evaluation.period_role.evaluation_period_role` · **Source:** [evaluation/period_role.py:26](../../../../evaluation/period_role.py#L26)
+**Exact API:** {py:obj}`evaluation.period_role.evaluation_period_role` · **Source:** [evaluation/period_role.py:29](../../../../evaluation/period_role.py#L29)
 
 **Inputs and outputs:**
 
@@ -98,7 +98,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_development_validation_caps_loaded_data_at_its_end`](../../../../tests/unit/evaluation/test_period_role.py#L32)
+1. [test fixture: `test_development_validation_caps_loaded_data_at_its_end`](../../../../tests/unit/evaluation/test_period_role.py#L34)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -114,7 +114,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert evaluation_input_end(cfg) == "2025-12-23"
 ```
 
-2. [test fixture: `test_final_report_role_uses_configured_dataset_horizon`](../../../../tests/unit/evaluation/test_period_role.py#L137)
+2. [test fixture: `test_final_report_role_uses_configured_dataset_horizon`](../../../../tests/unit/evaluation/test_period_role.py#L139)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -143,7 +143,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the first decision date for the configured evaluation role.
 
-**Exact API:** {py:obj}`evaluation.period_role.evaluation_period_start` · **Source:** [evaluation/period_role.py:47](../../../../evaluation/period_role.py#L47)
+**Exact API:** {py:obj}`evaluation.period_role.evaluation_period_start` · **Source:** [evaluation/period_role.py:50](../../../../evaluation/period_role.py#L50)
 
 **Inputs and outputs:**
 
@@ -169,34 +169,32 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_development_validation_caps_loaded_data_at_its_end`](../../../../tests/unit/evaluation/test_period_role.py#L33)
+1. [test fixture: `test_apply_test_window_override_replaces_only_the_scored_split`](../../../../tests/unit/evaluation/test_eval_run_provenance.py#L846)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-            },
-        }
-    )
 
-    assert evaluation_period_role(cfg) == "development_validation"
-    assert evaluation_period_start(cfg) == "2025-10-27"
-    assert evaluation_input_end(cfg) == "2025-12-23"
+    assert cfg.data.split.test_start == "2026-04-01"
+    assert cfg.data.split.test_end == "2026-10-16"
+    assert cfg.data.split.train_end == "2025-12-31"
+    assert cfg.evaluation.period_role == "final_report_only"
+    assert evaluation_period_start(cfg) == "2026-04-01"
 ```
 
-2. [test fixture: `test_final_report_role_uses_configured_dataset_horizon`](../../../../tests/unit/evaluation/test_period_role.py#L138)
+2. [test fixture: `test_apply_test_window_override_drops_the_run_stage_list`](../../../../tests/unit/evaluation/test_eval_run_provenance.py#L880)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 # … caller setup omitted …
-            },
-        }
     )
 
-    assert evaluation_period_role(cfg) == "final_report_only"
+    apply_test_window_override(cfg, "2026-01-01", "2026-03-31")
+
+    assert evaluation_stages(cfg) == ()
     assert evaluation_period_start(cfg) == "2026-01-01"
-    assert evaluation_input_end(cfg) is None
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

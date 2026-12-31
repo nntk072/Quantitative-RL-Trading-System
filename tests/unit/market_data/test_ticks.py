@@ -89,6 +89,18 @@ def test_ticks_covering_interprets_helsinki_source_clock_for_dst(
     assert sliced.content_sha256() == book.content_sha256()
 
 
+def test_spread_multiplier_moves_only_the_ask() -> None:
+    book = _make_book()
+    scaled = book.with_spread_multiplier(2.0)
+
+    assert scaled._bid is book._bid
+    assert scaled._ask - scaled._bid == pytest.approx(2.0 * (book._ask - book._bid))
+    assert book.with_spread_multiplier(0.0)._ask == pytest.approx(book._bid)
+    for bad in (-1.0, float("nan")):
+        with pytest.raises(ValueError, match="spread multiplier"):
+            book.with_spread_multiplier(bad)
+
+
 def test_tickbook_content_hash_includes_stable_quote_order() -> None:
     book = _make_book()
     identical = TickBook(book._ts.copy(), book._bid.copy(), book._ask.copy())

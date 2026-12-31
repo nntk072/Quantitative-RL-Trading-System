@@ -163,6 +163,18 @@ def test_experiment_run_can_keep_causal_context_outside_fit_dates() -> None:
     assert fit_mask.tolist() == [False, False, True]
 
 
+def test_experiment_run_can_give_validation_its_own_source_start() -> None:
+    values = normalize_experiment_run_config_overrides(
+        {
+            "data.datasets.validation.start_date": "2025-12-20",
+            "data.datasets.testing.start_date": "2026-04-01",
+        }
+    )
+
+    assert values["data.datasets.validation.start_date"] == "2025-12-20"
+    assert values["data.datasets.testing.start_date"] == "2026-04-01"
+
+
 def test_experiment_run_can_start_validation_source_before_decisions() -> None:
     values = normalize_experiment_run_config_overrides(
         {
@@ -255,6 +267,30 @@ def test_experiment_run_split_accepts_the_complete_base_date_schema() -> None:
     }
 
     assert normalize_experiment_run_split(run_split, base_split) == run_split
+
+
+def test_experiment_run_split_accepts_validation_window_or_null() -> None:
+    base_split = {
+        "train_start": "2024-12-30",
+        "train_end": "2025-12-31",
+        "validation_start": None,
+        "validation_end": None,
+        "test_start": "2026-01-01",
+        "test_end": "2026-10-16",
+    }
+    run_split = {
+        "train_start": "2025-01-02",
+        "train_end": "2025-12-19",
+        "validation_start": "2026-01-02",
+        "validation_end": "2026-03-31",
+        "test_start": "2026-04-01",
+        "test_end": "2026-10-16",
+    }
+
+    assert normalize_experiment_run_split(run_split, base_split) == run_split
+    assert normalize_experiment_run_split(
+        {**run_split, "validation_start": None, "validation_end": None}, base_split
+    ) == {**run_split, "validation_start": None, "validation_end": None}
 
 
 def test_data_profile_flattens_allowed_nested_data_settings(
@@ -374,3 +410,28 @@ def test_data_profile_reports_missing_or_malformed_yaml(
 
     with pytest.raises(ValueError, match="cannot load experiment run data profile"):
         load_experiment_run_data_profile(f"config/data_modes/{filename}")
+
+
+@pytest.mark.parametrize(
+    ("anchors", "message"),
+    [
+        ({"": []}, "map symbols to timestamp lists"),
+        ({"US100": [42]}, "timestamps must be strings"),
+        ({"US100": ["not-a-timestamp"]}, "timestamps must be ISO datetimes"),
+        ({"US100": ["2025-02-07T15:00:00"]}, "timestamps must include a timezone"),
+    ],
+)
+def test_quote_gap_anchors_require_symbol_and_timezone_aware_timestamps(
+    anchors: dict[str, list[object]], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        normalize_experiment_run_config_overrides(
+            {"execution.approved_no_fill_quote_anchors": anchors}
+        )
+
+
+def test_registered_dates_must_use_canonical_dashes() -> None:
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        normalize_experiment_run_config_overrides({"data.datasets.training.start_date": "20260105"})
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        normalize_experiment_run_split({"train_start": "20260105"}, {"train_start": "2025-01-05"})

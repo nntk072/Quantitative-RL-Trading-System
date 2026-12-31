@@ -21,7 +21,6 @@ Rules
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -36,6 +35,7 @@ import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from artifacts.atomic import exclusive_file_lock
 from market_data.dataset_views import (
     COVERAGE_SCHEMA,
     FEATURE_COVERAGE_SCHEMA,
@@ -45,7 +45,8 @@ from market_data.dataset_views import (
     TradeRunMetrics,
     select_partitions,
 )
-from market_data.partitioned_bars import ResolvedDataset
+from market_data.event_schemas import DEPTH_EVENT_SCHEMA, FUTURES_BAR_SCHEMA, FUTURES_TRADE_SCHEMA
+from market_data.partitioned_bars import ResolvedDataset, verify_dataset
 
 READ_MODEL_VERSION = "dataset-read-model.v1"
 _UTC_NS = pa.timestamp("ns", tz="UTC")
@@ -192,16 +193,11 @@ def writer_lock(db_path: Path) -> Iterator[None]:
         ReadModelBusyError: When another holder has the lock.
     """
     lock_path = db_path.with_name(db_path.name + ".lock")
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with lock_path.open("a+") as handle:
-        try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            raise ReadModelBusyError(f"another writer holds {lock_path}") from exc
-        try:
+    try:
+        with exclusive_file_lock(lock_path, non_blocking=True):
             yield
-        finally:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    except BlockingIOError as exc:
+        raise ReadModelBusyError(f"another writer holds {lock_path}") from exc
 
 
 def _fingerprint(datasets: Sequence[ResolvedDataset]) -> list[tuple[Any, ...]]:
@@ -504,6 +500,46 @@ def bar_gaps_sql(
         },
         schema=GAP_SCHEMA,
     )
+
+
+def futures_event_tape_sql(
+    con: duckdb.DuckDBPyConnection,
+    dataset: ResolvedDataset,
+    *,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> pa.Table:
+    """Read verified futures trades or depth events in deterministic availability order.
+
+    Args:
+        con: DuckDB connection used for the manifest-listed Parquet files.
+        dataset: Resolved futures trade or depth dataset.
+        start_date: Optional inclusive lower UTC event-date bound.
+        end_date: Optional inclusive upper UTC event-date bound.
+
+    Returns:
+        Arrow table with the futures dataset's exact schema.
+
+    Raises:
+        ValueError: If the dataset is not a futures trade or depth tape.
+    """
+    schemas = {
+        "futures_trade": FUTURES_TRADE_SCHEMA,
+        "depth": DEPTH_EVENT_SCHEMA,
+        "futures_bar": FUTURES_BAR_SCHEMA,
+    }
+    schema = schemas.get(dataset.event_kind)
+    if schema is None:
+        raise ValueError(f"unsupported futures event kind {dataset.event_kind!r}")
+    verify_dataset(dataset)
+    files = _selected_files(dataset, start_date, end_date)
+    if not files:
+        return schema.empty_table()
+    return con.sql(
+        "SELECT * FROM read_parquet(?) "
+        "ORDER BY available_at, source_id, channel_id NULLS FIRST, source_sequence NULLS FIRST, event_index",
+        params=[files],
+    ).to_arrow_table()
 
 
 def _utc_day_bounds(start_date: str, end_date: str) -> tuple[str, str]:

@@ -1,0 +1,4 @@
+# Replace studio.example.com with your domain for automatic HTTPS via Caddy.
+studio.example.com {
+    reverse_proxy qrl-studio:8080
+}

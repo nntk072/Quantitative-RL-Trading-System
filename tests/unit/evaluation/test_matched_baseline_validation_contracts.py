@@ -693,6 +693,9 @@ def test_stochastic_additional_policy_rollout_uses_matching_schema_and_seed(
     schema = build_trade_setup_action_schema()
     raw_equity = pd.Series([100.0], index=index)
     raw_trades = pd.DataFrame(columns=["type"])
+    raw_account_trace = pd.DataFrame(
+        [{"session_id": 0, "equity": 100.0, "session_start_equity": 100.0}]
+    )
     rollout_calls: list[dict[str, Any]] = []
     seed_calls: list[int] = []
     environment_calls: list[dict[str, Any]] = []
@@ -750,6 +753,8 @@ def test_stochastic_additional_policy_rollout_uses_matching_schema_and_seed(
             "exposure_bars": 0,
             "exposure_fraction": 0.0,
             "breach_events": [],
+            "account_state_trace": raw_account_trace,
+            "account_state_trace_complete": False,
             "completed_data_split": True,
             "episode_end_reason": "data_end",
         }
@@ -822,3 +827,5 @@ def test_stochastic_additional_policy_rollout_uses_matching_schema_and_seed(
     assert result["policy_metadata"]["risk_sizing"]["absolute_risk_budget_usd"] == 250.0
     assert result["equity"] is raw_equity
     assert result["trade_fill_event_ledger"] is raw_trades
+    assert result["evaluation"]["account_state_trace"] is raw_account_trace
+    assert result["evaluation"]["account_state_trace_complete"] is False

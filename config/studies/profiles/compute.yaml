@@ -17,6 +17,10 @@ api_paths:
 - compute/slurm/thread_limits.py
 - compute/slurm/worker_dispatch.py
 - compute/slurm/worker_resources.py
+- research_tools/compute/audits/pretraining_parallel_readiness.py
+- research_tools/compute/audits/pretraining_readiness_plan.py
+- research_tools/compute/audits/pretraining_readiness_task_runner.py
+- research_tools/compute/benchmarks/performance_promotion.py
 caller_paths:
 - experiments/runs/dag_bridge.py
 - tests/unit/compute/test_worker_visible_device_tokens.py
@@ -73,6 +77,10 @@ caller_paths:
 - tests/unit/compute/test_worker_dispatch_parsing.py
 - tests/unit/compute/test_coverage_gap_paths.py
 - experiments/runs/survival_run_dispatcher.py
+- tests/unit/research/test_pretraining_parallel_readiness.py
+- tests/unit/research/test_pretraining_task_runner_contracts.py
+- tests/unit/research_tools/test_performance_promotion.py
+- tests/unit/research_tools/test_pretraining_readiness_task_runner.py
 source_scopes:
   - {path: compute/environment, study_ids: [compute.device_and_precision_selection]}
   - {path: compute/slurm, study_ids: [compute.resource_and_worker_contract]}

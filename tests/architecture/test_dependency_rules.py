@@ -377,6 +377,9 @@ def test_evaluation_metrics_do_not_import_renderers() -> None:
 
 
 COMPOSITION_ROOT_BUDGETS = {
+    # This module is the primary CLI composition root for config, compute,
+    # artifacts, feature/data preparation, and evaluation stages.
+    "training/runner/training.py": 5,
     "training/runner/data_stage.py": 8,
     # Runtime composers may depend on artifacts for durable output publication.
     "training/runner/seed_runtime.py": 9,

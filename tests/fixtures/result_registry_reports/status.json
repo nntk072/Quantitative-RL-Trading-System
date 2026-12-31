@@ -60,6 +60,10 @@
     "table": "run_attempts"
   },
   {
+    "rows": 0,
+    "table": "run_attempt_events"
+  },
+  {
     "rows": 2,
     "table": "evaluations"
   },
@@ -82,5 +86,33 @@
   {
     "rows": 0,
     "table": "findings"
+  },
+  {
+    "rows": 0,
+    "table": "baseline_promotions"
+  },
+  {
+    "rows": 0,
+    "table": "protocol_bindings"
+  },
+  {
+    "rows": 0,
+    "table": "candidate_label_contracts"
+  },
+  {
+    "rows": 0,
+    "table": "candidate_horizon_mappings"
+  },
+  {
+    "rows": 0,
+    "table": "candidate_horizon_mapping_sets"
+  },
+  {
+    "rows": 0,
+    "table": "candidate_label_registrations"
+  },
+  {
+    "rows": 0,
+    "table": "optuna_trials"
   }
 ]

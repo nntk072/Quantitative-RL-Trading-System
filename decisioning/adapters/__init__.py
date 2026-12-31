@@ -1,3 +1,5 @@
 """Adapters from concrete inference backends to decisioning contracts."""
 
-__all__: list[str] = []
+from decisioning.adapters.tabular import TabularDecisionProvider
+
+__all__ = ["TabularDecisionProvider"]

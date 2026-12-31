@@ -50,6 +50,11 @@ def test_policy_action_requires_a_single_integer_and_accepts_named_observations(
             _scalar_policy_action(lambda _obs, value=invalid: value, np.asarray([0.0]))
 
 
+def test_event_backtest_refuses_futures_without_a_validated_execution_profile() -> None:
+    with pytest.raises(ValueError, match="futures runs require a validated execution profile"):
+        run_backtest(pd.DataFrame(), pd.DataFrame(), lambda _observation: 0, asset_class="futures")
+
+
 def test_entry_diagnostics_report_visit_rates_with_safe_zero_denominators() -> None:
     machine = EntryStateMachine(candidate_max_age_bars=2)
     assert _entry_state_diagnostics(None, decision_count=0) == {}

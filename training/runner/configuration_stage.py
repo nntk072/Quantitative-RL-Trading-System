@@ -61,25 +61,40 @@ def _prepare_training_configuration(args: Any | None = None) -> TrainingConfigur
         )
 
     device = get_device(cfg.get("device"))
-    requested_n_envs = int(cfg.env.n_envs)
-    quality_variant = str(cfg.get("quality_variant_id", ""))
-    exact_n_envs = bool(cfg.get("quality_execution", {}).get("exact_n_envs", False))
-    preserve_ppo_geometry = exact_n_envs
-    if quality_variant:
-        from training.configuration.quality import quality_variant_resource_contract
+    if getattr(args, "registered_study_id", None):
+        from training.configuration.studio_checkpoint import (
+            studio_walk_forward_contract,
+            validate_studio_fit_config,
+        )
 
-        resource_contract = quality_variant_resource_contract(quality_variant)
-        exact_n_envs = exact_n_envs or bool(resource_contract.get("exact_n_envs", False))
+        validate_studio_fit_config(cfg, algo=args.algo)
+        split_contract = studio_walk_forward_contract(args, cfg)
+        if split_contract is not None:
+            validate_studio_fit_config(cfg, algo=args.algo, budget=split_contract["fold_steps"])
+        # Registered fits use the frozen geometry in the resolved configuration.
+        # Hardware-dependent scaling would change the identity after admission.
+        exact_n_envs = True
+        quality_variant = ""
+    else:
+        requested_n_envs = int(cfg.env.n_envs)
+        quality_variant = str(cfg.get("quality_variant_id", ""))
+        exact_n_envs = bool(cfg.get("quality_execution", {}).get("exact_n_envs", False))
         preserve_ppo_geometry = exact_n_envs
-    cfg.quality_execution.requested_n_envs = requested_n_envs
-    cfg.quality_execution.exact_n_envs = exact_n_envs
-    scale_training_cfg(
-        cfg,
-        device,
-        args.arch,
-        preserve_ppo_geometry=preserve_ppo_geometry,
-    )
-    cfg.quality_execution.effective_n_envs = int(cfg.env.n_envs)
+        if quality_variant:
+            from training.configuration.quality import quality_variant_resource_contract
+
+            resource_contract = quality_variant_resource_contract(quality_variant)
+            exact_n_envs = exact_n_envs or bool(resource_contract.get("exact_n_envs", False))
+            preserve_ppo_geometry = exact_n_envs
+        cfg.quality_execution.requested_n_envs = requested_n_envs
+        cfg.quality_execution.exact_n_envs = exact_n_envs
+        scale_training_cfg(
+            cfg,
+            device,
+            args.arch,
+            preserve_ppo_geometry=preserve_ppo_geometry,
+        )
+        cfg.quality_execution.effective_n_envs = int(cfg.env.n_envs)
     validate_portfolio_gate(cfg=cfg, args=args)
     if quality_variant and exact_n_envs:
         from training.configuration.quality import validate_quality_resource_shape

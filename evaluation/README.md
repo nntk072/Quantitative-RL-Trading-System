@@ -20,6 +20,11 @@ Evaluation should reconcile from trade/equity ledgers. It reports observed
 historical outcomes, not a guarantee of future performance. Previously
 exposed periods must not be represented as untouched confirmation.
 
+The supervised candidate controls use the upstream CPU LightGBM classifier
+through the optional `supervised` project extra (`uv sync --extra supervised`).
+Their model bundle stores LightGBM's native model string with feature order,
+calibration, threshold, and data/config identities; it does not use pickle.
+
 See the [evaluation guide](../docs/reference/packages/evaluation.md),
 [evaluation flow](../docs/architecture/data_flow.md), and
 [validation protocol](../docs/research/validation_protocol.md).
@@ -51,7 +56,10 @@ Evaluation replays trained policies and produces metrics, reports, charts, and r
 Package-level exports cover `WFSplit` and `purged_walk_forward`; bootstrap,
 calibration, distribution, performance, and temporal metrics; run-summary and
 comparison builders; `run_episode` and `evaluate_provider`; and the
-always-no-trade and random-eligible-setup baselines. The complete supported
+always-no-trade and random-eligible-setup baselines. Candidate replay also
+exports `RegisteredHorizonMapping`, `CandidateConditionalOutcome`,
+`CandidateBinaryLabel`, and `CandidateLabelCriterion` for identity-bearing
+execution horizons and resolved supervised labels. The complete supported
 re-export list is declared in `evaluation/__init__.py`. Plotting, artifact
 writing, and checkpoint reanalysis APIs remain in their documented
 subpackages rather than being re-exported here.
@@ -70,3 +78,4 @@ Do not select models, checkpoints, or thresholds on the locked report period. Re
 | `reanalysis/checkpoint_reanalysis.py` | Checkpoint schema, deterministic action mode, split evaluation, and output provenance form one entry workflow; extraction needs frozen train-only fixtures. |
 | `plotting/orders/charts.py` | Price-with-orders and per-trade charts share position, fill, and price helpers; separating them needs the order-chart golden comparisons. |
 | `trade_ideas/report.py` | `TradeIdeaPages` renders every page of the trade-idea report from one `ReportInputs` object; splitting by page needs a rendered-page comparison for each page. |
+| `supervised_controls.py` | Model fitting, development calibration, threshold freeze, and bundle reload are one reusable supervised lifecycle; extraction needs shared caller fixtures for every model family. |

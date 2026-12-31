@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import os
 import re
+import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
+from packaging.requirements import Requirement
 from tools.quality import ci_gates
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
@@ -22,7 +24,34 @@ def _workflow() -> Any:
 def test_registry_mirrors_every_job_the_ci_success_gate_requires() -> None:
     required = set(_workflow()["jobs"]["ci-success"]["needs"])
 
-    assert {gate.job for gate in ci_gates.REQUIRED_GATES} == required
+    assert {gate.job for gate in ci_gates.REQUIRED_GATES} | ci_gates.HOSTED_ONLY_JOBS == required
+    assert ci_gates.HOSTED_ONLY_JOBS.isdisjoint(gate.job for gate in ci_gates.REQUIRED_GATES)
+
+
+def test_rust_gate_runs_native_python_binding_checks() -> None:
+    steps = _workflow()["jobs"]["rust-quality"]["steps"]
+    assert any("tools.quality.native_python_ci" in step.get("run", "") for step in steps)
+    check_text = (REPOSITORY_ROOT / "tools/check").read_text(encoding="utf-8")
+    assert re.search(
+        r"rust-quality\)\s+run_module tools\.quality\.rust_ci check"
+        r"\s+sync_dev\s+run_module tools\.quality\.native_python_ci",
+        check_text,
+    )
+    assert ci_gates.gate_by_name("rust-quality").target == "rust-quality"
+
+
+def test_compatibility_and_database_jobs_are_required() -> None:
+    jobs = _workflow()["jobs"]
+    required = {"python-compatibility", "postgres-integration", "studio-browser-engines"}
+    assert required <= set(jobs["ci-success"]["needs"])
+    assert required <= ci_gates.HOSTED_ONLY_JOBS
+    assert jobs["python-compatibility"]["strategy"]["matrix"]["python"] == ["3.12", "3.13"]
+    database = jobs["postgres-integration"]
+    assert database["services"]["postgres"]["image"] == "postgres:16"
+    commands = "\n".join(step.get("run", "") for step in database["steps"])
+    assert "--junitxml" in commands and 'case.find("skipped")' in commands
+    browser = "\n".join(step.get("run", "") for step in jobs["studio-browser-engines"]["steps"])
+    assert "chromium firefox webkit" in browser and "--engine" in browser
 
 
 def test_unit_shard_gates_match_the_ci_matrix_paths() -> None:
@@ -36,6 +65,14 @@ def test_unit_shard_gates_match_the_ci_matrix_paths() -> None:
     }
 
     assert actual == expected
+
+
+def test_only_the_sphinx_half_of_the_docs_job_runs_alone() -> None:
+    docs = {gate.name: gate.exclusive for gate in ci_gates.REQUIRED_GATES if gate.job == "docs"}
+    check_text = (REPOSITORY_ROOT / "tools/check").read_text(encoding="utf-8")
+
+    assert docs == {"docs-checks": False, "docs-build": True}
+    assert "run_docs() {\n  run_docs_checks\n  run_docs_build\n}" in check_text
 
 
 def test_every_gate_target_is_a_tools_check_case() -> None:
@@ -181,3 +218,33 @@ def test_parallel_runner_overlaps_independent_gates_and_honours_after_and_exclus
     assert set(lines[:2]) == {"start a", "start b"}
     assert lines.index("start c") > lines.index("end a")
     assert lines[-2:] == ["start x", "end x"]
+
+
+def test_studio_launcher_syntax_checks_are_wired_to_native_jobs() -> None:
+    jobs = _workflow()["jobs"]
+    linux = "\n".join(step.get("run", "") for step in jobs["studio-browser"]["steps"])
+    windows = "\n".join(step.get("run", "") for step in jobs["studio-windows"]["steps"])
+
+    assert "bash -n scripts/start_studio.sh" in linux
+    assert "Parser]::ParseFile(" in windows
+    assert "scripts/start_studio.ps1" in windows
+    assert "$parseErrors.Count" in windows
+
+
+def test_windows_pip_accepts_the_locked_mplfinance_release() -> None:
+    project = tomllib.loads((REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    requirements = [Requirement(value) for value in project["project"]["dependencies"]]
+    requirement = next(item for item in requirements if item.name == "mplfinance")
+    assert requirement.specifier.contains("0.12.10b0")
+
+
+def test_language_quality_and_frontend_lints_are_required() -> None:
+    jobs = _workflow()["jobs"]
+    assert ci_gates.gate_by_name("language-quality").target == "language-quality"
+    assert all(
+        not step.get("continue-on-error", False) for step in jobs["language-quality"]["steps"]
+    )
+    commands = {step.get("run") for step in jobs["studio-frontend"]["steps"]}
+    assert {"npm run lint", "npm run lint:styles", "npm run lint:html"} <= commands
+    windows_steps = jobs["studio-windows"]["steps"]
+    assert any("Invoke-ScriptAnalyzer" in step.get("run", "") for step in windows_steps)

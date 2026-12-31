@@ -9,10 +9,16 @@ from .contracts import (
     RISK_DAILY_PNL_BASIS_SESSION_EQUITY,
     RISK_DECISION_SCHEMA_V1,
     RISK_STATE_SCHEMA_V1,
+    FuturesLotMapping,
+    FuturesOrderRisk,
     RiskDailyPnlBasis,
     RiskDecision,
     RiskPolicy,
     RiskState,
+    decide_futures_entry,
+    futures_order_reservation_cents,
+    map_futures_lot_order_risk,
+    map_futures_tick_order_risk,
 )
 from .execution_reserve import modeled_execution_reserve_usd
 from .ftmo_clock import FTMOMidnightSnapshotUnavailable, ftmo_trading_day
@@ -36,6 +42,8 @@ from .stop_management import (
 
 __all__ = [
     "FTMOMidnightSnapshotUnavailable",
+    "FuturesOrderRisk",
+    "FuturesLotMapping",
     "ftmo_trading_day",
     "FTMOGuardrails",
     "adverse_position_loss_limit_usd",
@@ -53,6 +61,10 @@ __all__ = [
     "RISK_DECISION_SCHEMA_V1",
     "RISK_STATE_SCHEMA_V1",
     "approve_dynamic_risk",
+    "decide_futures_entry",
+    "futures_order_reservation_cents",
+    "map_futures_lot_order_risk",
+    "map_futures_tick_order_risk",
     "modeled_execution_reserve_usd",
     "risk_budget_from_equity",
     "compute_lots",

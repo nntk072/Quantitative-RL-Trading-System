@@ -26,8 +26,9 @@ dependencies = [
     "duckdb>=2.0.1",
     "omegaconf>=2.3",
     "jsonschema>=4.24",
-    "mplfinance>=0.12",
+    "mplfinance==0.12.10b0",
     "click>=8.0",
+    "psutil>=5.9",
 ]
 
 [project.optional-dependencies]
@@ -39,6 +40,23 @@ db-test = [
 engine-trial = [
     "nautilus-trader==2.0.0rc6",
 ]
+# Upstream native learner for development-only supervised research controls.
+supervised = [
+    "lightgbm==4.7.0",
+]
+# Optional local conformance clients for experiment tracking adapters.
+tracking = [
+    "dvc==3.67.1",
+    "mlflow-skinny==3.18.2",
+    "optuna==5.1.0",
+]
+# Optional upstream clients and HTTP/WebSocket transports for isolated broker bindings.
+broker-providers = [
+    "ib_async==3.1.0",
+    "async_rithmic==2.0.1",
+    "aiohttp==3.14.5",
+    "websockets==14.2",
+]
 dev = [
     "build==1.3.0",
     "hypothesis>=6.170",
@@ -49,6 +67,7 @@ dev = [
     "pytest-timeout>=2.3",
     "pytest-xdist>=3.6",
     "ruff>=0.7",
+    "types-psutil>=5.9",
 ]
 docs = [
     "myst-nb>=1.2",
@@ -114,13 +133,15 @@ mutate_only_covered_lines = true
 # stops at 2.11.0), hence cu130.
 [tool.uv.sources]
 torch = { index = "pytorch-gpu" }
+async_rithmic = { git = "https://github.com/rundef/async_rithmic.git", rev = "497bad61262db9a39ff7ff4bf4d6f7433f632e2e" }
 # torch = { index = "pytorch-cpu" }   # CPU-only fallback; uncomment to force CPU
 
 [tool.uv]
 constraint-dependencies = [
     "pyasn1>=0.6.5",
-    "protobuf>=6.33.5,<7",
+    "protobuf>=7.36.2,<8",
     "soupsieve>=4.1,<5",
+    "websockets>=11,<15",
 ]
 
 [[tool.uv.index]]
@@ -234,7 +255,7 @@ explicit_package_bases = true
 module = [
     "stable_baselines3", "stable_baselines3.*", "plotly", "plotly.*", "backtrader", "backtrader.*",
     "MetaTrader5", "MetaTrader5.*", "loguru", "loguru.*", "mplfinance", "mplfinance.*", "scipy", "scipy.*",
-    "pyarrow", "pyarrow.*",
+    "pyarrow", "pyarrow.*", "psycopg", "psycopg.*", "lightgbm", "lightgbm.*",
     "wandb", "yaml", "yfinance", "yfinance.*",
 ]
 ignore_missing_imports = true
@@ -263,6 +284,7 @@ module = [
     "evaluation.metrics.trade_diagnostics",
     "evaluation.reporting.order_chart_regeneration",
     "evaluation.trade_ideas.report",
+    "evaluation.trade_ideas.figures",
     "tests.unit.evaluation.test_plots_export",
     "tests.unit.training.test_training_curves",
     "tests.unit.evaluation.*",
@@ -299,10 +321,11 @@ exclude = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["qrl", "configuration", "artifacts", "market_data", "features", "trading", "simulation", "models", "decisioning", "learning", "training", "evaluation", "experiments", "live", "integrations", "compute", "research_tools"]
+packages = ["qrl", "configuration", "artifacts", "market_data", "market_data.futures", "features", "trading", "simulation", "models", "decisioning", "learning", "training", "evaluation", "experiments", "live", "integrations", "compute", "research_tools"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "config/base/default.yaml" = "configuration/_resources/default.yaml"
+"market_data/futures/instrument_master.yaml" = "market_data/futures/instrument_master.yaml"
 
 [project.scripts]
 # Umbrella command; every group below is also reachable as `qrl <group>`.

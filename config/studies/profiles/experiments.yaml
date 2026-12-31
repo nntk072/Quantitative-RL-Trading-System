@@ -15,6 +15,8 @@ api_paths:
 - experiments/registry/records.py
 - experiments/registry/resource_completion.py
 - experiments/registry/run_completion.py
+- experiments/tracking/__init__.py
+- experiments/tracking/mlflow_adapter.py
 - experiments/registry/schema.py
 - experiments/runs/__init__.py
 - experiments/runs/baseline_cache_rebuild.py
@@ -39,7 +41,12 @@ api_paths:
 - experiments/variants/variant_ablation_runner.py
 - experiments/runs/artifact_validation.py
 - experiments/runs/run_admission.py
+- research_tools/experiments/experiment_runs/audit_experiment_run_checkpoint_loads.py
+- experiments/hpo/walkforward_hpo.py
 caller_paths:
+- tests/integration/evaluation/test_supervised_candidate_controls.py
+- tests/unit/experiments/test_tracking_optional_backends.py
+- tests/unit/experiments/test_candidate_label_contract_registry.py
 - tests/unit/experiments/test_attempt_reverification.py
 - tests/unit/experiments/test_baseline_cache_rebuild_contracts.py
 - tests/unit/experiments/test_execution_checkpoint_map_dry_run.py
@@ -48,6 +55,7 @@ caller_paths:
 - tests/unit/experiments/test_named_cache_dependency_versions.py
 - tests/unit/experiments/test_run_admission_edge_contracts.py
 - tests/unit/experiments/test_run_validation_coverage.py
+- tests/unit/experiments/test_tracking_adapters.py
 - scripts/maintenance/data-and-cache/rebuild_named_prebuilt_feature_caches.py
 - scripts/maintenance/data-and-cache/rebuild_prebuilt_baseline_cache.py
 - scripts/maintenance/migrations/migrate_preflight_experiment_run.py
@@ -106,7 +114,12 @@ caller_paths:
 - tools/documentation/evidence_index/render.py
 - tests/unit/experiments/test_run_admission.py
 - tests/unit/experiments/test_campaign_dispatcher.py
+- tests/integration/parity/test_result_registry_registered_promotion_caller.py
+- tests/unit/experiments/test_baseline_promotion_publication.py
+- tests/unit/experiments/test_experiment_run_checkpoint_migration.py
+- tests/unit/qrl/test_studio_research_workspace.py
 source_scopes:
+  - {path: experiments/tracking, study_ids: [experiments.result_registry_reconciliation]}
   - {path: experiments/runs, study_ids: [experiments.run_identity_retry_and_resume, experiments.checkpoint_and_artifact_completion]}
   - {path: experiments/variants, study_ids: [experiments.registered_families_and_variants]}
   - {path: experiments/orchestration, study_ids: [experiments.run_identity_retry_and_resume]}
@@ -122,8 +135,10 @@ source_scopes:
   - {path: research_tools/studies/study_audits.py, study_ids: [experiments.registered_research_configs]}
   - {path: research_tools/studies/study_audit_tools.py, study_ids: [experiments.registered_research_configs]}
   - {path: research_tools/experiments, study_ids: [experiments.registered_families_and_variants, experiments.run_identity_retry_and_resume, experiments.checkpoint_and_artifact_completion, experiments.registered_research_configs]}
+  - {path: experiments/hpo/__init__.py, study_ids: [experiments.run_identity_retry_and_resume]}
+  - {path: experiments/hpo/walkforward_hpo.py, study_ids: [experiments.run_identity_retry_and_resume]}
 config_paths: [config/experiments.yaml, config/variant_catalog.yaml, config/quality_experiments.yaml, config/experiment_runs/variant_list.txt, config/experiment_runs/ladder_variants.txt, config/experiment_runs/migrations/two_worker_gh200.yaml]
-config_globs: [config/research/*.yaml, config/variants/*.yaml]
+config_globs: [config/research/*.yaml, config/variants/*.yaml, config/experiments/report_runs/*.yaml, config/experiments/report_runs/*.txt]
 test_paths: [tests/unit/experiments, tests/unit/research_tools]
 studies:
   - id: experiments.registered_families_and_variants
@@ -147,8 +162,8 @@ studies:
   - id: experiments.result_registry_reconciliation
     type: code_check
     question: Does the result registry rebuild identically from canonical publications, reconcile duplicate attempts and arms, retain failed and no-trade outcomes, and keep missing metric values null?
-    source_paths: [experiments/registry/records.py, experiments/registry/projection.py, experiments/registry/publish.py, experiments/registry/queries.py, experiments/registry/code_identity.py, experiments/registry/reports.py]
-    checks: [tests/unit/experiments/test_result_registry_records.py, tests/integration/parity/test_result_registry_projection.py, tests/integration/parity/test_result_registry_queries.py, tests/integration/parity/test_result_registry_identity.py, tests/integration/parity/test_result_registry_writer_lock.py, tests/integration/parity/test_result_registry_reports.py]
+    source_paths: [experiments/registry/records.py, experiments/registry/projection.py, experiments/registry/publish.py, experiments/registry/baseline_promotion.py, experiments/registry/queries.py, experiments/registry/code_identity.py, experiments/registry/reports.py, experiments/registry/run_completion.py, experiments/registry/schema.py]
+    checks: [tests/unit/experiments/test_result_registry_records.py, tests/unit/experiments/test_baseline_promotion_publication.py, tests/integration/parity/test_result_registry_run_completion.py, tests/integration/parity/test_result_registry_registered_promotion_caller.py, tests/integration/parity/test_result_registry_projection.py, tests/integration/parity/test_result_registry_queries.py, tests/integration/parity/test_result_registry_identity.py, tests/integration/parity/test_result_registry_writer_lock.py, tests/integration/parity/test_result_registry_reports.py]
     outputs: [result_registry_reconciliation_check]
   - id: experiments.registered_research_configs
     type: audit

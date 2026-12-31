@@ -9,29 +9,49 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import FrozenInstanceError, dataclass, field, replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
+from configuration import load_config, merge_config_overlay
 from live.contract.broker import BrokerAdapter, BrokerError
 from live.contract.event_log import EventLog, EventLogError
 from live.contract.mock_broker import MockBroker
 from live.contract.orders import TERMINAL, OrderError, OrderRecord, OrderState
-from live.contract.reconcile import PositionMismatch, ReconciliationReport, reconcile
+from live.contract.reconcile import (
+    BrokerSnapshot,
+    PositionMismatch,
+    ReconciliationReport,
+    SnapshotPart,
+    reconcile,
+)
 from live.contract.risk_gate import ADMITTED, GateDecision, RiskGate, RiskLimits
 from live.contract.runtime import LiveExecutionRuntime, OwnershipError
 from live.contract.value_objects import (
     AccountSnapshot,
     BrokerOrderReport,
+    BrokerScope,
+    DispatchAction,
     Execution,
+    FuturesAdmissionBinding,
     MarketQuote,
     OrderIntent,
     OrderKind,
     PositionSnapshot,
     Side,
 )
+from live.control_plane.oms import DispatchResult
 from live.operability.halt import EmergencyHalt
+from live.operability.watchdog import (
+    DriftStatus,
+    HealthSnapshot,
+    TimedEvidence,
+    WatchdogPolicy,
+)
+from trading.account.limits import FuturesAccountPolicy, FuturesAccountView
+from trading.risk.contracts import FuturesOrderRisk, decide_futures_entry
 
 NOW = 1_000_000_000_000_000
 FAR_NS = 10**18
@@ -188,12 +208,32 @@ def test_full_fill_moves_to_filled() -> None:
     assert record.state is OrderState.FILLED
 
 
-def test_fill_after_cancel_is_refused() -> None:
-    """A fill reported after a terminal non-filled state is refused."""
+def test_fill_after_cancel_updates_quantity_without_reopening_order() -> None:
     record = _sent_order()
-    record.transition(OrderState.CANCELED)
-    with pytest.raises(OrderError, match="fill after canceled"):
-        record.apply_execution(_execution("E1"))
+    record.transition(OrderState.PENDING_CANCEL)
+    assert record.apply_status(OrderState.CANCELED, 3)
+    assert record.apply_execution(_execution("E1", sequence=2))
+    assert record.state is OrderState.CANCELED
+    assert record.filled_lots == 1
+    assert record.remaining_lots == 1
+
+
+def test_pending_cancel_survives_partial_fill_and_acknowledgement() -> None:
+    record = _sent_order()
+    record.transition(OrderState.PENDING_CANCEL)
+    assert record.apply_execution(_execution("E1", sequence=99))
+    assert record.state is OrderState.PENDING_CANCEL
+    assert record.apply_status(OrderState.ACKED, 1)
+    assert record.state is OrderState.PENDING_CANCEL
+    assert record.apply_status(OrderState.CANCELED, 2)
+    assert record.state.value == "canceled"
+
+
+def test_new_report_epoch_accepts_reset_sequence() -> None:
+    record = _sent_order()
+    assert record.apply_status(OrderState.ACKED, 99, epoch=1)
+    assert record.apply_status(OrderState.CANCELED, 1, epoch=2)
+    assert not record.apply_status(OrderState.REJECTED, 100, epoch=1)
 
 
 def test_fill_on_filled_order_is_an_overfill() -> None:
@@ -225,11 +265,13 @@ def test_stale_or_duplicate_status_sequence_is_ignored() -> None:
     assert record.state is OrderState.ACKED
 
 
-def test_status_after_terminal_state_is_ignored() -> None:
-    """Once terminal, later status reports are ignored without error."""
+def test_newer_contradictory_status_after_terminal_is_refused() -> None:
+    """A newer broker fact cannot silently contradict terminal order state."""
     record = _sent_order()
     assert record.apply_status(OrderState.CANCELED, 1, "by client") is True
-    assert record.apply_status(OrderState.ACKED, 5) is False
+    with pytest.raises(OrderError, match="contradicts terminal"):
+        record.apply_status(OrderState.ACKED, 5)
+    assert record.apply_status(OrderState.CANCELED, 5) is False
     assert record.state is OrderState.CANCELED
 
 
@@ -351,6 +393,34 @@ def _quote(**changes: Any) -> MarketQuote:
     return replace(base, **changes)
 
 
+def _futures_order_risk(
+    policy: FuturesAccountPolicy,
+    intent: OrderIntent | None = None,
+    quote: MarketQuote | None = None,
+    stop_risk_cents: int = 800,
+) -> FuturesOrderRisk:
+    """Bind the futures estimate to the exact intent and quote under test."""
+    intent = intent or _intent_fields(symbol="SYN")
+    quote = quote or MarketQuote("SYN", 100, 105, NOW, NOW, 1)
+    return FuturesOrderRisk(
+        intent.client_order_id,
+        intent.symbol,
+        intent.lots,
+        stop_risk_cents,
+        side=intent.side.value,
+        kind=intent.kind.value,
+        limit_ticks=intent.limit_ticks,
+        protective=intent.protective,
+        quote_source_ns=quote.source_ns,
+        quote_receive_ns=quote.receive_ns,
+        quote_sequence=quote.sequence,
+        quote_bid_ticks=quote.bid_ticks,
+        quote_ask_ticks=quote.ask_ticks,
+        policy_identity_sha256=policy.identity_sha256,
+        instrument_mapping_sha256="2" * 64,
+    )
+
+
 @pytest.mark.parametrize(
     "name", ["max_lots", "min_lots", "max_quote_age_ns", "tick_size_ticks", "max_orders_per_minute"]
 )
@@ -391,6 +461,358 @@ def test_breach_latches_only_strictly_below_floor() -> None:
     assert gate.breached
     gate.start_session()
     assert not gate.breached
+
+
+@pytest.fixture
+def futures_policy() -> FuturesAccountPolicy:
+    cfg = merge_config_overlay(
+        load_config(),
+        {
+            "futures_account_policy": {
+                "policy_id": "synthetic-v1",
+                "provider": "synthetic",
+                "account_id": "test-account",
+                "stage": "evaluation",
+                "jurisdiction": "synthetic",
+                "symbol": "SYN",
+                "provenance": "synthetic",
+                "source_reference": "synthetic fixture",
+                "source_sha256": "0" * 64,
+                "retrieved_at_ns": NOW - 2,
+                "effective_from_ns": NOW - 1,
+                "effective_until_ns": NOW + 100,
+                "review_due_ns": NOW + 50,
+                "max_account_state_age_ns": 10,
+                "daily_loss_limit_cents": 5_001,
+                "max_loss_limit_cents": 10_003,
+                "max_trade_risk_cents": 901,
+                "max_total_risk_cents": 1_600,
+                "max_contracts": 4,
+                "drawdown_mode": "static",
+                "round_trip_fee_per_contract_cents": 101,
+                "margin_per_contract_cents": 1_005,
+            }
+        },
+    )
+    policy = FuturesAccountPolicy.from_config(cfg)
+    assert policy is not None
+    return policy
+
+
+@pytest.fixture
+def futures_account() -> FuturesAccountView:
+    return FuturesAccountView(
+        account_id="test-account",
+        observed_at_ns=NOW,
+        equity_cents=100_000,
+        initial_equity_cents=100_000,
+        session_start_equity_cents=100_000,
+        open_risk_cents=300,
+        pending_risk_cents=399,
+        open_contracts=1,
+        pending_contracts=1,
+        available_margin_cents=1_005,
+        entry_window_open=True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("stop_risk_cents", "equity_cents", "reason"),
+    [
+        (800, 100_000, "admitted"),
+        (801, 100_000, "trade_risk_limit"),
+        (800, 94_999, "loss_floor_capacity"),
+    ],
+)
+def test_futures_gate_matches_shared_admission_at_the_cent_boundary(
+    futures_policy: FuturesAccountPolicy,
+    futures_account: FuturesAccountView,
+    stop_risk_cents: int,
+    equity_cents: int,
+    reason: str,
+) -> None:
+    intent, quote = _intent_fields(symbol="SYN"), MarketQuote("SYN", 100, 105, NOW, NOW, 1)
+    order = _futures_order_risk(futures_policy, intent, quote, stop_risk_cents)
+    account = replace(futures_account, equity_cents=equity_cents)
+    offline = decide_futures_entry(futures_policy, account, order, NOW)
+    gate = RiskGate(_limits(), account_mode="futures_paper", futures_policy=futures_policy)
+    assert gate.max_total_risk_cents == futures_policy.max_total_risk_cents
+    decision = gate.check(
+        intent,
+        quote,
+        NOW,
+        futures_account=account,
+        futures_order=order,
+    )
+    assert decision.admitted == offline.allowed
+    assert decision.reason == offline.reason == reason
+
+
+def test_futures_gate_refuses_missing_stale_and_synthetic_live_evidence(
+    futures_policy: FuturesAccountPolicy, futures_account: FuturesAccountView
+) -> None:
+    intent = _intent_fields(symbol="SYN")
+    quote = MarketQuote("SYN", 100, 105, NOW, NOW, 1)
+    order = _futures_order_risk(futures_policy, intent, quote)
+    default_policy = FuturesAccountPolicy.from_config(load_config())
+    assert default_policy is None
+    missing = RiskGate(_limits(), account_mode="futures_live", futures_policy=default_policy)
+    assert missing.check(intent, quote, NOW).reason == "futures_policy_missing"
+    live = RiskGate(_limits(), account_mode="futures_live", futures_policy=futures_policy)
+    assert (
+        live.check(intent, quote, NOW, futures_account=futures_account, futures_order=order).reason
+        == "futures_policy_not_approved"
+    )
+    paper = RiskGate(_limits(), account_mode="futures_paper", futures_policy=futures_policy)
+    assert paper.check(intent, quote, NOW).reason == "futures_risk_inputs_missing"
+    assert (
+        paper.check(
+            intent, quote, NOW + 50, futures_account=futures_account, futures_order=order
+        ).reason
+        == "futures_policy_not_effective"
+    )
+    assert (
+        paper.check(
+            intent, quote, NOW + 11, futures_account=futures_account, futures_order=order
+        ).reason
+        == "futures_account_state_stale"
+    )
+    assert (
+        paper.check(
+            intent,
+            quote,
+            NOW,
+            futures_account=futures_account,
+            futures_order=replace(order, client_order_id="other"),
+        ).reason
+        == "futures_order_risk_mismatch"
+    )
+
+
+def test_futures_gate_preserves_both_breach_latches_and_shared_restored_state(
+    futures_policy: FuturesAccountPolicy, futures_account: FuturesAccountView
+) -> None:
+    intent = _intent_fields(symbol="SYN")
+    quote = MarketQuote("SYN", 100, 105, NOW, NOW, 1)
+    order = _futures_order_risk(futures_policy, intent, quote)
+    gate = RiskGate(_limits(), account_mode="futures_paper", futures_policy=futures_policy)
+    breached = replace(futures_account, equity_cents=89_996)
+    assert (
+        gate.check(intent, quote, NOW, futures_account=breached, futures_order=order).reason
+        == "max_loss_breach"
+    )
+    assert gate.account_breached and gate.breached
+    gate.resume()
+    gate.start_session()
+    assert gate.account_breached and not gate.breached
+    restored = RiskGate(_limits(), account_mode="futures_paper", futures_policy=futures_policy)
+    recovered = replace(futures_account, account_breached=True)
+    assert (
+        restored.check(intent, quote, NOW, futures_account=recovered, futures_order=order).reason
+        == "max_loss_breach"
+    )
+    assert restored.account_breached
+
+
+def test_futures_gate_binds_risk_to_order_terms_and_quote_snapshot(
+    futures_policy: FuturesAccountPolicy, futures_account: FuturesAccountView
+) -> None:
+    intent = _intent_fields(symbol="SYN")
+    quote = MarketQuote("SYN", 100, 105, NOW, NOW, 1)
+    order = _futures_order_risk(futures_policy, intent, quote)
+    gate = RiskGate(_limits(), account_mode="futures_paper", futures_policy=futures_policy)
+
+    assert gate.check(
+        intent, quote, NOW, futures_account=futures_account, futures_order=order
+    ).admitted
+    changed_intent = replace(intent, side=Side.SELL, kind=OrderKind.LIMIT, limit_ticks=105)
+    assert (
+        gate.check(
+            changed_intent,
+            quote,
+            NOW,
+            futures_account=futures_account,
+            futures_order=order,
+        ).reason
+        == "futures_order_risk_mismatch"
+    )
+    changed_quote = replace(quote, ask_ticks=106)
+    assert (
+        gate.check(
+            intent,
+            changed_quote,
+            NOW,
+            futures_account=futures_account,
+            futures_order=order,
+        ).reason
+        == "futures_order_risk_mismatch"
+    )
+
+
+def test_futures_live_gate_refuses_unverified_durable_risk_source(
+    futures_policy: FuturesAccountPolicy, futures_account: FuturesAccountView
+) -> None:
+    policy = replace(
+        futures_policy,
+        provenance="provider_official",
+        approved=True,
+        automated_use_permitted=True,
+        market_data_entitlement_verified=True,
+        order_api_entitlement_verified=True,
+        deployment_approved=True,
+    )
+    intent = _intent_fields(symbol="SYN")
+    quote = MarketQuote("SYN", 100, 105, NOW, NOW, 1)
+    account = replace(
+        futures_account,
+        risk_state_id="snapshot-1",
+        risk_state_version=1,
+        retained_account_floor_cents=89_997,
+    )
+    gate = RiskGate(_limits(), account_mode="futures_live", futures_policy=policy)
+    assert (
+        gate.check(
+            intent,
+            quote,
+            NOW,
+            futures_account=account,
+            futures_order=_futures_order_risk(policy, intent, quote),
+        ).reason
+        == "futures_live_state_verification_unavailable"
+    )
+
+
+def test_durable_runtime_binds_futures_intent_to_clean_account_snapshot(
+    tmp_path: Path,
+    futures_policy: FuturesAccountPolicy,
+    futures_account: FuturesAccountView,
+) -> None:
+    class CapturingOms:
+        admission_binding: FuturesAdmissionBinding | None = None
+
+        def outstanding_risk_cents(self) -> int:
+            return 0
+
+        def record_intent(
+            self,
+            intent: OrderIntent,
+            run_id: str,
+            *,
+            reserved_risk_cents: int,
+            max_total_risk_cents: int,
+            admission_binding: FuturesAdmissionBinding | None,
+        ) -> None:
+            self.admission_binding = admission_binding
+
+        def dispatch(self, client_order_id: str, submission_id: str, submit: Callable[..., Any]):
+            return DispatchResult(OrderState.ACKED, "broker-1")
+
+        def load(self) -> tuple[dict[str, OrderRecord], dict[str, int]]:
+            return {}, {}
+
+    scope = BrokerScope("synthetic-venue", futures_policy.account_id)
+    intent = OrderIntent(
+        "futures-order",
+        "SYN",
+        Side.BUY,
+        OrderKind.MARKET,
+        1,
+        None,
+        NOW,
+        scope=scope,
+        strategy_id="registered-strategy",
+    )
+    quote = MarketQuote("SYN", 100, 105, NOW, NOW, 1)
+    order_risk = _futures_order_risk(futures_policy, intent, quote, 800)
+    account = replace(futures_account, risk_state_id="snapshot-1", risk_state_version=3)
+    snapshot = BrokerSnapshot(
+        "snapshot-1",
+        scope,
+        NOW - 1,
+        NOW,
+        frozenset(SnapshotPart),
+        account=AccountSnapshot(100_000, 100_000, NOW, NOW, scope),
+        protection_verified=True,
+        execution_final_through_ns=NOW,
+    )
+    oms = CapturingOms()
+    runtime = LiveExecutionRuntime(
+        MockBroker(),
+        RiskGate(_limits(), account_mode="futures_paper", futures_policy=futures_policy),
+        EventLog(tmp_path / "events.jsonl"),
+        session_start_equity_cents=100_000,
+        daily_loss_limit_cents=5_001,
+        max_heartbeat_gap_ns=100,
+        oms=oms,  # type: ignore[arg-type]
+        run_id="run-1",
+        provider_profile_identity_sha256="a" * 64,
+    )
+    runtime._last_snapshot = snapshot
+    runtime.state.latest_quote[intent.symbol] = quote
+
+    result = runtime._submit_durable(
+        intent,
+        NOW,
+        account,
+        order_risk,
+        None,
+        901,
+        DispatchAction.ENTRY,
+    )
+
+    assert result.outcome == OrderState.ACKED, result
+    assert order_risk.instrument_mapping_sha256 is not None
+    assert oms.admission_binding == FuturesAdmissionBinding(
+        policy_identity_sha256=futures_policy.identity_sha256,
+        instrument_mapping_sha256=order_risk.instrument_mapping_sha256,
+        risk_state_id="snapshot-1",
+        risk_state_version=3,
+        reconciliation_request_id="snapshot-1",
+        snapshot_as_of_ns=NOW,
+        account_observed_at_ns=NOW,
+        account_equity_cents=100_000,
+        decision_ns=NOW,
+        provider_profile_identity_sha256="a" * 64,
+    )
+
+
+def test_durable_runtime_open_requires_a_bound_provider_profile(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="exact provider profile identity"):
+        LiveExecutionRuntime.open(
+            broker=MockBroker(),
+            gate=RiskGate(_limits()),
+            log_path=tmp_path / "events.jsonl",
+            session_start_equity_cents=100_000,
+            daily_loss_limit_cents=5_000,
+            max_heartbeat_gap_ns=100,
+            oms=cast(Any, object()),
+            run_id="registered-run",
+            provider_profile_identity_sha256="a" * 64,
+        )
+
+    assert not (tmp_path / "events.owner").exists()
+
+
+def test_futures_gate_accepts_signed_limit_and_quote_prices(
+    futures_policy: FuturesAccountPolicy, futures_account: FuturesAccountView
+) -> None:
+    intent = _intent_fields(symbol="SYN", kind=OrderKind.LIMIT, limit_ticks=-5)
+    quote = MarketQuote("SYN", -6, -5, NOW, NOW, 2)
+    order = _futures_order_risk(futures_policy, intent, quote)
+    gate = RiskGate(_limits(), account_mode="futures_paper", futures_policy=futures_policy)
+    assert gate.check(
+        intent,
+        quote,
+        NOW,
+        futures_account=futures_account,
+        futures_order=order,
+    ).admitted
+
+
+def test_gate_refuses_future_dated_quote() -> None:
+    gate = RiskGate(_limits())
+    future = _quote(receive_ns=NOW + 1)
+    assert gate.check(_intent_fields(), future, NOW).reason == "future_market_data"
 
 
 def test_halt_takes_precedence_over_breach_in_reason() -> None:
@@ -703,6 +1125,15 @@ class _InjectingBroker(MockBroker):
         return base + extra
 
 
+@dataclass
+class _CloseTrackingBroker(_InjectingBroker):
+    close_count: int = 0
+
+    def close(self) -> None:
+        """Count runtime-owned close calls for lifecycle assertions."""
+        self.close_count += 1
+
+
 def _broker(balance: int = 10_000) -> _InjectingBroker:
     """Return an injecting broker with the given account balance."""
     broker = _InjectingBroker()
@@ -739,6 +1170,44 @@ def _runtime(
     return runtime
 
 
+def test_runtime_close_closes_provider_once_and_releases_owner_lock(tmp_path: Path) -> None:
+    broker = _CloseTrackingBroker()
+    runtime = _runtime(tmp_path, broker)
+
+    runtime.close()
+    runtime.close()
+
+    assert broker.close_count == 1
+    assert not (tmp_path / "events.owner").exists()
+
+
+def test_profiled_runtime_closes_broker_when_log_ownership_fails(tmp_path: Path) -> None:
+    broker = _CloseTrackingBroker()
+
+    class Registry:
+        def build(self, _profile: object, _resolve_secret: object) -> _CloseTrackingBroker:
+            return broker
+
+    log_path = tmp_path / "events.jsonl"
+    owner_path = tmp_path / "events.owner"
+    owner_path.write_text("other-owner", encoding="utf-8")
+
+    with pytest.raises(OwnershipError, match="another runtime owns"):
+        LiveExecutionRuntime.open_profiled(
+            cast(Any, object()),
+            cast(Any, Registry()),
+            cast(Any, lambda _name: "unused"),
+            RiskGate(_limits()),
+            log_path,
+            10_000,
+            500,
+            FAR_NS,
+        )
+
+    assert broker.close_count == 1
+    assert owner_path.read_text(encoding="utf-8") == "other-owner"
+
+
 def _quote_at(bid: int = 100, ask: int = 101) -> MarketQuote:
     """Return a US100 quote received at NOW."""
     return MarketQuote("US100", bid, ask, NOW, NOW, 1)
@@ -757,6 +1226,24 @@ def _market_intent(cid: str = "M1", side: Side = Side.BUY) -> OrderIntent:
 def _kinds(runtime: LiveExecutionRuntime) -> list[str]:
     """Return the kinds of every record in the runtime's log, in order."""
     return [record.kind for record in runtime.log.records]
+
+
+def _entry_submit(runtime: LiveExecutionRuntime, *args: Any, **kwargs: Any) -> Any:
+    """Submit a test fixture explicitly classified as a new entry with synthetic health."""
+    now_ns = args[1]
+    now = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(microseconds=now_ns // 1_000)
+    heartbeat = TimedEvidence("broker/test", True, now)
+    market_data = TimedEvidence("feed/test", True, now)
+    oms_ready = TimedEvidence("oms/test", True, now)
+    return runtime.submit(
+        *args,
+        **kwargs,
+        dispatch_action=DispatchAction.ENTRY,
+        health_snapshot=HealthSnapshot(
+            now, heartbeat, market_data, oms_ready, False, DriftStatus.HEALTHY
+        ),
+        watchdog_policy=WatchdogPolicy(2, 2, 2),
+    )
 
 
 def test_open_takes_the_lock_and_starts_halted(tmp_path: Path) -> None:
@@ -803,7 +1290,7 @@ def test_submit_sends_and_logs_intent_sent_submitted(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    result = runtime.submit(_market_intent(), NOW)
+    result = _entry_submit(runtime, _market_intent(), NOW)
     assert (result.outcome, result.reason) == ("sent", "")
     assert result.broker_order_id is not None
     assert _kinds(runtime) == ["intent", "sent", "submitted"]
@@ -814,7 +1301,7 @@ def test_submit_refused_by_operator_halt(tmp_path: Path) -> None:
     """A raised operator halt file refuses the submit before any other check."""
     runtime = _runtime(tmp_path, _broker())
     EmergencyHalt(tmp_path / "HALT").raise_halt("drill")
-    result = runtime.submit(_market_intent(), NOW)
+    result = _entry_submit(runtime, _market_intent(), NOW)
     assert (result.outcome, result.reason) == ("refused", "operator_halt")
     assert _kinds(runtime) == ["refused"]
 
@@ -826,8 +1313,8 @@ def test_submit_refuses_duplicate_client_order_id(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    runtime.submit(_market_intent(), NOW)
-    result = runtime.submit(_market_intent(), NOW)
+    _entry_submit(runtime, _market_intent(), NOW)
+    result = _entry_submit(runtime, _market_intent(), NOW)
     assert result.reason == "duplicate_client_order_id"
 
 
@@ -835,7 +1322,7 @@ def test_submit_refused_by_gate_is_logged_with_reason(tmp_path: Path) -> None:
     """A gate refusal is returned and written to the log with its reason."""
     runtime = _runtime(tmp_path, _broker())
     runtime.process(NOW)
-    result = runtime.submit(_market_intent(), NOW)
+    result = _entry_submit(runtime, _market_intent(), NOW)
     assert (result.outcome, result.reason) == ("refused", "no_market_data")
     assert runtime.log.records[-1].payload == {"client_order_id": "M1", "reason": "no_market_data"}
 
@@ -848,7 +1335,7 @@ def test_broker_failure_on_submit_is_unacknowledged_and_halts(tmp_path: Path) ->
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
     broker.script_disconnect()
-    result = runtime.submit(_market_intent("U1"), NOW)
+    result = _entry_submit(runtime, _market_intent("U1"), NOW)
     assert (result.outcome, result.reason) == ("unacknowledged", "broker disconnected")
     assert runtime.gate.halted
     assert runtime.state.orders["U1"].broker_order_id is None
@@ -870,7 +1357,7 @@ def test_cancel_order_without_broker_id_raises_key_error(tmp_path: Path) -> None
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
     broker.script_disconnect()
-    runtime.submit(_market_intent("U2"), NOW)
+    _entry_submit(runtime, _market_intent("U2"), NOW)
     with pytest.raises(KeyError, match="has no broker order id yet"):
         runtime.cancel("U2")
 
@@ -882,7 +1369,7 @@ def test_cancel_resting_order_is_reported_canceled(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    runtime.submit(_limit_intent("L1", limit=90), NOW)
+    _entry_submit(runtime, _limit_intent("L1", limit=90), NOW)
     runtime.cancel("L1")
     runtime.process(NOW)
     assert runtime.state.orders["L1"].state is OrderState.CANCELED
@@ -896,7 +1383,7 @@ def test_cancel_broker_failure_logs_and_halts(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    runtime.submit(_limit_intent("L1", limit=90), NOW)
+    _entry_submit(runtime, _limit_intent("L1", limit=90), NOW)
     broker.script_disconnect()
     runtime.cancel("L1")
     assert _kinds(runtime)[-1] == "cancel_failed"
@@ -934,7 +1421,7 @@ def test_limit_fill_updates_position_and_order_state(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    result = runtime.submit(_limit_intent("L1", limit=101), NOW)
+    result = _entry_submit(runtime, _limit_intent("L1", limit=101), NOW)
     assert result.broker_order_id is not None
     broker.feed_quote(_quote_at(ask=101))
     runtime.process(NOW)
@@ -950,7 +1437,7 @@ def test_sell_fill_reduces_local_position(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at(bid=100, ask=101))
     runtime.process(NOW)
-    runtime.submit(_limit_intent("S1", side=Side.SELL, limit=100), NOW)
+    _entry_submit(runtime, _limit_intent("S1", side=Side.SELL, limit=100), NOW)
     broker.feed_quote(_quote_at(bid=100, ask=101))
     runtime.process(NOW)
     assert runtime.state.local_net_lots == {"US100": -1}
@@ -964,7 +1451,7 @@ def test_duplicate_fill_is_logged_but_applied_once(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    runtime.submit(_limit_intent("L1", limit=101), NOW)
+    _entry_submit(runtime, _limit_intent("L1", limit=101), NOW)
     broker.feed_quote(_quote_at(ask=101))
     broker.script_duplicate_last_execution()
     runtime.process(NOW)
@@ -979,7 +1466,9 @@ def test_partial_fills_then_remainder_reach_filled(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    result = runtime.submit(OrderIntent("P1", "US100", Side.BUY, OrderKind.LIMIT, 3, 101, NOW), NOW)
+    result = _entry_submit(
+        runtime, OrderIntent("P1", "US100", Side.BUY, OrderKind.LIMIT, 3, 101, NOW), NOW
+    )
     assert result.broker_order_id is not None
     broker.script_partial_fill(result.broker_order_id, 1, 101)
     broker.script_partial_fill(result.broker_order_id, 1, 101)
@@ -1017,7 +1506,7 @@ def test_fill_matched_by_broker_order_id_when_client_id_missing(tmp_path: Path) 
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    result = runtime.submit(_limit_intent("L2", limit=90), NOW)
+    result = _entry_submit(runtime, _limit_intent("L2", limit=90), NOW)
     assert result.broker_order_id is not None
     broker.injected_executions.append(
         Execution("EXI", result.broker_order_id, None, Side.BUY, 1, 90, NOW, NOW, 7)
@@ -1058,7 +1547,7 @@ def test_unmapped_report_status_is_logged_as_orphan(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    result = runtime.submit(_limit_intent("L3", limit=90), NOW)
+    result = _entry_submit(runtime, _limit_intent("L3", limit=90), NOW)
     assert result.broker_order_id is not None
     broker.injected_reports.append(
         BrokerOrderReport(result.broker_order_id, "L3", "weird", "", NOW, NOW, 99)
@@ -1076,7 +1565,7 @@ def test_duplicate_report_sequence_is_not_logged_again(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    result = runtime.submit(_limit_intent("L3", limit=90), NOW)
+    result = _entry_submit(runtime, _limit_intent("L3", limit=90), NOW)
     assert result.broker_order_id is not None
     broker.injected_reports.append(
         BrokerOrderReport(result.broker_order_id, "L3", "accepted", "", NOW, NOW, 0)
@@ -1118,7 +1607,7 @@ def test_breach_is_logged_and_refuses_new_orders(tmp_path: Path) -> None:
     assert "breach" in _kinds(runtime)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    assert runtime.submit(_market_intent(), NOW).reason == "daily_loss_breach"
+    assert _entry_submit(runtime, _market_intent(), NOW).reason == "daily_loss_breach"
 
 
 def test_heartbeat_loss_halts_and_stays_halted(tmp_path: Path) -> None:
@@ -1150,7 +1639,7 @@ def test_restart_replays_log_to_the_same_state(tmp_path: Path) -> None:
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    result = runtime.submit(_limit_intent("L1", limit=101), NOW)
+    result = _entry_submit(runtime, _limit_intent("L1", limit=101), NOW)
     assert result.broker_order_id is not None
     broker.feed_quote(_quote_at(ask=101))
     runtime.process(NOW)
@@ -1172,7 +1661,7 @@ def test_direct_fill_with_log_flag_is_written_to_the_log(tmp_path: Path) -> None
     runtime.process(NOW)
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
-    result = runtime.submit(_limit_intent("L5", limit=90), NOW)
+    result = _entry_submit(runtime, _limit_intent("L5", limit=90), NOW)
     assert result.broker_order_id is not None
     fill = Execution("EXD", result.broker_order_id, "L5", Side.BUY, 1, 90, NOW, NOW, 9)
     assert runtime._apply_execution(fill, log_it=True) is True
@@ -1197,7 +1686,7 @@ def test_operator_halt_and_breach_persist_across_log_append_and_restart(tmp_path
     runtime.process(NOW)
     assert not runtime.gate.halted
     broker.script_disconnect()
-    runtime.submit(_market_intent("U_ERR"), NOW)
+    _entry_submit(runtime, _market_intent("U_ERR"), NOW)
     assert runtime.gate.halted
     assert runtime.state.operator_halt_required
     # Reconnect and append another poll/breach: clean reconciliation must NOT clear operator_halt_required.
@@ -1257,7 +1746,7 @@ def test_max_loss_breach_and_operator_resume_replay_across_restarts(tmp_path: Pa
     broker.feed_quote(_quote_at())
     runtime.process(NOW)
     broker.script_disconnect()
-    runtime.submit(_market_intent("U_ERR2"), NOW)
+    _entry_submit(runtime, _market_intent("U_ERR2"), NOW)
     assert runtime.state.operator_halt_required
     broker.connected = True
     broker.set_balance(8_900)
@@ -1278,3 +1767,59 @@ def test_max_loss_breach_and_operator_resume_replay_across_restarts(tmp_path: Pa
     assert reopened.gate.account_breached is True
     assert reopened.state.operator_halt_required is False
     reopened.close()
+
+
+def test_safety_gate_allows_verified_class_under_latches_without_clearing_them() -> None:
+    """Safety admission keeps entry blocked and leaves every entry latch unchanged."""
+    gate = RiskGate(_limits())
+    gate.halt()
+    gate.latch_breach()
+    gate.latch_account_breach()
+    gate._profit_locked = True
+
+    assert gate.check(_market_intent("ENTRY_BLOCKED"), _quote_at(), NOW).admitted is False
+    safety = gate.check_safety_action(
+        _market_intent("SAFE_REDUCE", Side.SELL),
+        _quote_at(),
+        NOW,
+        DispatchAction.REDUCE_ONLY,
+    )
+    assert safety == ADMITTED
+    assert gate.halted and gate.breached and gate.account_breached
+    assert gate._profit_locked
+
+
+def test_safety_action_requires_clean_reduction_and_no_pending_order(tmp_path: Path) -> None:
+    """Runtime classification refuses same-side, over-close, stale, and pending actions."""
+    runtime = _runtime(tmp_path, _broker())
+    intent = _market_intent("REDUCE", Side.SELL)
+    runtime.state.positions_reconciled = True
+    runtime.state.local_net_lots["US100"] = 2
+    assert runtime._validate_dispatch_action(intent, DispatchAction.REDUCE_ONLY) is None
+    assert (
+        runtime._validate_dispatch_action(
+            _market_intent("SAME_SIDE", Side.BUY), DispatchAction.REDUCE_ONLY
+        )
+        == "dispatch_side_not_reducing"
+    )
+    assert (
+        runtime._validate_dispatch_action(
+            OrderIntent("OVER", "US100", Side.SELL, OrderKind.MARKET, 3, None, NOW),
+            DispatchAction.EXIT,
+        )
+        == "exit_quantity_must_flatten_position"
+    )
+    runtime.state.positions_reconciled = False
+    assert (
+        runtime._validate_dispatch_action(intent, DispatchAction.REDUCE_ONLY)
+        == "dispatch_position_unreconciled"
+    )
+    runtime.state.positions_reconciled = True
+    runtime.state.orders["PENDING"] = OrderRecord(
+        _market_intent("PENDING", Side.BUY), state=OrderState.ACKED
+    )
+    assert (
+        runtime._validate_dispatch_action(intent, DispatchAction.REDUCE_ONLY)
+        == "dispatch_symbol_has_pending_order"
+    )
+    runtime.close()

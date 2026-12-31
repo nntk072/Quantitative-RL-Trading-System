@@ -3,8 +3,10 @@
 ## Purpose
 
 Integrations connect the repository’s broker-neutral data and trading
-contracts to external systems. The current MetaTrader integration handles
-broker-specific market data, account state, orders, and robot startup.
+contracts to external systems. The package includes MetaTrader and IBKR broker
+adapters, plus Databento and Rithmic market-data adapters. The Rithmic M1 source
+normalizes local historical archives; it does not place orders or provide a
+live market-data connection.
 
 ## Inputs and outputs
 
@@ -27,6 +29,50 @@ The adapter translates concepts such as a requested position, stop, target,
 price quote, or fill into the vendor’s API. Broker-specific behavior should not
 leak into feature construction or the historical learning environment.
 
+## Rithmic historical M1
+
+`RithmicM1HistorySource` reads Last M1 CSV files only after verifying their
+SHA-256 manifest and request audit. It maps the provider's bar-end timestamp to
+`event_time = bar_end - 1 minute` and `available_at = bar_end`. The files do not
+contain receive timestamps or provider sequence values. The adapter leaves
+those fields unset and does not infer sequence continuity or certify session
+coverage. It accepts explicit zero-row `expected_empty` audit windows only when
+the audit reports zero fetched and saved rows; those windows remain unknown for
+market-session completeness. It exposes no order operations. Focused tests are
+in `tests/unit/integrations/rithmic/test_historical.py`.
+
+## Broker adapter status
+
+`integrations/provider_factories.py` registers exact IBKR, Rithmic, Tradovate,
+CQG WebAPI, and generic MT5-terminal factories with the broker registry. The
+factories bind an enabled profile to its configured account and instruments;
+they do not provide fallback routing. Async clients use a running provider loop
+owned by the caller.
+
+Native bindings are intentionally capability-limited. IBKR loads optional
+`ib_async`, checks the connected account and exact contracts, and exposes
+normalized quotes and order callbacks, but not complete reconciliation or
+execution finality. Rithmic loads optional `async_rithmic`, checks account and
+route identity, and normalizes exchange fill callbacks only when exact price
+tick mappings are configured for every route. It rejects non-integral prices
+and non-integral contract quantities; quote callbacks, order-status callbacks,
+reconciliation, and execution finality remain disabled. Tradovate implements
+authentication, market/limit order requests, and bounded property-event
+decoding over an injected HTTP/WebSocket transport; quotes and complete
+reconciliation are disabled. CQG implements
+generated-protobuf WSS login, exact subscriptions, and supported order
+requests; its generated SDK module is external, and quote, account/position
+snapshot, complete-reconciliation, and execution-finality capabilities are
+disabled. MT5 lazily loads its terminal package only on explicit connection and
+checks the configured account and server; it does not provide protective,
+reduce-only, client-order lookup, complete-reconciliation, or execution-finality
+support. Provider capability declarations cannot exceed the connected client's
+declared support.
+
+The provider registration and fake-transport tests do not establish provider
+conformance, API or market-data entitlement, or certification for an exact
+external account. No real or paper account was connected for these checks.
+
 ## Public API
 
 The [public API reference](../public_api.md) lists each documented
@@ -41,8 +87,9 @@ owner column there; a shared section is listed under each owner.
 
 ## Invariants
 
-- Broker-specific code lives under `integrations/mt5/`; the rest of the system
-  stays broker-neutral (`AGENTS.md`).
+- Vendor objects and session behavior stay under the owning
+  `integrations/<vendor>/` package; shared contracts stay broker-neutral
+  (`AGENTS.md`).
 
 ## Failure modes
 

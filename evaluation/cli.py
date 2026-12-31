@@ -25,10 +25,28 @@ def _forward(callable_main: Callable[[], object], argv: list[str]) -> None:
 
 def main() -> None:
     """Dispatch the evaluation command-line workflow."""
-    program = Path(sys.argv[0]).name
-    parser = argparse.ArgumentParser(prog=program if program != "pytest" else "qrl-evaluate")
-    parser.add_argument("command", choices=("reanalyze",))
-    args, rest = parser.parse_known_args()
+    choices = ("reanalyze",)
+    argv = sys.argv[1:]
+    if argv and argv[0] in choices:
+        command = argv[0]
+        rest = argv[1:]
+    else:
+        program = Path(sys.argv[0]).name
+        parser = argparse.ArgumentParser(prog=program if program != "pytest" else "qrl-evaluate")
+        parser.add_argument("command", choices=choices)
+        args, rest = parser.parse_known_args(argv)
+        command = args.command
+    if any(token in {"-h", "--help"} for token in rest):
+        from evaluation.reanalysis.cli import build_reanalysis_parser
+
+        parser = build_reanalysis_parser()
+        parser.prog = f"{sys.argv[0]} {command}"
+        parser.parse_args(rest)
+        return
     from evaluation.reanalysis.checkpoint_reanalysis import main as command_main
 
     _forward(command_main, rest)
+
+
+if __name__ == "__main__":
+    main()

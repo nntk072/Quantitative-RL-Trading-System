@@ -1,3 +1,4 @@
+from .classification import compute_binary_classification_metrics
 from .limit_execution_sensitivity import (
     LIMIT_EXECUTION_SENSITIVITY_SCHEMA,
     compare_limit_execution_sensitivity,
@@ -24,6 +25,7 @@ __all__ = [
     "account_path_metric_inputs",
     "build_statistical_gate",
     "calculate_metrics",
+    "compute_binary_classification_metrics",
     "compare_limit_execution_sensitivity",
     "compute_metrics",
     "evaluation_periods_per_year",

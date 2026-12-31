@@ -19,8 +19,8 @@ from artifacts.blobs import BlobStore
 from artifacts.identity import file_sha256
 from training.configuration.variant_registry import RunIdentity, attempt_key
 
-from .publish import _artifact_row, publish_rows
-from .records import Publication, RegistryIntegrityError, RegistryLayout
+from .publish import publish_rows
+from .records import Publication, RegistryIntegrityError, RegistryLayout, _artifact_row
 from .schema import CHECKPOINT_KINDS
 
 CHECKPOINT_PRODUCER = "experiments.learning.checkpoint"

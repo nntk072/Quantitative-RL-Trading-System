@@ -6,11 +6,14 @@ Calls without those arguments preserve the legacy fixed-offset behavior.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Literal, cast
 
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
+
+from market_data.futures.calendar import VenueCalendar
 
 SessionName = Literal["asia", "london", "ny", "closed"]
 
@@ -192,6 +195,49 @@ def ny_session_mask(
     else:
         mask = (values >= start_t) | (values <= end_t)
     return pd.Series(mask, index=index)
+
+
+def venue_session_mask(
+    index: pd.DatetimeIndex,
+    calendar: VenueCalendar,
+    *,
+    as_of_ns: int | Sequence[int] | None = None,
+) -> pd.Series:
+    """Return venue-session eligibility without removing any market-data rows.
+
+    With no explicit ``as_of_ns``, each row uses its own UTC timestamp to select the
+    latest calendar revision that had been published by then. A scalar applies one
+    frozen revision time to the full index; a sequence supplies one publication cutoff
+    per row.
+
+    Args:
+        index: Timestamp index to evaluate; must be timezone-aware.
+        calendar: Published venue sessions and revisions.
+        as_of_ns: Optional scalar or per-row UTC nanosecond publication cutoff.
+
+    Returns:
+        Boolean eligibility series aligned to ``index``; rows are retained.
+
+    Raises:
+        ValueError: If the index is timezone-naive or cutoff count differs from index length.
+    """
+    if index.tz is None:
+        raise ValueError("venue calendars require timezone-aware UTC timestamps")
+    timestamps = index.tz_convert("UTC").to_numpy(dtype="datetime64[ns]").view("int64")
+    cutoffs: NDArray[np.int64]
+    if as_of_ns is None:
+        cutoffs = timestamps
+    elif type(as_of_ns) is int:
+        cutoffs = np.full(len(index), as_of_ns, dtype=np.int64)
+    else:
+        cutoffs = np.asarray(as_of_ns, dtype=np.int64)
+        if cutoffs.ndim != 1 or len(cutoffs) != len(index):
+            raise ValueError("as_of_ns must have one timestamp per index row")
+    eligible = np.empty(len(index), dtype=bool)
+    for position, (timestamp, cutoff) in enumerate(zip(timestamps, cutoffs, strict=True)):
+        resolved = calendar.session_for_timestamp_date(int(timestamp), int(cutoff))
+        eligible[position] = resolved.session.contains(int(timestamp))
+    return pd.Series(eligible, index=index, name="venue_session_eligible")
 
 
 def add_session_labels(

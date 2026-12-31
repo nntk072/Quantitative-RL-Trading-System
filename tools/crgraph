@@ -55,10 +55,10 @@ case "$cmd" in
   verify-critical)
     exec "$PYTHON_BIN" scripts/dev/code_graph/graph_quality.py check "$@"
     ;;
-  build|update|postprocess|embed|watch|status|forget|visualize|wiki|register|unregister|repos|eval|detect-changes|enrich|dead-code|query|impact|search|flows|flow|communities|community|architecture|large-functions|refactor|serve|mcp|daemon)
+  build | update | postprocess | embed | watch | status | forget | visualize | wiki | register | unregister | repos | eval | detect-changes | enrich | dead-code | query | impact | search | flows | flow | communities | community | architecture | large-functions | refactor | serve | mcp | daemon)
     exec "$CRGRAPH_BIN" "$cmd" "$@"
     ;;
-  -h|--help|help)
+  -h | --help | help)
     exec "$CRGRAPH_BIN" --help
     ;;
   *)

@@ -19,7 +19,7 @@ from simulation.entry_candidate_mask import (
     pattern_filtered_candidate_mask,
 )
 
-from ..mixin_base import RuntimeMixinBase
+from ..mixin_base import RuntimeMixinBase, _price_increment_for
 from .schema import (
     DEFAULT_HTF_WINDOWS,
     HTF_BRANCHES,
@@ -114,7 +114,7 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
                     ),
                     rr_bounds=self.rr_ratio_range,
                     htf=self._target_timeframes,
-                    price_increment=float(self.cost_model.point_size),
+                    price_increment=_price_increment_for(self),
                 )
         cache[1][index] = mask
         return mask.copy()
@@ -133,6 +133,8 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
         """
         if not self.trade_setup_actions or not 0 <= index < self._n_bars:
             return False
+        if index < self.entry_not_before_index:
+            return True
         if self._news_spike_blocked(index):
             return True
         # shortcut: the native path resets before the Python episode sets step_idx, so no decision
@@ -184,7 +186,7 @@ class ObservationRuntimeMixin(RuntimeMixinBase):
         used = self._session_entry_counts.get(session_id, 0)
         left = max(cap - used, 0) / cap if cap > 0 else 1.0
         cooldown = 0.0
-        if self.strategy_actions and self.entry_cooldown_bars > 0:
+        if self.entry_rules_active and self.entry_cooldown_bars > 0:
             remaining = self._cooldown_until_bar - int(self.step_idx)
             cooldown = min(max(remaining, 0) / self.entry_cooldown_bars, 1.0)
         return float(left), float(cooldown)

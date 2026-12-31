@@ -63,6 +63,7 @@ autoapi_dirs = [
         "live",
         "integrations",
         "compute",
+        "qrl",
     )
 ]
 autoapi_root = "api/generated"

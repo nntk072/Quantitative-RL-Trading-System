@@ -20,7 +20,12 @@ import numpy as np
 import pyarrow as pa
 
 from market_data.arrow_schemas import (
+    DEPTH_EVENT_SCHEMA_ID,
     FEATURE_ROW_SCHEMA_ID,
+    FUTURES_BAR_SCHEMA_ID,
+    FUTURES_TRADE_SCHEMA_ID,
+    LEGACY_DEPTH_EVENT_SCHEMA_ID,
+    LEGACY_FUTURES_TRADE_SCHEMA_ID,
     NORMALIZED_EVENT_SCHEMA_ID,
     RowProblem,
     _as_ns,
@@ -29,6 +34,194 @@ from market_data.arrow_schemas import (
 from market_data.schema_registry import require_layout
 
 _UTC_NS = pa.timestamp("ns", tz="UTC")
+FUTURES_ROLL_LEDGER_SCHEMA_ID = "futures-roll-ledger-v1"
+FUTURES_ROLL_LEDGER_SCHEMA = pa.schema(
+    [
+        pa.field("event_time", _UTC_NS, nullable=False),
+        pa.field("available_at", _UTC_NS, nullable=False),
+        pa.field("event_index", pa.int64(), nullable=False),
+        pa.field("instrument_id", pa.string(), nullable=False),
+        pa.field("venue", pa.string(), nullable=False),
+        pa.field("source_id", pa.string(), nullable=False),
+        pa.field("schema_id", pa.string(), nullable=False),
+        pa.field("session_date", pa.string(), nullable=False),
+        pa.field("source_scope", pa.string(), nullable=False),
+        pa.field("coverage_status", pa.string(), nullable=False),
+        pa.field("source_record_sha256", pa.string(), nullable=False),
+    ]
+)
+
+
+def validate_futures_roll_ledger(table: pa.Table) -> list[RowProblem]:
+    """Validate per-session source coverage rows for a futures roll ledger.
+
+    Each row describes source-scope availability for one venue session. It does not
+    prove source authenticity; that provenance is retained as unknown downstream.
+
+    Args:
+        table: Arrow table using :data:`FUTURES_ROLL_LEDGER_SCHEMA`.
+
+    Returns:
+        Row-specific validation failures.
+    """
+    require_layout(table, FUTURES_ROLL_LEDGER_SCHEMA, name=FUTURES_ROLL_LEDGER_SCHEMA_ID)
+    problems: list[RowProblem] = []
+    seen: set[str] = set()
+    event_ns = _as_ns(table, "event_time")
+    available_ns = _as_ns(table, "available_at")
+    for index, row in enumerate(table.to_pylist()):
+        if available_ns[index] < event_ns[index]:
+            problems.append(RowProblem(index, "available_at precedes event_time"))
+        if row["schema_id"] != FUTURES_ROLL_LEDGER_SCHEMA_ID:
+            problems.append(RowProblem(index, "unsupported futures roll-ledger schema id"))
+        if row["coverage_status"] not in {"observed", "gap"}:
+            problems.append(RowProblem(index, "coverage_status must be observed or gap"))
+        session_date = row["session_date"]
+        try:
+            from datetime import date
+
+            if date.fromisoformat(session_date).isoformat() != session_date:
+                raise ValueError
+        except (TypeError, ValueError):
+            problems.append(RowProblem(index, "session_date must be canonical YYYY-MM-DD"))
+        if session_date in seen:
+            problems.append(RowProblem(index, "session_date must be unique in the ledger"))
+        seen.add(session_date)
+        if not row["source_scope"].strip():
+            problems.append(RowProblem(index, "source_scope must be non-empty"))
+        if (
+            not isinstance(row["source_record_sha256"], str)
+            or len(row["source_record_sha256"]) != 64
+        ):
+            problems.append(RowProblem(index, "source_record_sha256 must be SHA-256"))
+        elif any(char not in "0123456789abcdef" for char in row["source_record_sha256"]):
+            problems.append(RowProblem(index, "source_record_sha256 must be lowercase hex"))
+    return problems
+
+
+FUTURES_BAR_SCHEMA = pa.schema(
+    [
+        pa.field("event_time", _UTC_NS, nullable=False),
+        pa.field("received_at", _UTC_NS, nullable=True),
+        pa.field("available_at", _UTC_NS, nullable=False),
+        pa.field("source_sequence", pa.int64(), nullable=True),
+        pa.field("source_flags", pa.int32(), nullable=True),
+        pa.field("event_index", pa.int64(), nullable=False),
+        pa.field("instrument_id", pa.string(), nullable=False),
+        pa.field("venue", pa.string(), nullable=False),
+        pa.field("source_id", pa.string(), nullable=False),
+        pa.field("channel_id", pa.string(), nullable=True),
+        pa.field("schema_id", pa.string(), nullable=False),
+        pa.field("open_ticks", pa.int64(), nullable=False),
+        pa.field("high_ticks", pa.int64(), nullable=False),
+        pa.field("low_ticks", pa.int64(), nullable=False),
+        pa.field("close_ticks", pa.int64(), nullable=False),
+        pa.field("volume", pa.int64(), nullable=False),
+    ]
+)
+
+
+def validate_futures_bars(table: pa.Table) -> list[RowProblem]:
+    """Validate exact-tick futures bars and their completed-minute availability.
+
+    Args:
+        table: Arrow table using :data:`FUTURES_BAR_SCHEMA`.
+
+    Returns:
+        Row-specific validation failures; an empty list means the table is valid.
+
+    Raises:
+        ValueError: If the table does not use the registered futures-bar layout.
+    """
+    require_layout(table, FUTURES_BAR_SCHEMA, name=FUTURES_BAR_SCHEMA_ID)
+    problems: list[RowProblem] = []
+    event_ns = _as_ns(table, "event_time")
+    available_ns = _as_ns(table, "available_at")
+    rows = table.to_pylist()
+    for row_index, row in enumerate(rows):
+        if row["schema_id"] != FUTURES_BAR_SCHEMA_ID:
+            problems.append(RowProblem(row_index, f"schema_id must be {FUTURES_BAR_SCHEMA_ID!r}"))
+        if available_ns[row_index] < event_ns[row_index] + 60_000_000_000:
+            problems.append(RowProblem(row_index, "available_at precedes minute close"))
+        if (
+            row["received_at"] is not None
+            or row["source_sequence"] is not None
+            or row["source_flags"] is not None
+        ):
+            problems.append(RowProblem(row_index, "OHLCV source metadata must remain null"))
+        if row["channel_id"] is not None and (
+            not isinstance(row["channel_id"], str) or not row["channel_id"].strip()
+        ):
+            problems.append(RowProblem(row_index, "channel_id must be null or a non-empty string"))
+        if row["volume"] < 0:
+            problems.append(RowProblem(row_index, "volume must be non-negative"))
+        if row["high_ticks"] < max(row["open_ticks"], row["low_ticks"], row["close_ticks"]):
+            problems.append(RowProblem(row_index, "OHLC bounds violated"))
+        if row["low_ticks"] > min(row["open_ticks"], row["high_ticks"], row["close_ticks"]):
+            problems.append(RowProblem(row_index, "OHLC bounds violated"))
+    return problems
+
+
+FUTURES_TRADE_SCHEMA = pa.schema(
+    [
+        pa.field("event_time", _UTC_NS, nullable=False),
+        pa.field("received_at", _UTC_NS, nullable=False),
+        pa.field("available_at", _UTC_NS, nullable=False),
+        pa.field("source_sequence", pa.int64(), nullable=False),
+        pa.field("event_index", pa.int64(), nullable=False),
+        pa.field("instrument_id", pa.string(), nullable=False),
+        pa.field("venue", pa.string(), nullable=False),
+        pa.field("source_id", pa.string(), nullable=False),
+        pa.field("channel_id", pa.string(), nullable=True),
+        pa.field("schema_id", pa.string(), nullable=False),
+        pa.field("price_ticks", pa.int64(), nullable=False),
+        pa.field("quantity", pa.int64(), nullable=False),
+        pa.field("source_flags", pa.int32(), nullable=False),
+    ]
+)
+LEGACY_FUTURES_TRADE_SCHEMA = pa.schema(
+    [
+        pa.field(
+            field.name, field.type, nullable=False if field.name == "channel_id" else field.nullable
+        )
+        for field in FUTURES_TRADE_SCHEMA
+    ]
+)
+
+DEPTH_EVENT_SCHEMA = pa.schema(
+    [
+        pa.field("event_time", _UTC_NS, nullable=False),
+        pa.field("received_at", _UTC_NS, nullable=False),
+        pa.field("available_at", _UTC_NS, nullable=False),
+        pa.field("source_sequence", pa.int64(), nullable=False),
+        pa.field("event_index", pa.int64(), nullable=False),
+        pa.field("instrument_id", pa.string(), nullable=False),
+        pa.field("venue", pa.string(), nullable=False),
+        pa.field("source_id", pa.string(), nullable=False),
+        pa.field("channel_id", pa.string(), nullable=True),
+        pa.field("schema_id", pa.string(), nullable=False),
+        pa.field("record_type", pa.string(), nullable=False),
+        pa.field("side", pa.string(), nullable=True),
+        pa.field("level", pa.int32(), nullable=True),
+        pa.field("order_id", pa.string(), nullable=True),
+        pa.field("action", pa.string(), nullable=False),
+        pa.field("price_ticks", pa.int64(), nullable=True),
+        pa.field("quantity", pa.int64(), nullable=True),
+        pa.field("source_flags", pa.int32(), nullable=False),
+    ]
+)
+LEGACY_DEPTH_EVENT_SCHEMA = pa.schema(
+    [
+        pa.field(
+            field.name, field.type, nullable=False if field.name == "channel_id" else field.nullable
+        )
+        for field in DEPTH_EVENT_SCHEMA
+    ]
+)
+
+_DEPTH_RECORD_TYPES = frozenset({"snapshot", "delta", "reset"})
+_DEPTH_SIDES = frozenset({"bid", "ask"})
+_DEPTH_ACTIONS = frozenset({"snapshot", "add", "update", "delete", "cancel", "fill", "reset"})
 
 EVENT_TYPES = frozenset({"quote", "trade", "bar"})
 
@@ -138,6 +331,211 @@ def validate_normalized_events(table: pa.Table) -> list[RowProblem]:
             if h < max(o, c, lo) or lo > min(o, c, h):
                 problems.append(RowProblem(i, "OHLC bounds violated"))
     return sorted(problems, key=lambda p: p.row)
+
+
+def validate_futures_trades(table: pa.Table) -> list[RowProblem]:
+    """Check exact-tick trades and causal source identity.
+
+    Args:
+        table: Arrow table that must have :data:`FUTURES_TRADE_SCHEMA`.
+
+    Returns:
+        Row-indexed validation problems; an empty list means all trade rows are valid.
+
+    Raises:
+        ValueError: If the table does not have the declared futures trade layout.
+    """
+    schema_id = (
+        str(table.column("schema_id")[0].as_py()) if table.num_rows else FUTURES_TRADE_SCHEMA_ID
+    )
+    expected_schema = (
+        LEGACY_FUTURES_TRADE_SCHEMA
+        if schema_id == LEGACY_FUTURES_TRADE_SCHEMA_ID
+        else FUTURES_TRADE_SCHEMA
+    )
+    require_layout(table, expected_schema, name=schema_id)
+    problems: list[RowProblem] = []
+    event_ns = _as_ns(table, "event_time")
+    received_ns = _as_ns(table, "received_at")
+    available_ns = _as_ns(table, "available_at")
+    sequence = _column(table, "source_sequence")
+    event_index = _column(table, "event_index")
+    identity_columns = {
+        name: table.column(name).to_pylist()
+        for name in ("instrument_id", "venue", "source_id", "channel_id", "schema_id")
+    }
+    quantities = _column(table, "quantity")
+    flags = _column(table, "source_flags")
+    seen: set[tuple[str, str, int, int]] = set()
+    for row in range(table.num_rows):
+        key = (
+            identity_columns["source_id"][row],
+            identity_columns["channel_id"][row],
+            int(sequence[row]),
+            int(event_index[row]),
+        )
+        if key in seen:
+            problems.append(
+                RowProblem(row, "duplicate (source_id, channel_id, source_sequence, event_index)")
+            )
+        seen.add(key)
+        if available_ns[row] < received_ns[row]:
+            problems.append(RowProblem(row, "available_at precedes received_at"))
+        if available_ns[row] < event_ns[row]:
+            problems.append(RowProblem(row, "available_at precedes event_time"))
+        if int(sequence[row]) < 0:
+            problems.append(RowProblem(row, "source_sequence must be non-negative"))
+        if int(event_index[row]) < 0:
+            problems.append(RowProblem(row, "event_index must be non-negative"))
+        for name in ("instrument_id", "venue", "source_id"):
+            value = identity_columns[name][row]
+            if not isinstance(value, str) or not value.strip():
+                problems.append(RowProblem(row, f"{name} must be non-empty"))
+        channel = identity_columns["channel_id"][row]
+        if channel is not None and (not isinstance(channel, str) or not channel.strip()):
+            problems.append(RowProblem(row, "channel_id must be null or a non-empty string"))
+        if identity_columns["schema_id"][row] != schema_id or schema_id not in {
+            FUTURES_TRADE_SCHEMA_ID,
+            LEGACY_FUTURES_TRADE_SCHEMA_ID,
+        }:
+            problems.append(
+                RowProblem(row, "schema_id is unsupported for the futures trade layout")
+            )
+        if int(quantities[row]) <= 0:
+            problems.append(RowProblem(row, "quantity must be positive"))
+        if int(flags[row]) < 0:
+            problems.append(RowProblem(row, "source_flags must be non-negative"))
+    return sorted(problems, key=lambda problem: problem.row)
+
+
+def validate_depth_events(table: pa.Table) -> list[RowProblem]:
+    """Check futures depth snapshots, deltas, resets, and optional order identity.
+
+    Args:
+        table: Arrow table that must have :data:`DEPTH_EVENT_SCHEMA`.
+
+    Returns:
+        Row-indexed validation problems; an empty list means every book event is valid.
+
+    Raises:
+        ValueError: If the table does not have the declared depth-event layout.
+    """
+    schema_id = (
+        str(table.column("schema_id")[0].as_py()) if table.num_rows else DEPTH_EVENT_SCHEMA_ID
+    )
+    expected_schema = (
+        LEGACY_DEPTH_EVENT_SCHEMA
+        if schema_id == LEGACY_DEPTH_EVENT_SCHEMA_ID
+        else DEPTH_EVENT_SCHEMA
+    )
+    require_layout(table, expected_schema, name=schema_id)
+    problems: list[RowProblem] = []
+    event_ns = _as_ns(table, "event_time")
+    received_ns = _as_ns(table, "received_at")
+    available_ns = _as_ns(table, "available_at")
+    sequence = _column(table, "source_sequence")
+    event_index = _column(table, "event_index")
+    identities = {
+        name: table.column(name).to_pylist()
+        for name in (
+            "instrument_id",
+            "venue",
+            "source_id",
+            "channel_id",
+            "schema_id",
+            "record_type",
+            "side",
+            "level",
+            "order_id",
+            "action",
+        )
+    }
+    prices = table.column("price_ticks").to_pylist()
+    quantities = table.column("quantity").to_pylist()
+    flags = _column(table, "source_flags")
+    seen: set[tuple[str, str, int, int]] = set()
+    for row in range(table.num_rows):
+        key = (
+            identities["source_id"][row],
+            identities["channel_id"][row],
+            int(sequence[row]),
+            int(event_index[row]),
+        )
+        if key in seen:
+            problems.append(
+                RowProblem(row, "duplicate (source_id, channel_id, source_sequence, event_index)")
+            )
+        seen.add(key)
+        if available_ns[row] < received_ns[row]:
+            problems.append(RowProblem(row, "available_at precedes received_at"))
+        if available_ns[row] < event_ns[row]:
+            problems.append(RowProblem(row, "available_at precedes event_time"))
+        if int(sequence[row]) < 0:
+            problems.append(RowProblem(row, "source_sequence must be non-negative"))
+        if int(event_index[row]) < 0:
+            problems.append(RowProblem(row, "event_index must be non-negative"))
+        for name in ("instrument_id", "venue", "source_id"):
+            value = identities[name][row]
+            if not isinstance(value, str) or not value.strip():
+                problems.append(RowProblem(row, f"{name} must be non-empty"))
+        channel = identities["channel_id"][row]
+        if channel is not None and (not isinstance(channel, str) or not channel.strip()):
+            problems.append(RowProblem(row, "channel_id must be null or a non-empty string"))
+        if identities["schema_id"][row] != schema_id or schema_id not in {
+            DEPTH_EVENT_SCHEMA_ID,
+            LEGACY_DEPTH_EVENT_SCHEMA_ID,
+        }:
+            problems.append(RowProblem(row, "schema_id is unsupported for the depth-event layout"))
+        record_type = identities["record_type"][row]
+        action = identities["action"][row]
+        if record_type not in _DEPTH_RECORD_TYPES:
+            problems.append(RowProblem(row, f"unknown record_type {record_type!r}"))
+        if action not in _DEPTH_ACTIONS:
+            problems.append(RowProblem(row, f"unknown action {action!r}"))
+        if record_type == "snapshot" and action != "snapshot":
+            problems.append(RowProblem(row, "snapshot record_type requires snapshot action"))
+        if record_type == "delta" and action not in {
+            "add",
+            "update",
+            "delete",
+            "cancel",
+            "fill",
+        }:
+            problems.append(RowProblem(row, "delta record_type requires a delta action"))
+        if int(flags[row]) < 0:
+            problems.append(RowProblem(row, "source_flags must be non-negative"))
+        if action == "reset":
+            if record_type != "reset":
+                problems.append(RowProblem(row, "reset action requires reset record_type"))
+            if (
+                any(identities[name][row] is not None for name in ("side", "level", "order_id"))
+                or prices[row] is not None
+                or quantities[row] is not None
+            ):
+                problems.append(RowProblem(row, "reset action must not carry a book level"))
+            continue
+        if record_type == "reset":
+            problems.append(RowProblem(row, "reset record_type requires reset action"))
+        if identities["side"][row] not in _DEPTH_SIDES:
+            problems.append(RowProblem(row, "book level side must be bid or ask"))
+        order_id = identities["order_id"][row]
+        if order_id is not None and (not isinstance(order_id, str) or not order_id.strip()):
+            problems.append(RowProblem(row, "order_id must be non-empty when supplied"))
+        level = identities["level"][row]
+        has_order_id = isinstance(order_id, str) and bool(order_id)
+        if level is None:
+            if not has_order_id:
+                problems.append(RowProblem(row, "missing depth level requires an actual order_id"))
+        elif type(level) is not int or level < 0:
+            problems.append(RowProblem(row, "book level must be a non-negative integer"))
+        if prices[row] is None:
+            problems.append(RowProblem(row, "book level requires price_ticks"))
+        quantity = quantities[row]
+        if quantity is None or quantity < 0 or (action != "delete" and quantity == 0):
+            problems.append(
+                RowProblem(row, "book level quantity must be positive (or zero on delete)")
+            )
+    return sorted(problems, key=lambda problem: problem.row)
 
 
 def validate_feature_rows(table: pa.Table, feature_names: Sequence[str]) -> list[RowProblem]:
@@ -253,10 +651,20 @@ def normalized_events_from_arrays(
 
 
 __all__ = [
+    "DEPTH_EVENT_SCHEMA_ID",
+    "FUTURES_BAR_SCHEMA_ID",
+    "FUTURES_ROLL_LEDGER_SCHEMA",
+    "FUTURES_ROLL_LEDGER_SCHEMA_ID",
+    "DEPTH_EVENT_SCHEMA",
     "EVENT_TYPES",
     "FEATURE_ROW_SCHEMA",
+    "FUTURES_TRADE_SCHEMA_ID",
+    "FUTURES_TRADE_SCHEMA",
     "NORMALIZED_EVENT_SCHEMA",
     "PAYLOAD_FIELDS",
+    "validate_depth_events",
+    "validate_futures_trades",
+    "validate_futures_roll_ledger",
     "normalized_events_from_arrays",
     "validate_feature_rows",
     "validate_normalized_events",

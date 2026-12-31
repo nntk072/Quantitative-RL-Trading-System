@@ -474,6 +474,55 @@ families:
         description: SAC with log-equity-growth reward.
         changed_factors: [policy algorithm]
 
+  - id: tuned_arms
+    domain: trading
+    title: Independently tuned P/A/B/C arms
+    question: How does each arm behave when its own setup, action and reward settings are tuned without moving the other arms?
+    comparison_type: descriptive
+    entries:
+      - variant: price_only_m1_tuned
+        label: P
+        role: reference
+        description: Price-only arm with its own tuned settings.
+        changed_factors: []
+      - variant: setup_m1_tuned
+        label: A
+        role: candidate
+        description: M1 setup arm with its own tuned settings.
+        changed_factors: [arm-specific tuned settings]
+      - variant: setup_mtf_masked_history_tuned
+        label: B
+        role: candidate
+        description: MTF setup arm with masked HTF history and its own tuned settings.
+        changed_factors: [arm-specific tuned settings]
+      - variant: setup_mtf_completed_history_tuned
+        label: C
+        role: candidate
+        description: MTF setup arm with completed HTF history and its own tuned settings.
+        changed_factors: [arm-specific tuned settings]
+
+  - id: orderable_mask_arms
+    domain: environment
+    title: Setup arms with an orderable-setup mask
+    question: Does masking setups that cannot be ordered reduce rejected decisions for the setup arms?
+    comparison_type: descriptive
+    entries:
+      - variant: setup_m1_orderable_mask
+        label: A
+        role: candidate
+        description: M1 setup arm with setups that cannot be ordered masked out.
+        changed_factors: [orderable-setup mask]
+      - variant: setup_mtf_masked_history_orderable_mask
+        label: B
+        role: candidate
+        description: MTF setup arm with masked HTF history and the orderable-setup mask.
+        changed_factors: [orderable-setup mask]
+      - variant: setup_mtf_completed_history_orderable_mask
+        label: C
+        role: candidate
+        description: MTF setup arm with completed HTF history and the orderable-setup mask.
+        changed_factors: [orderable-setup mask]
+
 # Component registry. Each component is registered once. A variant selects exactly
 # one component per component dimension from its resolved facts (`when`); facts are
 # the resolved variant fields plus `override.<key>` for each effective config
@@ -519,6 +568,15 @@ components:
     - equity_log_growth_scale
     - equity_log_growth_peak_dd_weight
     - equity_log_growth_daily_dd_weight
+    - equity_log_growth_daily_room_weight
+    - equity_log_growth_max_loss_room_weight
+    - equity_log_growth_daily_room_start
+    - equity_log_growth_daily_room_end
+    - equity_log_growth_max_loss_room_start
+    - equity_log_growth_max_loss_room_end
+    - equity_log_growth_entry_friction_weight
+    - equity_log_growth_entry_friction_free
+    - equity_log_growth_realized_r_weight
     - equity_log_growth_breach_penalty
   defaults_fields: [algo, arch, use_vae, strategy, include_pd_context, steps, seeds, train_end, test_start]
   dimensions:
@@ -603,6 +661,7 @@ components:
     - {id: rr, dimension: reward, title: Risk-reward reward, description: Reward in units of initial risk., when: {reward_mode: rr}}
     - {id: equity_delta_r, dimension: reward, title: Equity delta in R, description: Equity change in units of risk., when: {reward_mode: equity_delta_r}}
     - {id: equity_log_growth, dimension: reward, title: Log-equity growth, description: Log-equity growth objective., when: {reward_mode: equity_log_growth}}
+    - {id: equity_log_growth_drawdown, dimension: reward, title: Log-equity growth with drawdown shaping, description: Log-equity growth with drawdown-room and entry-friction shaping., when: {reward_mode: equity_log_growth_drawdown}}
     - {id: survival, dimension: reward, title: Survival reward, description: Survival-gated reward objective., when: {reward_mode: survival}}
 
     - {id: continuous_price_dataset, dimension: dataset, title: Continuous prices, description: Market prices without a price grid., when: {override.data.price_discretization.enabled: null}}

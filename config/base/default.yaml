@@ -2,6 +2,9 @@
 # All monetary values in account currency (USD).  Prices in points unless noted.
 
 data:
+  asset_class: non_futures
+  futures_dataset_path: null
+  futures_instrument_master_path: null
   raw_dir: "data"                      # relative to project root
   cache_dir: "cache/train_test_2025_2026" # independent per-window caches
   price_discretization:
@@ -30,6 +33,10 @@ data:
     train_end: "2025-12-31"            # inclusive: in-sample ≤ this date
     test_start: "2026-01-01"           # inclusive: out-of-sample ≥ this date
     test_end: "2026-10-16"             # inclusive: exposed report-only period end
+    # Validation section: a development-validation stage before the testing window. null keeps
+    # only the testing window. When set, evaluation_stages() builds validation then testing.
+    validation_start: null             # inclusive; must be after train_end
+    validation_end: null               # inclusive; must be before test_start
   # Logical windows share the full-period source files; each window has its
   # own cache identity. Training starts on 2024-12-30.
   datasets:
@@ -67,6 +74,41 @@ data:
       tick_files:
         US100.cash: "US100.cash_202412300105_202610162349.csv"
         US500.cash: "US500.cash_202412300105_202610162349.csv"
+    validation:
+      raw_dir: "data"
+      start_date: ${data.split.validation_start}
+      end_date: ${data.split.validation_end}
+      m1_files:
+        US100.cash: "US100.cash_M1_202412300105_202610162349.csv"
+        US500.cash: "US500.cash_M1_202412300105_202610162349.csv"
+      timeframe_files:
+        M3:
+          US100.cash: "US100.cash_M3_202412300103_202610162348.csv"
+          US500.cash: "US500.cash_M3_202412300103_202610162348.csv"
+        M5:
+          US100.cash: "US100.cash_M5_202412300105_202610162345.csv"
+          US500.cash: "US500.cash_M5_202412300105_202610162345.csv"
+        M10:
+          US100.cash: "US100.cash_M10_202412300100_202610162340.csv"
+          US500.cash: "US500.cash_M10_202412300100_202610162340.csv"
+        M15:
+          US100.cash: "US100.cash_M15_202412300100_202610162345.csv"
+          US500.cash: "US500.cash_M15_202412300100_202610162345.csv"
+        M30:
+          US100.cash: "US100.cash_M30_202412300100_202610162330.csv"
+          US500.cash: "US500.cash_M30_202412300100_202610162330.csv"
+        H1:
+          US100.cash: "US100.cash_H1_202412300100_202610162300.csv"
+          US500.cash: "US500.cash_H1_202412300100_202610162300.csv"
+        H4:
+          US100.cash: "US100.cash_H4_202412300000_202610162000.csv"
+          US500.cash: "US500.cash_H4_202412300000_202610162000.csv"
+        D1:
+          US500.cash: "US500.cash_D1_202412300000_202610160000.csv"
+      tick_files:
+        US100.cash: "US100.cash_202412300105_202610162349.csv"
+        US500.cash: "US500.cash_202412300105_202610162349.csv"
+
     testing:
       raw_dir: "data"
       start_date: ${data.split.test_start}
@@ -119,6 +161,9 @@ account:
 # Annualized M1 statistics use 252 trading sessions/year and 390 NY-session
 # minute bars/session. This convention is recorded with every run's metrics.
 evaluation:
+  # Record bounded per-decision feature rows and masks for historical inspection.
+  # This can substantially increase output size.
+  record_decision_snapshots: false
   # PPO collects sampled actions; use the same policy mode for final train/test replays.
   # Set true only when an experiment run explicitly evaluates deterministic deployment actions.
   deterministic: false
@@ -128,6 +173,27 @@ evaluation:
   # Required for development_validation; both dates must precede exposed report rows.
   development_start: null
   development_end: null
+  # Ordered evaluation windows for one run (name, role, start, end). null keeps the single
+  # period_role above. When set, each stage replays the checkpoint on its own window and
+  # writes evaluations/stages.json; the final-report stage feeds the test report.
+  stages: null
+  # Stage switches for this run. validation and testing drop that role's stages from
+  # evaluation.stages (and the single test replay when stages is null). training=false is not
+  # supported yet: fitting always runs, so the run raises instead of silently skipping it.
+  run_stages:
+    training: true
+    validation: true
+    testing: true
+  # Warmup before the scored test: the replay loads bars from this date, takes no new
+  # entries before data.split.test_start, and scores only from test_start. null disables it.
+  test_warmup_start: null
+  # Extra descriptive score of each stage under the training episode protocol: n_episodes
+  # episodes from random NY sessions, each on a fresh account, ended by a breach or after
+  # env.max_episode_steps. The continuous stage replay stays the scored result.
+  episode_eval:
+    enabled: false
+    n_episodes: 30
+    base_seed: 20260101              # episode i resets with base_seed + i
   periods_per_year: 98280
   annualization_convention: "252 sessions/year x 390 NY-session M1 bars/session"
   # Setup-catalog expectancy gate on train data. A cell (family x timeframe x exit mode x
@@ -138,7 +204,7 @@ evaluation:
     stress_multiplier: 1.5
     min_cell_n: 200
   # Trade-idea report (PDF): every idea on every timeframe, alone, after cost, from replayed signals.
-  # Defaults are the v103 study's settings; the rule-outcome, tick-cost and report stages all read them here.
+  # Defaults are the settings of the current study; the rule-outcome, tick-cost and report stages all read them here.
   trade_idea_report:
     stop_rule: "swing"                  # swing | zone_edge | gap_candle
     ideas: ["po3", "order_block", "fvg_retest", "ifvg_retest", "ifvg_unretested"]
@@ -147,9 +213,9 @@ evaluation:
     periods:                            # wall-clock dates, end exclusive; the last period is the latest data
       TRAIN: ["2025-01-02", "2026-01-01"]
       TEST: ["2026-01-02", "2026-10-17"]
-    wall_clock_tz: "Europe/Helsinki"    # period, day-close and report dates
+    wall_clock_tz: "America/Chicago"    # period, day-close, entry-time and report dates; follows the session
     signal_skip_minutes: 10             # signals in the first N minutes of the session are not traded
-    day_close: "23:00"                  # wall_clock_tz; a trade still open here exits at that bar's close
+    day_close: "15:00"                  # wall_clock_tz; a trade still open here exits at that bar's close
     min_stop_atr: 1.0                   # the stop is at least this many ATR of its own timeframe away
     max_stop_atr: 3.0                   # and no wider than this many
     max_trades_per_day: 3
@@ -296,6 +362,13 @@ trading_policy:
     enforce_remaining_account_capacity: true
     repeated_eval: true
 
+studio:
+  # Quantity increment for the paper ticket, in instrument units.
+  paper_quantity_step: 0.01
+  local_assistant:
+    # Address-space limit inherited by the dedicated local model server.
+    memory_bytes: 4294967296
+
 ftmo:
   # This mode selects per-trade sizing units. Daily and maximum-loss rules
   # always use their percentage of initial equity below.
@@ -317,6 +390,39 @@ ftmo:
   soft_max_loss_limit_initial_pct: 0.10 # equals hard max-loss threshold
   profit_target: 10000.0               # not enforced in env, only reported
 
+# An empty policy ID leaves the exact-cent futures admission path unavailable.
+# Populate each required field from the same dated, account- and instrument-scoped evidence.
+futures_account_policy:
+  schema_version: futures-account-policy-v1
+  policy_id: ""
+  provider: null
+  account_id: null
+  stage: null
+  jurisdiction: null
+  symbol: null
+  provenance: null
+  source_reference: null
+  source_sha256: null
+  retrieved_at_ns: null
+  effective_from_ns: null
+  effective_until_ns: null
+  review_due_ns: null
+  approved: false
+  automated_use_permitted: false
+  market_data_entitlement_verified: false
+  order_api_entitlement_verified: false
+  deployment_approved: false
+  max_account_state_age_ns: null
+  daily_loss_limit_cents: null
+  max_loss_limit_cents: null
+  max_trade_risk_cents: null
+  max_total_risk_cents: null
+  max_contracts: null
+  drawdown_mode: null
+  round_trip_fee_per_contract_cents: null
+  margin_per_contract_cents: null
+  daily_profit_lock_cents: null
+
 # LIVE/paper execution sizing for integrations.mt5's RiskManager (used by
 # live_trading_rl.py / integrations.mt5.robot.rl_robot). Percentage sizing is
 # additionally capped by `ftmo.risk_sizing_limit_usd` per symbol. Live sizing
@@ -330,6 +436,8 @@ live_risk_overrides:
   interval_minutes: 1            # M1 policy cadence for live_trading_rl.py
 
 features:
+  expressions: []                       # ordered, independently approved Studio feature bindings
+  live_source: {provider: null, feed_id: null, clock: null, calendar_path: null, calendar_sha256: null} # pinned native closed-bar source and session calendar
   window: 60                           # look-back bars fed to encoder
   ema_periods: [9, 21, 50, 200]
   rsi_period: 14
@@ -345,6 +453,10 @@ features:
   vwap_session: false                  # VWAP is unreliable on this data; keep off
   return_horizons: [1, 5, 15, 30]
   realized_vol_period: 20
+  fixed_width_fractional_difference:
+    enabled: false
+    degree: 0.5
+    threshold: 0.1
   smt_swing_period: 5                  # bars for swing high/low detection
   smt_corr_window: 20
   zscore_window: 252                   # rolling train-only normalisation window
@@ -479,6 +591,23 @@ env:
   equity_log_growth_peak_dd_weight: 0.5 # R1 penalty per peak drawdown percentage point
   equity_log_growth_daily_dd_weight: 1.0 # R1 penalty per daily drawdown percentage point
   equity_log_growth_breach_penalty: -10.0 # R1 penalty on the hard-breach transition
+  # Loss-room pressure for equity_log_growth_drawdown: with a weight above 0 the reward
+  # penalizes each increase of phi(f) = (max(0, f - start) / (end - start))^2, where f is the used
+  # fraction of the daily-loss limit or of the static max-loss limit (clipped to [0, 1]), each
+  # with its own start/end. phi is 0 up to start, 1 at end and keeps growing to the limit,
+  # because reaching the limit is a hard breach.
+  equity_log_growth_daily_room_weight: 0.0     # penalty weight on daily-loss room use; 0 disables
+  equity_log_growth_max_loss_room_weight: 0.0  # penalty weight on max-loss room use; 0 disables
+  equity_log_growth_daily_room_start: 0.5      # used fraction of the daily limit below which no penalty applies
+  equity_log_growth_daily_room_end: 0.8        # used fraction of the daily limit where phi reaches 1, in (start, 1]
+  equity_log_growth_max_loss_room_start: 0.5   # used fraction of the max-loss limit below which no penalty applies
+  equity_log_growth_max_loss_room_end: 0.8     # used fraction of the max-loss limit where phi reaches 1, in (start, 1]
+  # Progressive entry friction (equity_log_growth_drawdown only): the k-th entry opened in one
+  # session pays an extra reward penalty weight * max(0, k - free). It prices additional entries
+  # instead of capping them, so the agent trades more only when its edge beats the rising price.
+  equity_log_growth_entry_friction_weight: 0.0  # reward penalty per entry above the free ones; 0 disables
+  equity_log_growth_entry_friction_free: 2      # entries per session that carry no friction
+  equity_log_growth_realized_r_weight: 0.0      # equity_log_growth_drawdown: adds weight * net realized R on the step a trade closes; 0 disables
   # "rr" scores the agent on cumulative realized R instead of Sharpe or dollar PnL.
   # Only meaningful with `fixed_risk_usd`: under fractional sizing the same edge
   # yields different dollar PnL as equity drifts, so the reward would partly pay
@@ -589,6 +718,9 @@ ppo:
   # Quadratic pull on the exit mean, and the direction mean of the 6-D box.
   # Zero disables it. This is not an environment reward and does not change ent_coef.
   mode_prior_coef: 0.001
+  # Pass the Gaussian mean of the clamped Box policy through tanh so it stays inside the action
+  # box. false keeps the unbounded mean, where the clipped environment gives no pull-back.
+  bound_action_mean: false
   checkpoint_freq: 1000000
   total_timesteps: 20000000
 
@@ -687,6 +819,12 @@ agent:
     mtf_m1_tcn_htf_snapshot_reasoning: [256, 128]
   use_narrative: false        # true to condition on the VAE narrative embedding
 
+resources:
+  # Timed CPU, job-memory, and GPU sampling for every experiment run: resources.csv plus
+  # resources_summary.json in the run's logs directory.
+  enabled: true
+  sample_interval_seconds: 30
+
 compute:
   cudnn_benchmark: true # shape autotuning; disable when variable MTF suffix shapes make it costly
   # GPU-specific encoder autocast: auto keeps the device default (bf16 on Ampere+ and newer).
@@ -741,6 +879,7 @@ risk:
   rr_ratio_default: 2.0
 
 training:
+  accept_checkpoint_identity_mismatch: false # true resumes a campaign whose config, data, commit or fit identity differs; the differing fields are logged
   survival_gate_manifest: null        # required before any non-survival portfolio reward training
   require_survival_gate_for_portfolio: true # explicit false permits direct economic optimization for a registered study
   mode: "full"           # "full" = all data / "mvp" = M1-only minimal slice
@@ -870,3 +1009,45 @@ strategy:
     sweep_penalty: 0.02
     strategy_weight: 0.01
   batch_windows: 256     # supervised windows sampled per rollout
+
+# Broker profile configuration is intentionally account-specific. Credentials
+# are environment-variable references, never values in this file. Keep only
+# non-secret provider settings here: IBKR uses host/port/client_id/account_currency;
+# Rithmic uses system_name/app_name/app_version/url; Tradovate uses app_id,
+# app_version, cid, device_id, rest_url, ws_url, and account_spec; CQG uses url,
+# client_app_id, client_version, and its separately supplied generated SDK module.
+# Instrument routes may need provider_exchange (Rithmic) or provider_contract_id
+# (IBKR, Tradovate, and CQG). Profiles stay disabled until exact provider and
+# account evidence is reviewed; user authorization alone does not verify API or
+# market-data entitlement.
+broker_providers:
+  default_profile_id: null
+  profiles: {}
+  cfd_policy_profiles:
+    ftmo:
+      policy_id: "ftmo-unverified-v1"
+      firm_id: "ftmo"
+      version: 1
+      state: "draft"
+      program_id: null
+      jurisdiction: null
+      platform: null
+      daily_reset_time: null
+    the5ers:
+      policy_id: "the5ers-unverified-v1"
+      firm_id: "the5ers"
+      version: 1
+      state: "draft"
+      program_id: null
+      jurisdiction: null
+      platform: null
+      daily_reset_time: null
+    fundingpips:
+      policy_id: "fundingpips-unverified-v1"
+      firm_id: "fundingpips"
+      version: 1
+      state: "draft"
+      program_id: null
+      jurisdiction: null
+      platform: null
+      daily_reset_time: null

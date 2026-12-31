@@ -25,6 +25,7 @@ from simulation.environment.native_reward_bridge import (
     attach_reward_and_entry_inputs,
     composite_reward_spec,
 )
+from trading.execution import validate_execution_asset_class
 
 NS_PER_MINUTE = 60_000_000_000
 EXECUTION_MODE = "bar_reference"
@@ -43,6 +44,7 @@ CENTS_RESOLUTION = "cents_resolution"
 TICK_GRID = "tick_grid"
 LOT_RESOLUTION = "lot_resolution"
 BAR_SPREAD = "bar_spread"
+MAX_EPISODE_STEPS = "max_episode_steps"
 SWING_TICK_GRID = "swing_tick_grid"
 RR_TICK_GRID = "rr_tick_grid"
 PER_TRADE_LIMIT_PERCENT_EQUITY = "per_trade_limit_percent_equity"
@@ -172,7 +174,7 @@ def native_bars(env: Any) -> list[dict[str, Any]]:
                 "high": _ticks(float(env._high_arr[index]), tick, "high"),
                 "low": _ticks(float(env._low_arr[index]), tick, "low"),
                 "close": _ticks(float(env._close_arr[index]), tick, "close"),
-                "spread_ticks": _whole(spread[index] / tick, "spread", BAR_SPREAD),
+                "spread_ticks": _whole(spread[index], "spread", BAR_SPREAD),
             }
         )
     return records
@@ -302,6 +304,27 @@ def _reward_spec(env: Any) -> dict[str, Any]:
         return {"kind": "equity_delta_r", "fixed_risk_usd": float(env.fixed_risk_usd)}
     if mode == "equity_log_growth":
         return {"kind": "equity_log_growth", "scale": float(fn.scale)}
+    if mode == "equity_log_growth_drawdown":
+        return {
+            "kind": "equity_log_growth_drawdown",
+            "scale": float(fn.scale),
+            "peak_drawdown_weight": float(fn.peak_drawdown_weight),
+            "daily_drawdown_weight": float(fn.daily_drawdown_weight),
+            "breach_penalty": float(fn.breach_penalty),
+            "daily_room_weight": float(fn.daily_room_weight),
+            "max_loss_room_weight": float(fn.max_loss_room_weight),
+            "daily_room_start": float(fn.daily_room_start),
+            "daily_room_end": float(fn.daily_room_end),
+            "max_loss_room_start": float(fn.max_loss_room_start),
+            "max_loss_room_end": float(fn.max_loss_room_end),
+            "entry_friction_weight": (
+                float(fn.entry_friction_weight)
+                if bool(getattr(env, "entry_rules_active", False))
+                else 0.0
+            ),
+            "entry_friction_free": int(fn.entry_friction_free),
+            "realized_r_weight": float(fn.realized_r_weight),
+        }
     if mode == "dsr":
         return {"kind": "dsr", "eta": float(fn.eta), **_band_fields(env)}
     if mode == "pnl":
@@ -523,7 +546,14 @@ def native_spec(env: Any, feature_width: int) -> dict[str, Any]:
 
     Returns:
         Native EnvSpec dictionary.
+
+    Raises:
+        NativeBuildRefused: If the asset class lacks a compatible validated execution profile.
     """
+    try:
+        validate_execution_asset_class(str(getattr(env, "asset_class", "non_futures")))
+    except ValueError as exc:
+        raise NativeBuildRefused("futures_execution_profile", str(exc)) from exc
     if bool(getattr(env, "tick_execution_required", False)):
         if bool(getattr(env, "server_side_protective_orders", False)):
             raise NativeBuildRefused(
@@ -646,6 +676,9 @@ def build_native_environment(env: Any) -> Any:
     )
     native.set_risk_policy(_risk_policy(env))
     native.set_start_index(_start_index(env))
+    max_steps = getattr(env, "max_episode_steps", None)
+    if max_steps is not None and hasattr(native, "set_max_episode_steps"):
+        native.set_max_episode_steps(int(max_steps))
     if bool(getattr(env, "tick_execution_required", False)):
         ts_ns, bid, ask = env._tickbook.arrays()
         tick = float(env.cost_model.point_size)

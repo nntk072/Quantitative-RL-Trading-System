@@ -13,9 +13,9 @@ use pyo3::types::{PyDict, PyList};
 use qrl_domain::Side;
 use qrl_environment::{
     AccountV2Spec, Action, BreachReason, BreachSpec, DailyBasis, Dataset, DayAccounting,
-    Diagnostics, DrawdownAnchor, DsrSpec, EnvError, EnvSpec, Observation, PayoutSpec, PnlSpec,
-    RewardSpec, Snapshot, SweepBase, SweepComposite, TradingEnvironment, Transition,
-    ENVIRONMENT_SEMANTICS_VERSION,
+    Diagnostics, DrawdownAnchor, DsrSpec, EnvError, EnvSpec, EquityLogGrowthDrawdownSpec,
+    Observation, PayoutSpec, PnlSpec, RewardSpec, Snapshot, SweepBase, SweepComposite,
+    TradingEnvironment, Transition, ENVIRONMENT_SEMANTICS_VERSION,
 };
 use qrl_execution::config::LotRule;
 use qrl_execution::{
@@ -235,6 +235,23 @@ pub(crate) fn parse_spec(spec: &Bound<'_, PyDict>) -> PyResult<EnvSpec> {
         "equity_log_growth" => RewardSpec::EquityLogGrowth {
             scale: required(&reward, "scale")?,
         },
+        "equity_log_growth_drawdown" => {
+            RewardSpec::EquityLogGrowthDrawdown(EquityLogGrowthDrawdownSpec {
+                scale: required(&reward, "scale")?,
+                peak_drawdown_weight: required(&reward, "peak_drawdown_weight")?,
+                daily_drawdown_weight: required(&reward, "daily_drawdown_weight")?,
+                breach_penalty: required(&reward, "breach_penalty")?,
+                daily_room_weight: required(&reward, "daily_room_weight")?,
+                max_loss_room_weight: required(&reward, "max_loss_room_weight")?,
+                daily_room_start: required(&reward, "daily_room_start")?,
+                daily_room_end: required(&reward, "daily_room_end")?,
+                max_loss_room_start: required(&reward, "max_loss_room_start")?,
+                max_loss_room_end: required(&reward, "max_loss_room_end")?,
+                entry_friction_weight: required(&reward, "entry_friction_weight")?,
+                entry_friction_free: required(&reward, "entry_friction_free")?,
+                realized_r_weight: required(&reward, "realized_r_weight")?,
+            })
+        }
         "equity_delta_r" => RewardSpec::EquityDeltaR {
             fixed_risk_usd: required(&reward, "fixed_risk_usd")?,
         },
@@ -914,6 +931,13 @@ impl PyTradingEnvironment {
     /// Sets the first decision bar of every episode, before the first reset.
     fn set_start_index(&mut self, index: usize) -> PyResult<()> {
         self.inner.set_start_index(index).map_err(to_py_err)
+    }
+
+    /// Sets the optional episode step cap (`max_episode_steps`).
+    fn set_max_episode_steps(&mut self, max_steps: Option<usize>) -> PyResult<()> {
+        self.inner
+            .set_max_episode_steps(max_steps)
+            .map_err(to_py_err)
     }
 
     /// Sets the randomized fill latency bound in nanoseconds, before the first reset. Zero draws nothing.

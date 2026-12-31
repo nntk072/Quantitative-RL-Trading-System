@@ -30,7 +30,7 @@ class LeaseStore:
     """Fenced leases. A new owner always receives a larger token than any earlier owner."""
 
     def __init__(self, connection: Any) -> None:
-        """Bind to a connection.
+        """Bind lease operations to the database connection.
 
         Args:
             connection: An open DB-API connection.
@@ -43,8 +43,8 @@ class LeaseStore:
         Args:
             lease_name: The lease to take.
             owner_id: The caller's identity.
-            now: Current time.
-            expires_at: When the lease expires unless renewed.
+            now: Caller-supplied current time used to determine whether an existing lease expired.
+            expires_at: Expiration timestamp to store for the granted lease.
 
         Returns:
             The granted lease.
@@ -75,8 +75,8 @@ class LeaseStore:
 
         Args:
             lease: The lease as granted.
-            now: Current time.
-            expires_at: New expiry.
+            now: Caller-supplied current time; renewal requires the stored expiry to be later.
+            expires_at: Replacement expiration timestamp.
 
         Raises:
             LeaseError: If the token is stale or the lease expired.
@@ -93,6 +93,28 @@ class LeaseStore:
             raise LeaseError(
                 f"lease {lease.lease_name} cannot be renewed with token {lease.fencing_token}"
             )
+
+    @staticmethod
+    def lock_for_write(cursor: Any, lease: Lease) -> None:
+        """Lock the lease row if its owner and fencing token are current.
+
+        Expiry is checked against the database clock. Keep this lock in the same
+        transaction as the protected write so a takeover cannot race that write.
+
+        Args:
+            cursor: Cursor participating in the protected write transaction.
+            lease: Lease identity and fencing token to validate.
+
+        Raises:
+            LeaseError: If the lease is stale or expired.
+        """
+        cursor.execute(
+            "SELECT 1 FROM control_leases WHERE lease_name = %s AND owner_id = %s"
+            " AND fencing_token = %s AND expires_at > clock_timestamp() FOR UPDATE",
+            (lease.lease_name, lease.owner_id, lease.fencing_token),
+        )
+        if cursor.fetchone() is None:
+            raise LeaseError("OMS lease is stale or expired")
 
     def check(self, lease: Lease, now: datetime) -> None:
         """Refuse a write from a holder whose token is no longer the current one.
@@ -119,7 +141,7 @@ class IntentStore:
     """Trade intents keyed by client order id, so a replayed intent is recognised and not stored twice."""
 
     def __init__(self, connection: Any) -> None:
-        """Bind to a connection.
+        """Bind intent operations to the database connection.
 
         Args:
             connection: An open DB-API connection.
@@ -154,7 +176,7 @@ class IntentStore:
             cursor.execute(
                 "INSERT INTO intents (client_order_id, run_id, symbol, side, kind, lots, limit_ticks, state)"
                 " VALUES (%s, %s, %s, %s, %s, %s, %s, 'intent')"
-                " ON CONFLICT (client_order_id) DO NOTHING",
+                " ON CONFLICT DO NOTHING",
                 (client_order_id, run_id, symbol, side, kind, lots, limit_ticks),
             )
             inserted = cursor.rowcount
@@ -162,7 +184,7 @@ class IntentStore:
         return bool(inserted == 1)
 
     def set_state(self, client_order_id: str, state: str) -> None:
-        """Update the recorded state of an intent.
+        """Set the state for a legacy-account intent matching its client order id.
 
         Args:
             client_order_id: Idempotency key.
@@ -170,7 +192,9 @@ class IntentStore:
         """
         with self._conn.cursor() as cursor:
             cursor.execute(
-                "UPDATE intents SET state = %s WHERE client_order_id = %s", (state, client_order_id)
+                "UPDATE intents SET state = %s WHERE client_order_id = %s"
+                " AND venue = 'legacy' AND account_id = 'legacy'",
+                (state, client_order_id),
             )
         self._conn.commit()
 
@@ -179,7 +203,7 @@ class FillStore:
     """Fills keyed by execution id; a replayed fill is ignored, never counted twice."""
 
     def __init__(self, connection: Any) -> None:
-        """Bind to a connection.
+        """Bind fill operations to the database connection.
 
         Args:
             connection: An open DB-API connection.
@@ -209,7 +233,7 @@ class FillStore:
         with self._conn.cursor() as cursor:
             cursor.execute(
                 "INSERT INTO fills (execution_id, client_order_id, lots, price_ticks, broker_sequence)"
-                " VALUES (%s, %s, %s, %s, %s) ON CONFLICT (execution_id) DO NOTHING",
+                " VALUES (%s, %s, %s, %s, %s) ON CONFLICT (venue, account_id, execution_id) DO NOTHING",
                 (execution_id, client_order_id, lots, price_ticks, broker_sequence),
             )
             inserted = cursor.rowcount
@@ -225,7 +249,7 @@ class Outbox:
     """
 
     def __init__(self, connection: Any) -> None:
-        """Bind to a connection.
+        """Bind outbox operations to the database connection.
 
         Args:
             connection: An open DB-API connection.
@@ -244,14 +268,31 @@ class Outbox:
             True when queued, False when the key was already present.
         """
         with self._conn.cursor() as cursor:
-            cursor.execute(
-                "INSERT INTO outbox (dedupe_key, topic, payload) VALUES (%s, %s, %s)"
-                " ON CONFLICT (dedupe_key) DO NOTHING",
-                (dedupe_key, topic, json.dumps(payload, sort_keys=True)),
-            )
-            inserted = cursor.rowcount
+            inserted = self.enqueue_in_transaction(cursor, dedupe_key, topic, payload)
         self._conn.commit()
-        return bool(inserted == 1)
+        return inserted
+
+    @staticmethod
+    def enqueue_in_transaction(
+        cursor: Any, dedupe_key: str, topic: str, payload: dict[str, Any]
+    ) -> bool:
+        """Insert an outbox event without committing the caller's transaction.
+
+        Args:
+            cursor: Cursor for the transaction that also records the state change.
+            dedupe_key: Unique key used to suppress duplicate events.
+            topic: Event topic for the publisher.
+            payload: JSON-serializable event body.
+
+        Returns:
+            True if inserted, or False if the dedupe key already exists.
+        """
+        cursor.execute(
+            "INSERT INTO outbox (dedupe_key, topic, payload) VALUES (%s, %s, %s)"
+            " ON CONFLICT (dedupe_key) DO NOTHING",
+            (dedupe_key, topic, json.dumps(payload, sort_keys=True)),
+        )
+        return bool(cursor.rowcount == 1)
 
     def pending(self, limit: int) -> list[tuple[int, str, str, dict[str, Any]]]:
         """Return up to ``limit`` pending events in queue order: ``(id, topic, dedupe_key, payload)``.

@@ -268,7 +268,7 @@ def test_periodic_checkpoint_resumes_on_next_boundary_and_coalesces_crossed_step
     ]
 
 
-def test_periodic_checkpoint_flushes_final_crossed_boundary_on_training_end(
+def test_periodic_checkpoint_discards_unupdated_rollout_on_training_end(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     saves: list[Path] = []
@@ -281,9 +281,12 @@ def test_periodic_checkpoint_flushes_final_crossed_boundary_on_training_end(
 
     callback.num_timesteps = 11
     assert callback._on_step()
+    assert callback._save_pending
     callback.on_training_end()
 
-    assert saves == [tmp_path / "ppo_ckpt_11_steps", tmp_path / "ppo_latest"]
+    assert not callback._save_pending
+    callback._on_rollout_start()
+    assert saves == []
 
 
 def test_periodic_checkpoint_zero_frequency_is_disabled(tmp_path: Path) -> None:

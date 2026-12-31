@@ -1153,6 +1153,23 @@ class TickBook:
             self._ask[i_s:i_e].copy(),
         )
 
+    def with_spread_multiplier(self, multiplier: float) -> TickBook:
+        """Return a book with the same times and bids and the quoted spread scaled.
+
+        Args:
+            multiplier: Factor on ``ask - bid``; 1 keeps the recorded asks.
+
+        Returns:
+            New ``TickBook`` that shares the timestamp and bid arrays.
+
+        Raises:
+            ValueError: If ``multiplier`` is negative or not finite.
+        """
+        if not math.isfinite(multiplier) or multiplier < 0:
+            raise ValueError("spread multiplier must be finite and non-negative")
+        ask = self._bid + multiplier * (self._ask - self._bid)
+        return TickBook(self._ts, self._bid, ask.astype(self._ask.dtype, copy=False))
+
 
 def ticks_covering(
     book: TickBook | None,

@@ -324,6 +324,16 @@ def _module_import_inventories(
         }
         for module_id, profile in profiles.items()
     }
+    research_tool_roots = {
+        module_id: tuple(
+            sorted(
+                value
+                for value in profile["source_roots"]
+                if Path(value).parts[:2] == ("research_tools", module_id)
+            )
+        )
+        for module_id, profile in profiles.items()
+    }
     files: set[Path] = set()
     for value in [*all_source_roots, "tests"]:
         path = _repo_path(root, value, "API inventory")
@@ -344,13 +354,17 @@ def _module_import_inventories(
     package_signature = tuple(
         (module_id, tuple(sorted(roots))) for module_id, roots in sorted(packages.items())
     )
-    return _parse_module_import_inventories(str(root), package_signature, file_paths, signature)
+    research_root_signature = tuple(sorted(research_tool_roots.items()))
+    return _parse_module_import_inventories(
+        str(root), package_signature, research_root_signature, file_paths, signature
+    )
 
 
 @lru_cache(maxsize=8)
 def _parse_module_import_inventories(
     root_string: str,
     package_signature: tuple[tuple[str, tuple[str, ...]], ...],
+    research_root_signature: tuple[tuple[str, tuple[str, ...]], ...],
     file_paths: tuple[str, ...],
     signature: tuple[tuple[str, int, int], ...],
 ) -> dict[str, tuple[list[str], list[str]]]:
@@ -358,6 +372,7 @@ def _parse_module_import_inventories(
     del signature
     root = Path(root_string)
     packages = {module_id: set(roots) for module_id, roots in package_signature}
+    research_tool_roots = dict(research_root_signature)
     package_owners: dict[str, set[str]] = {}
     for module_id, roots in packages.items():
         for package in roots:
@@ -406,7 +421,7 @@ def _parse_module_import_inventories(
                 package = node.module.split(".")[0]
                 submodules = (
                     [imported_file(f"{node.module}.{alias.name}") for alias in node.names]
-                    if len(node.module.split(".")) == 1
+                    if len(node.module.split(".")) == 1 or node.module.startswith("research_tools.")
                     else []
                 )
                 resolved_submodules = [path for path in submodules if path is not None]
@@ -416,14 +431,23 @@ def _parse_module_import_inventories(
                 elif module_path is not None:
                     imported_files.append((package, module_path))
             for package, api_file in imported_files:
-                if package not in package_owners:
+                if package in package_owners:
+                    for module_id in package_owners[package]:
+                        if caller_package in packages[module_id]:
+                            continue
+                        caller_paths[module_id].add(caller.relative_to(root).as_posix())
+                        if api_file is not None:
+                            api_paths[module_id].add(api_file.relative_to(root).as_posix())
+                if api_file is None:
                     continue
-                for module_id in package_owners[package]:
-                    if caller_package in packages[module_id]:
-                        continue
-                    caller_paths[module_id].add(caller.relative_to(root).as_posix())
-                    if api_file is not None:
-                        api_paths[module_id].add(api_file.relative_to(root).as_posix())
+                api_path = api_file.relative_to(root).as_posix()
+                for module_id, source_roots in research_tool_roots.items():
+                    if any(
+                        api_path == source_root or api_path.startswith(f"{source_root}/")
+                        for source_root in source_roots
+                    ):
+                        api_paths[module_id].add(api_path)
+                        caller_paths[module_id].add(caller.relative_to(root).as_posix())
 
     return {
         module_id: (sorted(api_paths[module_id]), sorted(caller_paths[module_id]))

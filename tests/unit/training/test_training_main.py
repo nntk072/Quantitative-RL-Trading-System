@@ -35,6 +35,8 @@ def _campaign_setup(tmp_path: Path, args: Namespace) -> SimpleNamespace:
         primary_ticks=None,
         primary_timeframe_bars=None,
         secondary_timeframe_bars=None,
+        futures_identity=None,
+        asset_class="non_futures",
         schedule_path=tmp_path / "schedule.csv",
         env_vae=None,
         pre_ny_by_date=None,
@@ -101,6 +103,8 @@ def test_failed_survival_qualification_writes_gate_and_stops_pipeline(
         primary_ticks=None,
         primary_timeframe_bars=None,
         secondary_timeframe_bars=None,
+        futures_identity=None,
+        asset_class="non_futures",
         schedule_path=None,
         env_vae=None,
         pre_ny_by_date=None,
@@ -118,7 +122,11 @@ def test_failed_survival_qualification_writes_gate_and_stops_pipeline(
     seed_results = [{"seed": seed} for seed in seeds]
     gate_attempts: list[dict[str, Any]] = []
 
-    monkeypatch.setattr(training, "prepare_training_run", lambda: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
 
     def fail_seed_training(_context: Any) -> None:
@@ -219,7 +227,11 @@ def test_train_seed_campaign_resumes_existing_checkpoint_in_selected_seed(
     calls: list[list[int]] = []
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "train_seed"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
 
     def run_selected_seeds(_context: Any, *, selected_seeds: list[int]) -> tuple[list[Any], int]:
@@ -247,7 +259,11 @@ def test_walk_forward_campaign_requires_completed_seed_before_execution(
     prep = _campaign_setup(tmp_path, args)
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "walk_forward_fold"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
     monkeypatch.setattr(training, "run_walk_forward_validation", Mock())
 
@@ -293,7 +309,11 @@ def test_successful_survival_training_finalizes_gate_and_all_seed_folds(
     results = [{"seed": seed} for seed in prep.run_assets.seeds]
     calls: dict[str, Any] = {"folds": [], "gates": []}
     monkeypatch.setattr(sys, "argv", ["training"])
-    monkeypatch.setattr(training, "prepare_training_run", lambda: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
     monkeypatch.setattr(training, "run_seed_training", lambda _context: (results, 100))
     monkeypatch.setattr(training, "finalize_training_run", lambda **_kwargs: None)
@@ -323,7 +343,11 @@ def test_successful_portfolio_training_validates_only_the_last_seed_fold(
     folds: list[int] = []
     gates: list[object] = []
     monkeypatch.setattr(sys, "argv", ["training"])
-    monkeypatch.setattr(training, "prepare_training_run", lambda: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
     monkeypatch.setattr(training, "run_seed_training", lambda _context: (results, 100))
     monkeypatch.setattr(training, "finalize_training_run", lambda **_kwargs: None)
@@ -352,7 +376,11 @@ def test_training_module_entrypoint_runs_with_fully_stubbed_training_pipeline(
 
     prep = _campaign_setup(tmp_path, _campaign_args(tmp_path, "finalize"))
     prep.configuration.cfg.env.reward_mode = "dsr"
-    monkeypatch.setattr(setup_runtime, "prepare_training_run", lambda: prep)
+    monkeypatch.setattr(
+        setup_runtime,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(seed_runtime, "SeedRunContext", lambda preparation: preparation)
     monkeypatch.setattr(seed_runtime, "run_seed_training", lambda _context: ([{"seed": 42}], 10))
     monkeypatch.setattr(reporting_runtime, "finalize_training_run", lambda **_kwargs: None)
@@ -376,6 +404,13 @@ def test_checkpoint_preflight_rejects_changed_config_and_foreign_checkpoint(
     args.resume_checkpoint = str(tmp_path / "another-fit" / "model.zip")
     with pytest.raises(SystemExit, match="belongs to a different fit"):
         training._preflight_campaign_checkpoint(args)
+
+
+def test_checkpoint_preflight_accepts_renamed_campaign_directory(tmp_path: Path) -> None:
+    args = _campaign_args(tmp_path, "train_seed")
+    args.survival_campaign_dir = str(Path(args.survival_campaign_dir).with_name("renamed_arm"))
+
+    training._preflight_campaign_checkpoint(args)
 
 
 def test_checkpoint_preflight_refuses_invalid_resume_and_unverified_existing_artifacts(
@@ -443,7 +478,11 @@ def test_campaign_entry_rejects_incomplete_finalization_and_non_survival_trainin
     prep.configuration.cfg.env.reward_mode = "dsr"
     args.walk_forward = False
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
     with pytest.raises(SystemExit, match="uncapped survival qualification"):
         training.main()
@@ -459,7 +498,11 @@ def test_campaign_entry_rejects_training_seed_outside_registered_seed_set(
     prep.run_assets.seeds = [42, 43, 44, 45, 46]
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "train_seed"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
 
     with pytest.raises(SystemExit, match="configured unique seed set"):
@@ -480,7 +523,11 @@ def test_walk_forward_campaign_dispatches_registered_single_fold(
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "walk_forward_fold"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
     monkeypatch.setattr(training, "_preflight_campaign_checkpoint", lambda _args: None)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
     monkeypatch.setattr(
         training,
@@ -529,16 +576,6 @@ def test_completed_seed_campaign_skips_training_after_validating_artifacts(
     train.assert_not_called()
 
 
-def test_checkpoint_preflight_rejects_mismatched_campaign_artifact_path(
-    tmp_path: Path,
-) -> None:
-    args = _campaign_args(tmp_path, "train_seed")
-    args.survival_campaign_dir = str(tmp_path / "different" / "arms" / "q0_control")
-
-    with pytest.raises(SystemExit, match="does not match the campaign artifact path"):
-        training._preflight_campaign_checkpoint(args)
-
-
 def test_training_selects_latest_verified_checkpoint_when_preflight_is_reused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -572,7 +609,11 @@ def test_training_selects_latest_verified_checkpoint_when_preflight_is_reused(
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "train_seed"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
     monkeypatch.setattr(training, "_preflight_campaign_checkpoint", lambda _args: None)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
     monkeypatch.setattr(training, "run_seed_training", lambda *_a, **_kw: ([], 100))
 
@@ -591,7 +632,7 @@ def test_training_rechecks_completed_seed_after_preparation_before_duplicate_fit
     seed_dir = prep.run_assets.run_dir / "seeds/seed42"
     verified: list[Path] = []
 
-    def prepare(_args: Namespace) -> SimpleNamespace:
+    def prepare(_args: Namespace | None = None, *, futures_identity: Any = None) -> SimpleNamespace:
         seed_dir.mkdir(parents=True)
         (seed_dir / "run_manifest.json").write_text("{}", encoding="utf-8")
         return prep
@@ -623,7 +664,11 @@ def test_training_rejects_unknown_campaign_phase_after_valid_admission_shape(
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "unknown_phase"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
     monkeypatch.setattr(training, "_preflight_campaign_checkpoint", lambda _args: None)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
 
     with pytest.raises(SystemExit, match="unsupported survival campaign phase"):
@@ -641,7 +686,11 @@ def test_training_rejects_checkpoint_outside_selected_seed_directory(
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "train_seed"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
     monkeypatch.setattr(training, "_preflight_campaign_checkpoint", lambda _args: None)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
 
     with pytest.raises(SystemExit, match="must belong to the selected seed"):
@@ -661,7 +710,11 @@ def test_training_refuses_existing_seed_checkpoint_files_without_a_valid_receipt
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "train_seed"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
     monkeypatch.setattr(training, "_preflight_campaign_checkpoint", lambda _args: None)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
 
     with pytest.raises(SystemExit, match="refusing to restart the fit from zero"):
@@ -682,8 +735,21 @@ def test_training_rejects_resume_checkpoint_without_a_valid_receipt(
     monkeypatch.setattr(sys, "argv", ["training", "--survival-campaign-phase", "train_seed"])
     monkeypatch.setattr(cli, "parse_train_args", lambda: args)
     monkeypatch.setattr(training, "_preflight_campaign_checkpoint", lambda _args: None)
-    monkeypatch.setattr(training, "prepare_training_run", lambda _args: prep)
+    monkeypatch.setattr(
+        training,
+        "prepare_training_run",
+        lambda _args=None, *, futures_identity=None: prep,
+    )
     monkeypatch.setattr(training, "SeedRunContext", lambda preparation: preparation)
 
     with pytest.raises(SystemExit, match="campaign resume checkpoint is not valid"):
         training.main()
+
+
+def test_identity_problem_refuses_by_default_and_logs_when_accepted(caplog) -> None:
+    with pytest.raises(SystemExit, match="accept_checkpoint_identity_mismatch: true"):
+        training._identity_problem(False, "campaign config changed: sha256 aaa -> bbb")
+
+    with caplog.at_level("WARNING"):
+        training._identity_problem(True, "campaign config changed: sha256 aaa -> bbb")
+    assert "campaign config changed: sha256 aaa -> bbb; proceeding" in caplog.text

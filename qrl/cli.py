@@ -114,6 +114,11 @@ COMMANDS: tuple[Command, ...] = (
         "qrl.config_validate:main",
         "Validate the default configuration, studies, profiles, and rules.",
     ),
+    Command(
+        ("studio",),
+        "qrl.studio.server:main",
+        "Launch the unified localhost QRL Studio web platform.",
+    ),
 )
 
 
@@ -216,3 +221,7 @@ def main(argv: list[str] | None = None) -> None:
         sys.argv = original
     if isinstance(result, int):
         raise SystemExit(result)
+
+
+if __name__ == "__main__":
+    main()
