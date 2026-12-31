@@ -86,10 +86,9 @@ const ticksPerBurst = Number(process.env.SOAK_TICKS_PER_BURST || 10);
       await page.locator("#rail-tab-overview").click();
       await page.locator("#rail-tab-terminal").click();
       await selectChartSymbol(page, "BTC", "BTCUSDT");
-      await clock.waitFor();
-      // The fixture returns a closed demo chart for the synthetic live feed.
-      // Wait for that chart to load before starting its socket.
-      await page.waitForFunction(() => document.querySelector("#chart-countdown-timer")?.textContent === "Closed");
+      // The clock text depends on the fixture's bar timestamps and locale.
+      // The enabled control indicates that the selected chart has loaded.
+      await page.locator('button[title="Pause or resume the chart clock"]:not([disabled])').waitFor();
       const beforeStart = await ticks();
       if ((await clock.innerText()).includes("Play")) await clock.click();
       try {
