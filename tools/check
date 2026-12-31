@@ -6,7 +6,7 @@ GATE="${1:-fast}"
 PYTHON_BIN="${QRL_PYTHON:-}"
 if [[ -z "$PYTHON_BIN" ]]; then
   case "$(uname -m)" in
-    aarch64|arm64)
+    aarch64 | arm64)
       if [[ -x "$ROOT/.venv-arm/bin/python" ]]; then
         PYTHON_BIN="$ROOT/.venv-arm/bin/python"
       fi
@@ -143,7 +143,7 @@ run_graph_quality() {
   done < <(GIT_INDEX_FILE="$graph_index" git ls-files -z)
   while IFS= read -r -d '' path; do
     case "$path" in
-      *.py|*.sh|*.yaml|*.yml|*.toml)
+      *.py | *.sh | *.yaml | *.yml | *.toml)
         GIT_INDEX_FILE="$graph_index" git add --intent-to-add -- "$path"
         ;;
     esac
@@ -238,7 +238,10 @@ run_build() {
   rm -rf -- "$build_dir"
   return "$build_status"
 }
-run_integration() { sync_dev; run_pytest_gate "integration and not slow" tests; }
+run_integration() {
+  sync_dev
+  run_pytest_gate "integration and not slow" tests
+}
 run_coverage_report() {
   sync_dev
   local data_dir="${QRL_COVERAGE_DATA_DIR:-.}"
@@ -253,8 +256,14 @@ run_coverage() {
   QRL_COVERAGE_FILE=.coverage.integration run_integration
   QRL_COVERAGE_DATA_DIR=. run_coverage_report
 }
-run_research() { sync_dev; run_module pytest -q -m "research and not slow" tests; }
-run_test_overlap() { sync_dev; run_module tools.quality.test_overlap "$@"; }
+run_research() {
+  sync_dev
+  run_module pytest -q -m "research and not slow" tests
+}
+run_test_overlap() {
+  sync_dev
+  run_module tools.quality.test_overlap "$@"
+}
 run_mutation_critical() {
   local mutation_children="${QRL_MUTATION_MAX_CHILDREN:-4}"
   if [[ ! "$mutation_children" =~ ^[1-9][0-9]*$ ]]; then
@@ -268,7 +277,10 @@ run_mutation_critical() {
     "$UV_BIN" run --extra dev --extra mutation mutmut run --max-children "$mutation_children"
   fi
 }
-run_slow() { sync_dev; run_module pytest -q -m slow tests; }
+run_slow() {
+  sync_dev
+  run_module pytest -q -m slow tests
+}
 run_parity() {
   sync_dev
   run_module pytest -q \
@@ -332,11 +344,17 @@ case "$GATE" in
     ;;
   contracts) run_contracts ;;
   unit) run_unit ;;
-  unit-shard) shift; run_unit_shard "$@" ;;
+  unit-shard)
+    shift
+    run_unit_shard "$@"
+    ;;
   build) run_build ;;
   integration) run_integration ;;
   research) run_research ;;
-  test-overlap) shift; run_test_overlap "$@" ;;
+  test-overlap)
+    shift
+    run_test_overlap "$@"
+    ;;
   mutation-critical) run_mutation_critical ;;
   slow) run_slow ;;
   parity) run_parity ;;
@@ -346,7 +364,11 @@ case "$GATE" in
   studio-browser) run_module tools.studio_ci browser ;;
   studio-container) run_module tools.studio_ci container ;;
   rithmic-offline) run_module tools.studio_ci rithmic ;;
-  fast) run_deps; run_architecture; run_contracts ;;
+  fast)
+    run_deps
+    run_architecture
+    run_contracts
+    ;;
   full)
     run_deps
     run_security_deps
@@ -365,6 +387,9 @@ case "$GATE" in
     run_parity
     run_training_smoke
     ;;
-  gpu|triton) run_gpu ;;
-  *) echo "usage: $0 {local-quality|ci-local|deps|security-deps|security-secrets|quality|architecture|docs|docs-checks|docs-build|coverage|coverage-report|graph-quality|contracts|rust-quality|unit|unit-shard|build|integration|research|slow|parity|training-smoke|fast|full|gpu|triton}" >&2; exit 2 ;;
+  gpu | triton) run_gpu ;;
+  *)
+    echo "usage: $0 {local-quality|ci-local|deps|security-deps|security-secrets|quality|architecture|docs|docs-checks|docs-build|coverage|coverage-report|graph-quality|contracts|rust-quality|unit|unit-shard|build|integration|research|slow|parity|training-smoke|fast|full|gpu|triton}" >&2
+    exit 2
+    ;;
 esac

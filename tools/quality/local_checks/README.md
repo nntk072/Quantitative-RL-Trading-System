@@ -222,7 +222,7 @@ are listed in [DETECTOR_CONTROLS.md](DETECTOR_CONTROLS.md).
 
 ## Required language checks
 
-The hosted `language-quality` job runs ShellCheck on maintained shell scripts,
+The hosted `language-quality` job runs ShellCheck and shfmt on maintained shell scripts,
 YAML duplicate-key and syntax checks, Actionlint and the GitHub workflow schema,
 Hadolint on Dockerfiles, and SQLFluff's PostgreSQL structural rules on migrations.
 The analyzer versions and binary checksums are pinned in `.github/workflows/ci.yml`.
@@ -237,3 +237,27 @@ themes and exercises panel docking, chart interactions and responsive layouts.
 Snapshot updates require reviewing the resulting images. To regenerate them in
 a local browser fixture, set `QRL_UPDATE_VISUAL_BASELINE=1` when running
 `python -m tools.studio_browser_workflow --output <directory> --playwright-module <module>`.
+
+The required Python compatibility matrix runs focused contracts on 3.12 and
+3.13. The full product CI remains on 3.12. PostgreSQL integration uses a
+disposable PostgreSQL 16 service and rejects skipped database, restore and
+paper-scenario tests. Never point the restore tests at a persistent database.
+The Rust gate also runs doctests and checks each feature without defaults.
+
+Studio's Node coverage thresholds apply to the explicitly listed chart,
+settings, workspace and localization modules in `test:coverage`. Rendered
+components are exercised by browser workflows. Run `npm run test:coverage`
+from `qrl/studio/frontend` with Node 24.24.0. The browser compatibility job
+checks portable interactions in Chromium, Firefox and WebKit. Install
+Playwright 1.66.1 and its browser dependencies to reproduce it with
+`python -m tools.studio_browser_workflow --engine <engine> --output <directory> --playwright-module <module>`.
+
+### Upstream CI references
+
+The [NautilusTrader test workflow](https://github.com/nautechsystems/nautilus_trader/blob/develop/.github/workflows/test.yml)
+uses Python-version matrices and a PostgreSQL service with a readiness check.
+The [Arrow Python workflow](https://github.com/apache/arrow/blob/main/.github/workflows/python.yml)
+separates environment and platform combinations. The
+[Lean syntax workflow](https://github.com/QuantConnect/Lean/blob/master/.github/workflows/syntax-tests.yml)
+runs language-specific type checks. QRL applies these patterns to its supported
+Python versions, disposable PostgreSQL service, and language-specific gates.

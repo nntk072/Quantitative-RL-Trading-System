@@ -38,7 +38,7 @@ if command -v tmux >/dev/null 2>&1 && tmux has-session -t "$SESSION" 2>/dev/null
     tmux capture-pane -t "$SESSION:$idx" -p 2>/dev/null | tail -15 || true
     echo
     n=$((n + 1))
-    (( n >= 3 )) && break
+    ((n >= 3)) && break
   done
 else
   echo "(session $SESSION not found)"

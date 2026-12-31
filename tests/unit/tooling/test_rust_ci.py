@@ -6,6 +6,19 @@ import pytest
 from tools.quality import rust_ci
 
 
+def test_quality_checks_documentation_and_individual_features() -> None:
+    commands = rust_ci.quality_commands()
+    assert ["cargo", "test", "--locked", "--workspace", "--doc", "--all-features"] in commands
+    assert [
+        "cargo",
+        "hack",
+        "check",
+        "--locked",
+        "--workspace",
+        "--each-feature",
+    ] in commands
+
+
 def make_workspace(tmp_path: Path) -> list[str]:
     (tmp_path / "Cargo.toml").write_text('[workspace]\nmembers = []\nresolver = "2"\n')
     (tmp_path / "Cargo.lock").write_text("version = 4\n")

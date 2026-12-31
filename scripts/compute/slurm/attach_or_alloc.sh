@@ -58,14 +58,14 @@ _pick_resources() {
   # Time: 12h if MaxTime >= 12h, else 6h (or leave TIME if set)
   if [[ -z "${TIME:-}" ]]; then
     local max_min
-    max_min=$(scontrol show partition "$PARTITION" 2>/dev/null \
-      | tr ' ' '\n' | awk -F= '/^MaxTime=/{print $2; exit}')
+    max_min=$(scontrol show partition "$PARTITION" 2>/dev/null |
+      tr ' ' '\n' | awk -F= '/^MaxTime=/{print $2; exit}')
     # MaxTime forms: 5-00:00:00 | 2-00:00:00 | 12:00:00 | 8:00:00 | UNLIMITED
     local hours=0
     if [[ "$max_min" == "UNLIMITED" || -z "$max_min" ]]; then
       hours=999
     elif [[ "$max_min" =~ ^([0-9]+)-([0-9]+):([0-9]+):([0-9]+)$ ]]; then
-      hours=$(( ${BASH_REMATCH[1]} * 24 + 10#${BASH_REMATCH[2]} ))
+      hours=$((${BASH_REMATCH[1]} * 24 + 10#${BASH_REMATCH[2]}))
     elif [[ "$max_min" =~ ^([0-9]+):([0-9]+):([0-9]+)$ ]]; then
       hours=$((10#${BASH_REMATCH[1]}))
     fi
@@ -99,8 +99,8 @@ fi
 
 if command -v squeue >/dev/null 2>&1; then
   # A running CPU validation job must not prevent a separate GPU allocation.
-  RUNNING=$(squeue -u "${USER}" -h -t R -o '%i %P' 2>/dev/null \
-    | awk '$2 ~ /^gpu[-_]/ { count++ } END { print count+0 }')
+  RUNNING=$(squeue -u "${USER}" -h -t R -o '%i %P' 2>/dev/null |
+    awk '$2 ~ /^gpu[-_]/ { count++ } END { print count+0 }')
   if [[ "${RUNNING}" -gt 0 ]]; then
     echo
     echo "REUSE: you already have ${RUNNING} running job(s)."
@@ -125,7 +125,8 @@ if ! tmux list-windows -t "$SESSION" -F '#{window_name}' 2>/dev/null | grep -x "
   tmux new-window -t "$SESSION" -n "$WINDOW"
 fi
 
-SRUN_CMD=$(cat <<EOF
+SRUN_CMD=$(
+  cat <<EOF
 cd $REPO && export TRITON_REPO=$REPO && \
 srun --partition=$PARTITION --gpus=$GPUS --time=$TIME --mem=$MEM --ntasks=1 --cpus-per-task=$CPUS --immediate=60 --pty bash -lc '
   echo "=== allocated on \$(hostname) ==="

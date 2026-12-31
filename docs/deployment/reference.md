@@ -98,6 +98,8 @@ Triggers: `pull_request`, `push`.
 | `security-secrets` | `ubuntu-latest` | `security` | none |
 | `language-quality` | `ubuntu-latest` | none | none |
 | `quality` | `ubuntu-latest` | `quality` | none |
+| `python-compatibility` | `ubuntu-latest` | none | none |
+| `postgres-integration` | `ubuntu-latest` | none | none |
 | `docs` | `ubuntu-latest` | `docs` | none |
 | `architecture` | `ubuntu-latest` | `architecture` | none |
 | `graph-quality` | `ubuntu-latest` | `graph` | none |
@@ -114,6 +116,7 @@ Triggers: `pull_request`, `push`.
 | `studio-frontend` | `ubuntu-latest` | none | none |
 | `studio-models` | `ubuntu-latest` | none | none |
 | `studio-browser` | `ubuntu-latest` | none | none |
+| `studio-browser-engines` | `ubuntu-latest` | none | none |
 | `studio-windows` | `windows-latest` | none | none |
 | `studio-container` | `ubuntu-latest` | none | none |
 | `rithmic-offline` | `ubuntu-latest` | none | none |

@@ -129,9 +129,8 @@ def quality_commands() -> list[list[str]]:
     """Commands required for every Rust workspace on push and pull request.
 
     Returns:
-        The ordered argv lists for ``cargo fmt`` check, ``cargo clippy`` with
-        warnings denied, build, test, ``cargo doc``, ``cargo audit``, and
-        ``cargo deny check``. Clippy, build, test, and doc pass ``--locked``.
+        The ordered argv lists for formatting, linting, builds, tests,
+        documentation, feature combinations and dependency checks.
     """
     return [
         ["cargo", "fmt", "--all", "--", "--check"],
@@ -148,6 +147,15 @@ def quality_commands() -> list[list[str]]:
         ],
         ["cargo", "build", "--locked", "--workspace", "--all-targets", "--all-features"],
         ["cargo", "test", "--locked", "--workspace", "--all-targets", "--all-features"],
+        ["cargo", "test", "--locked", "--workspace", "--doc", "--all-features"],
+        [
+            "cargo",
+            "hack",
+            "check",
+            "--locked",
+            "--workspace",
+            "--each-feature",
+        ],
         ["cargo", "doc", "--locked", "--workspace", "--all-features", "--no-deps"],
         ["cargo", "audit"],
         ["cargo", "deny", "check"],
@@ -170,7 +178,7 @@ def run_checks(root: Path = ROOT) -> list[dict[str, object]]:
     checks: list[dict[str, object]] = []
     for command in quality_commands():
         env = os.environ.copy()
-        if command[1] == "doc":
+        if command[1] == "doc" or "--doc" in command:
             env["RUSTDOCFLAGS"] = "-D warnings"
         started = time.monotonic()
         print(f"[rust-quality] {' '.join(command)}", flush=True)

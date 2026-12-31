@@ -19,8 +19,8 @@ VARIANT="${VARIANT:-}"
 CONFIG_PATH="${CONFIG_PATH:-}"
 
 if [[ -n "$VARIANT" && -n "$CONFIG_PATH" ]]; then
-    echo "ERROR: set either VARIANT or CONFIG_PATH, not both" >&2
-    exit 2
+  echo "ERROR: set either VARIANT or CONFIG_PATH, not both" >&2
+  exit 2
 fi
 
 RUN_LABEL="${VARIANT:-${CONFIG_PATH##*/}}"
@@ -38,16 +38,16 @@ CONFIG_ARGS=()
 [[ -n "$CONFIG_PATH" ]] && CONFIG_ARGS=(--config "$CONFIG_PATH")
 PROFILE_ARGS=()
 [[ -n "${N_ENVS:-}" ]] && PROFILE_ARGS+=(--n-envs "$N_ENVS")
-[[ -n "${ROLLOUT_STEPS_PER_ENV:-}" ]] && \
-    PROFILE_ARGS+=(--rollout-steps-per-env "$ROLLOUT_STEPS_PER_ENV")
+[[ -n "${ROLLOUT_STEPS_PER_ENV:-}" ]] &&
+  PROFILE_ARGS+=(--rollout-steps-per-env "$ROLLOUT_STEPS_PER_ENV")
 [[ -n "${BATCH_SIZE:-}" ]] && PROFILE_ARGS+=(--batch-size "$BATCH_SIZE")
 
 "$VIRTUAL_ENV/bin/python" "$REPO_ROOT/research_tools/learning/benchmarks/measure_ppo_throughput.py" \
-    --device cuda \
-    --total-timesteps "$TOTAL_TIMESTEPS" \
-    --bundle-dir "$BUNDLE_DIR" \
-    "${CONFIG_ARGS[@]}" \
-    "${VARIANT_ARGS[@]}" \
-    "${PROFILE_ARGS[@]}" \
-    --output "$OUT"
+  --device cuda \
+  --total-timesteps "$TOTAL_TIMESTEPS" \
+  --bundle-dir "$BUNDLE_DIR" \
+  "${CONFIG_ARGS[@]}" \
+  "${VARIANT_ARGS[@]}" \
+  "${PROFILE_ARGS[@]}" \
+  --output "$OUT"
 echo "EXIT=0"

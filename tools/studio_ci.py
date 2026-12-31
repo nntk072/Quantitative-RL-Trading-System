@@ -29,14 +29,7 @@ def frontend() -> None:
     run("npm", "ci", cwd=FRONTEND)
     for script in ("lint", "lint:styles", "lint:html"):
         run("npm", "run", script, cwd=FRONTEND)
-    tests = sorted(
-        str(path.relative_to(FRONTEND))
-        for pattern in ("*.test.ts", "*.test.mjs")
-        for path in (FRONTEND / "tests").glob(pattern)
-    )
-    if not tests:
-        raise RuntimeError("No Studio frontend tests found")
-    run("node", "--experimental-strip-types", "--test", *tests, cwd=FRONTEND)
+    run("npm", "run", "test:coverage", cwd=FRONTEND)
     run("npm", "run", "build", cwd=FRONTEND)
     from qrl.studio.bundle import verify_bundle
 

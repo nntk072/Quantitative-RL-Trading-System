@@ -27,10 +27,16 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--node", default="node")
     parser.add_argument("--playwright-module", default="playwright")
+    parser.add_argument(
+        "--engine",
+        choices=("chromium", "firefox", "webkit"),
+        help="Run the portable browser compatibility checks for this engine",
+    )
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    script = Path(__file__).resolve().parents[1] / "qrl/studio/frontend/tests/browser/workflow.cjs"
+    script_name = "compatibility.cjs" if args.engine else "workflow.cjs"
+    script = Path(__file__).resolve().parents[1] / "qrl/studio/frontend/tests/browser" / script_name
     with studio_browser_fixture(configure, bundle=args.bundle) as url:
         subprocess.run(
             [args.node, str(script)],
@@ -39,6 +45,7 @@ def main() -> None:
                 "STUDIO_URL": url,
                 "STUDIO_OUTPUT": str(output),
                 "PLAYWRIGHT_MODULE": args.playwright_module,
+                "STUDIO_BROWSER_ENGINE": args.engine or "chromium",
             },
             check=True,
             timeout=300,

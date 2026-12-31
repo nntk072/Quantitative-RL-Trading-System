@@ -14,11 +14,11 @@ expect_failure() {
   echo "$name rejected its invalid control"
 }
 
-printf '#!/usr/bin/env bash\necho "$undefined_variable"\n' > "$tmp/bad.sh"
-printf 'a: 1\na: 2\n' > "$tmp/bad.yaml"
-printf 'NOT_A_DOCKER_INSTRUCTION\n' > "$tmp/Dockerfile"
-printf 'SELECT ( FROM;\n' > "$tmp/bad.sql"
-printf 'on: push\njobs: {test: {runs-on: ubuntu-latest, steps: [{run: echo, uses: actions/checkout@v4}]}}\n' > "$tmp/bad.yml"
+printf '#!/usr/bin/env bash\necho "$undefined_variable"\n' >"$tmp/bad.sh"
+printf 'a: 1\na: 2\n' >"$tmp/bad.yaml"
+printf 'NOT_A_DOCKER_INSTRUCTION\n' >"$tmp/Dockerfile"
+printf 'SELECT ( FROM;\n' >"$tmp/bad.sql"
+printf 'on: push\njobs: {test: {runs-on: ubuntu-latest, steps: [{run: echo, uses: actions/checkout@v4}]}}\n' >"$tmp/bad.yml"
 expect_failure shellcheck shellcheck --severity=warning "$tmp/bad.sh"
 expect_failure yamllint yamllint --strict "$tmp/bad.yaml"
 expect_failure hadolint hadolint "$tmp/Dockerfile"

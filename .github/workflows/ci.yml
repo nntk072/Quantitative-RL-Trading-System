@@ -66,6 +66,9 @@ jobs:
           curl -fsSL --retry 2 https://github.com/hadolint/hadolint/releases/download/v2.20.0/hadolint-linux-x86_64 -o "$RUNNER_TEMP/language-bin/hadolint"
           echo "dd80566ef40c34262073b2a01cef83e1d7c7aabafcc389723cc8e2d8a1688c3a  $RUNNER_TEMP/language-bin/hadolint" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/language-bin/hadolint"
+          curl -fsSL --retry 2 https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_amd64 -o "$RUNNER_TEMP/language-bin/shfmt"
+          echo "d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea  $RUNNER_TEMP/language-bin/shfmt" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/language-bin/shfmt"
           echo "$RUNNER_TEMP/language-bin" >> "$GITHUB_PATH"
       - name: Check shell, YAML, workflows, Docker and PostgreSQL
         run: |
@@ -83,6 +86,77 @@ jobs:
         with:
           profile: dev
       - run: ./tools/check quality
+
+  python-compatibility:
+    name: Python compatibility / ${{ matrix.python }}
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.17"
+      - name: Test locked dependencies and Python contracts
+        run: |
+          uv sync --frozen --extra dev --python "${{ matrix.python }}"
+          uv run --no-sync python -m pytest -q tests/unit/tooling/test_ci_gates.py tests/unit/qrl/test_studio_model_checkpoints.py tests/unit/trading/test_cash_hold.py
+
+  postgres-integration:
+    name: PostgreSQL integration and restore
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qrl
+          POSTGRES_PASSWORD: qrl
+          POSTGRES_DB: qrl_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qrl -d qrl_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGDSN: postgresql://qrl:qrl@127.0.0.1:5432/qrl_ci
+      QRL_LOCAL_POSTGRES_ADMIN_DSN: postgresql://qrl:qrl@127.0.0.1:5432/qrl_ci
+      QRL_ENABLE_LOCAL_POSTGRES_RESTORE: "1"
+      OMP_NUM_THREADS: "1"
+      CUDA_VISIBLE_DEVICES: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.0
+      - name: Build native binding and install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          PYO3_PYTHON="$PWD/.venv/bin/python" cargo build --locked -p qrl-native
+          cp target/debug/libqrl_native.so "$RUNNER_TEMP/qrl_native.so"
+          echo "PYTHONPATH=$RUNNER_TEMP:$PWD" >> "$GITHUB_ENV"
+      - name: Verify database contracts without skips
+        run: |
+          uv run --no-sync python -m pytest -q tests/integration/live/test_control_plane_postgres.py tests/integration/live/test_control_plane_postgres_restore.py tests/integration/framework/test_paper_scenario.py --junitxml="$RUNNER_TEMP/postgres.xml"
+          python - "$RUNNER_TEMP/postgres.xml" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).findall(".//testcase")
+          required = ("test_control_plane_postgres", "test_control_plane_postgres_restore", "test_paper_scenario")
+          assert all(any(name in case.get("classname", "") for case in cases) for name in required), "Missing database test module"
+          assert not any(case.find("skipped") is not None for case in cases), "Database tests must not skip"
+          PY
 
   docs:
     needs: dependency-lock
@@ -159,6 +233,12 @@ jobs:
           fi
           if ! command -v cargo-deny >/dev/null; then
             cargo install cargo-deny --version 0.22.2 --locked
+          fi
+          if ! command -v cargo-hack >/dev/null; then
+            curl -fsSL --retry 2 https://github.com/taiki-e/cargo-hack/releases/download/v0.6.48/cargo-hack-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/cargo-hack.tar.gz"
+            echo "45c033a88668a4ed9b38505c8ac13c60797d4db7a82a9eee240b4fb57c556eb9  $RUNNER_TEMP/cargo-hack.tar.gz" | sha256sum -c -
+            mkdir -p "$HOME/.cargo/bin"
+            tar -xzf "$RUNNER_TEMP/cargo-hack.tar.gz" -C "$HOME/.cargo/bin" cargo-hack
           fi
       - name: Run mandatory Rust checks
         env:
@@ -413,7 +493,7 @@ jobs:
       - run: npm run lint
       - run: npm run lint:styles
       - run: npm run lint:html
-      - run: node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs
+      - run: npm run test:coverage
       - run: npm run build
       - name: Verify Studio bundle manifest
         run: |
@@ -530,6 +610,33 @@ jobs:
           path: ${{ runner.temp }}/studio-evidence
           if-no-files-found: warn
 
+  studio-browser-engines:
+    name: Studio browser engine compatibility
+    needs: dependency-lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/qrl-environment
+        with:
+          profile: dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+      - name: Build Studio
+        working-directory: qrl/studio/frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Check portable interactions across browser engines
+        run: |
+          npm install --prefix "$RUNNER_TEMP/studio-engines" --no-save --ignore-scripts playwright@1.66.1
+          module="$RUNNER_TEMP/studio-engines/node_modules/playwright"
+          node "$module/cli.js" install --with-deps chromium firefox webkit
+          for engine in chromium firefox webkit; do
+            uv run --no-sync python -m tools.studio_browser_workflow --engine "$engine" --output "$RUNNER_TEMP/studio-engines/$engine" --playwright-module "$module"
+          done
+
   studio-windows:
     name: Studio Windows launcher
     needs: dependency-lock
@@ -622,7 +729,7 @@ jobs:
 
   ci-success:
     if: always()
-    needs: [dependency-lock, language-quality, security-deps, security-secrets, quality, docs, architecture, graph-quality, contracts, rust-quality, unit, build-smoke, integration, coverage-report, parity, training-smoke, studio-frontend, studio-models, studio-browser, studio-windows, studio-container, rithmic-offline]
+    needs: [dependency-lock, language-quality, security-deps, security-secrets, quality, python-compatibility, postgres-integration, docs, architecture, graph-quality, contracts, rust-quality, unit, build-smoke, integration, coverage-report, parity, training-smoke, studio-frontend, studio-models, studio-browser, studio-browser-engines, studio-windows, studio-container, rithmic-offline]
     runs-on: ubuntu-latest
     steps:
       - name: Require all semantic gates

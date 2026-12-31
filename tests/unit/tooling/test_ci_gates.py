@@ -40,6 +40,20 @@ def test_rust_gate_runs_native_python_binding_checks() -> None:
     assert ci_gates.gate_by_name("rust-quality").target == "rust-quality"
 
 
+def test_compatibility_and_database_jobs_are_required() -> None:
+    jobs = _workflow()["jobs"]
+    required = {"python-compatibility", "postgres-integration", "studio-browser-engines"}
+    assert required <= set(jobs["ci-success"]["needs"])
+    assert required <= ci_gates.HOSTED_ONLY_JOBS
+    assert jobs["python-compatibility"]["strategy"]["matrix"]["python"] == ["3.12", "3.13"]
+    database = jobs["postgres-integration"]
+    assert database["services"]["postgres"]["image"] == "postgres:16"
+    commands = "\n".join(step.get("run", "") for step in database["steps"])
+    assert "--junitxml" in commands and 'case.find("skipped")' in commands
+    browser = "\n".join(step.get("run", "") for step in jobs["studio-browser-engines"]["steps"])
+    assert "chromium firefox webkit" in browser and "--engine" in browser
+
+
 def test_unit_shard_gates_match_the_ci_matrix_paths() -> None:
     matrix = _workflow()["jobs"]["unit-shards"]["strategy"]["matrix"]["include"]
     expected = {f"unit-shard:{entry['shard']}": entry["paths"].split() for entry in matrix}

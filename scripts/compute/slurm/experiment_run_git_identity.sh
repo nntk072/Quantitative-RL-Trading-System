@@ -14,7 +14,8 @@ if [[ "${EXPERIMENT_RUN_GIT_IDENTITY_ACTIVE:-}" == "1" ]]; then
   return 0
 fi
 
-experiment_run_recorded_git_sha="$(python - "$experiment_run_manifest" <<'PY'
+experiment_run_recorded_git_sha="$(
+  python - "$experiment_run_manifest" <<'PY'
 import json
 import sys
 

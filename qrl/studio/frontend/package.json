@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "lint": "eslint .",
     "lint:styles": "stylelint \"src/**/*.css\"",
-    "lint:html": "html-validate index.html"
+    "lint:html": "html-validate index.html",
+    "test:coverage": "node --experimental-strip-types --test --experimental-test-coverage --test-coverage-include=\"src/chart/{clock,content,frameBatch,groups,ranges,ticket,widgetLifecycle}.ts\" --test-coverage-include=\"src/settings/*.ts\" --test-coverage-include=src/workspace.ts --test-coverage-include=src/tableWindow.ts --test-coverage-include=src/i18n.ts --test-coverage-include-all --test-coverage-lines=90 --test-coverage-branches=82 --test-coverage-functions=90 tests/*.test.ts tests/*.test.mjs"
   },
   "dependencies": {
     "@klinecharts/pro": "0.1.1",

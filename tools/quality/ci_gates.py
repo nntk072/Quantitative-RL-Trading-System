@@ -74,8 +74,11 @@ def _unit_shard(shard: str, paths: str) -> Gate:
     )
 
 
-# Native Windows execution requires a hosted Windows runner.
-HOSTED_ONLY_JOBS = frozenset({"studio-windows"})
+# These jobs require hosted platform matrices, a disposable database service,
+# or installed browser engines and system dependencies.
+HOSTED_ONLY_JOBS = frozenset(
+    {"studio-windows", "python-compatibility", "postgres-integration", "studio-browser-engines"}
+)
 
 # Same order as the ``needs`` chain in .github/workflows/ci.yml.
 REQUIRED_GATES: tuple[Gate, ...] = (

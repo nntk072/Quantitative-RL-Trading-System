@@ -8,6 +8,7 @@ mapfile -t sql_files < <(git ls-files -- '*.sql' ':!.agents/**')
 mapfile -t docker_files < <(git ls-files -- '*Dockerfile' ':!.agents/**')
 
 shellcheck --severity=warning "${shell_files[@]}"
+shfmt -i 2 -ci -ln bash -d "${shell_files[@]}"
 yamllint --strict "${yaml_files[@]}"
 actionlint
 hadolint "${docker_files[@]}"
