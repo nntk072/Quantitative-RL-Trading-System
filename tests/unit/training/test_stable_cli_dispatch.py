@@ -78,8 +78,18 @@ def test_forward_restores_argv_when_command_raises(monkeypatch: pytest.MonkeyPat
     assert sys.argv == ["qrl", "train"]
 
 
-def test_forward_ignores_zero_exit_code() -> None:
-    cli._forward(lambda: 0, [])
+def test_forward_ignores_zero_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["qrl", "train"])
+    seen: list[list[str]] = []
+
+    def succeed() -> int:
+        seen.append(sys.argv[1:])
+        return 0
+
+    cli._forward(succeed, ["--config", "x.yaml"])
+
+    assert seen == [["--config", "x.yaml"]]
+    assert sys.argv == ["qrl", "train"]
 
 
 def test_train_help_after_argument_separator_is_forwarded(monkeypatch: pytest.MonkeyPatch) -> None:

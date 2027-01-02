@@ -12,7 +12,7 @@ from trading.execution.costs import CostModel, TradingCostModel, min_sl_points_f
 def test_broker_constructs_default_cost_model() -> None:
     broker = Broker()
 
-    assert isinstance(broker.cost_model, CostModel)
+    assert broker.cost_model == CostModel()
 
 
 def test_legacy_trading_cost_model_charges_absolute_exposure_once() -> None:

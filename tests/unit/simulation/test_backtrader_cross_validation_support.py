@@ -373,7 +373,10 @@ def test_load_data_from_csv_parses_datetime_column_and_rejects_missing_path(
         cast(Any, data_loader).bt.feeds, "PandasData", lambda **kwargs: kwargs["dataname"]
     )
 
-    assert isinstance(cast(Any, data_loader.load_data_from_csv)(path).index, pd.DatetimeIndex)
+    loaded = cast(Any, data_loader.load_data_from_csv)(path)
+
+    assert isinstance(loaded.index, pd.DatetimeIndex)
+    assert loaded.index[0] == pd.Timestamp("2026-01-02")
 
 
 def test_download_data_from_yahoo_normalizes_dates_and_columns(

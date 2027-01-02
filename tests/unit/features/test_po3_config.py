@@ -64,10 +64,12 @@ class TestDetectFVG:
         assert result.index.equals(sample_bars.index)
 
     def test_fvg_with_custom_config(self, sample_bars: pd.DataFrame) -> None:
-        """Test FVG detection with custom minimum imbalance."""
-        config = FVGConfig(min_imbalance_pts=0.5)
-        result = detect_fvg(sample_bars, config=config)
-        assert isinstance(result, pd.DataFrame)
+        """A larger minimum imbalance can only remove detected FVGs."""
+        default = detect_fvg(sample_bars)
+        strict = detect_fvg(sample_bars, config=FVGConfig(min_imbalance_pts=0.5))
+        assert default["fvg_bullish"].sum() + default["fvg_bearish"].sum() > 0
+        for column in ("fvg_bullish", "fvg_bearish"):
+            assert strict[column].sum() <= default[column].sum()
 
     def test_fvg_binary_values(self, sample_bars: pd.DataFrame) -> None:
         """Test that FVG signals are binary (0 or 1)."""
