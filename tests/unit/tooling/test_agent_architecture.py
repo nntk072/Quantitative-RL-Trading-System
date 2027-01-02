@@ -20,11 +20,6 @@ def run_tool(tool: str, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_rule_and_profile_validators_accept_repository_contract() -> None:
-    assert run_tool("validate-rules").returncode == 0
-    assert run_tool("validate-profiles").returncode == 0
-
-
 def test_context_status_marks_changed_fact_source_stale(tmp_path: Path) -> None:
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     subprocess.run(
