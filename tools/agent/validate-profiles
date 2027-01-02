@@ -12,13 +12,19 @@ ROOT = Path(__file__).resolve().parents[2]
 EXPECTED = {
     "architect",
     "ci_operation_engineer",
+    "compute_engineer",
     "data_scientist_engineer",
+    "decisioning_engineer",
     "evidence_reporting_engineer",
+    "experiment_engineer",
+    "feature_engineer",
     "independent_reviewer",
-    "ml_engineer",
+    "model_engineer",
     "qa_engineer",
     "quantitative_trading_engineer",
     "resource_monitoring_engineer",
+    "rl_engineer",
+    "simulation_engineer",
 }
 
 

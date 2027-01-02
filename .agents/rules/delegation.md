@@ -12,17 +12,72 @@ Root-only work is valid; there is no minimum agent count.
 
 ## Scheduling
 
-- Parallelize only ready independent work with disjoint files and mutable
-  resources. Draw dependencies first; never delegate a blocked task.
-- Root-only work is the default when delegation does not shorten the critical
-  path. Add one specialist for one useful independent result; add more only for
-  additional ready workstreams with disjoint ownership. Codex's project
-  concurrency setting is a ceiling, not a target.
+Divide work by deliverable before assigning roles. A role describes expertise
+and ownership. It does not imply one call or one agent for the whole project.
+
+1. Read the plan and relevant domain maps. List the work packages needed across
+   all affected domains, including integration and review.
+2. Give each package an observable output, acceptance criteria, dependencies,
+   and an explicit file and resource boundary. Split large packages when their
+   outputs can be produced independently. Keep tightly coupled edits together.
+3. Identify the ready packages whose prerequisites are available. Assign each
+   to a suitable role. Multiple packages may use the same role, sequentially or
+   concurrently when ownership and worktrees permit. Reuse an agent for related
+   follow-ups when its context remains useful.
+4. Start independent ready packages together when this shortens the critical
+   path or improves correctness. Keep the root working on integration or its
+   own ready package. When a package returns, integrate its output and schedule
+   newly unblocked work. Do not wait for an entire wave unnecessarily.
+5. Record the dependency graph and current owners in the coordination handoff.
+   Revisit the split when new dependencies or shared files are discovered.
+
+Use the host's available slots and resource limits to bound concurrency.
+Codex's project concurrency setting is a ceiling, not a target. Root-only work
+is appropriate when no independent package benefits from delegation. Never
+delegate a blocked task as if its prerequisites were ready.
+
+For example, the `rl_engineer` may cover separate packages for rollout storage and
+optimizer integration, while the `model_engineer` owns encoder execution. A
+`quantitative_trading_engineer` may cover order lifecycle and risk accounting
+in separate packages when their interfaces and file ownership are settled.
+If both packages need the same file, name one writer and sequence the edits.
+
+## Splitting a large task
+
+Before dispatch, break a large goal into packages that an agent can understand,
+implement, and hand back in one assignment. Use the actual source boundaries
+and interfaces to decide the split.
+
+- Start from the requested behavior and trace its producers, consumers, and
+  state changes. List the affected domains and shared files.
+- Split by independently usable behavior. A package includes its callers and
+  necessary configuration within the assigned boundary. Avoid splitting every
+  function into a separate assignment.
+- If a package spans several domains, has multiple unrelated outputs, or needs
+  extensive shared context, split it again. If two parts cannot be implemented
+  without changing the same state or file, keep them together or sequence them.
+- For each package, name the inputs, output, allowed paths, acceptance criteria,
+  dependencies, and integration owner. Specify any interface the consumer can
+  rely on. If the interface is undecided, assign the contract decision first.
+- Schedule from the ready set. Start downstream work when its specific inputs
+  arrive. Reassign or split a package if its scope grows, and record the changed
+  ownership before another writer starts.
+
+For example, a large simulation change can have separate packages for quote
+lookup, account transitions, and observation assembly. A runtime integration
+package consumes their interfaces. The coordinator assigns shared runtime files
+to one writer and schedules the integration after its prerequisites arrive.
+The number of agents follows the ready packages and available capacity.
+
+## Coordination limits
+
 - Never exceed the active host's actual agent-slot limit; project config cannot
   create runtime capacity.
 - The root is the only coordinator. Workers do not spawn workers by default.
-- Reuse the canonical role agent for a related follow-up while its context is
-  still relevant. Start fresh after a material source or task change.
+- Reuse an agent for a related follow-up while its context is still relevant.
+  Separate ready packages may use separate instances of the same role when
+  their worktrees and resources are independent. Start fresh after a material
+  source or task change.
 - Never run competing writers on the same checkout or share mutable cache,
   checkpoint, database, or output roots. Use isolated worktrees only from a
   clean committed base; otherwise keep edits serial.
@@ -34,8 +89,14 @@ Root-only work is valid; there is no minimum agent count.
 | Role | Owns and may edit | Must not take over |
 |---|---|---|
 | `architect` | Cross-domain contracts, decomposition, integration, acceptance; assigned coordination docs | Specialist implementation or independent review sign-off |
-| `ml_engineer` | `configuration/`, `config/`, `decisioning/`, `models/`, `learning/`, `training/`, `experiments/`, `compute/`, assigned tests | Trading/data meaning, risk semantics, protocol decisions, host/resource operations |
-| `data_scientist_engineer` | `market_data/`, `features/`, and directly owned tests | Trading interpretation, account/execution, policy/optimizer code |
+| `model_engineer` | models/, assigned model tests | Other domains, protocol decisions, unauthorized host operations |
+| `rl_engineer` | learning/, assigned learner tests | Other domains, protocol decisions, unauthorized host operations |
+| `decisioning_engineer` | decisioning/, assigned schema tests | Other domains, protocol decisions, unauthorized host operations |
+| `feature_engineer` | features/, assigned feature tests | Other domains, protocol decisions, unauthorized host operations |
+| `simulation_engineer` | simulation/environment/, simulation/contracts/, native/, assigned simulator tests | Other domains, protocol decisions, unauthorized host operations |
+| `experiment_engineer` | training/, experiments/, configuration/, config/, assigned workflow tests | Other domains, protocol decisions, unauthorized host operations |
+| `compute_engineer` | compute/, assigned compute tests | Other domains, protocol decisions, unauthorized host operations |
+| `data_scientist_engineer` | `market_data/`, directly owned tests | Trading interpretation, account/execution, policy/optimizer code |
 | `quantitative_trading_engineer` | `trading/`, `simulation/backtest/`, assigned execution/risk files in `simulation/environment/`, trading tests | Data-pipeline implementation, policy/optimizer, protocol changes |
 | `evidence_reporting_engineer` | `artifacts/`, `evaluation/`, assigned reporting, documentation structure/build/inventory tooling | Experiment lifecycle, producer metric meaning, data/policy/execution semantics, claim acceptance |
 | `ci_operation_engineer` | `.github/workflows/`, `tools/check*`, CI tests/config; coordinates source fixes with owning specialists | Domain behavior, push/merge/workflow reruns without authorization |
@@ -49,6 +110,14 @@ scientific claims. Paths are ownership defaults, not access-control: for a
 shared file the coordinator names one writer before edits, then assigns all
 other work on that file read-only.
 
+The simulation engineer owns changes in `simulation/environment/` and `native/`.
+The quantitative trading engineer defines account, execution and risk semantics
+in `trading/` and advises on their application in the environment. The feature
+engineer owns feature construction, and the decisioning engineer owns the schema
+consumed by the environment and learners. The experiment engineer owns shared
+configuration files and coordinates domain settings with their owners. Assign a
+single writer for a shared configuration or integration file in each package.
+
 The roster with workflow mode, push and merge rights, read-only and CI-watch
 flags is in [`roles.md`](roles.md). Adding a role and the brief fields are
 defined there too. A role needs lead approval and a roster row before it gets
@@ -56,9 +125,12 @@ any work.
 
 ## Assignment and handoff
 
-Every assignment states goal, acceptance, owned/forbidden paths, source anchors,
-verified facts, dependencies, resource limits, effort, tool allowance, and
-handoff location. Do not forward the conversation or paste large source/logs.
+Every assignment states package identity, goal, acceptance, owned/forbidden
+paths, source anchors, verified facts, dependencies, resource limits, effort,
+tool allowance, and handoff location. Name the expected output and the
+interfaces the next package consumes. Mark dependencies as ready or pending
+and identify their owners. Do not forward the conversation or paste large
+source/logs.
 Create persistent artifacts under
 `logs/agents/<canonical_role_id>/<YYYYMMDD>_<task_slug>/` before work starts.
 Use the schemas in `.agents/schemas/` for shared facts, delegation briefs, and
@@ -90,9 +162,9 @@ This section governs the plan-driven workstreams in
 `planning/native_modernization/OPERATING_MODEL.md`. It is a delegation pattern
 on top of the rules above, not a new roster.
 
-- **Streams.** At most four stream agents run at once. Each takes one ready
-  work package with disjoint paths, works in a detached worktree from a green
-  integration head, and returns commits, changed paths, and exact
+- **Streams.** At most four stream agents run at once for this workflow. Each
+  takes one ready work package with disjoint paths, works in a detached worktree
+  from a green integration head, and returns commits, changed paths, and exact
   command results. The coordinator turns each stream's commit into a feature
   branch and a pull request.
 - **Integration branch.** Work lands in `main-native` through pull requests

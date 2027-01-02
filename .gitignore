@@ -204,3 +204,10 @@ zscaler.crt
 /evidence/research/*/
 !/evidence/research/data_identity/
 !/evidence/research/data_quality/
+
+# Share agent profiles while keeping local Claude settings private.
+!/.claude/
+/.claude/*
+!/.claude/agents/
+/.claude/agents/*
+!/.claude/agents/*.md
