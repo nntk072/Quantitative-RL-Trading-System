@@ -302,9 +302,11 @@ class TestCompositeReward:
             daily_loss_limit=5000.0,
             initial_balance=100000.0,
             breach=False,
+            dsr_reward=2.0,
         )
 
-        assert isinstance(r, float)
+        # Without sweep inputs the base reward is returned alone, unweighted.
+        assert r == pytest.approx(2.0)
 
     def test_composite_reset(self) -> None:
         """Test that composite reset() resets the sweep reward."""

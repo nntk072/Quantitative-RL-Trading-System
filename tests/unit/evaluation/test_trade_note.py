@@ -485,9 +485,10 @@ def test_note_preserves_context_lines_and_unsupported_idea_metadata() -> None:
 
 
 @pytest.mark.parametrize("bad", [None, "", "not-a-menu", 3, float("nan")])
-def test_menu_parsing_tolerates_junk(bad: object) -> None:
-    joined = "\n".join(_note({**_OPEN_EMA, "sl_menu": bad}))
-    assert joined  # never raises, still produces the note
+def test_malformed_stop_menu_leaves_the_note_unchanged(bad: object) -> None:
+    without_menu = {key: value for key, value in _OPEN_EMA.items() if key != "sl_menu"}
+
+    assert "\n".join(_note({**_OPEN_EMA, "sl_menu": bad})) == "\n".join(_note(without_menu))
 
 
 def test_note_degrades_malformed_serialized_trade_metadata_to_plain_fallbacks() -> None:

@@ -43,7 +43,12 @@ def test_summary_table_takes_arms_as_columns():
         },
         title="Arms",
     )
-    assert fig.axes
+    # Header is row 0, metrics are rows 1-2 ("status", "change"), arms are columns 0-1.
+    cells = fig.axes[0].tables[0].get_celld()
+    assert cells[(1, 0)].get_text().get_text() == "FAIL"
+    assert cells[(1, 1)].get_text().get_text() == "PASS"
+    assert cells[(2, 0)].get_text().get_text() == "+177%"
+    assert cells[(2, 1)].get_text().get_text() == "+30%"
 
 
 @pytest.fixture(autouse=True)
