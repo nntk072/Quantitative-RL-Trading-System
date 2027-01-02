@@ -298,7 +298,3 @@ def test_htf_disabled_when_empty(m1_bars, feat_cfg):
     cfg.htf_timeframes = []
     feat = build_features(m1_bars, cfg=OmegaConf.create({"features": cfg}))
     assert not any(str(c).startswith(tuple(HTF_TFS)) for c in feat.columns)
-
-
-def test_mtf_features_use_only_completed_htf_bars(m1_bars, feat_cfg):
-    test_htf_alignment_causal_open_time(m1_bars, feat_cfg)  # type: ignore[no-untyped-call]

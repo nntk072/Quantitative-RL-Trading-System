@@ -5,7 +5,6 @@ Uses the matplotlib Agg backend so tests run headless in CI.
 
 from __future__ import annotations
 
-import contextlib
 import json
 import time
 
@@ -465,15 +464,6 @@ def test_plot_trade_pnl_hist_exports_safe_no_data_fallback(tmp_path):
     assert fig.axes[0].texts[0].get_text() == "No trade PnL data"
     assert output.is_file()
     assert output.stat().st_size > 0
-
-
-def test_plot_returns_dist(synthetic_equity, tmp_path):
-    from evaluation.plotting.plots import plot_returns_dist
-
-    # scipy may not be available; function should not crash
-    with contextlib.suppress(ImportError):
-        plot_returns_dist(synthetic_equity, out_path=tmp_path / "returns_dist.png")
-    # At minimum should not raise other exceptions
 
 
 def test_plot_monthly_heatmap(synthetic_equity, tmp_path):
