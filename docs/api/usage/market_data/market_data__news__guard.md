@@ -8,7 +8,7 @@ This page contains 5 public callable records owned by `market_data.news.guard`. 
 
 **Purpose:** Settings for the news and spike guard, from ``execution.news_spike_guard``.
 
-**Exact API:** {py:obj}`market_data.news.guard.NewsGuardConfig` · **Source:** [market_data/news/guard.py:36](../../../../market_data/news/guard.py#L36)
+**Exact API:** {py:obj}`market_data.news.guard.NewsGuardConfig` · **Source:** [market_data/news/guard.py:38](../../../../market_data/news/guard.py#L38)
 
 **Observed usage:**
 
@@ -76,7 +76,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** 5-bar average true range from past bars only (used when no ``atr_5`` feature exists).
 
-**Exact API:** {py:obj}`market_data.news.guard.causal_atr5` · **Source:** [market_data/news/guard.py:239](../../../../market_data/news/guard.py#L239)
+**Exact API:** {py:obj}`market_data.news.guard.causal_atr5` · **Source:** [market_data/news/guard.py:238](../../../../market_data/news/guard.py#L238)
 
 **Inputs and outputs:**
 
@@ -147,7 +147,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Release times (UTC) from a calendar CSV written by ``market_data.news.calendar``.
 
-**Exact API:** {py:obj}`market_data.news.guard.load_release_times` · **Source:** [market_data/news/guard.py:48](../../../../market_data/news/guard.py#L48)
+**Exact API:** {py:obj}`market_data.news.guard.load_release_times` · **Source:** [market_data/news/guard.py:50](../../../../market_data/news/guard.py#L50)
 
 **Inputs and outputs:**
 
@@ -212,7 +212,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Boolean mask over bars: True where new entries are blocked.
 
-**Exact API:** {py:obj}`market_data.news.guard.news_block_mask` · **Source:** [market_data/news/guard.py:103](../../../../market_data/news/guard.py#L103)
+**Exact API:** {py:obj}`market_data.news.guard.news_block_mask` · **Source:** [market_data/news/guard.py:105](../../../../market_data/news/guard.py#L105)
 
 **Inputs and outputs:**
 
@@ -306,7 +306,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Build the guard from ``execution.news_spike_guard``; None when the guard is disabled.
 
-**Exact API:** {py:obj}`market_data.news.guard.news_guard_config` · **Source:** [market_data/news/guard.py:214](../../../../market_data/news/guard.py#L214)
+**Exact API:** {py:obj}`market_data.news.guard.news_guard_config` · **Source:** [market_data/news/guard.py:213](../../../../market_data/news/guard.py#L213)
 
 **Inputs and outputs:**
 

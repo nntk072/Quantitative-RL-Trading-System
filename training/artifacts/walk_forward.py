@@ -10,22 +10,7 @@ from typing import Any
 import numpy as np
 
 from artifacts.atomic import write_text_atomic
-
-
-def _file_sha256(path: Path) -> str:
-    """Hash a file's exact bytes with SHA-256.
-
-    Args:
-        path: File whose bytes will be hashed.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+from artifacts.identity import file_sha256
 
 
 def build_walk_forward_identity(
@@ -53,7 +38,7 @@ def build_walk_forward_identity(
     return {
         "schema_version": "walk-forward-progress-v1",
         "seed": int(seed),
-        "run_manifest_sha256": _file_sha256(run_manifest_path),
+        "run_manifest_sha256": file_sha256(run_manifest_path),
         "wf_splits": int(wf_splits),
         "purge_bars": int(purge_bars),
         "embargo_bars": int(embargo_bars),

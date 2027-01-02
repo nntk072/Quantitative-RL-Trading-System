@@ -84,6 +84,15 @@ caller_paths:
 - tests/unit/training/test_data_stage_remaining_contracts.py
 - training/runner/training.py
 - training/runner/data_stage.py
+- experiments/runs/artifact_validation.py
+- experiments/runs/attempt_reverification.py
+- experiments/runs/named_cache_rebuild.py
+- experiments/runs/source_snapshot.py
+- scripts/maintenance/data-and-cache/rebuild_full_period_data_cache.py
+- tests/unit/experiments/test_matrix_experiment_run_controller.py
+- tests/unit/experiments/test_source_snapshot_integrity_contracts.py
+- tests/unit/research/test_experiment_evidence_index.py
+- tests/research/test_quote_coverage_sensitivity.py
 source_scopes:
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/identity.py, study_ids: [artifacts.identity_and_atomic_storage]}

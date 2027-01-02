@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Any
 
 from omegaconf import OmegaConf
-from research_tools.training.audits.record_pretraining_scientific_gate import file_sha256
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)

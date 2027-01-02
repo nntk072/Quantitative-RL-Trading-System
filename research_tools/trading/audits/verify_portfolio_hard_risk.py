@@ -8,9 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from research_tools.training.audits.record_pretraining_scientific_gate import file_sha256
-
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 
 
 def _object(path: Path) -> dict[str, Any]:

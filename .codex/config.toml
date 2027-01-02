@@ -1,8 +1,8 @@
 [agents]
 enabled = true
-# Four workers plus the root is a platform ceiling, not a target. Delegation
-# policy decides whether any independent work should be spawned.
-max_concurrent_threads_per_session = 4
+# Maximum concurrent sub-agents, excluding the root. Delegation policy and
+# runtime capacity still determine how many agents can run.
+max_concurrent_threads_per_session = 5000
 
 [mcp_servers.code-review-graph]
 command = "./tools/crgraph"

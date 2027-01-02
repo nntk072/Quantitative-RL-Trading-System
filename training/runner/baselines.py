@@ -36,6 +36,7 @@ from market_data.splits.definitions import (
     get_split_config,
     get_train_start_config,
     inclusive_date_exclusive_end,
+    make_train_mask,
     split_bars,
     split_train_test,
 )
@@ -50,20 +51,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger(__name__)
 
 
-def _macd_policy(obs: np.ndarray[Any, Any]) -> int:
-    """Return flat (``0``) for any bar. Registry placeholder; ``main`` replaces it with the precomputed MACD policy.
-
-    Args:
-        obs: Observation window; not read.
-
-    Returns:
-        ``0``.
-    """
-    return 0
-
-
 def _make_indexed_policy(
-    actions_series: pd.Series, obs_window: int
+    actions_series: pd.Series | None, obs_window: int
 ) -> Callable[[np.ndarray[Any, Any]], int]:
     """Build a stateful policy that returns the precomputed action for the current absolute bar index.
 
@@ -71,13 +60,14 @@ def _make_indexed_policy(
     ``policy(obs)`` with ``obs = feat_array[i - obs_window : i]``.
 
     Args:
-        actions_series: Precomputed actions indexed by bar position.
+        actions_series: Precomputed actions indexed by bar position, or ``None`` for a flat policy.
         obs_window: Observation window length used by the engine.
 
     Returns:
         A policy callable that maps each observation to the action for its bar.
     """
     state = {"i": obs_window}
+    series = actions_series if actions_series is not None else pd.Series(dtype=float)
 
     def policy(obs: np.ndarray[Any, Any]) -> int:
         """Return the precomputed action for the current absolute bar index.
@@ -89,15 +79,15 @@ def _make_indexed_policy(
             The precomputed action for the current bar.
         """
         i = state["i"]
-        action = int(actions_series.iloc[i]) if i < len(actions_series) else 0
+        action = int(series.iloc[i]) if i < len(series) else 0
         state["i"] += 1
         return action
 
     return policy
 
 
-def _ema_policy(obs: np.ndarray[Any, Any]) -> int:
-    """Return flat (``0``) for any bar. Registry placeholder; ``main`` wires in the indexed EMA crossover policy.
+def _flat_policy(obs: np.ndarray[Any, Any]) -> int:
+    """Return flat (``0``) for any bar; ``main`` replaces it with the precomputed strategy policy.
 
     Args:
         obs: Observation window; not read.
@@ -108,23 +98,7 @@ def _ema_policy(obs: np.ndarray[Any, Any]) -> int:
     return 0
 
 
-def _rsi_policy(obs: np.ndarray[Any, Any]) -> int:
-    """Return flat (``0``) for any bar. Registry placeholder; ``main`` wires in the indexed RSI policy.
-
-    Args:
-        obs: Observation window; not read.
-
-    Returns:
-        ``0``.
-    """
-    return 0
-
-
-STRATEGIES = {
-    "macd": _macd_policy,
-    "ema": _ema_policy,
-    "rsi": _rsi_policy,
-}
+STRATEGIES = dict.fromkeys(("macd", "ema", "rsi"), _flat_policy)
 
 
 def main() -> None:
@@ -175,12 +149,12 @@ def main() -> None:
     )
     if development_only:
         data[primary_sym] = {
-            timeframe: split_bars(bars, train_end=train_end)[0]
+            timeframe: bars[make_train_mask(pd.DatetimeIndex(bars.index), train_end)]
             for timeframe, bars in data[primary_sym].items()
         }
         if secondary_sym in data:
             data[secondary_sym] = {
-                timeframe: split_bars(bars, train_end=train_end)[0]
+                timeframe: bars[make_train_mask(pd.DatetimeIndex(bars.index), train_end)]
                 for timeframe, bars in data[secondary_sym].items()
             }
     primary_m1 = data[primary_sym]["M1"]
@@ -284,41 +258,6 @@ def main() -> None:
             "" if development_only else "s",
         )
 
-    def _create_macd_policy(
-        actions_series: pd.Series | None, obs_window: int
-    ) -> Callable[[np.ndarray[Any, Any]], int]:
-        """Create a policy that returns the precomputed MACD action for each bar.
-
-        The index starts at ``obs_window`` so that engine bar ``i`` maps to ``actions_series.iloc[i]``, not to
-        ``actions_series.iloc[i - obs_window]``. This keeps MACD crosses aligned with the bars where they occur.
-
-        Args:
-            actions_series: Precomputed MACD actions for the split, or ``None``.
-            obs_window: Observation window length used by the engine.
-
-        Returns:
-            A policy callable that maps each observation to the action for its bar.
-        """
-        state = {"i": obs_window}
-        series = actions_series if actions_series is not None else pd.Series(dtype=float)
-
-        def policy(obs: np.ndarray[Any, Any]) -> int:
-            """Return the precomputed MACD action aligned to the absolute bar.
-
-            Args:
-                obs: Observation window; not read.
-
-            Returns:
-                The precomputed action for the current bar.
-            """
-            action = 0
-            if state["i"] < len(series):
-                action = int(series.iloc[state["i"]])
-            state["i"] += 1
-            return action
-
-        return policy
-
     policy = STRATEGIES[args.strategy]
 
     train_precomputed_policy = None
@@ -326,9 +265,9 @@ def main() -> None:
     if args.strategy == "macd":
         obs_window = cfg.env.obs_window if hasattr(cfg.env, "obs_window") else 60
         assert macd_train_actions is not None
-        train_precomputed_policy = _create_macd_policy(macd_train_actions, obs_window)
+        train_precomputed_policy = _make_indexed_policy(macd_train_actions, obs_window)
         if macd_test_actions is not None:
-            test_precomputed_policy = _create_macd_policy(macd_test_actions, obs_window)
+            test_precomputed_policy = _make_indexed_policy(macd_test_actions, obs_window)
     elif args.strategy == "ema":
         obs_window = cfg.env.obs_window if hasattr(cfg.env, "obs_window") else 60
         assert ema_train_actions is not None

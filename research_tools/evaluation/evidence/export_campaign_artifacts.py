@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -18,14 +17,7 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from artifacts.atomic import write_text_atomic
-
-
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+from artifacts.identity import file_sha256
 
 
 def _tex_escape(val: Any) -> str:
@@ -108,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
             {
                 "artifact_id": artifact_id,
                 "path": str(path.relative_to(root)),
-                "sha256": _sha256(path),
+                "sha256": file_sha256(path),
                 "table_or_figure_label": label,
                 "manuscript_section": section,
                 "metric": metric,

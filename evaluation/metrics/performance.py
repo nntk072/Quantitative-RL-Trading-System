@@ -15,6 +15,8 @@ from typing import Any, TypedDict
 import numpy as np
 from numpy.typing import NDArray
 
+from trading.account import max_drawdown_fraction
+
 #: Annualisation fallback for hourly bars.
 DEFAULT_PERIODS_PER_YEAR = 252 * 24
 METRIC_DEFINITION_VERSION = "qrl.performance_metrics.v5"
@@ -476,12 +478,7 @@ def max_drawdown(equity: Sequence[float] | NDArray[np.float64]) -> float:
     Returns:
         Largest relative decline from a running peak, in ``[0, 1]``.
     """
-    curve = np.asarray(equity, dtype=float)
-    if curve.size == 0:
-        return 0.0
-    running_peak = np.maximum.accumulate(curve)
-    drawdowns = 1.0 - curve / running_peak
-    return float(np.clip(drawdowns.max(), 0.0, 1.0))
+    return max_drawdown_fraction(equity)
 
 
 def _sharpe_details(

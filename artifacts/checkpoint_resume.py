@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
@@ -10,6 +9,7 @@ from typing import Any
 from zipfile import BadZipFile, ZipFile
 
 from artifacts.atomic import write_text_atomic
+from artifacts.identity import file_sha256
 
 RECEIPT_SCHEMA_VERSION = "training-checkpoint-receipt-v1"
 RESUMABLE_RECEIPT_SCHEMA_VERSION = "training-checkpoint-receipt-v2"
@@ -85,22 +85,6 @@ def checkpoint_receipt_path(checkpoint_path: Path) -> Path:
         ``checkpoint_path`` with ``.json`` appended to its full file name.
     """
     return Path(f"{checkpoint_path}.json")
-
-
-def _file_sha256(path: Path) -> str:
-    """Return the SHA-256 digest of a file without loading it all at once.
-
-    Args:
-        path: File to hash, read in 1 MiB chunks.
-
-    Returns:
-        Lowercase SHA-256 hex digest of the file contents.
-    """
-    hasher = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            hasher.update(chunk)
-    return hasher.hexdigest()
 
 
 #: Likely cause of each identity field that can differ between a checkpoint and the current fit.
@@ -199,7 +183,7 @@ def validate_checkpoint_receipt(
         if not isinstance(runtime_digest, str) or len(runtime_digest) != 64:
             raise ValueError("checkpoint receipt has an invalid runtime state digest")
         runtime_path = checkpoint_path.parent / runtime_name
-        if not runtime_path.is_file() or _file_sha256(runtime_path) != runtime_digest:
+        if not runtime_path.is_file() or file_sha256(runtime_path) != runtime_digest:
             raise ValueError("checkpoint runtime content differs from its receipt")
     try:
         steps = int(receipt["num_timesteps"])
@@ -208,7 +192,7 @@ def validate_checkpoint_receipt(
         raise ValueError("checkpoint receipt has invalid step or hash metadata") from exc
     if steps <= 0 or steps > int(maximum_timesteps):
         raise ValueError("checkpoint step count is outside the registered training budget")
-    if not checkpoint_path.is_file() or _file_sha256(checkpoint_path) != expected_digest:
+    if not checkpoint_path.is_file() or file_sha256(checkpoint_path) != expected_digest:
         raise ValueError("checkpoint content hash differs from its receipt")
     try:
         with ZipFile(checkpoint_path) as archive:
@@ -296,11 +280,11 @@ def write_checkpoint_receipt(
     steps = int(num_timesteps)
     if steps <= 0:
         raise ValueError("checkpoint timestep count must be positive")
-    digest = _file_sha256(checkpoint_path)
+    digest = file_sha256(checkpoint_path)
     resumable = training_runtime_sha256 is not None
     runtime_path = Path(f"{checkpoint_path}.runtime")
     if resumable and (
-        not runtime_path.is_file() or _file_sha256(runtime_path) != training_runtime_sha256
+        not runtime_path.is_file() or file_sha256(runtime_path) != training_runtime_sha256
     ):
         raise ValueError("training runtime sidecar is missing or differs from its digest")
     receipt = {

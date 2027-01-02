@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+from artifacts.identity import file_sha256
 
 
 def _read_rows(path: Path) -> list[dict[str, str]]:
@@ -41,14 +42,6 @@ def _fmt(value: Any, digits: int = 2) -> str:
 
 def _cell(value: Any) -> str:
     return str(value if value not in (None, "") else "—").replace("|", "\\|").replace("\n", " ")
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _run_dirs(experiment_run_dir: Path, variant: str) -> tuple[Path, Path]:
@@ -236,9 +229,9 @@ def _write_report(
             "",
             "## Source artifact hashes",
             "",
-            f"- `positions.csv`: `{_sha256(positions_path)}`",
-            f"- `fills.csv`: `{_sha256(fills_path)}`",
-            f"- `resolved_config.json`: `{_sha256(config_path)}`",
+            f"- `positions.csv`: `{file_sha256(positions_path)}`",
+            f"- `fills.csv`: `{file_sha256(fills_path)}`",
+            f"- `resolved_config.json`: `{file_sha256(config_path)}`",
             "",
             f"Generated from saved artifacts at `{datetime.now().astimezone().isoformat(timespec='seconds')}`. No checkpoint was loaded and no market replay was run.",
             "",

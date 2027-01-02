@@ -14,9 +14,8 @@ import math
 from pathlib import Path
 from typing import Any
 
-from research_tools.training.audits.record_pretraining_scientific_gate import file_sha256
-
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from evaluation.metrics.matched_comparison import MATCH_FIELDS
 
 EXPECTED_SEEDS = [42, 43, 44, 45, 46, 47]

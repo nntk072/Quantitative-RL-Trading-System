@@ -2,19 +2,64 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+import yaml
 from omegaconf import DictConfig, OmegaConf
 
+from configuration.reference_files import read_reference_text
+
 PROTOCOL_SCHEMA_VERSION = "research-execution-protocol-v2"
-EXPECTED_DEVELOPMENT = ("2024-12-30", "2025-12-31")
-EXPECTED_EXPOSED = ("2026-01-01", "2026-10-16")
+FROZEN_PERIODS_SCHEMA = "frozen-research-periods-v1"
+FROZEN_PERIODS_REPO_PATH = "config/research/frozen_research_periods.yaml"
 EXPECTED_SEEDS = (42, 43, 44, 45, 46, 47)
 EXPECTED_TIMEFRAMES = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
+
+
+@functools.cache
+def load_frozen_periods(path: Path | None = None) -> dict[str, Any]:
+    """Load the registered frozen development and exposed intervals.
+
+    Args:
+        path: Registry YAML to read instead of the checkout or packaged copy.
+
+    Returns:
+        The parsed registry mapping.
+
+    Raises:
+        ValueError: If the file is not a frozen-period registry of the supported schema.
+    """
+    text = (
+        path.read_text(encoding="utf-8")
+        if path is not None
+        else read_reference_text(
+            FROZEN_PERIODS_REPO_PATH, "training.configuration", "frozen_research_periods.yaml"
+        )
+    )
+    source = str(path) if path is not None else FROZEN_PERIODS_REPO_PATH
+    payload = yaml.safe_load(text)
+    if not isinstance(payload, dict) or payload.get("schema_version") != FROZEN_PERIODS_SCHEMA:
+        raise ValueError(f"{source} must declare schema_version {FROZEN_PERIODS_SCHEMA}")
+    return payload
+
+
+def frozen_period(section: str, name: str) -> tuple[str, str]:
+    """Return one frozen ``(start, end_inclusive)`` pair from the registry.
+
+    Args:
+        section: Registry section, such as ``prospective_protocol``.
+        name: Period name inside the section, such as ``development``.
+
+    Returns:
+        The declared start and inclusive end, exactly as written in the registry.
+    """
+    period = _mapping(_mapping(load_frozen_periods()[section], section)[name], f"{section}.{name}")
+    return str(period["start"]), str(period["end_inclusive"])
 
 
 def _mapping(value: Any, name: str) -> Mapping[str, Any]:
@@ -80,9 +125,13 @@ def validate_research_protocol(protocol: Mapping[str, Any]) -> None:
     periods = _mapping(protocol.get("periods"), "periods")
     development = _mapping(periods.get("development"), "periods.development")
     exposed = _mapping(periods.get("exposed_report_only"), "periods.exposed_report_only")
-    if (development.get("start"), development.get("end_inclusive")) != EXPECTED_DEVELOPMENT:
+    if (development.get("start"), development.get("end_inclusive")) != frozen_period(
+        "prospective_protocol", "development"
+    ):
         raise ValueError("development period differs from the frozen interval")
-    if (exposed.get("start"), exposed.get("end_inclusive")) != EXPECTED_EXPOSED:
+    if (exposed.get("start"), exposed.get("end_inclusive")) != frozen_period(
+        "prospective_protocol", "exposed_report_only"
+    ):
         raise ValueError("exposed report period differs from the frozen interval")
     if exposed.get("selectable") is not False:
         raise ValueError("exposed report period must not be selectable")
@@ -212,11 +261,11 @@ def research_protocol_sha256(protocol: Mapping[str, Any]) -> str:
 
 
 __all__ = [
-    "EXPECTED_DEVELOPMENT",
-    "EXPECTED_EXPOSED",
     "EXPECTED_SEEDS",
     "EXPECTED_TIMEFRAMES",
     "PROTOCOL_SCHEMA_VERSION",
+    "frozen_period",
+    "load_frozen_periods",
     "load_research_protocol",
     "research_protocol_sha256",
     "validate_research_protocol",

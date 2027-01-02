@@ -8,15 +8,16 @@ swing-stop trades (with breakeven on) are listed as the reference. Breakeven is 
 so the stop distance is the only geometry being compared.
 
 Run it on a compute allocation: it loads the M1 bars and the tick quotes. Usage:
-    export_stop_geometry.py train2025
-    export_stop_geometry.py test2026
+    export_stop_geometry.py --period <NAME> --work-root <folder> --tick-cache <parquet>
+                            [--empty-dataset <dataset> ...]
+The producer ``export_trade_idea_period.py`` must have written the period's rule, features and tick costs
+to the same ``--work-root`` and ``--evidence`` folders first.
 """
 
 from __future__ import annotations
 
-import hashlib
+import argparse
 import json
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -25,9 +26,23 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 from omegaconf import DictConfig, OmegaConf
+from research_tools.evaluation.trade_ideas.export_trade_idea_figures import (
+    DEFAULT_CONFIG,
+    DEFAULT_EVIDENCE,
+    DEFAULT_STUDY,
+    period_folder,
+    sha256,
+)
+from research_tools.evaluation.trade_ideas.export_trade_idea_period import empty_dataset_overrides
 
 from evaluation.trade_ideas.costs import load_tick_quotes
-from evaluation.trade_ideas.settings import TradeIdeaSettings, hhmm, load_m1_bars, wall_clock
+from evaluation.trade_ideas.settings import (
+    TradeIdeaSettings,
+    TradeIdeaStudy,
+    hhmm,
+    load_m1_bars,
+    wall_clock,
+)
 from evaluation.trade_ideas.stop_geometry import (
     ATR_STOP_MULTIPLES,
     EXIT_DAY_END,
@@ -43,56 +58,18 @@ from evaluation.trade_ideas.stop_geometry import (
 )
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE_CONFIG = ROOT / "config" / "base" / "default.yaml"
-QRL_RUNS = Path("/scratch/work/nguyenl37/qrl_runs")
-WORK_ROOT = QRL_RUNS / "stop_geometry"
 ATR_FEATURE_COLUMNS = [
     "datetime",
     "atr_points",
     *(f"{tf}_atr_points" for tf in ("M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")),
 ]
-# The training-year config of the training producer: the test period is emptied, so no 2026 bars load.
-TRAIN_CONFIG = {
-    "data": {"datasets": {"testing": {"start_date": "2030-01-01", "end_date": "2030-01-02"}}},
-    "evaluation": {
-        "trade_idea_report": {
-            "report_years": [2025],
-            "periods": {
-                "TRAIN": ["2025-01-02", "2026-01-01"],
-                "TEST": ["2026-01-01", "2026-01-01"],
-            },
-        }
-    },
-}
-PERIODS: dict[str, dict[str, Any]] = {
-    "train2025": {
-        "config": TRAIN_CONFIG,
-        "rule": ROOT / "evidence/research/trade_ideas_train2025/rule_train2025.parquet",
-        "features": QRL_RUNS / "trade_ideas_train2025/features_train2025.parquet",
-        "product_costs": QRL_RUNS / "trade_ideas_train2025/tick_costs_train2025.parquet",
-        "ticks": ROOT
-        / "cache/train_test_2025_2026/training/US100.cash_ticks_v8-source-clock-quotes_train2025.parquet",
-        "out": ROOT / "evidence/research/stop_geometry_train2025",
-        "label": "training year 2025",
-    },
-    "test2026": {
-        "config": {},
-        "rule": QRL_RUNS / "trade_ideas_test2026/rule_test2026.parquet",
-        "features": QRL_RUNS / "trade_ideas_test2026/features_test2026.parquet",
-        "product_costs": QRL_RUNS / "trade_ideas_test2026/tick_costs_test2026.parquet",
-        "ticks": ROOT
-        / "cache/train_test_2025_2026/testing/US100.cash_ticks_v8-source-clock-quotes.parquet",
-        "out": ROOT / "evidence/research/stop_geometry_test2026",
-        "label": "exposed 2026 report period, descriptive only",
-    },
-}
 
 
-def load_config(overrides: dict[str, Any]) -> DictConfig:
-    """Base configuration with one period's overrides merged over it.
+def load_config(empty_datasets: list[str]) -> DictConfig:
+    """Base configuration, with the named datasets emptied so that their bars are not loaded.
 
     Args:
-        overrides: Nested overrides for this period.
+        empty_datasets: Configured dataset names whose bars are not loaded.
 
     Returns:
         The merged configuration.
@@ -100,26 +77,11 @@ def load_config(overrides: dict[str, Any]) -> DictConfig:
     Raises:
         TypeError: If the merged configuration is not a mapping.
     """
-    merged = OmegaConf.merge(OmegaConf.load(BASE_CONFIG), OmegaConf.create(overrides))
+    overrides = {"data": {"datasets": empty_dataset_overrides(empty_datasets)}}
+    merged = OmegaConf.merge(OmegaConf.load(DEFAULT_CONFIG), OmegaConf.create(overrides))
     if not isinstance(merged, DictConfig):
         raise TypeError("the merged configuration is not a mapping")
     return merged
-
-
-def sha256(path: Path) -> str:
-    """SHA-256 hex digest of a file, read in blocks.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        The hex digest.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def candidate_frames(
@@ -345,26 +307,64 @@ def product_reference(spec: dict[str, Any], keys: list[str]) -> pd.DataFrame:
     return grouped.reset_index()
 
 
-def main(period: str) -> int:
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
+    """Parse the command line.
+
+    Args:
+        argv: Arguments without the program name, or ``None`` for ``sys.argv``.
+
+    Returns:
+        Parsed options.
+    """
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--period", required=True, help="period name in the study file")
+    parser.add_argument(
+        "--work-root", type=Path, required=True, help="the producer's scratch folder"
+    )
+    parser.add_argument("--tick-cache", type=Path, required=True, help="tick cache parquet")
+    parser.add_argument(
+        "--evidence", type=Path, default=DEFAULT_EVIDENCE, help="evidence root folder"
+    )
+    parser.add_argument(
+        "--study", type=Path, default=DEFAULT_STUDY, help="registered study periods YAML"
+    )
+    parser.add_argument(
+        "--empty-dataset",
+        action="append",
+        default=[],
+        help="configured dataset whose bars are not loaded; repeat for each",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
     """Price the fixed stops for one period and write the summaries and a manifest.
 
     Args:
-        period: Key of ``PERIODS``.
+        argv: Arguments without the program name, or ``None`` for ``sys.argv``.
 
     Returns:
         Process exit status.
     """
-    spec = PERIODS[period]
-    work = WORK_ROOT / period
-    out: Path = spec["out"]
+    args = parse_args(argv)
+    cfg = load_config(args.empty_dataset)
+    settings = TradeIdeaSettings.from_config(cfg, TradeIdeaStudy.from_yaml(args.study, args.period))
+    slug = settings.period_slug(args.period)
+    spec: dict[str, Any] = {
+        "rule": period_folder(args.evidence, settings, args.period) / f"rule_{slug}.parquet",
+        "features": args.work_root / f"trade_ideas_{slug}" / f"features_{slug}.parquet",
+        "product_costs": args.work_root / f"trade_ideas_{slug}" / f"tick_costs_{slug}.parquet",
+        "ticks": args.tick_cache,
+        "label": settings.period_label(args.period),
+    }
+    out: Path = args.evidence / f"stop_geometry_{slug}"
+    work = args.work_root / "stop_geometry" / slug
     work.mkdir(parents=True, exist_ok=True)
     (out / "tables").mkdir(parents=True, exist_ok=True)
-    cfg = load_config(spec["config"])
-    settings = TradeIdeaSettings.from_config(cfg)
 
     trades, candidates = candidate_frames(spec, cfg, settings)
-    trades.to_parquet(work / f"stop_geometry_trades_{period}.parquet", index=False)
-    candidates.to_parquet(work / f"stop_geometry_candidates_{period}.parquet", index=False)
+    trades.to_parquet(work / f"stop_geometry_trades_{slug}.parquet", index=False)
+    candidates.to_parquet(work / f"stop_geometry_candidates_{slug}.parquet", index=False)
 
     everything = trades.assign(idea_all="all", timeframe_all="all")
     tables = {
@@ -374,7 +374,7 @@ def main(period: str) -> int:
         "stop_geometry_by_idea_timeframe": summarise(trades, ["idea", "timeframe", "k_atr", "rr"]),
     }
     for name, table in tables.items():
-        table.to_csv(out / "tables" / f"{name}_{period}.csv", index=False)
+        table.to_csv(out / "tables" / f"{name}_{slug}.csv", index=False)
 
     candidates_all = candidates.assign(idea_all="all", timeframe_all="all")
     ranges = {
@@ -383,15 +383,14 @@ def main(period: str) -> int:
         "stop_geometry_ranges_overall": range_summary(candidates_all, ["idea_all"]),
     }
     for name, table in ranges.items():
-        table.to_csv(out / "tables" / f"{name}_{period}.csv", index=False)
+        table.to_csv(out / "tables" / f"{name}_{slug}.csv", index=False)
 
     reference = product_reference(spec, ["idea"])
-    reference.to_csv(out / "tables" / f"product_reference_by_idea_{period}.csv", index=False)
+    reference.to_csv(out / "tables" / f"product_reference_by_idea_{slug}.csv", index=False)
 
     manifest = {
         "schema": "stop geometry v1",
-        "period": period,
-        "label": spec["label"],
+        "period": {"name": args.period, "slug": slug, "label": spec["label"]},
         "created_at_utc": datetime.now(UTC).isoformat(),
         "producer": "scripts/research/analysis/trade_ideas/export_stop_geometry.py",
         "candidates": int(len(candidates)),
@@ -418,6 +417,4 @@ def main(period: str) -> int:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in PERIODS:
-        raise SystemExit(f"usage: export_stop_geometry.py {{{'|'.join(PERIODS)}}}")
-    raise SystemExit(main(sys.argv[1]))
+    raise SystemExit(main())

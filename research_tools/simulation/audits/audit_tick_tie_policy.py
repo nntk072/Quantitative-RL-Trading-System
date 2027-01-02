@@ -22,25 +22,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
-
-
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash, read in 8 MiB blocks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file contents.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def array_sha256(*arrays: np.ndarray[Any, Any]) -> str:
@@ -88,7 +73,7 @@ def audit_symbol(
     cache_info = coverage["symbols"][symbol]["tick_cache"]
     cache_path = Path(str(cache_info["path"])).resolve()
     cache_path.relative_to(root)
-    cache_hash = sha256_file(cache_path)
+    cache_hash = file_sha256(cache_path)
     if cache_hash != cache_info["sha256"]:
         raise ValueError(f"{symbol} tick-cache hash differs from raw/cache audit")
 
@@ -225,12 +210,12 @@ def main() -> int:
         "architecture": platform.machine(),
         "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
         "source_sha256": {
-            "market_data/loading/ticks.py": sha256_file(source_path),
-            "scripts/research/audits/audit_tick_tie_policy.py": sha256_file(
+            "market_data/loading/ticks.py": file_sha256(source_path),
+            "scripts/research/audits/audit_tick_tie_policy.py": file_sha256(
                 Path(__file__).resolve()
             ),
-            str(coverage_path.relative_to(ROOT)): sha256_file(coverage_path),
-            str(tie_report_path.relative_to(ROOT)): sha256_file(tie_report_path),
+            str(coverage_path.relative_to(ROOT)): file_sha256(coverage_path),
+            str(tie_report_path.relative_to(ROOT)): file_sha256(tie_report_path),
         },
         "tie_policy": {
             "sort": "np.argsort(timestamp_ns, kind='stable') preserves source-row order within equal timestamps.",
@@ -240,11 +225,11 @@ def main() -> int:
         },
         "coverage_report": {
             "path": str(coverage_path.relative_to(ROOT)),
-            "sha256": sha256_file(coverage_path),
+            "sha256": file_sha256(coverage_path),
         },
         "prior_tie_report": {
             "path": str(tie_report_path.relative_to(ROOT)),
-            "sha256": sha256_file(tie_report_path),
+            "sha256": file_sha256(tie_report_path),
             "counts_match": all(prior_count_comparisons.values()),
             "current_training_cache_counts_by_symbol_match_prior_report": prior_count_comparisons,
         },

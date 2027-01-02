@@ -11,7 +11,6 @@ import pytest
 from scripts.research.analysis.evaluation.compare_quote_coverage_sensitivity import (
     compare_frames,
     load_packet,
-    sha256,
     validate_paired_manifests,
 )
 from scripts.research.analysis.market_data.build_reconstructed_quote_coverage import (
@@ -19,6 +18,7 @@ from scripts.research.analysis.market_data.build_reconstructed_quote_coverage im
     classify_coverage,
 )
 
+from artifacts.identity import file_sha256
 from market_data.loading.ticks import TickBook
 
 
@@ -174,7 +174,7 @@ def test_load_packet_retains_proposal_identity_for_audit(tmp_path: Path) -> None
         "status": "training_conditional_outcomes_with_coverage_dispositions",
         "conditional_outcome_rows": 1,
         "outcome_status_counts": {"filled_resolved": 1},
-        "output_sha256": {data_path.name: sha256(data_path)},
+        "output_sha256": {data_path.name: file_sha256(data_path)},
     }
     (packet / "outcome_manifest.json").write_text(json.dumps(manifest))
 

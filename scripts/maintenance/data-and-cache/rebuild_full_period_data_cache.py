@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
@@ -14,6 +13,7 @@ from typing import Any
 
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from configuration import load_config
 from configuration.paths import repository_root
 from market_data.cache.bars import bar_cache_is_complete
@@ -33,14 +33,6 @@ REPORT = (
     / "replacement_data_20261017"
     / f"full_period_data_cache_rebuild_{RUN}.json"
 )
-
-
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def main() -> None:
@@ -162,7 +154,7 @@ def main() -> None:
             "artifacts": {
                 target.relative_to(ROOT).as_posix(): {
                     "bytes": target.stat().st_size,
-                    "sha256": sha256(target),
+                    "sha256": file_sha256(target),
                 }
                 for target in [*targets, *companion_targets]
             },

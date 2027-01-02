@@ -34,7 +34,9 @@ api_paths:
 - market_data/transforms/session_schedule.py
 - market_data/transforms/sessions.py
 caller_paths:
+- evaluation/rollout/matched_setup_baselines.py
 - evaluation/trade_ideas/outcomes.py
+- tests/research/test_score_rule_baselines_period_scope.py
 - evaluation/trade_ideas/settings.py
 - tests/unit/simulation/test_environment/test_reset_start_mode.py
 - tests/unit/features/test_feature_cache_and_fit_scope.py
@@ -253,6 +255,7 @@ config_paths:
 - config/base/default.yaml
 - config/data_modes/normal.yaml
 - config/data_modes/memory_only.yaml
+- config/fomc_statement_dates.yaml
 - config/data_modes/discretion.yaml
 - config/symbols_config.yaml
 - config/ny_session_schedule.csv

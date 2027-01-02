@@ -9,7 +9,6 @@ IDs and uses only supplied training bars and local session labels.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any, cast
@@ -23,6 +22,7 @@ from configuration import load_config
 from configuration.paths import repository_root
 from market_data.loading.bars import load_bars
 from market_data.loading.ticks import TickBook, build_tick_book
+from market_data.splits.definitions import get_training_window_config, inclusive_date_exclusive_end
 from market_data.transforms.cleaning import clean
 from market_data.transforms.sessions import add_session_id, ny_session_mask, session_reference_index
 from simulation.backtest import run_backtest
@@ -36,14 +36,6 @@ DEFAULT_PACKET = Path(
 )
 DEFAULT_TICKS = Path("data/US100.cash_202412300105_202610162349.csv")
 INITIAL_BALANCE = 50_000.0
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _event_record(event: Any) -> dict[str, Any]:
@@ -151,7 +143,11 @@ def build_report(
         pd.DatetimeIndex(bars.index), source_clock_model
     ).tz_convert(session_timezone)
     bars = add_session_id(bars)
-    bars = bars.loc[(bars.index >= "2024-12-30") & (bars.index < "2026-01-01")]
+    first_date, last_date = get_training_window_config(cfg)
+    bars = bars.loc[
+        (bars.index >= pd.Timestamp(first_date, tz=session_timezone))
+        & (bars.index < inclusive_date_exclusive_end(last_date, session_timezone))
+    ]
     ny_minutes = ny_session_mask(
         pd.DatetimeIndex(bars.index),
         start=str(cfg.session.start),
@@ -763,20 +759,20 @@ def build_report(
             "cross_engine_account_state_matches": bool(account_matches),
         },
         "code_sha256": {
-            "simulation/environment/env.py": _sha256(ROOT / "simulation/environment/env.py"),
-            "simulation/environment/risk/runtime.py": _sha256(
+            "simulation/environment/env.py": file_sha256(ROOT / "simulation/environment/env.py"),
+            "simulation/environment/risk/runtime.py": file_sha256(
                 ROOT / "simulation/environment/risk/runtime.py"
             ),
-            "simulation/backtest/event_driven_backtest.py": _sha256(
+            "simulation/backtest/event_driven_backtest.py": file_sha256(
                 ROOT / "simulation/backtest/event_driven_backtest.py"
             ),
-            "simulation/backtest/protective_events.py": _sha256(
+            "simulation/backtest/protective_events.py": file_sha256(
                 ROOT / "simulation/backtest/protective_events.py"
             ),
-            "market_data/transforms/sessions.py": _sha256(
+            "market_data/transforms/sessions.py": file_sha256(
                 ROOT / "market_data/transforms/sessions.py"
             ),
-            "generator": _sha256(Path(__file__).resolve()),
+            "generator": file_sha256(Path(__file__).resolve()),
         },
         "limitations": [
             "Two selected local date-derived sessions and two controlled positions are not comprehensive execution coverage.",
@@ -915,16 +911,16 @@ clock, provider, or calendar claim is made.
     packet_prefix = packet_dir.relative_to(ROOT).as_posix()
     generator_path = Path(__file__).resolve()
     checksum_lines = [
-        f"{_sha256(readme_path)}  {packet_prefix}/README.md",
+        f"{file_sha256(readme_path)}  {packet_prefix}/README.md",
         *[
-            f"{_sha256(path)}  {path.relative_to(ROOT).as_posix()}"
+            f"{file_sha256(path)}  {path.relative_to(ROOT).as_posix()}"
             for path in sorted(
                 candidate
                 for candidate in packet_dir.glob("*.json")
                 if not candidate.name.endswith("_verification.json")
             )
         ],
-        f"{_sha256(generator_path)}  {generator_path.relative_to(ROOT).as_posix()}",
+        f"{file_sha256(generator_path)}  {generator_path.relative_to(ROOT).as_posix()}",
     ]
     (packet_dir / "OUTPUT_SHA256SUMS").write_text(
         "\n".join(checksum_lines) + "\n", encoding="utf-8"

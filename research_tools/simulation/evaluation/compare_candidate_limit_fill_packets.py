@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 from collections import Counter
@@ -13,18 +12,11 @@ from typing import Any
 
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
 REPORT_NAME = "limit_fill_sensitivity.json"
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def compare_limit_fill_frames(
@@ -128,10 +120,10 @@ def _packet_rows(packet: Path, proposals: pd.DataFrame) -> tuple[pd.DataFrame, d
         raise ValueError(f"{packet} is not a complete candidate outcome packet")
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
-        if _sha256(packet / name.strip()) != expected:
+        if file_sha256(packet / name.strip()) != expected:
             raise ValueError(f"packet checksum mismatch: {packet / name.strip()}")
     parquet_path = packet / "conditional_outcomes.parquet"
-    if manifest["output_sha256"]["conditional_outcomes.parquet"] != _sha256(parquet_path):
+    if manifest["output_sha256"]["conditional_outcomes.parquet"] != file_sha256(parquet_path):
         raise ValueError(f"manifest output hash mismatch: {parquet_path}")
     execution = manifest.get("execution_parameters", {})
     assumption = execution.get("limit_fill_assumption")
@@ -172,9 +164,9 @@ def compare_packets(exact_dir: Path, strict_dir: Path, proposal_dir: Path) -> di
     strict_manifest = json.loads((strict_dir / "outcome_manifest.json").read_text(encoding="utf-8"))
     proposal_manifest_path = proposal_dir / "proposal_ledger_manifest.json"
     proposal_path = proposal_dir / "candidate_proposals.parquet"
-    if _sha256(proposal_manifest_path) != exact_manifest.get("proposal_manifest_sha256"):
+    if file_sha256(proposal_manifest_path) != exact_manifest.get("proposal_manifest_sha256"):
         raise ValueError("exact packet references a different proposal manifest")
-    if _sha256(proposal_path) != exact_manifest.get("proposal_parquet_sha256"):
+    if file_sha256(proposal_path) != exact_manifest.get("proposal_parquet_sha256"):
         raise ValueError("exact packet references a different proposal parquet")
     if exact_manifest["execution_parameters"].get("limit_fill_assumption") != "exact_touch":
         raise ValueError("exact packet does not declare exact-touch fills")
@@ -212,8 +204,8 @@ def compare_packets(exact_dir: Path, strict_dir: Path, proposal_dir: Path) -> di
     strict_rows, _ = _packet_rows(strict_dir, proposals)
     report = compare_limit_fill_frames(exact_rows, strict_rows)
     report["packet_provenance"] = {
-        "exact_touch_manifest_sha256": _sha256(exact_dir / "outcome_manifest.json"),
-        "trade_through_manifest_sha256": _sha256(strict_dir / "outcome_manifest.json"),
+        "exact_touch_manifest_sha256": file_sha256(exact_dir / "outcome_manifest.json"),
+        "trade_through_manifest_sha256": file_sha256(strict_dir / "outcome_manifest.json"),
         "proposal_manifest_sha256": exact_manifest["proposal_manifest_sha256"],
         "execution_parameters_match_except_limit_fill_rule": True,
         "other_run_provenance_verified": True,
@@ -221,7 +213,7 @@ def compare_packets(exact_dir: Path, strict_dir: Path, proposal_dir: Path) -> di
     script_path = Path(__file__).resolve()
     report["comparator_source"] = {
         "path": str(script_path.relative_to(ROOT)),
-        "sha256": _sha256(script_path),
+        "sha256": file_sha256(script_path),
     }
     return report
 
@@ -264,7 +256,7 @@ def main() -> int:
         if checksum_path.exists()
         else []
     )
-    prior.append(f"{_sha256(report_path)}  {report_path.name}")
+    prior.append(f"{file_sha256(report_path)}  {report_path.name}")
     checksum_path.write_text("\n".join(sorted(prior)) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
     return 0

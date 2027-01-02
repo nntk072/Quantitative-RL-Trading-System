@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 
@@ -19,14 +19,6 @@ DEFAULT_CONFIG = ROOT / "config/base/default.yaml"
 DEFAULT_PROPOSALS = ROOT / "evidence/research/candidate_proposals"
 DEFAULT_COVERAGE = ROOT / "evidence/research/tick_quote_coverage"
 DEFAULT_OUTPUT = ROOT / "evidence/research/candidate_outcome_coverage"
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _wall_clock(value: str, timezone: str) -> pd.Timestamp:
@@ -49,7 +41,7 @@ def _verify_packet(packet: Path) -> None:
     """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
-        if _sha256(packet / name.strip()) != expected:
+        if file_sha256(packet / name.strip()) != expected:
             raise ValueError(f"candidate proposal packet checksum mismatch: {name}")
 
 
@@ -167,16 +159,16 @@ def build_candidate_quote_coverage(
         "timezone_conversion": f"proposal UTC timestamps converted to configured fixed-offset {timezone} to match raw source wall-clock",
         "coverage_rule": "For market proposals, the eligible action-fill minute must be present and quote-complete. For pending limits, every minute from eligible fill through the earlier of expiry, session close, and training cutoff must be present and quote-complete before a no-touch expiry can be labeled. This is a conservative local-source consistency rule, not proof of exchange-tape completeness.",
         "source_sha256": {
-            "scripts/research/analysis/evaluation/audit_candidate_quote_coverage.py": _sha256(
+            "scripts/research/analysis/evaluation/audit_candidate_quote_coverage.py": file_sha256(
                 ROOT / "scripts/research/analysis/evaluation/audit_candidate_quote_coverage.py"
             ),
-            str(config_path.resolve().relative_to(ROOT)): _sha256(config_path.resolve()),
+            str(config_path.resolve().relative_to(ROOT)): file_sha256(config_path.resolve()),
         },
-        "proposal_packet_sha256": _sha256(proposal_path),
-        "coverage_packet_manifest_sha256": _sha256(coverage_dir / "coverage_manifest.json"),
+        "proposal_packet_sha256": file_sha256(proposal_path),
+        "coverage_packet_manifest_sha256": file_sha256(coverage_dir / "coverage_manifest.json"),
         "proposal_count": int(len(proposals)),
         "by_entry_type": summary_by_entry,
-        "interval_csv_sha256": _sha256(interval_path),
+        "interval_csv_sha256": file_sha256(interval_path),
     }
     manifest_path = output_dir / "coverage_manifest.json"
     manifest_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -189,7 +181,7 @@ def build_candidate_quote_coverage(
     )
     outputs = (interval_path, manifest_path, readme_path)
     (output_dir / "OUTPUT_SHA256SUMS").write_text(
-        "".join(f"{_sha256(path)}  {path.name}\n" for path in outputs), encoding="utf-8"
+        "".join(f"{file_sha256(path)}  {path.name}\n" for path in outputs), encoding="utf-8"
     )
     return summary
 

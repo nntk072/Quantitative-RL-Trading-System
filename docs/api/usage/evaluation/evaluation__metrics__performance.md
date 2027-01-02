@@ -8,7 +8,7 @@ This page contains 14 public callable records owned by `evaluation.metrics.perfo
 
 **Purpose:** Aggregate returns, trade statistics, and risk-breach measures for a run.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.PerformanceMetrics` · **Source:** [evaluation/metrics/performance.py:61](../../../../evaluation/metrics/performance.py#L61)
+**Exact API:** {py:obj}`evaluation.metrics.performance.PerformanceMetrics` · **Source:** [evaluation/metrics/performance.py:63](../../../../evaluation/metrics/performance.py#L63)
 
 **Observed usage:**
 
@@ -91,7 +91,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return only complete, typed account-path evidence for metric calculation.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:912](../../../../evaluation/metrics/performance.py#L912)
+**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:909](../../../../evaluation/metrics/performance.py#L909)
 
 **Inputs and outputs:**
 
@@ -140,7 +140,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Pandas-friendly adapter matching the legacy ``eval.metrics`` signature.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:941](../../../../evaluation/metrics/performance.py#L941)
+**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:938](../../../../evaluation/metrics/performance.py#L938)
 
 **Inputs and outputs:**
 
@@ -239,7 +239,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Compute the standard metric set for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:641](../../../../evaluation/metrics/performance.py#L641)
+**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:638](../../../../evaluation/metrics/performance.py#L638)
 
 **Inputs and outputs:**
 
@@ -305,7 +305,7 @@ print(
 )
 ```
 
-2. [production caller: `calculate_metrics`](../../../../evaluation/metrics/performance.py#L1018)
+2. [production caller: `calculate_metrics`](../../../../evaluation/metrics/performance.py#L1015)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -346,7 +346,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve annualization basis, preserving legacy M1 values for old configs.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:883](../../../../evaluation/metrics/performance.py#L883)
+**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:880](../../../../evaluation/metrics/performance.py#L880)
 
 **Inputs and outputs:**
 
@@ -401,7 +401,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return peak-to-trough decline as a positive fraction.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.max_drawdown` · **Source:** [evaluation/metrics/performance.py:470](../../../../evaluation/metrics/performance.py#L470)
+**Exact API:** {py:obj}`evaluation.metrics.performance.max_drawdown` · **Source:** [evaluation/metrics/performance.py:472](../../../../evaluation/metrics/performance.py#L472)
 
 **Inputs and outputs:**
 
@@ -419,7 +419,17 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [tutorial example: `evaluation-metrics-inference · code cell 2`](../../../../docs/subjects/evaluation-and-research/examples/evaluation-metrics-inference.ipynb)
+1. [test fixture: `test_performance_metric_delegates_to_the_shared_function`](../../../../tests/unit/trading/test_account_drawdown.py#L22)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_performance_metric_delegates_to_the_shared_function() -> None:
+    path = [100.0, 120.0, 90.0, 110.0, 80.0]
+    assert max_drawdown(path) == max_drawdown_fraction(path)
+```
+
+2. [tutorial example: `evaluation-metrics-inference · code cell 2`](../../../../docs/subjects/evaluation-and-research/examples/evaluation-metrics-inference.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -460,17 +470,7 @@ print(f"Synthetic drawdown: {drawdown:.0%}, payout-aware return: {economic_retur
 print(f"Synthetic paired return difference: {interval.estimate:.2%}")
 ```
 
-2. [production caller: `max_drawdown_stat`](../../../../evaluation/metrics/bootstrap.py#L246)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def max_drawdown_stat(equity: NDArray[np.float64]) -> float:
-    eq = np.asarray(equity, dtype=np.float64)
-    if eq.size == 0:
-        return float("nan")
-    return max_drawdown(eq)
-```
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -483,7 +483,7 @@ def max_drawdown_stat(equity: NDArray[np.float64]) -> float:
 
 **Purpose:** Summarise Sweep Delay and Asian-vs-London targeting from open trades.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.sweep_delay_breakdown` · **Source:** [evaluation/metrics/performance.py:227](../../../../evaluation/metrics/performance.py#L227)
+**Exact API:** {py:obj}`evaluation.metrics.performance.sweep_delay_breakdown` · **Source:** [evaluation/metrics/performance.py:229](../../../../evaluation/metrics/performance.py#L229)
 
 **Inputs and outputs:**
 
@@ -534,7 +534,7 @@ def build_run_report(
 
 **Purpose:** Aggregate returns, trade statistics, and risk-breach measures for a run.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.PerformanceMetrics` · **Source:** [evaluation/metrics/performance.py:61](../../../../evaluation/metrics/performance.py#L61)
+**Exact API:** {py:obj}`evaluation.metrics.performance.PerformanceMetrics` · **Source:** [evaluation/metrics/performance.py:63](../../../../evaluation/metrics/performance.py#L63)
 
 **Observed usage:**
 
@@ -617,7 +617,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return only complete, typed account-path evidence for metric calculation.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:912](../../../../evaluation/metrics/performance.py#L912)
+**Exact API:** {py:obj}`evaluation.metrics.performance.account_path_metric_inputs` · **Source:** [evaluation/metrics/performance.py:909](../../../../evaluation/metrics/performance.py#L909)
 
 **Inputs and outputs:**
 
@@ -666,7 +666,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Pandas-friendly adapter matching the legacy ``eval.metrics`` signature.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:941](../../../../evaluation/metrics/performance.py#L941)
+**Exact API:** {py:obj}`evaluation.metrics.performance.calculate_metrics` · **Source:** [evaluation/metrics/performance.py:938](../../../../evaluation/metrics/performance.py#L938)
 
 **Inputs and outputs:**
 
@@ -765,7 +765,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Compute the standard metric set for one evaluation run.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:641](../../../../evaluation/metrics/performance.py#L641)
+**Exact API:** {py:obj}`evaluation.metrics.performance.compute_metrics` · **Source:** [evaluation/metrics/performance.py:638](../../../../evaluation/metrics/performance.py#L638)
 
 **Inputs and outputs:**
 
@@ -831,7 +831,7 @@ print(
 )
 ```
 
-2. [production caller: `calculate_metrics`](../../../../evaluation/metrics/performance.py#L1018)
+2. [production caller: `calculate_metrics`](../../../../evaluation/metrics/performance.py#L1015)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -872,7 +872,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Resolve annualization basis, preserving legacy M1 values for old configs.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:883](../../../../evaluation/metrics/performance.py#L883)
+**Exact API:** {py:obj}`evaluation.metrics.performance.evaluation_periods_per_year` · **Source:** [evaluation/metrics/performance.py:880](../../../../evaluation/metrics/performance.py#L880)
 
 **Inputs and outputs:**
 
@@ -927,7 +927,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** Return peak-to-trough decline as a positive fraction.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.max_drawdown` · **Source:** [evaluation/metrics/performance.py:470](../../../../evaluation/metrics/performance.py#L470)
+**Exact API:** {py:obj}`evaluation.metrics.performance.max_drawdown` · **Source:** [evaluation/metrics/performance.py:472](../../../../evaluation/metrics/performance.py#L472)
 
 **Inputs and outputs:**
 
@@ -945,7 +945,17 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [tutorial example: `evaluation-metrics-inference · code cell 2`](../../../../docs/subjects/evaluation-and-research/examples/evaluation-metrics-inference.ipynb)
+1. [test fixture: `test_performance_metric_delegates_to_the_shared_function`](../../../../tests/unit/trading/test_account_drawdown.py#L22)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_performance_metric_delegates_to_the_shared_function() -> None:
+    path = [100.0, 120.0, 90.0, 110.0, 80.0]
+    assert max_drawdown(path) == max_drawdown_fraction(path)
+```
+
+2. [tutorial example: `evaluation-metrics-inference · code cell 2`](../../../../docs/subjects/evaluation-and-research/examples/evaluation-metrics-inference.ipynb)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -986,17 +996,7 @@ print(f"Synthetic drawdown: {drawdown:.0%}, payout-aware return: {economic_retur
 print(f"Synthetic paired return difference: {interval.estimate:.2%}")
 ```
 
-2. [production caller: `max_drawdown_stat`](../../../../evaluation/metrics/bootstrap.py#L246)
-
-Source excerpt (not standalone); follow the linked caller for imports and setup.
-
-```python
-def max_drawdown_stat(equity: NDArray[np.float64]) -> float:
-    eq = np.asarray(equity, dtype=np.float64)
-    if eq.size == 0:
-        return float("nan")
-    return max_drawdown(eq)
-```
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
 
 **Workflow context:**
 
@@ -1009,7 +1009,7 @@ def max_drawdown_stat(equity: NDArray[np.float64]) -> float:
 
 **Purpose:** Summarise Sweep Delay and Asian-vs-London targeting from open trades.
 
-**Exact API:** {py:obj}`evaluation.metrics.performance.sweep_delay_breakdown` · **Source:** [evaluation/metrics/performance.py:227](../../../../evaluation/metrics/performance.py#L227)
+**Exact API:** {py:obj}`evaluation.metrics.performance.sweep_delay_breakdown` · **Source:** [evaluation/metrics/performance.py:229](../../../../evaluation/metrics/performance.py#L229)
 
 **Inputs and outputs:**
 

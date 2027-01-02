@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import math
 import statistics
@@ -22,18 +21,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from artifacts.identity import file_sha256
+
 EMA_EXIT_THRESHOLD = 0.5
 ACTION_EVENT_TYPES = {"open", "reject"}
 TERMINAL_EVENT_TYPES = {"close", "stop_close", "tp_close", "eod_close", "forced_close"}
 TP_EVENT_TYPES = {"tp_partial_close", "tp_close"}
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -352,9 +345,9 @@ def _run_analysis(run: dict[str, Any], near_be_r: float) -> dict[str, Any]:
         "dataset_id": learning.get("dataset_id", "unknown"),
         "checkpoint_sha": checkpoint.get("sha256", "unknown"),
         "config_sha": config.get("sha256", "unknown"),
-        "manifest_sha": _sha256(run["manifest_path"]),
-        "positions_sha": _sha256(run["positions_path"]),
-        "trades_sha": _sha256(run["trades_path"]),
+        "manifest_sha": file_sha256(run["manifest_path"]),
+        "positions_sha": file_sha256(run["positions_path"]),
+        "trades_sha": file_sha256(run["trades_path"]),
     }
     return run
 
@@ -585,7 +578,7 @@ def render_report(
         f"Evaluation split: `{split}`  ",
         f"EMA exit threshold: `exit_u >= {EMA_EXIT_THRESHOLD:.2f}`  ",
         f"Near-BE outcome threshold: `abs(final realized R) <= {near_be_r:.3f}`",
-        f"Analyzer SHA-256: `{_sha256(analyzer_path)}`",
+        f"Analyzer SHA-256: `{file_sha256(analyzer_path)}`",
         f"Reproduce: `{command}`",
         "",
         "This is a descriptive replay of saved evaluation artifacts. It does not load a model, "

@@ -82,6 +82,8 @@ class TestBaselineAndReportScripts:
             str(bars_csv),
             "--out-dir",
             str(out_dir),
+            "--config",
+            str(Path(__file__).resolve().parents[2] / "config" / "base" / "default.yaml"),
         ]
 
         # Act
@@ -242,12 +244,12 @@ class TestTrainingScriptSmoke:
 
 
 def test_smoke_fixture_spans_default_split(tmp_path: Path) -> None:
-    """Guard: the synthetic CSV must produce non-empty train and test splits."""
+    """Guard: the synthetic CSV must produce non-empty train and test splits at the smoke dates."""
     from market_data.splits.definitions import split_train_test
 
     bars = pd.read_csv(_make_bars_csv(tmp_path / "bars.csv"), index_col=0, parse_dates=True)
     features = bars.select_dtypes(include=["number"])
-    train_bars, test_bars, _, _ = split_train_test(bars, features)
+    train_bars, test_bars, _, _ = split_train_test(bars, features, "2025-12-31", "2026-01-01")
     assert not train_bars.empty
     assert not test_bars.empty
 

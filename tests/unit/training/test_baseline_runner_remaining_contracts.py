@@ -132,7 +132,9 @@ def test_development_macd_uses_aligned_actions_and_exit_semantics(
 
     baselines.main()
 
-    assert captured["bars"] is bars
+    pd.testing.assert_frame_equal(
+        captured["bars"], bars[bars.index < pd.Timestamp("2025-12-02", tz="UTC")]
+    )
     assert captured["actions"] == [2, 1, 0, 0]
     assert captured["backtest"]["hold_on_zero"] is True
     assert captured["backtest"]["exit_action"] == 2

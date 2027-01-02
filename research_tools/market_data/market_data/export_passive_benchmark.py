@@ -11,7 +11,6 @@ figure or number is produced.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +23,10 @@ from typing import Any
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from artifacts.identity import file_sha256
+from configuration import load_config
+from market_data.splits.definitions import get_training_window_config, inclusive_date_exclusive_end
+
 ROOT = Path(__file__).resolve().parents[3]
 CACHE = (
     ROOT
@@ -33,13 +36,6 @@ CACHE = (
     / "US100.cash_M1_v5-exchange-session-clock.parquet"
 )
 OUT_DIR = ROOT / "evidence" / "research" / "passive_benchmark_train2025"
-TRAIN_START = pd.Timestamp("2024-12-30 00:00")
-TRAIN_END_EXCLUSIVE = pd.Timestamp("2026-01-01 00:00")
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def drawdown_summary(close: pd.Series) -> dict[str, Any]:
@@ -76,11 +72,14 @@ def main() -> int:
     )
     args = parser.parse_args()
     out = args.out
-    window_start = pd.Timestamp(args.start) if args.start else TRAIN_START
+    first_date, last_date = get_training_window_config(load_config())
+    train_start = pd.Timestamp(first_date)
+    train_end_exclusive = inclusive_date_exclusive_end(last_date, None)
+    window_start = pd.Timestamp(args.start) if args.start else train_start
     window_end_exclusive = (
-        pd.Timestamp(args.end) + pd.Timedelta(days=1) if args.end else TRAIN_END_EXCLUSIVE
+        pd.Timestamp(args.end) + pd.Timedelta(days=1) if args.end else train_end_exclusive
     )
-    exposed = window_end_exclusive > TRAIN_END_EXCLUSIVE
+    exposed = window_end_exclusive > train_end_exclusive
     (out / "tables").mkdir(parents=True, exist_ok=True)
     (out / "figures").mkdir(parents=True, exist_ok=True)
 
@@ -152,11 +151,11 @@ def main() -> int:
         "use": "descriptive_only_exposed_interval" if exposed else "training_interval",
         "created_at_utc": datetime.now(UTC).isoformat(),
         "producer": "scripts/research/analysis/market_data/export_passive_benchmark.py",
-        "producer_sha256": sha256(Path(__file__)),
-        "input": {"path": str(source.relative_to(ROOT)), "sha256": sha256(source)},
+        "producer_sha256": file_sha256(Path(__file__)),
+        "input": {"path": str(source.relative_to(ROOT)), "sha256": file_sha256(source)},
         "summary": summary,
         "outputs": {
-            str(p.relative_to(out)): sha256(p) for p in sorted(out.rglob("*")) if p.is_file()
+            str(p.relative_to(out)): file_sha256(p) for p in sorted(out.rglob("*")) if p.is_file()
         },
     }
     (out / "manifest.json").write_text(

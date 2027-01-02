@@ -13,6 +13,7 @@ from typing import Any
 import pandas as pd
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
@@ -20,14 +21,6 @@ DEFAULT_REPORT = Path(
     "evidence/research/simulator_execution_parity/scheduled_session_close/"
     "scheduled_session_close.json"
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _same_number(left: Any, right: Any, *, tolerance: float = 1e-9) -> bool:
@@ -62,7 +55,7 @@ def verify(report_path: Path) -> dict[str, Any]:
         "fixture_sha256"
     )
     source_checks = {
-        path: _sha256(ROOT / path) == digest
+        path: file_sha256(ROOT / path) == digest
         for path, digest in report.get("source_sha256", {}).items()
     }
     checks["source_hashes_match_current_bytes"] = bool(source_checks) and all(
@@ -177,7 +170,7 @@ def verify(report_path: Path) -> dict[str, Any]:
     return {
         "schema_version": 1,
         "report": str(report_path.resolve().relative_to(ROOT)),
-        "report_sha256": _sha256(report_path),
+        "report_sha256": file_sha256(report_path),
         "checks": checks,
         "source_hash_checks": source_checks,
         "scenario_checks": scenario_checks,

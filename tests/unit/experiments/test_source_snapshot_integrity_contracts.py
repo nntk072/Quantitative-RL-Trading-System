@@ -7,8 +7,8 @@ import json
 import zipfile
 from pathlib import Path
 
+from artifacts.identity import file_sha256
 from experiments.runs.source_snapshot import (
-    sha256_file,
     verify_experiment_run_source_snapshot,
     write_experiment_run_source_snapshot,
 )
@@ -25,7 +25,7 @@ def _snapshot(tmp_path: Path) -> tuple[Path, dict[str, object], bytes]:
         [source],
         snapshot,
         git_sha="c" * 40,
-        expected_source_hashes={"trainer.py": sha256_file(source)},
+        expected_source_hashes={"trainer.py": file_sha256(source)},
     )
     with zipfile.ZipFile(snapshot) as archive:
         manifest = archive.read("source_manifest.json")
@@ -43,7 +43,7 @@ def test_source_snapshot_rejects_changed_member_even_when_archive_hash_is_update
     replacement.replace(snapshot)
     updated_record = {
         **record,
-        "sha256": sha256_file(snapshot),
+        "sha256": file_sha256(snapshot),
         "manifest_sha256": hashlib.sha256(manifest).hexdigest(),
     }
 
@@ -63,7 +63,7 @@ def test_source_snapshot_rejects_unmanifested_archive_members(tmp_path: Path) ->
     replacement.replace(snapshot)
     updated_record = {
         **record,
-        "sha256": sha256_file(snapshot),
+        "sha256": file_sha256(snapshot),
         "manifest_sha256": hashlib.sha256(manifest).hexdigest(),
     }
 
@@ -85,7 +85,7 @@ def test_source_snapshot_rejects_manifest_bytes_that_no_longer_match_the_record(
         archive.writestr("source_manifest.json", changed_manifest)
         archive.writestr("trainer.py", b"train = 1\n")
     replacement.replace(snapshot)
-    updated_record = {**record, "sha256": sha256_file(snapshot)}
+    updated_record = {**record, "sha256": file_sha256(snapshot)}
 
     valid, reason = verify_experiment_run_source_snapshot(snapshot, updated_record)
 

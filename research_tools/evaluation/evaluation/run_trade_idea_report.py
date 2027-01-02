@@ -8,7 +8,9 @@ Stages (run in this order; each writes the file the next one reads):
   gate      tick-cost tables of one year -> cell table and expectancy gate verdict
 
 Every setting comes from ``evaluation.trade_idea_report`` in the resolved config, merged over
-``config/base/default.yaml`` so the new keys apply to older resolved snapshots.
+``config/base/default.yaml`` so the new keys apply to older resolved snapshots. The study's periods,
+report years, sample orders and evidence note come from ``--study`` (default
+``config/research/trade_idea_periods.yaml``); ``--period`` narrows a stage to one of its periods.
 
 usage:
   run_trade_idea_report.py outcomes --resolved-configs <json> [--variant <name>] --orders <orders.parquet> --features <features.parquet> --out <rule.parquet>
@@ -30,7 +32,7 @@ from evaluation.trade_ideas.costs import load_tick_quotes, tick_costs
 from evaluation.trade_ideas.gate import cell_gate
 from evaluation.trade_ideas.outcomes import trade_rule_outcomes
 from evaluation.trade_ideas.report import ReportInputs, write_report
-from evaluation.trade_ideas.settings import TradeIdeaSettings, load_m1_bars
+from evaluation.trade_ideas.settings import TradeIdeaSettings, TradeIdeaStudy, load_m1_bars
 from evaluation.trade_ideas.statistics import (
     PauseRule,
     overlap,
@@ -40,6 +42,7 @@ from evaluation.trade_ideas.statistics import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_STUDY = REPO_ROOT / "config" / "research" / "trade_idea_periods.yaml"
 BASE_CONFIG = REPO_ROOT / "config" / "base" / "default.yaml"
 
 
@@ -75,9 +78,22 @@ def load_config(resolved: Path, variant: str | None) -> DictConfig:
     return merged
 
 
+def _settings(args: argparse.Namespace, cfg: DictConfig) -> TradeIdeaSettings:
+    """Settings of one stage: the resolved config with the registered study, narrowed to ``--period``.
+
+    Args:
+        args: Parsed stage arguments with ``study`` and ``period``.
+        cfg: Resolved configuration of the variant.
+
+    Returns:
+        The trade-idea settings of the stage.
+    """
+    return TradeIdeaSettings.from_config(cfg, TradeIdeaStudy.from_yaml(args.study, args.period))
+
+
 def _outcomes(args: argparse.Namespace) -> int:
     cfg = load_config(args.resolved_configs, args.variant)
-    settings = TradeIdeaSettings.from_config(cfg)
+    settings = _settings(args, cfg)
     bars = load_m1_bars(cfg, settings)
     rule = trade_rule_outcomes(pd.read_parquet(args.orders), args.features, bars, cfg, settings)
     rule.to_parquet(args.out, index=False)
@@ -104,7 +120,7 @@ def _outcomes(args: argparse.Namespace) -> int:
 
 def _costs(args: argparse.Namespace) -> int:
     cfg = load_config(args.resolved_configs, args.variant)
-    settings = TradeIdeaSettings.from_config(cfg)
+    settings = _settings(args, cfg)
     bars = load_m1_bars(cfg, settings)
     quotes = load_tick_quotes([Path(p) for p in args.tick_file])
     print("ticks", len(quotes.ts), flush=True)
@@ -232,7 +248,7 @@ def _write_joint_portfolio(
 
 def _report(args: argparse.Namespace) -> int:
     cfg = load_config(args.resolved_configs, args.variant)
-    settings = TradeIdeaSettings.from_config(cfg)
+    settings = _settings(args, cfg)
     bars = load_m1_bars(cfg, settings)
     rule = pd.read_parquet(args.rule)
     costs_table = pd.read_parquet(args.tick_costs)
@@ -333,6 +349,17 @@ def build_parser() -> argparse.ArgumentParser:
             help="resolved variants JSON (variants -> cfg)",
         )
         p.add_argument("--variant", default=None, help="variant name in the resolved configs file")
+        p.add_argument(
+            "--study",
+            type=Path,
+            default=DEFAULT_STUDY,
+            help="registered study periods, report years and sample orders",
+        )
+        p.add_argument(
+            "--period",
+            default=None,
+            help="run this one study period only: its dates, report years and sample orders",
+        )
 
     outcomes = sub.add_parser("outcomes", help="rule outcome of every replayed signal")
     common(outcomes)

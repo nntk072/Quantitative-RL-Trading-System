@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from experiments.runs.source_snapshot import experiment_run_data_inputs, sha256_file
+from artifacts.identity import file_sha256
+from experiments.runs.source_snapshot import experiment_run_data_inputs
 
 
 def test_experiment_run_data_identity_uses_split_bars_ticks_and_calendar(tmp_path: Path) -> None:
@@ -44,16 +45,16 @@ def test_experiment_run_data_identity_uses_split_bars_ticks_and_calendar(tmp_pat
         root=tmp_path,
     )
 
-    assert records["training:data/training/US100_M1.csv"] == sha256_file(training / "US100_M1.csv")
-    assert records["training:data/training/US100_ticks.csv"] == sha256_file(
+    assert records["training:data/training/US100_M1.csv"] == file_sha256(training / "US100_M1.csv")
+    assert records["training:data/training/US100_ticks.csv"] == file_sha256(
         training / "US100_ticks.csv"
     )
-    assert records["testing:data/testing/US100_M1.csv"] == sha256_file(testing / "US100_M1.csv")
-    assert records["training:data/training/US100_M3.csv"] == sha256_file(training / "US100_M3.csv")
-    assert records["testing:data/testing/US100_M3.csv"] == sha256_file(testing / "US100_M3.csv")
-    assert records["testing:data/testing/US100_ticks.csv"] == sha256_file(
+    assert records["testing:data/testing/US100_M1.csv"] == file_sha256(testing / "US100_M1.csv")
+    assert records["training:data/training/US100_M3.csv"] == file_sha256(training / "US100_M3.csv")
+    assert records["testing:data/testing/US100_M3.csv"] == file_sha256(testing / "US100_M3.csv")
+    assert records["testing:data/testing/US100_ticks.csv"] == file_sha256(
         testing / "US100_ticks.csv"
     )
-    assert records["calendar:config/calendar.csv"] == sha256_file(
+    assert records["calendar:config/calendar.csv"] == file_sha256(
         tmp_path / "config" / "calendar.csv"
     )

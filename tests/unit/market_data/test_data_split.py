@@ -11,8 +11,10 @@ from omegaconf import OmegaConf
 
 from market_data.splits import ChronologicalRole, RoleSplitCounts, split_chronological_intervals
 from market_data.splits.definitions import (
+    get_exposed_window_config,
     get_split_config,
     get_train_start_config,
+    get_training_window_config,
     inclusive_date_exclusive_end,
     make_train_mask,
     split_bars,
@@ -56,7 +58,7 @@ class TestSplitBoundaries:
         assert len(tr_b) + len(te_b) == len(self.bars)
 
     def test_feature_rows_match_bar_rows(self):
-        tr_b, te_b, tr_f, te_f = split_train_test(self.bars, self.feat)
+        tr_b, te_b, tr_f, te_f = split_train_test(self.bars, self.feat, "2025-12-31", "2026-01-01")
         assert len(tr_b) == len(tr_f)
         assert len(te_b) == len(te_f)
         assert tr_b.index.equals(tr_f.index)
@@ -90,11 +92,55 @@ def test_train_start_excludes_warmup_rows_from_training():
     assert te_b.empty
 
 
-def test_get_split_config_fallback():
-    """get_split_config should return defaults when cfg is None."""
-    train_end, test_start = get_split_config(None)
-    assert train_end == "2025-12-31"
-    assert test_start == "2026-01-01"
+def test_get_split_config_reads_configured_dates_without_defaults():
+    """Split dates come from data.split; a missing section raises instead of falling back."""
+    from omegaconf import OmegaConf
+
+    cfg = OmegaConf.create(
+        {
+            "data": {
+                "split": {
+                    "train_end": "2024-06-30",
+                    "test_start": "2024-07-01",
+                    "test_end": "2024-08-31",
+                }
+            }
+        }
+    )
+    assert get_split_config(cfg) == ("2024-06-30", "2024-07-01")
+    assert get_exposed_window_config(cfg) == ("2024-07-01", "2024-08-31")
+    with pytest.raises(AttributeError):
+        get_split_config(None)
+
+
+def test_training_window_comes_from_configured_train_start_and_end():
+    """The training window is read from data.split; an unset train_start is refused."""
+    cfg = OmegaConf.create(
+        {
+            "data": {
+                "split": {
+                    "train_start": "2024-12-30",
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                }
+            }
+        }
+    )
+
+    assert get_training_window_config(cfg) == ("2024-12-30", "2025-12-31")
+    assert inclusive_date_exclusive_end("2025-12-31", None) == pd.Timestamp("2026-01-01")
+
+    cfg.data.split.train_start = None
+    with pytest.raises(ValueError, match="train_start"):
+        get_training_window_config(cfg)
+
+
+def test_base_config_training_window_matches_the_frozen_design():
+    """The shipped configuration defines the frozen training window used by the exporters."""
+    from configuration import load_config
+
+    assert get_training_window_config(load_config()) == ("2024-12-30", "2025-12-31")
 
 
 def test_m1_frequency():

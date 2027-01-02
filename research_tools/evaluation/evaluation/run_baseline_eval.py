@@ -1,8 +1,8 @@
 """Evaluate step-indexed baselines on a configured report split.
 
 Runs registered `BaseStrategy` policies through the shared evaluation pipeline
-(`run_episode` + `TradingEnv`) on a configured report split. The default 2026
-interval is already exposed and is labeled report-only. This continuous-action
+(`run_episode` + `TradingEnv`) on a configured report split. The configured
+test window (`data.split.test_start` to `data.split.test_end`) is exposed and labeled report-only. This continuous-action
 evaluator does not by itself provide a matched registry for every RL action
 schema. Writes one `metrics.json` per strategy, retaining the `out_of_sample`
 report block for compatibility with `scripts/report_g3.py`.
@@ -21,6 +21,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from omegaconf import OmegaConf
 
 from evaluation import build_run_report, run_episode  # noqa: E402
 from evaluation.reporting.run_summary import ratio_value_display  # noqa: E402
@@ -32,7 +33,11 @@ from evaluation.rollout.baseline_signal_actions import (  # noqa: E402
     discrete_actions_for_position_targets,
 )
 from features.technical.swings import TIMEFRAME_CONFIG  # noqa: E402
-from market_data.splits.definitions import split_train_test  # noqa: E402
+from market_data.splits.definitions import (  # noqa: E402
+    get_exposed_window_config,
+    get_split_config,
+    split_train_test,
+)
 from simulation.environment.env import TradingEnv  # noqa: E402
 from trading.baselines import (  # noqa: E402
     BaseStrategy,
@@ -94,19 +99,25 @@ def parse_args() -> argparse.Namespace:
     """Parse CLI arguments.
 
     Returns:
-        Parsed namespace with ``bars_csv``, ``features_csv`` (``None`` when omitted), ``train_end``
-        (default ``"2025-12-31"``), ``test_start`` (default ``"2026-01-01"``), ``strategies`` (a
-        list of baseline names; default ``always_flat``, ``buy_and_hold``, ``ema_macd_rsi``, and
-        ``breakout``), and ``out_dir`` (default ``"outputs/rl_runs"``).
+        Parsed namespace with ``bars_csv``, ``features_csv`` (``None`` when omitted), ``config``,
+        ``train_end`` and ``test_start`` (``None`` when omitted; the config's ``data.split`` dates
+        apply), ``strategies`` (a list of baseline names; default ``always_flat``,
+        ``buy_and_hold``, ``ema_macd_rsi``, and ``breakout``), and ``out_dir`` (default
+        ``"outputs/rl_runs"``).
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bars-csv", required=True, help="OHLCV CSV with DatetimeIndex")
     parser.add_argument("--features-csv", help="Feature CSV; defaults to numeric bars columns")
-    parser.add_argument("--train-end", default="2025-12-31", help="Last development date")
     parser.add_argument(
-        "--test-start",
-        default="2026-01-01",
-        help="First report date (the default 2026 period is already exposed)",
+        "--config",
+        default="config/base/default.yaml",
+        help="Config YAML; its data.split dates set the split and the exposed window",
+    )
+    parser.add_argument(
+        "--train-end", help="Last development date; defaults to data.split.train_end in --config"
+    )
+    parser.add_argument(
+        "--test-start", help="First report date; defaults to data.split.test_start in --config"
     )
     parser.add_argument(
         "--strategies",
@@ -134,6 +145,10 @@ def main() -> None:
         TypeError: If the bar index is not a ``DatetimeIndex``.
     """
     args = parse_args()
+    cfg = OmegaConf.load(args.config)
+    configured_train_end, configured_test_start = get_split_config(cfg)
+    train_end = args.train_end or configured_train_end
+    test_start = args.test_start or configured_test_start
     bars = pd.read_csv(args.bars_csv, index_col=0, parse_dates=True)
     features = (
         pd.read_csv(args.features_csv, index_col=0, parse_dates=True)
@@ -147,24 +162,25 @@ def main() -> None:
         swing_period=swing_period,
     )
 
-    _, test_bars, _, test_features = split_train_test(
-        bars, features, args.train_end, args.test_start
-    )
+    _, test_bars, _, test_features = split_train_test(bars, features, train_end, test_start)
     if test_bars.empty:
-        raise SystemExit(f"empty test split with --test-start {args.test_start}")
+        raise SystemExit(f"empty test split with test_start {test_start}")
     evaluation_index = test_bars.index
     if not isinstance(evaluation_index, pd.DatetimeIndex):
         raise TypeError("baseline evaluation requires a DatetimeIndex")
     evaluation_dates = (
         evaluation_index.tz_localize(None) if evaluation_index.tz is not None else evaluation_index
     )
-    exposed_start = pd.Timestamp("2026-01-01")
-    exposed_end = pd.Timestamp("2026-10-16 23:59:59.999999")
+    exposed_window_start, exposed_window_end = get_exposed_window_config(cfg)
+    exposed_start = pd.Timestamp(exposed_window_start)
+    exposed_end = (
+        pd.Timestamp(exposed_window_end) + pd.DateOffset(days=1) - pd.Timedelta(microseconds=1)
+    )
     exposed_overlap = bool(
         ((evaluation_dates >= exposed_start) & (evaluation_dates <= exposed_end)).any()
     )
     period_role = "exposed_report_only" if exposed_overlap else "configured_period_unverified"
-    print(f"configured report split: {len(test_bars)} bars (≥{args.test_start})")
+    print(f"configured report split: {len(test_bars)} bars (≥{test_start})")
 
     strategies = build_strategies(test_bars)
     for name in args.strategies:
@@ -218,8 +234,8 @@ def main() -> None:
         report: dict[str, Any] = {
             "run_name": f"baseline_{name}",
             "split": {
-                "train_end": args.train_end,
-                "test_start": args.test_start,
+                "train_end": train_end,
+                "test_start": test_start,
                 "test_bars": int(len(test_bars)),
                 "period_role": period_role,
             },

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -11,9 +10,7 @@ from scripts.research.analysis.evidence.build_experiment_run_evidence_index impo
     write_index,
 )
 
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+from artifacts.identity import file_sha256
 
 
 def test_index_hashes_experiment_run_artifacts_and_verifies_resume_checkpoint(
@@ -41,7 +38,7 @@ def test_index_hashes_experiment_run_artifacts_and_verifies_resume_checkpoint(
                 "experiment_run_fingerprint": "a" * 64,
                 "run_key": "variant__seed50",
                 "resume_checkpoint": str(checkpoint),
-                "resume_checkpoint_sha256": _sha256(checkpoint),
+                "resume_checkpoint_sha256": file_sha256(checkpoint),
                 "resume_from_attempt": 3,
                 "resume_origin": "previous_attempt",
             }

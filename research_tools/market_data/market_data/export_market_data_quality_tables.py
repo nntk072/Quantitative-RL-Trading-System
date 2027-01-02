@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -19,26 +18,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+from artifacts.identity import file_sha256
+
 ROOT = Path(__file__).resolve().parents[3]
 PACKET = Path("evidence/research/market_data_quality")
 QUALITY = PACKET / "local_market_data_quality.json"
 PARITY = PACKET / "configured_timeframe_parity.json"
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash. It is read in 1 MiB chunks, so large files are not loaded into memory.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file's raw bytes (``str``, 64 characters).
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -336,18 +321,18 @@ def export(root: Path, packet: Path) -> None:
             row[key] = None if row[key] in (None, "") else int(row[key])
     write_coverage_figure(coverage_table_rows, coverage_figure_path)
     source_hashes = {
-        "market_data/loading/bars.py": sha256(root / "market_data/loading/bars.py"),
-        "market_data/loading/ticks.py": sha256(root / "market_data/loading/ticks.py"),
-        str(QUALITY): sha256(profile_path),
-        str(PARITY): sha256(parity_path),
-        "config/base/default.yaml": sha256(root / "config/base/default.yaml"),
-        "config/ny_session_schedule.csv": sha256(root / "config/ny_session_schedule.csv"),
+        "market_data/loading/bars.py": file_sha256(root / "market_data/loading/bars.py"),
+        "market_data/loading/ticks.py": file_sha256(root / "market_data/loading/ticks.py"),
+        str(QUALITY): file_sha256(profile_path),
+        str(PARITY): file_sha256(parity_path),
+        "config/base/default.yaml": file_sha256(root / "config/base/default.yaml"),
+        "config/ny_session_schedule.csv": file_sha256(root / "config/ny_session_schedule.csv"),
     }
     write_dictionary(profile, dictionary_path, source_hashes)
     provenance = {
         "schema": "qrl.market_data_quality_tables.v1",
         "generator_path": "scripts/research/analysis/market_data/export_market_data_quality_tables.py",
-        "generator_sha256": sha256(Path(__file__).resolve()),
+        "generator_sha256": file_sha256(Path(__file__).resolve()),
         "input_hashes": {
             str(QUALITY): source_hashes[str(QUALITY)],
             str(PARITY): source_hashes[str(PARITY)],
@@ -357,13 +342,16 @@ def export(root: Path, packet: Path) -> None:
             "config/ny_session_schedule.csv": source_hashes["config/ny_session_schedule.csv"],
         },
         "outputs": {
-            period_path.name: {"sha256": sha256(period_path), "rows": period_rows},
-            coverage_path.name: {"sha256": sha256(coverage_path), "rows": coverage_rows},
+            period_path.name: {"sha256": file_sha256(period_path), "rows": period_rows},
+            coverage_path.name: {"sha256": file_sha256(coverage_path), "rows": coverage_rows},
             coverage_figure_path.name: {
-                "sha256": sha256(coverage_figure_path),
+                "sha256": file_sha256(coverage_figure_path),
                 "plot_type": "descriptive nominal-grid occupancy",
             },
-            dictionary_path.name: {"sha256": sha256(dictionary_path), "contains_raw_rows": False},
+            dictionary_path.name: {
+                "sha256": file_sha256(dictionary_path),
+                "contains_raw_rows": False,
+            },
         },
         "period_basis": "parsed source wall-clock labels in the input quality report; no timezone/session reinterpretation",
         "raw_data_reread": False,
@@ -393,7 +381,7 @@ def export(root: Path, packet: Path) -> None:
     checksum_files = sorted(
         path for path in packet.iterdir() if path.is_file() and path.name != "SHA256SUMS"
     )
-    checksum_lines = [f"{sha256(path)}  {path.name}" for path in checksum_files]
+    checksum_lines = [f"{file_sha256(path)}  {path.name}" for path in checksum_files]
     (packet / "SHA256SUMS").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
     print(
         json.dumps(

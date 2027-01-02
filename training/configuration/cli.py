@@ -15,8 +15,8 @@ from omegaconf import DictConfig, OmegaConf
 from configuration import apply_overrides, load_config
 from training.cli_arguments import build_train_parser
 from training.configuration.research_protocol import (
-    EXPECTED_EXPOSED,
     EXPECTED_SEEDS,
+    frozen_period,
     load_research_protocol,
 )
 from training.configuration.strategy_overlays import (
@@ -256,7 +256,9 @@ def load_merged_config(args: argparse.Namespace) -> DictConfig:
             if test_data_end_value is not None
             else date.max
         )
-        exposed_start, exposed_end = map(date.fromisoformat, EXPECTED_EXPOSED)
+        exposed_start, exposed_end = map(
+            date.fromisoformat, frozen_period("prospective_protocol", "exposed_report_only")
+        )
         train_overlaps = train_start <= exposed_end and train_end >= exposed_start
         test_overlaps = test_start <= exposed_end and test_data_end >= exposed_start
         if train_overlaps or test_overlaps:

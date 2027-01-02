@@ -99,7 +99,7 @@ def test_main_refuses_to_run_without_api_key(
 
     monkeypatch.delenv("FRED_API_KEY", raising=False)
     with pytest.raises(SystemExit):
-        fred.main(["--out", "unused.json"])
+        fred.main(["--start", "2025-01-01", "--end", "2025-12-31", "--out", "unused.json"])
 
 
 def test_main_writes_fetched_release_payload_without_network(

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import subprocess
@@ -13,6 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
@@ -25,14 +25,6 @@ TERMINAL_INTERRUPTION_STATES = (
     "PREEMPTED",
     "TIMEOUT",
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _artifact(path: Path | None) -> str | None:
@@ -371,8 +363,10 @@ def build_trial_ledger(
                 if not isinstance(source_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", source_sha):
                     source_sha = manifest.get("git_sha")
                 data_sha256 = _data_hashes(identity.get("data_inputs", manifest.get("data_inputs")))
-                config_sha = _sha256(config_path) if config_path is not None else None
-                checkpoint_sha = _sha256(checkpoint_path) if checkpoint_path is not None else None
+                config_sha = file_sha256(config_path) if config_path is not None else None
+                checkpoint_sha = (
+                    file_sha256(checkpoint_path) if checkpoint_path is not None else None
+                )
                 checkpoint_match = (
                     CHECKPOINT_RE.fullmatch(checkpoint_path.name)
                     if checkpoint_path is not None

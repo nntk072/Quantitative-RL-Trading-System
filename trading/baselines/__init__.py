@@ -1,7 +1,13 @@
 """Baseline strategies for fair comparison against RL agents."""
 
 from .breakout import MultiLevelBreakoutStrategy
-from .cash_hold import fit_hold_lots, simulate_hold, swap_usd_per_lot
+from .cash_hold import (
+    fit_hold_lots,
+    fit_session_hold_lots,
+    simulate_hold,
+    simulate_session_hold,
+    swap_usd_per_lot,
+)
 from .classical import BuyAndHoldStrategy, EMAMACDRSIStrategy, SessionMomentumStrategy
 from .lstm_classifier import LSTMStrategy, LSTMSweepClassifier, build_sweep_dataset
 from .rule_based import (
@@ -23,7 +29,9 @@ __all__ = [
     "MultiLevelBreakoutStrategy",
     "SignalSeriesStrategy",
     "fit_hold_lots",
+    "fit_session_hold_lots",
     "simulate_hold",
+    "simulate_session_hold",
     "swap_usd_per_lot",
     "build_sweep_dataset",
     "ema_crossover",

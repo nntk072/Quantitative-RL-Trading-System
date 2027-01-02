@@ -39,6 +39,7 @@ from evaluation.rollout.random_eligible_setup import (
     RandomEligibleSetupRolloutModel,
 )
 from evaluation.rollout.trained_policy_rollout import evaluate_model
+from market_data.splits.definitions import get_exposed_window_config
 from simulation.environment.env import TradingEnv
 from simulation.environment.trading_environment_factory import build_eval_common, cost_model
 
@@ -409,14 +410,17 @@ def evaluate_tier0_setup_baselines(
                 raise ValueError(
                     "development_validation bars must be within the configured development window"
                 )
-        exposed_start = pd.Timestamp("2026-01-01")
-        exposed_end = pd.Timestamp("2026-10-16 23:59:59.999999")
+        exposed_window_start, exposed_window_end = get_exposed_window_config(cfg)
+        exposed_start = pd.Timestamp(exposed_window_start)
+        exposed_end = (
+            pd.Timestamp(exposed_window_end) + pd.DateOffset(days=1) - pd.Timedelta(microseconds=1)
+        )
         overlaps_exposed = bool(((dates >= exposed_start) & (dates <= exposed_end)).any())
         if overlaps_exposed and period_role != "exposed_report_only":
-            raise ValueError("the exposed 2026 interval must be labeled exposed_report_only")
+            raise ValueError("the configured exposed window must be labeled exposed_report_only")
         if period_role == "exposed_report_only" and not overlaps_exposed:
             raise ValueError(
-                "exposed_report_only requires overlap with the inspected 2026 interval"
+                "exposed_report_only requires overlap with the configured exposed window"
             )
 
     config_sha256 = _resolved_config_sha256(effective_cfg)

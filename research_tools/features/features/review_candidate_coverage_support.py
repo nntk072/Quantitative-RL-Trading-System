@@ -9,30 +9,15 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
+from artifacts.identity import file_sha256
+
 ROOT = Path(__file__).resolve().parents[3]
 PACKET = Path("evidence/research/trade_setup_opportunity_census")
 LOW_EPISODE_SUPPORT_CUTOFF = 10
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash. It is read in 1 MiB chunks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
@@ -171,11 +156,11 @@ def export(root: Path, packet: Path) -> None:
     provenance = {
         "schema": "qrl.candidate_support_review.v1",
         "generator_path": "scripts/research/analysis/features/review_candidate_coverage_support.py",
-        "generator_sha256": sha256(Path(__file__).resolve()),
+        "generator_sha256": file_sha256(Path(__file__).resolve()),
         "input_sha256": {
-            str(source_summary.relative_to(root)): sha256(source_summary),
-            str(source_month.relative_to(root)): sha256(source_month),
-            str(source_horizon.relative_to(root)): sha256(source_horizon),
+            str(source_summary.relative_to(root)): file_sha256(source_summary),
+            str(source_month.relative_to(root)): file_sha256(source_month),
+            str(source_horizon.relative_to(root)): file_sha256(source_horizon),
         },
         "support_rule": {
             "cutoff_episode_starts": LOW_EPISODE_SUPPORT_CUTOFF,
@@ -184,7 +169,7 @@ def export(root: Path, packet: Path) -> None:
         },
         "candidate_status_counts": counts,
         "outputs": {
-            name: {"sha256": sha256(packet / name), "rows": len(rows)}
+            name: {"sha256": file_sha256(packet / name), "rows": len(rows)}
             for name, rows in outputs.items()
         },
     }
@@ -208,7 +193,7 @@ def export(root: Path, packet: Path) -> None:
         path for path in packet.iterdir() if path.is_file() and path.name != "OUTPUT_SHA256SUMS"
     )
     (packet / "OUTPUT_SHA256SUMS").write_text(
-        "\n".join(f"{sha256(path)}  {path.name}" for path in checksum_files) + "\n",
+        "\n".join(f"{file_sha256(path)}  {path.name}" for path in checksum_files) + "\n",
         encoding="utf-8",
     )
     print(

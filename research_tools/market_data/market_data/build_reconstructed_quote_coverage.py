@@ -9,7 +9,6 @@ MT5 broker fills, tick-tape completeness or true simultaneous quote updates.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -18,6 +17,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from market_data.loading import build_tick_books
@@ -43,22 +43,6 @@ PROFILES = {
         "TickBook assumption, not a broker-equivalent execution claim."
     ),
 }
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash, read in 8 MiB blocks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def fixed_offset_minutes(index: pd.DatetimeIndex, timezone: str) -> int:
@@ -215,7 +199,7 @@ def _verify_checksums(packet: Path) -> None:
     """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, filename = line.split(maxsplit=1)
-        if sha256(packet / filename.strip()) != expected:
+        if file_sha256(packet / filename.strip()) != expected:
             raise ValueError(f"input evidence checksum mismatch: {packet / filename.strip()}")
 
 
@@ -269,7 +253,7 @@ def build_packets(
         path = source_root / str(name)
         relative = str(path.relative_to(ROOT))
         expected = strict_manifest["input_sha256"].get(relative)
-        if expected is None or sha256(path) != expected:
+        if expected is None or file_sha256(path) != expected:
             raise ValueError(f"configured raw file differs from strict packet: {relative}")
     strict_frame = pd.read_csv(strict_coverage / "minute_quote_coverage.csv", parse_dates=[0])
     strict_index = pd.DatetimeIndex(strict_frame.iloc[:, 0])
@@ -311,17 +295,17 @@ def build_packets(
             "status": "local_tickbook_sensitivity_not_authoritative_tape",
             "profile": profile,
             "coverage_rule": rule,
-            "reference_strict_coverage_manifest_sha256": sha256(strict_manifest_path),
-            "reference_strict_coverage_csv_sha256": sha256(
+            "reference_strict_coverage_manifest_sha256": file_sha256(strict_manifest_path),
+            "reference_strict_coverage_csv_sha256": file_sha256(
                 strict_coverage / "minute_quote_coverage.csv"
             ),
-            "proposal_manifest_sha256": sha256(proposal_manifest_path),
+            "proposal_manifest_sha256": file_sha256(proposal_manifest_path),
             "tickbook_sha256": book_digest,
             "source_commit": subprocess.check_output(
                 ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
             ).strip(),
             "source_sha256": {
-                str(Path(__file__).resolve().relative_to(ROOT)): sha256(Path(__file__))
+                str(Path(__file__).resolve().relative_to(ROOT)): file_sha256(Path(__file__))
             },
             "minute_rows": int(len(frame)),
             "strict_complete_minutes": int(frame["strict_raw_quote_complete"].sum()),
@@ -336,7 +320,7 @@ def build_packets(
                 (frame["source_tick_rows"] != frame["production_tickbook_rows"]).sum()
             ),
             "quote_complete_minutes": int(sensitivity_frame["quote_complete"].sum()),
-            "coverage_csv_sha256": sha256(csv_path),
+            "coverage_csv_sha256": file_sha256(csv_path),
         }
         manifest_path = out / "coverage_manifest.json"
         manifest_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
@@ -350,7 +334,7 @@ def build_packets(
         )
         artifacts = (csv_path, manifest_path, readme_path)
         (out / "OUTPUT_SHA256SUMS").write_text(
-            "".join(f"{sha256(item)}  {item.name}\n" for item in artifacts)
+            "".join(f"{file_sha256(item)}  {item.name}\n" for item in artifacts)
         )
         manifest_by_profile[profile] = summary
     return manifest_by_profile

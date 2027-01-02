@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
 from collections.abc import Iterator
@@ -18,6 +17,7 @@ for _candidate in Path(__file__).resolve().parents:
         sys.path.insert(0, str(_candidate))
         break
 
+from artifacts.identity import file_sha256  # noqa: E402
 from configuration.paths import repository_root  # noqa: E402
 
 ROOT = repository_root(__file__)
@@ -46,14 +46,6 @@ def _artifact_records(value: Any) -> Iterator[dict[str, Any]]:
     elif isinstance(value, list):
         for child in value:
             yield from _artifact_records(child)
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _experiment_run_id(record: dict[str, Any]) -> str | None:
@@ -237,7 +229,7 @@ def validate_result_manifest(
             if not path.is_file():
                 errors.append(f"artifact is missing or not a file: {relative}")
                 continue
-            actual = _sha256(path)
+            actual = file_sha256(path)
             if actual != artifact["sha256"]:
                 errors.append(f"artifact SHA-256 mismatch: {relative}")
 

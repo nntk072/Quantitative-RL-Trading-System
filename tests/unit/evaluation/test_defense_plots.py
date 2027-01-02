@@ -203,7 +203,7 @@ def test_pre_rl_pngs(tmp_path) -> None:
         index=bars.index,
     )
     plot_event_rates(feat, "2025-01-02", "2025-01-03", out_path=tmp_path / "er.png", dpi=72)
-    plot_ifvg_occupancy_monthly(feat, out_path=tmp_path / "occ.png", dpi=72)
+    plot_ifvg_occupancy_monthly(feat, "2025-01-03", out_path=tmp_path / "occ.png", dpi=72)
     plot_ifvg_event_study(bars, feat, "2025-12-31", horizon=5, out_path=tmp_path / "es.png", dpi=72)
     plot_pca_ifvg(feat, "2025-12-31", max_points=200, out_path=tmp_path / "pca.png", dpi=72)
     for name in ("er.png", "occ.png", "es.png", "pca.png"):

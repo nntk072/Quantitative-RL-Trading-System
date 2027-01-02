@@ -15,6 +15,7 @@ from typing import Any
 
 import yaml
 
+from artifacts.identity import file_sha256
 from artifacts.layout import ExperimentRunArtifactLayout
 from experiments.runs.summary_rendering import (
     _family_metadata,
@@ -25,6 +26,21 @@ from experiments.runs.summary_rendering import (
 from experiments.runs.summary_rendering import (
     render_markdown as render_markdown,  # noqa: F401 - retained as a public reporting helper
 )
+
+
+def _sha256(path: Path) -> str | None:
+    """Return the file's SHA-256 digest, or ``None`` when the file cannot be read.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        The lowercase hexadecimal digest, or ``None``.
+    """
+    try:
+        return file_sha256(path)
+    except OSError:
+        return None
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -41,25 +57,6 @@ def _read_json(path: Path) -> dict[str, Any] | None:
     except (OSError, json.JSONDecodeError):
         return None
     return value if isinstance(value, dict) else None
-
-
-def _sha256(path: Path) -> str | None:
-    """Return the SHA-256 hex digest of a file, streamed in 1 MiB chunks.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        The digest, or ``None`` when the file cannot be read.
-    """
-    digest = hashlib.sha256()
-    try:
-        with path.open("rb") as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                digest.update(chunk)
-    except OSError:
-        return None
-    return digest.hexdigest()
 
 
 def _run_dir(attempt_dir: Path, run_key: str) -> Path | None:

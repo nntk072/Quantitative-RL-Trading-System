@@ -12,6 +12,7 @@ from omegaconf import OmegaConf
 
 from training.configuration.research_protocol import (
     EXPECTED_TIMEFRAMES,
+    frozen_period,
     load_research_protocol,
 )
 
@@ -20,8 +21,20 @@ PAYLOAD_SCHEMA = "aalto.representation_paired_seed_metrics.v3"
 EXPECTED_SEEDS = (42, 43, 44, 45, 46, 47)
 LOCAL_TIMEZONE = "Europe/Helsinki"
 LOCAL_ZONE = ZoneInfo(LOCAL_TIMEZONE)
-DEVELOPMENT_PERIOD = ("2024-12-30T00:00:00+02:00", "2025-12-31T23:59:00+02:00")
-EXPOSED_PERIOD = ("2026-01-01T00:00:00+02:00", "2026-10-16T23:59:00+03:00")
+
+
+def representation_period(name: str) -> tuple[str, str]:
+    """Return the frozen representation-study ``(start, end_inclusive)`` for a period name.
+
+    Args:
+        name: ``development`` or ``exposed_report_only``.
+
+    Returns:
+        The interval declared in the frozen-period registry.
+    """
+    return frozen_period("representation_study", name)
+
+
 VALID_ECONOMIC_OUTCOMES = frozenset(
     {
         "completed_without_breach",
@@ -196,9 +209,13 @@ def validate_representation_study(study: Mapping[str, Any]) -> None:
         raise ValueError("representation study must use Europe/Helsinki local time")
     development = _mapping(periods.get("development"), "periods.development")
     exposed = _mapping(periods.get("exposed_report_only"), "periods.exposed_report_only")
-    if (development.get("start"), development.get("end_inclusive")) != DEVELOPMENT_PERIOD:
+    if (development.get("start"), development.get("end_inclusive")) != representation_period(
+        "development"
+    ):
         raise ValueError("development period differs from the registered interval")
-    if (exposed.get("start"), exposed.get("end_inclusive")) != EXPOSED_PERIOD:
+    if (exposed.get("start"), exposed.get("end_inclusive")) != representation_period(
+        "exposed_report_only"
+    ):
         raise ValueError("exposed report period differs from the registered interval")
     if exposed.get("selectable") is not False:
         raise ValueError("exposed report period must not be selectable")
@@ -225,11 +242,10 @@ def validate_representation_study(study: Mapping[str, Any]) -> None:
 
 
 __all__ = [
-    "DEVELOPMENT_PERIOD",
     "EQUAL_FIELDS",
     "EXPECTED_SEEDS",
     "EXPECTED_TIMEFRAMES",
-    "EXPOSED_PERIOD",
+    "representation_period",
     "LOCAL_ZONE",
     "LOCAL_TIMEZONE",
     "PAYLOAD_SCHEMA",

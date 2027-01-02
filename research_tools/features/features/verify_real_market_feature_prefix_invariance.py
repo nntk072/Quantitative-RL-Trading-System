@@ -30,6 +30,7 @@ from research_tools.features.features.build_feature_configuration_inventory impo
     load_profile_config,
 )
 
+from artifacts.identity import file_sha256
 from configuration import apply_overrides, load_config
 from configuration.paths import repository_root
 from features import (
@@ -59,23 +60,7 @@ DEFAULT_CUTOFFS = (
 )
 
 
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash; read in 8 MiB chunks so memory stays bounded.
-
-    Returns:
-        Lowercase SHA-256 hex digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-AUDIT_SCRIPT_SHA256 = sha256_file(Path(__file__).resolve())
+AUDIT_SCRIPT_SHA256 = file_sha256(Path(__file__).resolve())
 
 
 def resolve_inclusive_max_timestamp(value: str, index: pd.Index, timezone: str) -> pd.Timestamp:
@@ -724,7 +709,7 @@ def load_native_timeframes(
 @cache
 def _cached_input_sha256(path: str, _size: int, _mtime_ns: int) -> str:
     """Hash one configured input version once while profiles are grouped."""
-    return sha256_file(Path(path))
+    return file_sha256(Path(path))
 
 
 def configured_m1_input_hashes(cfg: Any) -> dict[str, str]:
@@ -1173,7 +1158,7 @@ def main() -> int:
         if schedule_path is not None and not schedule_path.is_absolute():
             schedule_path = ROOT / schedule_path
         schedule_hash = (
-            sha256_file(schedule_path)
+            file_sha256(schedule_path)
             if schedule_path is not None and schedule_path.is_file()
             else None
         )
@@ -1418,10 +1403,10 @@ def main() -> int:
         "profile_groups": group_results,
         **first_profile_data,
         "input_files": {
-            str(path.relative_to(ROOT)): sha256_file(path) for path in sorted(input_paths)
+            str(path.relative_to(ROOT)): file_sha256(path) for path in sorted(input_paths)
         },
         "source_hashes": {
-            str(path.relative_to(ROOT)): sha256_file(path) for path in feature_sources
+            str(path.relative_to(ROOT)): file_sha256(path) for path in feature_sources
         },
         "audit_script_sha256": AUDIT_SCRIPT_SHA256,
         "cutoffs": all_cutoffs,

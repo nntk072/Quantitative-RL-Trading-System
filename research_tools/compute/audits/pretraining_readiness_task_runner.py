@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 import shlex
 import subprocess
@@ -13,6 +12,7 @@ from pathlib import Path
 from research_tools.compute.audits.pretraining_readiness_plan import TaskSpec
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
@@ -36,22 +36,6 @@ class TaskResult:
     blocker: str | None
 
 
-def _sha256(path: Path) -> str:
-    """Hash one file using bounded memory.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _artifact_hashes(roots: tuple[str, ...]) -> dict[str, str]:
     """Hash declared output files and identify missing or empty roots.
 
@@ -65,7 +49,7 @@ def _artifact_hashes(roots: tuple[str, ...]) -> dict[str, str]:
     for raw_path in roots:
         path = Path(raw_path)
         if path.is_file():
-            hashes[str(path)] = _sha256(path)
+            hashes[str(path)] = file_sha256(path)
             continue
         if not path.is_dir():
             hashes[f"MISSING::{path}"] = ""
@@ -75,7 +59,7 @@ def _artifact_hashes(roots: tuple[str, ...]) -> dict[str, str]:
             hashes[f"EMPTY::{path}"] = ""
             continue
         for child in files:
-            hashes[str(child)] = _sha256(child)
+            hashes[str(child)] = file_sha256(child)
     return hashes
 
 
@@ -170,7 +154,7 @@ def run_task(task: TaskSpec, run_root: Path) -> TaskResult:
         return_code=return_code,
         elapsed_seconds=time.perf_counter() - started,
         log_path=str(log_path),
-        log_sha256=_sha256(log_path),
+        log_sha256=file_sha256(log_path),
         artifact_sha256=artifacts,
         blocker=blocker,
     )

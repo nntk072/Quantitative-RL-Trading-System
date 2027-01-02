@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
+from artifacts.identity import file_sha256
 from configuration.hashing import config_sha256
 from configuration.paths import repository_root
 from research_tools.studies.study_catalog import (
@@ -22,10 +23,6 @@ from research_tools.studies.study_catalog import (
 from research_tools.studies.study_inventory import build_repository_inventory
 
 
-def _file_sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def _source_sha256(root: Path, value: str) -> str:
     """Hash a declared file or directory, including stable relative names.
 
@@ -34,7 +31,7 @@ def _source_sha256(root: Path, value: str) -> str:
     """
     path = _repo_path(root, value, "source")
     if path.is_file():
-        return _file_sha256(path)
+        return file_sha256(path)
     if not path.is_dir():
         raise ValueError(f"source path is not a file or directory: {value}")
 
@@ -54,7 +51,7 @@ def _source_sha256(root: Path, value: str) -> str:
 
 
 def _config_identity(root: Path, values: list[str]) -> dict[str, str]:
-    return {value: _file_sha256(_repo_path(root, value, "config")) for value in values}
+    return {value: file_sha256(_repo_path(root, value, "config")) for value in values}
 
 
 def _migration_target_path(root: Path, row: dict[str, Any]) -> tuple[str, Path]:
@@ -103,7 +100,7 @@ def build_study_plan(
     master = _read_yaml(master_file)
     acceptance = _acceptance_rules(master)
     profile_root = _profile_root(repo, master_file, master["profile_dir"])
-    master_sha256 = _file_sha256(master_file)
+    master_sha256 = file_sha256(master_file)
     workflow = master.get("workflow", {})
     workflow_by_module = {
         module_id: section
@@ -112,7 +109,7 @@ def build_study_plan(
     }
     runtime_config = master.get("runtime", {}).get("config")
     runtime_config_sha256 = (
-        _file_sha256(_repo_path(repo, runtime_config, "runtime.config")) if runtime_config else None
+        file_sha256(_repo_path(repo, runtime_config, "runtime.config")) if runtime_config else None
     )
     migration_manifest_path = master.get("script_migrations")
     migration_rows: list[dict[str, Any]] = []
@@ -135,14 +132,14 @@ def build_study_plan(
         )
         config_hashes = _config_identity(repo, config_paths)
         profile_path = profile_root / f"{module_id}.yaml"
-        profile_sha256 = _file_sha256(profile_path)
+        profile_sha256 = file_sha256(profile_path)
         workflow_section = workflow_by_module.get(module_id)
         workflow_enabled = (
             workflow[workflow_section]["enabled"] if workflow_section is not None else True
         )
         module_enabled = bool(module_settings["enabled"] and workflow_enabled)
         module_targets = {
-            target: _file_sha256(path)
+            target: file_sha256(path)
             for row in migration_rows
             if row["owner_module"] == module_id
             for target, path in [_migration_target_path(repo, row)]
@@ -164,7 +161,7 @@ def build_study_plan(
                 or row["path"].startswith(f"{source_path.rstrip('/')}/")
                 for target, path in [_migration_target_path(repo, row)]
                 if path.is_file()
-                for digest in [_file_sha256(path)]
+                for digest in [file_sha256(path)]
             }
             arms = []
             arm_config_hashes: dict[str, str] = {}
@@ -231,7 +228,7 @@ def build_study_plan(
         "script_migrations": {
             "manifest_path": migration_manifest_path,
             "manifest_sha256": (
-                _file_sha256(_repo_path(repo, migration_manifest_path, "script_migrations"))
+                file_sha256(_repo_path(repo, migration_manifest_path, "script_migrations"))
                 if isinstance(migration_manifest_path, str)
                 else None
             ),

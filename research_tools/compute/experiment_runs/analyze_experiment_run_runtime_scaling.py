@@ -4,27 +4,12 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import statistics
 from pathlib import Path
 from typing import Any
 
-
-def file_sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``, read in 1 MiB chunks.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+from artifacts.identity import file_sha256
 
 
 def _read_json(path: Path) -> dict[str, Any]:

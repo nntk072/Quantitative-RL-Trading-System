@@ -29,6 +29,7 @@ import yaml
 from omegaconf import OmegaConf
 
 from artifacts.checkpoint_resume import build_checkpoint_identity
+from artifacts.identity import file_sha256
 from compute.slurm.worker_resources import available_resources, gpu_memory_inventory
 from configuration import load_config
 from experiments.runs.run_admission import validate_admission_receipt
@@ -59,22 +60,6 @@ FINAL_ADMISSION_GATES = {
     "post_freeze_readiness": "PASS",
     "clean_plan_dry_run": "PASS",
 }
-
-
-def _sha256(path: Path) -> str:
-    """Hash a file using bounded memory.
-
-    Args:
-        path: File path read or updated by this operation.
-
-    Returns:
-        The resulting text value.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _canonical_sha256(value: Any) -> str:
@@ -172,7 +157,7 @@ def _data_identities(root: Path) -> dict[str, dict[str, str]]:
         manifest = bundle / "manifest.json"
         if not manifest.is_file():
             raise ValueError(f"Plan 2 {arm} bundle manifest is missing: {manifest}")
-        digest = _sha256(manifest)
+        digest = file_sha256(manifest)
         if digest != record.get("manifest_sha256"):
             raise ValueError(f"Plan 2 {arm} bundle manifest hash differs from admission audit")
         identities[arm] = {
@@ -247,10 +232,10 @@ def _capacity_lock(
     ):
         raise ValueError("H04 measurements do not match the registered worker/GPU layout")
     for arm, config in configs.items():
-        if _sha256(config) != measured.get("config_hashes", {}).get(arm):
+        if file_sha256(config) != measured.get("config_hashes", {}).get(arm):
             raise ValueError(f"H05 config identity no longer matches {arm}")
     for relpath, expected in measured.get("hard_risk_source_sha256", {}).items():
-        if _sha256(root / relpath) != expected:
+        if file_sha256(root / relpath) != expected:
             raise ValueError(f"H05 source identity no longer matches {relpath}")
     calculation = lock.get("capacity_calculation", {})
     if calculation.get("passes_matrix_capacity_gate") is not True:
@@ -339,7 +324,7 @@ def _capacity_lock(
         qualification_disposition = "pending_registered_evaluation_window"
     return {
         "lock_path": str(path),
-        "lock_sha256": _sha256(path),
+        "lock_sha256": file_sha256(path),
         "full_wall_fps": full_wall_fps,
         "rate_reserve_factor": reserve_factor,
         "single_fit_hours_at_reserve": single_fit_hours,
@@ -437,7 +422,7 @@ def build_campaign_plan(
             raise ValueError(f"registered transition budget differs for {arm}: {steps}")
         arm_identities[arm] = {
             "config_path": str(config_path),
-            "config_sha256": _sha256(config_path),
+            "config_sha256": file_sha256(config_path),
             "resolved_config_sha256": resolved_sha,
             "architecture": str(cfg.agent.arch),
             **data[arm],
@@ -1309,7 +1294,7 @@ def _validate_resolved_config_snapshot(
         recorded_sha256 = str(manifest_config["sha256"])
     except (KeyError, OSError, TypeError, ValueError) as exc:
         return False, f"run manifest config snapshot identity is incomplete: {exc}"
-    if recorded_path != snapshot_path or _sha256(snapshot_path) != recorded_sha256:
+    if recorded_path != snapshot_path or file_sha256(snapshot_path) != recorded_sha256:
         return False, "resolved config snapshot path or file hash differs from its manifest"
     try:
         resolved_config = OmegaConf.to_container(OmegaConf.load(snapshot_path), resolve=True)
@@ -1358,7 +1343,7 @@ def _validate_work_output(
             expected_hash = manifest["checkpoint"]["sha256"]
         except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
             return False, f"seed manifest or checkpoint identity is incomplete: {exc}"
-        if not checkpoint.is_file() or _sha256(checkpoint) != expected_hash:
+        if not checkpoint.is_file() or file_sha256(checkpoint) != expected_hash:
             return False, "seed checkpoint is missing or its hash differs from the manifest"
         if not all(
             (output / name).is_file()
@@ -1432,7 +1417,7 @@ def _validate_work_output(
         expected_identity = {
             "schema_version": "walk-forward-progress-v1",
             "seed": int(unit["seed"]),
-            "run_manifest_sha256": _sha256(seed_manifest_path),
+            "run_manifest_sha256": file_sha256(seed_manifest_path),
             "wf_splits": int(campaign["walk_forward"]["splits"]),
             "purge_bars": int(campaign["walk_forward"]["purge_bars"]),
             "embargo_bars": int(campaign["walk_forward"]["embargo_bars"]),

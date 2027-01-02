@@ -11,9 +11,10 @@ import sys
 import zipfile
 from typing import Any
 
+from artifacts.identity import file_sha256
 from artifacts.layout import ExperimentRunArtifactLayout
 from experiments.runs.constants import ROOT
-from experiments.runs.source_snapshot import sha256_file, verify_experiment_run_source_snapshot
+from experiments.runs.source_snapshot import verify_experiment_run_source_snapshot
 from experiments.runs.state_store import read_manifest
 
 
@@ -152,7 +153,7 @@ def validate_initial_checkpoints(
         provenance_path = attempt_dir / "attempt_provenance.json"
         if not provenance_path.is_file():
             raise ValueError(f"source attempt provenance is missing for {key}")
-        provenance_sha = sha256_file(provenance_path)
+        provenance_sha = file_sha256(provenance_path)
         if provenance_sha != item.get("source_attempt_provenance_sha256"):
             raise ValueError(f"source attempt provenance hash mismatch for {key}")
         provenance = read_manifest(provenance_path)
@@ -191,7 +192,7 @@ def validate_initial_checkpoints(
             raise ValueError(f"source checkpoint exceeds its parent budget for {key}")
         if source_steps <= 0 or source_steps > target_steps:
             raise ValueError(f"source checkpoint step count is outside target budget for {key}")
-        checkpoint_sha = sha256_file(checkpoint)
+        checkpoint_sha = file_sha256(checkpoint)
         if checkpoint_sha != item.get("checkpoint_sha256") or not zipfile.is_zipfile(checkpoint):
             raise ValueError(f"source checkpoint is corrupt or hash-mismatched for {key}")
         with zipfile.ZipFile(checkpoint) as archive:
@@ -303,10 +304,10 @@ def build_initial_checkpoint_map(
                 "source_requested_timesteps": int(manifest.get("timesteps", 0)),
                 "source_experiment_run_fingerprint": fingerprint,
                 "source_attempt": attempt,
-                "source_attempt_provenance_sha256": sha256_file(provenance_path),
+                "source_attempt_provenance_sha256": file_sha256(provenance_path),
                 "source_num_timesteps": int(match.group(1)),
                 "checkpoint_path": str(checkpoint.resolve()),
-                "checkpoint_sha256": sha256_file(checkpoint),
+                "checkpoint_sha256": file_sha256(checkpoint),
             }
             previous = records.get(key)
             if (
@@ -345,11 +346,11 @@ def archive_initial_checkpoints(
         destination.parent.mkdir(parents=True, exist_ok=True)
         expected_sha = str(checkpoint["checkpoint_sha256"])
         if destination.is_file():
-            if sha256_file(destination) != expected_sha:
+            if file_sha256(destination) != expected_sha:
                 raise RuntimeError(f"archived bootstrap checkpoint changed for {key}")
         else:
             shutil.copy2(pathlib.Path(str(checkpoint["checkpoint_path"])), destination)
-            if sha256_file(destination) != expected_sha:
+            if file_sha256(destination) != expected_sha:
                 destination.unlink(missing_ok=True)
                 raise RuntimeError(f"bootstrap checkpoint copy failed verification for {key}")
         archived[key] = destination

@@ -8,7 +8,6 @@ alone are not enough to establish that the price values are identical.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -16,6 +15,7 @@ from typing import Any
 import pandas as pd
 from omegaconf import OmegaConf
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 from evaluation.reporting.run_manifest import dataframe_sha256
 from market_data.loading.bars import load_bars
@@ -25,14 +25,6 @@ from market_data.transforms.price_grid import configured_price_grid_increment, q
 from market_data.transforms.sessions import add_session_id, add_session_labels
 
 ROOT = repository_root(__file__)
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _partition_report(
@@ -84,7 +76,7 @@ def _partition_report(
         "matches_saved_run_frame": False,
     }
     if source_config_path is not None and source_config_path.is_file():
-        source_config_sha256_current = _sha256(source_config_path)
+        source_config_sha256_current = file_sha256(source_config_path)
         if source_config_sha256_current == source_config_sha256:
             cfg = OmegaConf.load(source_config_path)
             dataset = cfg.data.datasets.get(partition)
@@ -97,7 +89,7 @@ def _partition_report(
                     candidate = ROOT / candidate
                 if candidate.is_file():
                     raw_data_path = candidate.resolve().as_posix()
-                    raw_data_sha256 = _sha256(candidate)
+                    raw_data_sha256 = file_sha256(candidate)
                     try:
                         source_bars = load_bars(candidate)
                         source_bars = quantize_bar_prices(
@@ -172,7 +164,7 @@ def _partition_report(
         else "input_identity_mismatch",
         "historical_run_manifest": {
             "path": run_manifest_path.resolve().as_posix(),
-            "sha256": _sha256(run_manifest_path),
+            "sha256": file_sha256(run_manifest_path),
             "source_head": run_manifest.get("source", {}).get("head"),
             "runtime_versions": run_manifest.get("runtime", {}).get("versions", {}),
             "saved_frame_matches_reanalysis_manifest": run_frame_identity_matches_reanalysis,
@@ -185,8 +177,8 @@ def _partition_report(
             "columns": current_columns,
             "start": current_start,
             "end": current_end,
-            "parquet_sha256": _sha256(bars_path),
-            "cache_manifest_sha256": _sha256(cache_manifest_path),
+            "parquet_sha256": file_sha256(bars_path),
+            "cache_manifest_sha256": file_sha256(cache_manifest_path),
         },
         "source_raw_input": {
             "path": raw_data_path,
@@ -198,7 +190,7 @@ def _partition_report(
             "path": source_config_path.as_posix() if source_config_path else None,
             "expected_sha256": source_config_sha256,
             "current_sha256": (
-                _sha256(source_config_path)
+                file_sha256(source_config_path)
                 if source_config_path is not None and source_config_path.is_file()
                 else None
             ),
@@ -272,10 +264,10 @@ def audit_saved_equity_bar_identity(
             .resolve()
             .relative_to(Path(__file__).resolve().parents[3])
             .as_posix(),
-            "sha256": _sha256(Path(__file__).resolve()),
+            "sha256": file_sha256(Path(__file__).resolve()),
         },
         "reconstruction_sources": [
-            {"path": path, "sha256": _sha256(ROOT / path)} for path in reconstruction_sources
+            {"path": path, "sha256": file_sha256(ROOT / path)} for path in reconstruction_sources
         ],
         "partitions": partitions,
         "exact_source_rebuild_match_count": statuses.count("exact_source_rebuild_match"),

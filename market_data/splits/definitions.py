@@ -262,8 +262,8 @@ def split_chronological_intervals(
 def split_train_test(
     bars: pd.DataFrame,
     features: pd.DataFrame,
-    train_end: str = "2025-12-31",
-    test_start: str = "2026-01-01",
+    train_end: str,
+    test_start: str,
     train_start: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Split aligned bars + features into train (≤ *train_end*) and test (≥ *test_start*).
@@ -320,8 +320,8 @@ def split_train_test(
 
 def split_bars(
     bars: pd.DataFrame,
-    train_end: str = "2025-12-31",
-    test_start: str = "2026-01-01",
+    train_end: str,
+    test_start: str,
     train_start: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Split a single bar frame on the same date boundaries as ``split_train_test``.
@@ -392,24 +392,41 @@ def inclusive_date_exclusive_end(
 
 
 def get_split_config(cfg: Any) -> tuple[str, str]:
-    """Extract *train_end* / *test_start* from config with fallback defaults.
+    """Extract *train_end* / *test_start* from the run configuration.
 
     Args:
         cfg: Run configuration; ``data.split.train_end`` and ``data.split.test_start`` are read.
 
     Returns:
-        ``(train_end, test_start)`` as strings. A missing key falls back to ``"2025-12-31"`` and
-        ``"2026-01-01"`` respectively.
+        ``(train_end, test_start)`` as strings.
+
+    Raises:
+        AttributeError: If the configuration has no ``data.split`` section.
     """
-    try:
-        train_end = str(cfg.data.split.train_end)
-    except Exception:
-        train_end = "2025-12-31"
-    try:
-        test_start = str(cfg.data.split.test_start)
-    except Exception:
-        test_start = "2026-01-01"
-    return train_end, test_start
+    return str(cfg.data.split.train_end), str(cfg.data.split.test_start)
+
+
+def get_exposed_window_config(cfg: Any) -> tuple[str, str]:
+    """Return the inclusive exposed window ``(start, end)`` that is labeled report-only.
+
+    The window starts at ``data.split.validation_start`` when it is set, otherwise at
+    ``data.split.test_start``, and ends at ``data.split.test_end``. Rows inside it are already
+    inspected and must not be used for selection.
+
+    Args:
+        cfg: Run configuration; ``data.split`` must define ``test_start`` and ``test_end``.
+
+    Returns:
+        ``(start, end)`` as inclusive ``YYYY-MM-DD`` strings.
+
+    Raises:
+        AttributeError: If the configuration has no ``data.split`` section.
+    """
+    split = cfg.data.split
+    test_start = str(split.test_start)
+    validation_start = split.get("validation_start")
+    start = test_start if validation_start is None else min(str(validation_start), test_start)
+    return start, str(split.test_end)
 
 
 def get_train_start_config(cfg: Any) -> str | None:
@@ -426,6 +443,26 @@ def get_train_start_config(cfg: Any) -> str | None:
     except Exception:
         return None
     return str(value) if value is not None and str(value).strip() else None
+
+
+def get_training_window_config(cfg: Any) -> tuple[str, str]:
+    """Return the inclusive training window ``(first_date, last_date)`` from the configuration.
+
+    Args:
+        cfg: Run configuration; ``data.split.train_start`` and ``data.split.train_end`` are read.
+
+    Returns:
+        ``(first_date, last_date)`` as ``YYYY-MM-DD`` strings. Exclusive ends are derived with
+        ``inclusive_date_exclusive_end``.
+
+    Raises:
+        ValueError: If ``data.split.train_start`` is not set.
+    """
+    first = get_train_start_config(cfg)
+    if first is None:
+        raise ValueError("data.split.train_start must be set to name the training window")
+    train_end, _ = get_split_config(cfg)
+    return first, train_end
 
 
 def make_train_mask(

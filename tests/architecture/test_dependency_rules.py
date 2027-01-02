@@ -391,6 +391,9 @@ COMPOSITION_ROOT_BUDGETS = {
     # One-off cache-repair command: composes configuration, training variant
     # resolution, market ingestion, feature construction, and artifact hashing.
     "experiments/runs/baseline_cache_rebuild.py": 5,
+    # Cache-rebuild command: composes configuration, variant resolution, ingestion, features,
+    # and artifact hashing for the cache identity it writes.
+    "experiments/runs/named_cache_rebuild.py": 5,
 }
 
 

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -13,6 +12,8 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from artifacts.identity import file_sha256
 
 CHECKPOINT_RE = re.compile(r"ppo_ckpt_(\d+)_steps\.zip$")
 RAW_ARTIFACT_NAMES = {
@@ -36,19 +37,11 @@ RAW_ARTIFACT_NAMES = {
 }
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _artifact(path: Path, root: Path) -> dict[str, Any]:
     return {
         "path": path.relative_to(root).as_posix(),
         "size_bytes": path.stat().st_size,
-        "sha256": _sha256(path),
+        "sha256": file_sha256(path),
     }
 
 
@@ -127,7 +120,7 @@ def _attempt_record(experiment_run_dir: Path, key: str, number: int) -> dict[str
             try:
                 checkpoint_path.resolve().relative_to(experiment_run_dir.resolve())
                 checkpoint_is_verified = (
-                    checkpoint_path.is_file() and _sha256(checkpoint_path) == checkpoint_hash
+                    checkpoint_path.is_file() and file_sha256(checkpoint_path) == checkpoint_hash
                 )
             except (OSError, ValueError):
                 checkpoint_is_verified = False
@@ -267,7 +260,7 @@ def build_experiment_run_evidence_index(experiment_run_dir: Path) -> dict[str, A
         path = root / relative
         if not path.is_file():
             missing_sources.append(relative)
-        elif _sha256(path) != expected:
+        elif file_sha256(path) != expected:
             mismatched_sources.append(relative)
         else:
             verified_sources.append(relative)

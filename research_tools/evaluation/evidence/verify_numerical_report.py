@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import re
@@ -18,6 +17,7 @@ import numpy as np
 import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 from evaluation import calculate_metrics, evaluation_periods_per_year
 from evaluation.metrics.performance import METRIC_DEFINITION_VERSION
@@ -79,14 +79,6 @@ _PARITY_COMPARISONS = {
     "entry_state_diagnostics",
     "aggregate_metrics",
 }
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -1336,7 +1328,7 @@ def _backend_parity_audit_errors(
             errors.append(f"{label} backend parity source run differs from the numerical report")
         if source_attempt_path is not None and (
             report.get("attempt_provenance") != str(source_attempt_path.resolve())
-            or report.get("attempt_provenance_sha256") != _sha256(source_attempt_path)
+            or report.get("attempt_provenance_sha256") != file_sha256(source_attempt_path)
         ):
             errors.append(f"{label} backend parity attempt provenance differs from the source run")
         if source_attempt is not None and (
@@ -1459,7 +1451,7 @@ def _backend_parity_audit_errors(
             errors.append(f"duplicate {split_name} backend parity audit")
         else:
             seen_splits.add(split_name)
-        records.append({"path": str(report_path.resolve()), "sha256": _sha256(report_path)})
+        records.append({"path": str(report_path.resolve()), "sha256": file_sha256(report_path)})
 
     if seen_splits != {"train", "test"}:
         errors.append(
@@ -1507,7 +1499,7 @@ def verify_report_directory(
     report_config_hash = manifest.get("reanalysis_config_sha256")
     if not isinstance(report_config_hash, str) or not report_config_hash:
         errors.append("reanalysis manifest is missing reanalysis_config_sha256")
-    elif _sha256(config_path) != report_config_hash:
+    elif file_sha256(config_path) != report_config_hash:
         errors.append("reanalysis config SHA-256 does not match its manifest")
     if manifest.get("artifact_role") != "historical_reanalysis":
         errors.append("reanalysis manifest has the wrong artifact role")
@@ -1572,7 +1564,7 @@ def verify_report_directory(
         checkpoint = Path(checkpoint_value)
         if not checkpoint.is_file():
             errors.append(f"checkpoint is missing: {checkpoint}")
-        elif _sha256(checkpoint) != checkpoint_hash:
+        elif file_sha256(checkpoint) != checkpoint_hash:
             errors.append("checkpoint SHA-256 does not match reanalysis manifest")
     source_config_hash = manifest.get("source_config_sha256")
     source_run_value = manifest.get("source_run")
@@ -1583,7 +1575,7 @@ def verify_report_directory(
         source_config = source_run / "config.yaml"
         if not source_config.is_file():
             errors.append(f"source config is missing: {source_config}")
-        elif _sha256(source_config) != source_config_hash:
+        elif file_sha256(source_config) != source_config_hash:
             errors.append("source config SHA-256 does not match reanalysis manifest")
         else:
             try:

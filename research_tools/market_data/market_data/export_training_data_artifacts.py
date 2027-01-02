@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +23,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from artifacts.identity import file_sha256
+from configuration import load_config
 from evaluation.plotting.data.dataset_profile import (  # noqa: E402
     bar_quality_summary,
     log_returns_pct,
@@ -34,11 +35,10 @@ from evaluation.plotting.data.exploration import (  # noqa: E402
     plot_coverage_calendar,
     plot_session_profile,
 )
+from market_data.splits.definitions import get_training_window_config, inclusive_date_exclusive_end
 
 ROOT = Path(__file__).resolve().parents[3]
 TIMEFRAMES = ("M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1")
-TRAIN_START = pd.Timestamp("2024-12-30 00:00")
-TRAIN_END_EXCLUSIVE = pd.Timestamp("2026-01-01 00:00")
 CACHE_DIR = ROOT / "cache" / "train_test_2025_2026" / "training"
 COVERAGE_CSV = ROOT / "evidence" / "research" / "tick_quote_coverage" / "minute_quote_coverage.csv"
 COVERAGE_MANIFEST = (
@@ -48,13 +48,10 @@ IDENTITY_JSON = ROOT / "evidence" / "research" / "data_identity" / "raw_data_man
 OUT_DIR = ROOT / "evidence" / "research" / "data_artifacts_train2025"
 
 
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``, read in blocks."""
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+def training_window() -> tuple[pd.Timestamp, pd.Timestamp]:
+    """Return the configured training window as ``(start, end_exclusive)`` wall-clock times."""
+    first_date, last_date = get_training_window_config(load_config())
+    return pd.Timestamp(first_date), inclusive_date_exclusive_end(last_date, None)
 
 
 def assert_training_window(index: pd.DatetimeIndex, label: str) -> None:
@@ -65,7 +62,8 @@ def assert_training_window(index: pd.DatetimeIndex, label: str) -> None:
         index = index.tz_localize(
             None
         )  # compare source wall-clock labels, as the window is defined
-    if index.min() < TRAIN_START or index.max() >= TRAIN_END_EXCLUSIVE:
+    train_start, train_end_exclusive = training_window()
+    if index.min() < train_start or index.max() >= train_end_exclusive:
         raise SystemExit(
             f"{label}: rows outside the training window "
             f"({index.min()} .. {index.max()}); refusing to export"
@@ -188,7 +186,7 @@ def export_identity(out: Path) -> dict[str, Any]:
         writer.writerow(["path", "sha256"])
         for item in identity.get("files", []):
             writer.writerow([item["path"], item["sha256"]])
-    return {"files": len(identity.get("files", [])), "source_sha256": sha256(IDENTITY_JSON)}
+    return {"files": len(identity.get("files", [])), "source_sha256": file_sha256(IDENTITY_JSON)}
 
 
 def main() -> int:
@@ -205,22 +203,23 @@ def main() -> int:
     completeness = export_quote_completeness(out)
     identity = export_identity(out)
 
+    first_date, last_date = get_training_window_config(load_config())
     outputs = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "manifest.json")
     manifest = {
         "schema": "training-window data artifacts v1",
         "created_at_utc": datetime.now(UTC).isoformat(),
-        "training_window_source_clock": ["2024-12-30 00:00", "2025-12-31 23:59"],
+        "training_window_source_clock": [f"{first_date} 00:00", f"{last_date} 23:59"],
         "producer": "scripts/research/analysis/market_data/export_training_data_artifacts.py",
-        "producer_sha256": sha256(Path(__file__)),
+        "producer_sha256": file_sha256(Path(__file__)),
         "inputs": {
             "bar_caches": quality["inputs"],
-            "coverage_csv_sha256": sha256(COVERAGE_CSV),
-            "coverage_manifest_sha256": sha256(COVERAGE_MANIFEST),
+            "coverage_csv_sha256": file_sha256(COVERAGE_CSV),
+            "coverage_manifest_sha256": file_sha256(COVERAGE_MANIFEST),
             "identity_json_sha256": identity["source_sha256"],
         },
         "quote_completeness": completeness,
         "figures": figures,
-        "outputs": {str(p.relative_to(out)): sha256(p) for p in outputs},
+        "outputs": {str(p.relative_to(out)): file_sha256(p) for p in outputs},
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(f"wrote {len(outputs)} files to {out}")

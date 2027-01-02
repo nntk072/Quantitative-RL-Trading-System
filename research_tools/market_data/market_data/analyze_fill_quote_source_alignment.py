@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 from market_data.transforms.price_grid import quantize_prices
 
@@ -309,7 +310,7 @@ def apply_configured_price_grid(
         "increment": grid,
         "rounding": "nearest_half_away_from_zero",
         "configuration_path": None if config is None else str(config),
-        "configuration_sha256": None if config is None else _sha256(config),
+        "configuration_sha256": None if config is None else file_sha256(config),
         "order": "carry sides and validate quote pair, then quantize",
     }
     return result
@@ -988,7 +989,7 @@ def main() -> None:
             configuration_path=args.price_grid_config,
         )
         report["price_grid_postprocessor_path"] = str(tool_path.relative_to(ROOT))
-        report["price_grid_postprocessor_sha256"] = _sha256(tool_path)
+        report["price_grid_postprocessor_sha256"] = file_sha256(tool_path)
         write_json_atomic(args.out, report)
         print(
             json.dumps(
@@ -1023,9 +1024,9 @@ def main() -> None:
     report["event_ledger_paths"] = [str(path) for path in args.events_csv]
     report["tick_source_path"] = str(args.ticks_csv)
     report["analysis_tool_path"] = str(tool_path.relative_to(ROOT))
-    report["analysis_tool_sha256"] = _sha256(tool_path)
-    report["event_ledger_sha256"] = {str(path): _sha256(path) for path in args.events_csv}
-    report["tick_source_sha256"] = _sha256(args.ticks_csv)
+    report["analysis_tool_sha256"] = file_sha256(tool_path)
+    report["event_ledger_sha256"] = {str(path): file_sha256(path) for path in args.events_csv}
+    report["tick_source_sha256"] = file_sha256(args.ticks_csv)
     if args.price_grid_increment is not None:
         report = apply_configured_price_grid(
             report,
@@ -1043,16 +1044,6 @@ def main() -> None:
             sort_keys=True,
         )
     )
-
-
-def _sha256(path: Path) -> str:
-    import hashlib
-
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 if __name__ == "__main__":

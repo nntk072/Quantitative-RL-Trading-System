@@ -31,6 +31,7 @@ from research_tools.features.features.verify_real_market_feature_prefix_invarian
     load_inventory_profiles,
 )
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 from market_data.transforms.price_grid import configured_price_grid_increment
 
@@ -44,16 +45,8 @@ SOURCE_PATHS = (
 )
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _source_hashes() -> dict[str, str]:
-    return {str(path.relative_to(ROOT)): _sha256(path) for path in SOURCE_PATHS}
+    return {str(path.relative_to(ROOT)): file_sha256(path) for path in SOURCE_PATHS}
 
 
 def _config_value(cfg: Any, key: str, default: Any = None) -> Any:
@@ -72,7 +65,9 @@ def _observation_group_key(cfg: Any) -> str:
     if schedule_path is not None and not schedule_path.is_absolute():
         schedule_path = ROOT / schedule_path
     schedule_hash = (
-        _sha256(schedule_path) if schedule_path is not None and schedule_path.is_file() else None
+        file_sha256(schedule_path)
+        if schedule_path is not None and schedule_path.is_file()
+        else None
     )
     payload = {
         "feature_builder_key": feature_config_key(cfg),
@@ -292,14 +287,14 @@ def _run_group(
         "representative_profile": group["representative_profile"],
         "profile_ids": group["profile_ids"],
         "return_code": 0,
-        "log_sha256": _sha256(log_path),
+        "log_sha256": file_sha256(log_path),
         "profile_config_sha256": config_digest,
     }
     if summary_path.is_file():
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         result["summary"] = summary
-        result["summary_sha256"] = _sha256(summary_path)
-        result["column_warmup_sha256"] = _sha256(group_dir / "column_warmup.csv")
+        result["summary_sha256"] = file_sha256(summary_path)
+        result["column_warmup_sha256"] = file_sha256(group_dir / "column_warmup.csv")
     return result
 
 
@@ -485,7 +480,7 @@ def run_inventory(
     plan["errors"] = errors
     _write_json(output_dir / "run_plan.json", plan)
     checksum_lines = [
-        f"{_sha256(path)}  {path.relative_to(output_dir).as_posix()}"
+        f"{file_sha256(path)}  {path.relative_to(output_dir).as_posix()}"
         for path in sorted(output_dir.rglob("*"))
         if path.is_file() and path.name != "SHA256SUMS"
     ]

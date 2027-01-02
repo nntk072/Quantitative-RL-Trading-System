@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import ast
 import csv
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
@@ -2467,14 +2467,6 @@ REVIEWED_FUNCTION_METADATA.update(
 )
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _artifact_path(path: Path) -> str:
     resolved = path.resolve()
     try:
@@ -2892,8 +2884,8 @@ def _candidate_rows(
     }
     return (
         rows,
-        _sha256(candidate_summary),
-        _sha256(candidate_identity_summary),
+        file_sha256(candidate_summary),
+        file_sha256(candidate_identity_summary),
         totals,
     )
 
@@ -3008,7 +3000,7 @@ def write_matrix(census_dir: Path = DEFAULT_CENSUS_DIR) -> dict[str, Any]:
         writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    summary["matrix_sha256"] = _sha256(MATRIX_PATH)
+    summary["matrix_sha256"] = file_sha256(MATRIX_PATH)
     SUMMARY_PATH.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
 

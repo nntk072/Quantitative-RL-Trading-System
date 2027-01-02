@@ -16,8 +16,8 @@ Root-only work is valid; there is no minimum agent count.
   resources. Draw dependencies first; never delegate a blocked task.
 - Root-only work is the default when delegation does not shorten the critical
   path. Add one specialist for one useful independent result; add more only for
-  additional ready workstreams with disjoint ownership. Codex may run up to
-  four spawned workers plus the root; this is a ceiling, not a target.
+  additional ready workstreams with disjoint ownership. Codex's project
+  concurrency setting is a ceiling, not a target.
 - Never exceed the active host's actual agent-slot limit; project config cannot
   create runtime capacity.
 - The root is the only coordinator. Workers do not spawn workers by default.

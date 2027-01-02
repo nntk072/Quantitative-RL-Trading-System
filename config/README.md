@@ -18,6 +18,7 @@ their full values into prose.
 | `experiment_runs/` | Declarative run selections and operational run inputs |
 | `research/` | Research-specific settings kept separate from global defaults |
 | `studies/` | Master switches and module-owned study definitions for code checks and registered research questions |
+| `fomc_statement_dates.yaml` | Dated FOMC policy-statement days for the USD news calendar, with sources |
 
 ## Resolution rules
 

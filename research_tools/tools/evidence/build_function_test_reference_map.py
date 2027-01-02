@@ -11,12 +11,13 @@ from __future__ import annotations
 import argparse
 import ast
 import csv
-import hashlib
 import os
 import subprocess
 import tempfile
 from collections import defaultdict
 from pathlib import Path
+
+from artifacts.identity import file_sha256
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_OUTPUT_DIR = ROOT / "evidence/research/function_test_coverage"
@@ -33,14 +34,6 @@ EXCLUDED_DIRS = {
     "__pycache__",
     "_build",
 }
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _python_files(root: Path, *, tests: bool = False) -> list[Path]:
@@ -415,11 +408,11 @@ def build_rows(root: Path) -> list[dict[str, str]]:
             definitions = _qualified_definitions(tree)
         except (OSError, SyntaxError, UnicodeDecodeError):
             continue
-        source_hash = _sha256(source_path)
+        source_hash = file_sha256(source_path)
         for symbol, kind, line in definitions:
             references = set(test_references.get((module, symbol), set()))
             production_uses = set(production_references.get((module, symbol), set()))
-            hashes = [f"{test}={_sha256(root / test)}" for test in sorted(references)]
+            hashes = [f"{test}={file_sha256(root / test)}" for test in sorted(references)]
             visibility = (
                 "internal_by_name"
                 if any(part.startswith("_") for part in symbol.split("."))

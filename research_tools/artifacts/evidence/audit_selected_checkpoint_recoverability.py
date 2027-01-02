@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import time
@@ -12,28 +11,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
 DEFAULT_ARCHIVE_ROOT = ROOT / "outputs"
 EXPECTED_SCHEMA = "aalto.rq1_selected_pair_freeze.v1"
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``, read in 8 MiB chunks.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        Lowercase SHA-256 hex digest of the file bytes, read in 8 MiB chunks.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def stable_sha256(path: Path) -> str:
@@ -50,7 +34,7 @@ def stable_sha256(path: Path) -> str:
         RuntimeError: If the file's device, inode, size, or mtime changed while it was hashed.
     """
     before = path.stat()
-    digest = sha256(path)
+    digest = file_sha256(path)
     after = path.stat()
     stable_identity = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
     final_identity = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
@@ -168,10 +152,10 @@ def build_report(
         ),
         "inputs": {
             "freeze_path": str(freeze_path),
-            "freeze_sha256": sha256(freeze_path),
+            "freeze_sha256": file_sha256(freeze_path),
             "archive_root": str(archive_root),
             "audit_script_path": str(Path(__file__).resolve().relative_to(ROOT)),
-            "audit_script_sha256": sha256(Path(__file__).resolve()),
+            "audit_script_sha256": file_sha256(Path(__file__).resolve()),
         },
         "scope": {
             "archive_candidate_glob": "**/*.zip",

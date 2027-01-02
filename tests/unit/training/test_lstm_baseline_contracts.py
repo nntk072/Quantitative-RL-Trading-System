@@ -111,7 +111,11 @@ def _install_minimal_training_inputs(
     monkeypatch.setattr(lstm_baseline, "get_device", lambda: torch.device("cpu"))
     monkeypatch.setattr(lstm_baseline, "_load_csv", lambda *_args: bars)
     monkeypatch.setattr(
-        cast(Any, lstm_baseline).OmegaConf, "load", lambda _path: OmegaConf.create({})
+        cast(Any, lstm_baseline).OmegaConf,
+        "load",
+        lambda _path: OmegaConf.create(
+            {"data": {"split": {"train_end": "2025-12-31", "test_start": "2026-01-01"}}}
+        ),
     )
     monkeypatch.setattr(cast(Any, lstm_baseline).OmegaConf, "select", lambda *_args: None)
     monkeypatch.setattr(

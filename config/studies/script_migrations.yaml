@@ -1131,33 +1131,17 @@ scripts:
   - tests/unit/evaluation/test_trade_ideas_statistics.py
   - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
   migration_state: complete
-- path: scripts/research/analysis/trade_ideas/export_trade_idea_figures_test2026.py
+- path: scripts/research/analysis/trade_ideas/export_trade_idea_figures.py
   owner_module: evaluation
-  target: research_tools.evaluation.trade_ideas.export_trade_idea_figures_test2026
+  target: research_tools.evaluation.trade_ideas.export_trade_idea_figures
   entrypoint: cli
   tests:
   - tests/unit/evaluation/test_trade_ideas_statistics.py
   - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
   migration_state: complete
-- path: scripts/research/analysis/trade_ideas/export_trade_idea_figures_train2025.py
+- path: scripts/research/analysis/trade_ideas/export_trade_idea_period.py
   owner_module: evaluation
-  target: research_tools.evaluation.trade_ideas.export_trade_idea_figures_train2025
-  entrypoint: cli
-  tests:
-  - tests/unit/evaluation/test_trade_ideas_statistics.py
-  - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
-  migration_state: complete
-- path: scripts/research/analysis/trade_ideas/export_trade_idea_test2026.py
-  owner_module: evaluation
-  target: research_tools.evaluation.trade_ideas.export_trade_idea_test2026
-  entrypoint: cli
-  tests:
-  - tests/unit/evaluation/test_trade_ideas_statistics.py
-  - tests/unit/evaluation/test_trade_ideas_stop_geometry.py
-  migration_state: complete
-- path: scripts/research/analysis/trade_ideas/export_trade_idea_train2025.py
-  owner_module: evaluation
-  target: research_tools.evaluation.trade_ideas.export_trade_idea_train2025
+  target: research_tools.evaluation.trade_ideas.export_trade_idea_period
   entrypoint: cli
   tests:
   - tests/unit/evaluation/test_trade_ideas_statistics.py

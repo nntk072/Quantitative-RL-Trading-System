@@ -1,0 +1,18 @@
+# Frozen development and exposed intervals that the registered research protocols must declare.
+# The exposed report-only interval is never selectable. Changing an interval here is a protocol
+# change and must be reviewed together with the protocol file it validates.
+schema_version: frozen-research-periods-v1
+prospective_protocol:
+  development:
+    start: '2024-12-30'
+    end_inclusive: '2025-12-31'
+  exposed_report_only:
+    start: '2026-01-01'
+    end_inclusive: '2026-10-16'
+representation_study:
+  development:
+    start: '2024-12-30T00:00:00+02:00'
+    end_inclusive: '2025-12-31T23:59:00+02:00'
+  exposed_report_only:
+    start: '2026-01-01T00:00:00+02:00'
+    end_inclusive: '2026-10-16T23:59:00+03:00'

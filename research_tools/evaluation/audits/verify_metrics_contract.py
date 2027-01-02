@@ -9,9 +9,8 @@ import math
 from pathlib import Path
 from typing import Any
 
-from research_tools.training.audits.record_pretraining_scientific_gate import file_sha256
-
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from evaluation.metrics.performance import METRIC_DEFINITION_VERSION
 
 COUNT_FIELDS = (

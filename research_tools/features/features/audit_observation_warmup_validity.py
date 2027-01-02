@@ -28,7 +28,7 @@ from features.context.policy_market import attach_policy_market_context
 from features.pipeline.feature_matrix_builder import build_features
 from market_data.loading.market_data_ingestion import run_pipeline
 from market_data.loading.tick_book_pipeline import build_tick_books
-from market_data.splits.definitions import make_train_mask, split_bars
+from market_data.splits.definitions import make_train_mask
 from simulation.environment.observations.schema import split_obs_columns, timeframe_starts
 from simulation.environment.trading_environment_factory import scheduled_session_closes
 
@@ -74,7 +74,7 @@ def _load_training_inputs(cfg: Any) -> tuple[dict[str, dict[str, pd.DataFrame]],
     datasets = run_pipeline(cfg, datasets=["training"], end_inclusive=train_end)
     clipped = {
         symbol: {
-            timeframe: split_bars(frame, train_end=train_end)[0]
+            timeframe: frame[make_train_mask(pd.DatetimeIndex(frame.index), train_end)]
             for timeframe, frame in frames.items()
         }
         for symbol, frames in datasets.items()

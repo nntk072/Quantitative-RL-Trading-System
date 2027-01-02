@@ -203,10 +203,7 @@ evaluation:
     stop_rule: "swing"                  # swing | zone_edge | gap_candle
     ideas: ["po3", "order_block", "fvg_retest", "ifvg_retest", "ifvg_unretested"]
     timeframes: ["M1", "M3", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]
-    report_years: [2025, 2026]
-    periods:                            # wall-clock dates, end exclusive; the last period is the latest data
-      TRAIN: ["2025-01-02", "2026-01-01"]
-      TEST: ["2026-01-02", "2026-10-17"]
+    # Periods, report years, sample orders and evidence note: config/research/trade_idea_periods.yaml
     wall_clock_tz: "America/Chicago"    # period, day-close, entry-time and report dates; follows the session
     signal_skip_minutes: 10             # signals in the first N minutes of the session are not traded
     day_close: "15:00"                  # wall_clock_tz; a trade still open here exits at that bar's close
@@ -229,12 +226,6 @@ evaluation:
       min_cell_n: 200                   # trades per cell, at both cost levels
       stress_multiplier: 1.5            # mean net R must stay at or above 0 at this cost multiple
     context_bars: 15                    # M1 bars before entry and after exit in each order chart
-    sample_orders:                      # chosen by position in the list, not by result
-      per_year: 5
-      order_by_year:
-        "2025": ["M1", "M5", "M15", "M30", "H1"]
-        "2026": ["M3", "M10", "H4", "D1", "M1"]
-    evidence_note: "The latest period has been seen before: it describes, it proves nothing."
   # Per-entry-idea chart controls. Each idea can independently select source
   # timeframes and context overlays; overlapping ideas honor every enabled
   # block. `standard_deviation` is the Fib-like swing-retracement idea.

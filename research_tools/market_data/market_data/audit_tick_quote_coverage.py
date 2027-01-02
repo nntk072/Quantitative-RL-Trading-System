@@ -11,7 +11,6 @@ a finite, positive, non-crossed bid/ask pair.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -20,6 +19,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from market_data.loading.bars import iter_ticks_chunks, load_bars
@@ -28,14 +28,6 @@ ROOT = repository_root(__file__)
 DEFAULT_CONFIG = ROOT / "config/base/default.yaml"
 DEFAULT_OUTPUT = ROOT / "evidence/research/tick_quote_coverage"
 CHUNK_ROWS = 500_000
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _parse_wall_clock(frame: pd.DataFrame) -> pd.Series:
@@ -129,9 +121,9 @@ def build_coverage_audit(
     coverage_path = output_dir / "minute_quote_coverage.csv"
     frame.to_csv(coverage_path)
     source_files = {
-        str(m1_path.relative_to(ROOT)): _sha256(m1_path),
-        str(tick_path.relative_to(ROOT)): _sha256(tick_path),
-        str(config_path.resolve().relative_to(ROOT)): _sha256(config_path.resolve()),
+        str(m1_path.relative_to(ROOT)): file_sha256(m1_path),
+        str(tick_path.relative_to(ROOT)): file_sha256(tick_path),
+        str(config_path.resolve().relative_to(ROOT)): file_sha256(config_path.resolve()),
     }
     differences = frame[frame["source_tick_rows"] != frame["m1_tickvol"]]
     no_quote = frame[frame["valid_two_sided_quotes"] < frame["source_tick_rows"]]
@@ -174,7 +166,7 @@ def build_coverage_audit(
         "first_invalid_quote_minutes": [
             timestamp.isoformat() for timestamp in no_quote.head(20).index
         ],
-        "coverage_csv_sha256": _sha256(coverage_path),
+        "coverage_csv_sha256": file_sha256(coverage_path),
     }
     manifest_path = output_dir / "coverage_manifest.json"
     manifest_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -187,7 +179,7 @@ def build_coverage_audit(
     )
     outputs = (coverage_path, manifest_path, readme_path)
     (output_dir / "OUTPUT_SHA256SUMS").write_text(
-        "".join(f"{_sha256(path)}  {path.name}\n" for path in outputs), encoding="utf-8"
+        "".join(f"{file_sha256(path)}  {path.name}\n" for path in outputs), encoding="utf-8"
     )
     return summary
 

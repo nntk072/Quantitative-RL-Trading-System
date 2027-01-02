@@ -7,13 +7,14 @@ does not replay a policy, estimate an alternative exit, or infer causality.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+
+from artifacts.identity import file_sha256
 
 REQUIRED_COLUMNS = (
     "position_id",
@@ -34,14 +35,6 @@ METRIC_COLUMNS = (
     "mae_r_lower",
     "holding_seconds",
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _parse_named_path(value: str) -> tuple[str, Path]:
@@ -120,7 +113,7 @@ def summarize_arm(name: str, path: Path) -> tuple[dict[str, Any], list[dict[str,
 
     identity = {
         "source_path": str(path.resolve()),
-        "source_sha256": _sha256(path),
+        "source_sha256": file_sha256(path),
         "position_count": int(len(frame)),
         "exit_reasons": sorted(frame["exit_reason"].astype(str).unique().tolist()),
     }
@@ -171,7 +164,7 @@ def build_report(inputs: list[tuple[str, Path]]) -> tuple[dict[str, Any], pd.Dat
             "Realized net R and price-only MFE/MAE use different numerators."
         ),
         "analysis_tool_path": str(Path(__file__).resolve()),
-        "analysis_tool_sha256": _sha256(Path(__file__).resolve()),
+        "analysis_tool_sha256": file_sha256(Path(__file__).resolve()),
         "arms": identities,
     }
     return report, pd.DataFrame(rows)

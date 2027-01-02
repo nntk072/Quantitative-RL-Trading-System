@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import math
 from collections import Counter, defaultdict
@@ -12,6 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from statistics import median
 from typing import Any
+
+from artifacts.identity import file_sha256
 
 _CLOSE_TYPES = {
     "close",
@@ -21,14 +22,6 @@ _CLOSE_TYPES = {
     "tp_close",
     "tp_partial_close",
 }
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _timestamp(value: str | None) -> datetime | None:
@@ -911,7 +904,7 @@ def summarize_trade_lifecycle(run_dir: Path) -> dict[str, Any]:
         integrity_status = "incomplete"
 
     source_files = {
-        name: {"path": path.as_posix(), "sha256": _sha256(path), "bytes": path.stat().st_size}
+        name: {"path": path.as_posix(), "sha256": file_sha256(path), "bytes": path.stat().st_size}
         for name, path in paths.items()
     }
     for optional_name, optional_path in (
@@ -925,7 +918,7 @@ def summarize_trade_lifecycle(run_dir: Path) -> dict[str, Any]:
         if optional_path.is_file():
             source_files[optional_name] = {
                 "path": optional_path.as_posix(),
-                "sha256": _sha256(optional_path),
+                "sha256": file_sha256(optional_path),
                 "bytes": optional_path.stat().st_size,
             }
     source_manifest_path = run_dir.parent / "reanalysis_manifest.json"
@@ -934,7 +927,7 @@ def summarize_trade_lifecycle(run_dir: Path) -> dict[str, Any]:
         source_manifest = json.loads(source_manifest_path.read_text(encoding="utf-8"))
         source_files["reanalysis_manifest.json"] = {
             "path": source_manifest_path.as_posix(),
-            "sha256": _sha256(source_manifest_path),
+            "sha256": file_sha256(source_manifest_path),
             "bytes": source_manifest_path.stat().st_size,
         }
     available_columns = {
@@ -1125,9 +1118,9 @@ def write_report(run_dir: Path, output_dir: Path) -> dict[str, Any]:
             .resolve()
             .relative_to(Path(__file__).resolve().parents[3])
             .as_posix(),
-            "sha256": _sha256(Path(__file__).resolve()),
+            "sha256": file_sha256(Path(__file__).resolve()),
         },
-        "report_files": {path.name: _sha256(path) for path in (json_path, markdown_path)},
+        "report_files": {path.name: file_sha256(path) for path in (json_path, markdown_path)},
         "input_files": report["inputs"],
         "reproduction": (
             "python scripts/research/analysis/evaluation/summarize_policy_trade_lifecycle.py "

@@ -6,11 +6,12 @@ from __future__ import annotations
 import argparse
 import copy
 import csv
-import hashlib
 import json
 import os
 from pathlib import Path
 from typing import Any
+
+from artifacts.identity import file_sha256
 
 IDENTITY_FIELDS = (
     "artifact_role",
@@ -94,14 +95,6 @@ TRAIN_ONLY_REQUIRED_LEDGER_ARTIFACTS = frozenset(
         "payout_events",
     }
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _reconciliation_is_clean(report: Any) -> bool:
@@ -368,11 +361,11 @@ def compare_reanalyses(first_dir: Path, second_dir: Path) -> dict[str, Any]:
     if not first_config.is_file() or not second_config.is_file():
         errors.append("one or both reanalysis config snapshots are missing")
         config_hashes: dict[str, str | None] = {
-            "first": _sha256(first_config) if first_config.is_file() else None,
-            "second": _sha256(second_config) if second_config.is_file() else None,
+            "first": file_sha256(first_config) if first_config.is_file() else None,
+            "second": file_sha256(second_config) if second_config.is_file() else None,
         }
     else:
-        config_hashes = {"first": _sha256(first_config), "second": _sha256(second_config)}
+        config_hashes = {"first": file_sha256(first_config), "second": file_sha256(second_config)}
         if config_hashes["first"] != config_hashes["second"]:
             errors.append("reanalysis config snapshots differ")
         if first_manifest.get("reanalysis_config_sha256") != config_hashes["first"]:
@@ -389,14 +382,14 @@ def compare_reanalyses(first_dir: Path, second_dir: Path) -> dict[str, Any]:
             errors.append(f"{label} reanalysis lacks source config provenance")
         else:
             source_config = Path(source_run) / "config.yaml"
-            if not source_config.is_file() or _sha256(source_config) != source_config_hash:
+            if not source_config.is_file() or file_sha256(source_config) != source_config_hash:
                 errors.append(f"{label} source config does not match its recorded hash")
             errors.extend(_source_manifest_errors(label, Path(source_run), manifest))
         if not isinstance(checkpoint_path, str) or not isinstance(checkpoint_hash, str):
             errors.append(f"{label} reanalysis lacks checkpoint file provenance")
         else:
             checkpoint = Path(checkpoint_path)
-            if not checkpoint.is_file() or _sha256(checkpoint) != checkpoint_hash:
+            if not checkpoint.is_file() or file_sha256(checkpoint) != checkpoint_hash:
                 errors.append(f"{label} checkpoint does not match its recorded hash")
         if manifest.get("feature_cache_disposition") not in {
             "verified",
@@ -409,7 +402,10 @@ def compare_reanalyses(first_dir: Path, second_dir: Path) -> dict[str, Any]:
             errors.append(f"{label} evaluated feature cache provenance is missing")
         else:
             evaluated_cache = Path(evaluated_cache_path)
-            if not evaluated_cache.is_file() or _sha256(evaluated_cache) != evaluated_cache_hash:
+            if (
+                not evaluated_cache.is_file()
+                or file_sha256(evaluated_cache) != evaluated_cache_hash
+            ):
                 errors.append(f"{label} evaluated feature cache does not match its recorded hash")
         cache_path = manifest.get("source_feature_cache_replay_path")
         cache_hash = manifest.get("feature_cache_file_sha256")
@@ -418,7 +414,7 @@ def compare_reanalyses(first_dir: Path, second_dir: Path) -> dict[str, Any]:
                 errors.append(f"{label} source feature cache provenance is malformed")
             else:
                 cache_file = Path(cache_path)
-                if not cache_file.is_file() or _sha256(cache_file) != cache_hash:
+                if not cache_file.is_file() or file_sha256(cache_file) != cache_hash:
                     errors.append(f"{label} source feature cache does not match its recorded hash")
 
     artifacts: list[dict[str, Any]] = []
@@ -426,8 +422,8 @@ def compare_reanalyses(first_dir: Path, second_dir: Path) -> dict[str, Any]:
         for name in NUMERICAL_ARTIFACTS:
             first_path = first / split / name
             second_path = second / split / name
-            left_hash = _sha256(first_path) if first_path.is_file() else None
-            right_hash = _sha256(second_path) if second_path.is_file() else None
+            left_hash = file_sha256(first_path) if first_path.is_file() else None
+            right_hash = file_sha256(second_path) if second_path.is_file() else None
             same = left_hash is not None and left_hash == right_hash
             artifacts.append(
                 {
@@ -555,7 +551,7 @@ def _verify_train_only_artifact(directory: Path, metadata: Any) -> tuple[bool, d
         return False, {"valid": False, "reason": "artifact path escapes replay directory"}
     if not path.is_file():
         return False, {"valid": False, "reason": "artifact file is missing"}
-    actual_hash = _sha256(path)
+    actual_hash = file_sha256(path)
     with path.open(encoding="utf-8", newline="") as stream:
         actual_rows = max(0, sum(1 for _ in csv.reader(stream)) - 1)
     expected_hash = metadata.get("sha256")
@@ -581,7 +577,7 @@ def _verify_train_only_artifact(directory: Path, metadata: Any) -> tuple[bool, d
 def _cached_sha256(path: Path, cache: dict[Path, str]) -> str:
     resolved = path.resolve()
     if resolved not in cache:
-        cache[resolved] = _sha256(resolved)
+        cache[resolved] = file_sha256(resolved)
     return cache[resolved]
 
 

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any, cast
@@ -14,6 +13,7 @@ import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from configuration import load_config
 from configuration.paths import repository_root
 from market_data.loading.bars import load_bars
@@ -36,22 +36,6 @@ RULES = {
 }
 OHLCV_COLUMNS = ("open", "high", "low", "close", "tickvol", "vol")
 DEFAULT_OUTPUT = ROOT / "evidence/research/market_data_quality/configured_timeframe_parity.json"
-
-
-def sha256_file(path: Path) -> str:
-    """Hash one input file in bounded memory.
-
-    Args:
-        path: File to hash, read in 8 MiB chunks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def compare_bar_frames(
@@ -432,7 +416,7 @@ def audit_dataset(
                 "source_paths": {
                     key: value.relative_to(root).as_posix() for key, value in source_paths.items()
                 },
-                "source_sha256": {key: sha256_file(value) for key, value in source_paths.items()},
+                "source_sha256": {key: file_sha256(value) for key, value in source_paths.items()},
                 "m1_rows": int(len(m1)),
                 "m1_first_timestamp": pd.Timestamp(m1.index[0]).isoformat(),
                 "m1_last_timestamp": pd.Timestamp(m1.index[-1]).isoformat(),
@@ -516,9 +500,9 @@ def build_report(
         "schema_version": 1,
         "audit_id": "configured_timeframe_parity",
         "config_path": display_config_path,
-        "config_sha256": sha256_file(selected_config),
+        "config_sha256": file_sha256(selected_config),
         "audit_script_path": script_path.relative_to(root).as_posix(),
-        "audit_script_sha256": sha256_file(script_path),
+        "audit_script_sha256": file_sha256(script_path),
         "timestamp_clock_model": str(cfg.data.timestamp_clock),
         "data_timezone_carrier": str(cfg.data.tz),
         "bar_timestamp_convention": str(cfg.data.bar_timestamp_convention),
@@ -528,7 +512,7 @@ def build_report(
             else None
         ),
         "session_schedule_sha256": (
-            sha256_file(schedule_path.resolve())
+            file_sha256(schedule_path.resolve())
             if schedule_path is not None and schedule_path.is_file()
             else None
         ),

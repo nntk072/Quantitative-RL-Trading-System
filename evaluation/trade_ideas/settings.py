@@ -1,22 +1,25 @@
 """Settings and shared inputs of the trade-idea report.
 
-Every value is read from ``evaluation.trade_idea_report`` plus the session, cost and risk blocks of the
-resolved config. The defaults in ``config/base/default.yaml`` supply every value.
+Report values come from ``evaluation.trade_idea_report`` and the session block of the resolved config.
+The study's periods, exposed period, report years, sample orders and evidence note come from a
+registered study file (``TradeIdeaStudy.from_yaml``), so a new study adds a file instead of editing the config.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 
 from market_data.loading.market_data_ingestion import run_pipeline
 
 STOP_RULES = ("swing", "zone_edge", "gap_candle")
+STUDY_SCHEMA = "trade-idea-periods-v1"
 
 
 def wall_clock(index: pd.DatetimeIndex, tz: str) -> pd.DatetimeIndex:
@@ -46,6 +49,88 @@ def hhmm(text: str) -> int:
 
 
 @dataclass(frozen=True)
+class TradeIdeaStudy:
+    """Registered study inputs: the periods, the exposed period and the report layout that reads them."""
+
+    periods: dict[str, tuple[pd.Timestamp, pd.Timestamp]]
+    exposed_period: str
+    report_years: tuple[int, ...]
+    sample_per_year: int
+    sample_order: dict[int, tuple[str, ...]]
+    evidence_note: str
+
+    @classmethod
+    def from_yaml(cls, path: Path, period: str | None = None) -> TradeIdeaStudy:
+        """Read and validate a registered study file, optionally narrowed to one period.
+
+        Args:
+            path: Study YAML with ``schema_version: trade-idea-periods-v1``.
+            period: Name of the only period to keep; ``None`` keeps every period.
+
+        Returns:
+            The study, or the study narrowed to ``period``.
+
+        Raises:
+            ValueError: If the schema, a period, the exposed period or the report years are invalid.
+        """
+        raw = cast(dict[str, Any], OmegaConf.to_container(OmegaConf.load(path), resolve=True))
+        if raw.get("schema_version") != STUDY_SCHEMA:
+            raise ValueError(f"{path}: schema_version must be {STUDY_SCHEMA!r}")
+        periods = {
+            str(name): (pd.Timestamp(str(lo)), pd.Timestamp(str(hi)))
+            for name, (lo, hi) in raw["periods"].items()
+        }
+        for name, (lo, hi) in periods.items():
+            if hi <= lo:
+                raise ValueError(f"{path}: period {name} must end after it starts")
+        if str(raw["exposed_period"]) not in periods:
+            raise ValueError(f"{path}: exposed_period must name one of {sorted(periods)}")
+        if not raw["report_years"]:
+            raise ValueError(f"{path}: report_years must name at least one year")
+        orders = raw["sample_orders"]
+        study = cls(
+            periods=periods,
+            exposed_period=str(raw["exposed_period"]),
+            report_years=tuple(int(year) for year in raw["report_years"]),
+            sample_per_year=int(orders["per_year"]),
+            sample_order={
+                int(year): tuple(str(tf) for tf in tfs)
+                for year, tfs in orders["order_by_year"].items()
+            },
+            evidence_note=str(raw["evidence_note"]),
+        )
+        return study if period is None else study.restricted_to(period)
+
+    def restricted_to(self, name: str) -> TradeIdeaStudy:
+        """This study with only period ``name``; its report years and sample orders follow that period.
+
+        Args:
+            name: Period to keep.
+
+        Returns:
+            The narrowed study. ``exposed_period`` and ``evidence_note`` are unchanged.
+
+        Raises:
+            ValueError: If ``name`` is not a period of this study, or no report year falls in it.
+        """
+        if name not in self.periods:
+            raise ValueError(
+                f"period {name!r} is not in the study; it defines {sorted(self.periods)}"
+            )
+        lo, hi = self.periods[name]
+        spanned = set(range(lo.year, (hi - pd.Timedelta(days=1)).year + 1))
+        years = tuple(year for year in self.report_years if year in spanned)
+        if not years:
+            raise ValueError(f"period {name} spans none of the report years {self.report_years}")
+        return replace(
+            self,
+            periods={name: (lo, hi)},
+            report_years=years,
+            sample_order={year: tfs for year, tfs in self.sample_order.items() if year in years},
+        )
+
+
+@dataclass(frozen=True)
 class TradeIdeaSettings:
     """Trade-idea report settings, read from the resolved configuration."""
 
@@ -54,6 +139,7 @@ class TradeIdeaSettings:
     timeframes: tuple[str, ...]
     report_years: tuple[int, ...]
     periods: dict[str, tuple[pd.Timestamp, pd.Timestamp]]
+    exposed_period: str
     wall_clock_tz: str
     session_tz: str
     session_start: str
@@ -76,14 +162,15 @@ class TradeIdeaSettings:
     evidence_note: str
 
     @classmethod
-    def from_config(cls, cfg: DictConfig) -> TradeIdeaSettings:
-        """Build the settings from the resolved configuration.
+    def from_config(cls, cfg: DictConfig, study: TradeIdeaStudy) -> TradeIdeaSettings:
+        """Build the settings from the resolved configuration and the registered study.
 
         Args:
             cfg: Resolved configuration with an ``evaluation.trade_idea_report`` section.
+            study: Registered study inputs, already narrowed when the run covers one period.
 
         Returns:
-            The settings built from the configuration.
+            The settings built from the configuration and the study.
 
         Raises:
             ValueError: If ``stop_rule`` is not a supported rule.
@@ -91,18 +178,13 @@ class TradeIdeaSettings:
         section = cfg.evaluation.trade_idea_report
         if str(section.stop_rule) not in STOP_RULES:
             raise ValueError(f"evaluation.trade_idea_report.stop_rule must be one of {STOP_RULES}")
-        periods = {
-            str(name): (pd.Timestamp(str(lo)), pd.Timestamp(str(hi)))
-            for name, (lo, hi) in section.periods.items()
-        }
-        if not periods:
-            raise ValueError("evaluation.trade_idea_report.periods must name at least one period")
         return cls(
             stop_rule=str(section.stop_rule),
             ideas=tuple(str(x) for x in section.ideas),
             timeframes=tuple(str(x) for x in section.timeframes),
-            report_years=tuple(int(x) for x in section.report_years),
-            periods=periods,
+            report_years=study.report_years,
+            periods=study.periods,
+            exposed_period=study.exposed_period,
             wall_clock_tz=str(section.wall_clock_tz),
             session_tz=str(cfg.session.tz),
             session_start=str(cfg.session.start),
@@ -126,12 +208,9 @@ class TradeIdeaSettings:
                 int(section.after_loss_windows_minutes[1]),
             ),
             chart_overlays_off=tuple(str(x) for x in section.chart_overlays_off),
-            sample_per_year=int(section.sample_orders.per_year),
-            sample_order={
-                int(year): tuple(str(tf) for tf in tfs)
-                for year, tfs in section.sample_orders.order_by_year.items()
-            },
-            evidence_note=str(section.evidence_note),
+            sample_per_year=study.sample_per_year,
+            sample_order=study.sample_order,
+            evidence_note=study.evidence_note,
         )
 
     @property
@@ -178,6 +257,40 @@ class TradeIdeaSettings:
         for name in self.periods:
             mask |= self.in_period(wall, name)
         return mask
+
+    def period_slug(self, name: str) -> str:
+        """Folder and file stem of a period: its lower-case name and the year it starts in.
+
+        Args:
+            name: Period name.
+
+        Returns:
+            For example ``test2026`` for a TEST period that starts in 2026.
+        """
+        return f"{name.lower()}{self.periods[name][0].year}"
+
+    def period_label(self, name: str) -> str:
+        """Plain-language name of a period with its dates; the config's end date is exclusive.
+
+        Args:
+            name: Period name.
+
+        Returns:
+            Name and inclusive dates, for example ``test period, 2026-01-02 to 2026-10-16``.
+        """
+        lo, hi = self.periods[name]
+        return f"{name.lower()} period, {lo:%Y-%m-%d} to {hi - pd.Timedelta(days=1):%Y-%m-%d}"
+
+    def period_note(self, name: str) -> str | None:
+        """Evidence note for the exposed period, and no note for the others.
+
+        Args:
+            name: Period name.
+
+        Returns:
+            ``evidence_note`` when ``name`` is the exposed period, otherwise ``None``.
+        """
+        return self.evidence_note if name == self.exposed_period else None
 
 
 def load_m1_bars(cfg: DictConfig, settings: TradeIdeaSettings) -> pd.DataFrame:

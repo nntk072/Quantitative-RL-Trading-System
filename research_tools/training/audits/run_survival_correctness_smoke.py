@@ -24,6 +24,7 @@ from artifacts.checkpoint_resume import (
     validate_checkpoint_receipt,
     write_checkpoint_receipt,
 )
+from artifacts.identity import file_sha256
 from configuration import load_config
 from configuration.paths import repository_root
 from decisioning.observations import OBSERVATION_SCHEMA_V2
@@ -358,7 +359,7 @@ def run_smoke(config_path: Path, output_dir: Path, *, require_cuda: bool = False
         campaign_id="plan2-h07-cuda-continuation-smoke",
         arm="q0_canonical",
         source_commit=source_sha,
-        config_sha256=_sha256(config_path),
+        config_sha256=file_sha256(config_path),
         data_manifest_sha256=synthetic_manifest_sha256,
         phase="train_seed",
         seed=42,
@@ -433,7 +434,7 @@ def run_smoke(config_path: Path, output_dir: Path, *, require_cuda: bool = False
         "schema_version": "survival-correctness-smoke-v1",
         "source_commit": source_sha,
         "config_path": str(config_path.resolve()),
-        "config_sha256": _sha256(config_path),
+        "config_sha256": file_sha256(config_path),
         "claim_scope": "synthetic implementation correctness only",
         "economic_result": False,
         "selection_allowed": False,
@@ -449,7 +450,7 @@ def run_smoke(config_path: Path, output_dir: Path, *, require_cuda: bool = False
         "trade_setup_schema": schema,
         "bounded_ppo_steps": 256,
         "finite_policy_gradient_loss": policy_loss,
-        "checkpoint_sha256": _sha256(checkpoint),
+        "checkpoint_sha256": file_sha256(checkpoint),
         "checkpoint_reload_action_parity": True,
         "checkpoint_receipt_sha256": str(initial_receipt["checkpoint_sha256"]),
         "synthetic_data_manifest_sha256": synthetic_manifest_sha256,
@@ -479,16 +480,6 @@ def run_smoke(config_path: Path, output_dir: Path, *, require_cuda: bool = False
         OmegaConf.to_yaml(cfg, resolve=True), encoding="utf-8"
     )
     return output
-
-
-def _sha256(path: Path) -> str:
-    import hashlib
-
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def main() -> int:

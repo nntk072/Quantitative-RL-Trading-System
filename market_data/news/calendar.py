@@ -21,6 +21,10 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import yaml
+
+from configuration.reference_files import read_reference_text
+
 ET = ZoneInfo("America/New_York")
 
 # Headline releases only, matched on anchored patterns. Regional, state, county and
@@ -34,25 +38,9 @@ _KEEP_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("PCE", re.compile(r"^Personal Income and Outlays")),
 )
 
-FOMC_STATEMENT_DATES: tuple[date, ...] = (
-    date(2025, 1, 29),
-    date(2025, 3, 19),
-    date(2025, 5, 7),
-    date(2025, 6, 18),
-    date(2025, 7, 30),
-    date(2025, 9, 17),
-    date(2025, 10, 29),
-    date(2025, 12, 10),
-    date(2026, 1, 28),
-    date(2026, 3, 18),
-    date(2026, 4, 29),
-    date(2026, 6, 17),
-    date(2026, 7, 29),
-    date(2026, 9, 16),
-    date(2026, 10, 28),
-    date(2026, 12, 9),
-)
 FOMC_SOURCE = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+FOMC_DATES_SCHEMA = "fomc-statement-dates-v1"
+FOMC_DATES_REPO_PATH = "config/fomc_statement_dates.yaml"
 FOMC_STATEMENT_TIME = "14:00"
 
 
@@ -195,18 +183,52 @@ def events_from_ics(path: Path, source: str) -> list[CalendarEvent]:
     return rows
 
 
-def fomc_events(statement_time: str = FOMC_STATEMENT_TIME) -> list[CalendarEvent]:
+def load_fomc_statement_dates(path: Path | None = None) -> tuple[date, ...]:
+    """Read the FOMC statement dates from the registered reference file.
+
+    Args:
+        path: YAML file with ``schema_version`` and a strictly increasing ``statement_dates`` list.
+
+    Returns:
+        Statement dates in calendar order.
+
+    Raises:
+        ValueError: If the schema version is wrong or the dates are not strictly increasing.
+    """
+    text = (
+        path.read_text(encoding="utf-8")
+        if path is not None
+        else read_reference_text(
+            FOMC_DATES_REPO_PATH, "market_data.news", "fomc_statement_dates.yaml"
+        )
+    )
+    source = str(path) if path is not None else FOMC_DATES_REPO_PATH
+    payload = yaml.safe_load(text)
+    if not isinstance(payload, dict) or payload.get("schema_version") != FOMC_DATES_SCHEMA:
+        raise ValueError(f"{source} must declare schema_version {FOMC_DATES_SCHEMA}")
+    dates = tuple(date.fromisoformat(str(value)) for value in payload["statement_dates"])
+    if any(later <= earlier for earlier, later in zip(dates, dates[1:], strict=False)):
+        raise ValueError(f"{source} statement_dates must be strictly increasing")
+    return dates
+
+
+def fomc_events(
+    statement_time: str = FOMC_STATEMENT_TIME,
+    statement_dates: Iterable[date] | None = None,
+) -> list[CalendarEvent]:
     """FOMC statement rows at ``statement_time`` ET, marked by their assumed time in the summary.
 
     Args:
         statement_time: Assumed statement time as ``HH:MM`` in America/New_York.
+        statement_dates: Statement dates to use; the registered reference file when omitted.
 
     Returns:
         One calendar event per FOMC statement date.
     """
     hour, minute = (int(part) for part in statement_time.split(":"))
+    dates = load_fomc_statement_dates() if statement_dates is None else tuple(statement_dates)
     rows: list[CalendarEvent] = []
-    for day in FOMC_STATEMENT_DATES:
+    for day in dates:
         local = datetime(day.year, day.month, day.day, hour, minute, tzinfo=ET)
         rows.append(
             CalendarEvent(

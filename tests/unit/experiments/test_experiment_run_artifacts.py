@@ -200,7 +200,7 @@ def test_experiment_run_source_snapshot_archives_and_verifies_exact_hashed_files
     source = source_dir / "trainer.py"
     source.write_text("value = 1\n", encoding="utf-8")
     sources = [source]
-    expected_hashes = {"quant_rl/trainer.py": controller.sha256_file(source)}
+    expected_hashes = {"quant_rl/trainer.py": controller.file_sha256(source)}
     archive_path = tmp_path / "experiment_run" / "source_snapshot.zip"
 
     record = controller.write_experiment_run_source_snapshot(
@@ -895,7 +895,7 @@ def test_archived_bootstrap_checkpoint_rejects_changed_lineage_copy(tmp_path: Pa
     checkpoint = {
         "variant__seed7": {
             "checkpoint_path": str(source),
-            "checkpoint_sha256": controller.sha256_file(source),
+            "checkpoint_sha256": controller.file_sha256(source),
         }
     }
 

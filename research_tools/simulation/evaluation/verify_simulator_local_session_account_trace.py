@@ -11,7 +11,6 @@ trace runner's ``trace_passed`` field.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 from datetime import UTC, datetime
@@ -19,26 +18,11 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
 PACKET_DIR = Path("evidence/research/simulator_execution_parity/local_session_account_transition")
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        Lowercase SHA-256 hex digest of the file bytes, read in 1 MiB chunks.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _source_code_path_for_hash(relative_path: str) -> Path:
@@ -545,12 +529,12 @@ def verify(report_path: Path, input_hashes: dict[str, str]) -> dict[str, Any]:
         path_field = "input_bars" if field == "input_bars_sha256" else "input_ticks"
         input_path = ROOT / report[path_field]
         checks[f"{path_field}_current_bytes_match"] = (
-            sha256(input_path) == report[field] == verified_hash
+            file_sha256(input_path) == report[field] == verified_hash
         )
     code_hash_checks = {}
     for relative_path, recorded_hash in report["code_sha256"].items():
         source_path = _source_code_path_for_hash(relative_path)
-        matches = sha256(source_path) == recorded_hash
+        matches = file_sha256(source_path) == recorded_hash
         code_hash_checks[relative_path] = matches
         checks[f"source_hash_{relative_path}"] = matches
 
@@ -573,7 +557,7 @@ def verify(report_path: Path, input_hashes: dict[str, str]) -> dict[str, Any]:
         "schema_version": 1,
         "source_report": str(report_path.relative_to(ROOT)),
         "independent_verifier": str(Path(__file__).resolve().relative_to(ROOT)),
-        "independent_verifier_sha256": sha256(Path(__file__).resolve()),
+        "independent_verifier_sha256": file_sha256(Path(__file__).resolve()),
         "independent_verification_passed": all(checks.values()),
         "simulator_parity_passed": simulator_parity,
         "checks": checks,
@@ -596,7 +580,7 @@ def main() -> None:
         input_paths[report["input_bars_sha256"]] = ROOT / report["input_bars"]
         if report.get("input_ticks"):
             input_paths[report["input_ticks_sha256"]] = ROOT / report["input_ticks"]
-    input_hashes_by_path = {path: sha256(path) for path in input_paths.values()}
+    input_hashes_by_path = {path: file_sha256(path) for path in input_paths.values()}
     outputs = []
     for report_path in args.reports:
         report = json.loads(report_path.read_text(encoding="utf-8"))

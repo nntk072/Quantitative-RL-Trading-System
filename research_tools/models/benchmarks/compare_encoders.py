@@ -44,8 +44,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--algo", default="ppo", choices=["ppo", "sac"])
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--train-end", default="2025-12-31", help="Last in-sample date")
-    parser.add_argument("--test-start", default="2026-01-01", help="First out-of-sample date")
+    parser.add_argument("--train-end", help="Last in-sample date; set explicitly, no default")
+    parser.add_argument("--test-start", help="First out-of-sample date; set explicitly, no default")
     parser.add_argument("--out", default="outputs/benchmarks/encoder_comparison.json")
     return parser.parse_args()
 

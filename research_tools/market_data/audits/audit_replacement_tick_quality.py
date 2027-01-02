@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import platform
 import subprocess
@@ -21,6 +20,7 @@ from research_tools.market_data.market_data.quote_quality_scans import (
     scan_tick_file,
 )
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
@@ -35,22 +35,6 @@ DEFAULT_REPORT = (
     ROOT
     / "outputs/research_audits/replacement_data_20261017/replacement_tick_quality_20261018.json"
 )
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash. It is read in 8 MiB blocks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes (``str``).
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def build_report() -> dict[str, Any]:
@@ -109,7 +93,7 @@ def build_report() -> dict[str, Any]:
         tick_result = scan_tick_file(tick_path, expected_tick_hash)
         observed_quote_minutes = tick_result.pop("_observed_m1_minutes")
         m1_minutes = load_m1_minutes(m1_path)
-        actual_m1_hash = sha256(m1_path)
+        actual_m1_hash = file_sha256(m1_path)
         if actual_m1_hash != expected_m1_hash:
             raise RuntimeError(f"M1 source hash changed since coverage audit: {symbol}")
         if tick_result["sha256"] != expected_tick_hash:
@@ -177,7 +161,7 @@ def build_report() -> dict[str, Any]:
         ).strip(),
         "configuration": {
             "path": CONFIG_PATH.relative_to(ROOT).as_posix(),
-            "sha256": sha256(CONFIG_PATH),
+            "sha256": file_sha256(CONFIG_PATH),
             "timestamp_clock": str(cfg.data.timestamp_clock),
             "train_end_inclusive": str(cfg.data.split.train_end),
             "report_only_test_start_inclusive": str(cfg.data.split.test_start),
@@ -191,9 +175,11 @@ def build_report() -> dict[str, Any]:
         },
         "coverage_reference": {
             "path": COVERAGE_REPORT.relative_to(ROOT).as_posix(),
-            "sha256": sha256(COVERAGE_REPORT),
+            "sha256": file_sha256(COVERAGE_REPORT),
         },
-        "source_sha256": {path.relative_to(ROOT).as_posix(): sha256(path) for path in source_paths},
+        "source_sha256": {
+            path.relative_to(ROOT).as_posix(): file_sha256(path) for path in source_paths
+        },
         "runtime": {
             "python": platform.python_version(),
             "numpy": np.__version__,

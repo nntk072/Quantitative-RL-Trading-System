@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import platform
 import subprocess
@@ -16,6 +15,7 @@ import numpy as np
 import pandas as pd
 from omegaconf import OmegaConf
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
@@ -29,22 +29,6 @@ NAMED_CACHE_REPORT = (
 DATA_REBUILD_REPORT = (
     ROOT / "evidence/research/market_data_input_integrity/full_period_cache_rebuild.json"
 )
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        Lowercase SHA-256 hex digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def inventory(path: Path, *, train_end: str, test_start: str) -> dict[str, Any]:
@@ -102,7 +86,7 @@ def inventory(path: Path, *, train_end: str, test_start: str) -> dict[str, Any]:
 
     return {
         "path": path.relative_to(ROOT).as_posix(),
-        "sha256": sha256(path),
+        "sha256": file_sha256(path),
         "bytes": path.stat().st_size,
         "symbol": path.name.split("_M1_")[0],
         "row_count": int(len(frame)),
@@ -173,7 +157,7 @@ def build_report() -> dict[str, Any]:
         "created_at_utc": datetime.now(UTC).isoformat(),
         "repository_head": head,
         "audit_script": Path(__file__).resolve().relative_to(ROOT).as_posix(),
-        "audit_script_sha256": sha256(Path(__file__).resolve()),
+        "audit_script_sha256": file_sha256(Path(__file__).resolve()),
         "runtime": {"python": platform.python_version(), "pandas": pd.__version__},
         "source_identity": {
             "user_attested_source": "FTMO Demo server",
@@ -198,16 +182,16 @@ def build_report() -> dict[str, Any]:
         "input_reports": {
             "named_feature_cache_report": {
                 "path": NAMED_CACHE_REPORT.relative_to(ROOT).as_posix(),
-                "sha256": sha256(NAMED_CACHE_REPORT),
+                "sha256": file_sha256(NAMED_CACHE_REPORT),
             },
             "full_period_cache_report": {
                 "path": DATA_REBUILD_REPORT.relative_to(ROOT).as_posix(),
-                "sha256": sha256(DATA_REBUILD_REPORT),
+                "sha256": file_sha256(DATA_REBUILD_REPORT),
             },
         },
         "configuration": {
             "config_path": "config/base/default.yaml",
-            "config_sha256": sha256(ROOT / "config/base/default.yaml"),
+            "config_sha256": file_sha256(ROOT / "config/base/default.yaml"),
             "symbols": [str(symbol) for symbol in cfg.data.symbols],
             "split": {"train_end_inclusive": train_end, "test_start_inclusive": test_start},
         },

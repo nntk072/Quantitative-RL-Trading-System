@@ -10,7 +10,6 @@ is not an individual policy trajectory.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import subprocess
@@ -27,18 +26,12 @@ import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
 
+from artifacts.identity import file_sha256
+
 DEFAULT_SEEDS = tuple(range(1001, 1021))
 SPLITS = ("training", "testing")
 REQUIRED_SPLIT_FILES = ("equity.csv", "metrics.json")
 LABEL_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _write_json(path: Path, value: dict[str, Any]) -> None:
@@ -153,10 +146,10 @@ def _source_identity(
         "label": label,
         "source_run": str(run_dir),
         "source_run_manifest": str(run_manifest_path),
-        "source_run_manifest_sha256": _sha256(run_manifest_path),
+        "source_run_manifest_sha256": file_sha256(run_manifest_path),
         "source_datasets": datasets,
         "experiment_run_manifest": str(experiment_run_path.resolve()),
-        "experiment_run_manifest_sha256": _sha256(experiment_run_path),
+        "experiment_run_manifest_sha256": file_sha256(experiment_run_path),
         "experiment_run_fingerprint": experiment_run.get("fingerprint"),
         "source_experiment_run_job_statuses": {
             str(job.get("key", "unknown")): str(job.get("status", "unknown"))
@@ -166,7 +159,7 @@ def _source_identity(
         "source_experiment_run_unsuccessful_jobs": unsuccessful_jobs,
         "source_experiment_run_diagnostic_only": bool(unsuccessful_jobs),
         "checkpoint": str(checkpoint),
-        "checkpoint_sha256": _sha256(checkpoint),
+        "checkpoint_sha256": file_sha256(checkpoint),
     }
 
 
@@ -202,14 +195,14 @@ def _read_replay(output: Path, source: dict[str, Any], seed: int) -> dict[str, A
             path = output / split / name
             if not path.is_file():
                 raise FileNotFoundError(f"required replay output is missing: {path}")
-            split_outputs[name] = _sha256(path)
+            split_outputs[name] = file_sha256(path)
         outputs[split] = split_outputs
     return {
         "label": source["label"],
         "seed": seed,
         "output": str(output.resolve()),
         "reanalysis_manifest": str(manifest_path.resolve()),
-        "reanalysis_manifest_sha256": _sha256(manifest_path),
+        "reanalysis_manifest_sha256": file_sha256(manifest_path),
         "checkpoint_sha256": source["checkpoint_sha256"],
         "action_mode": manifest["policy_action_mode"],
         "action_seed": manifest["seed"],
@@ -468,15 +461,15 @@ def _plot_split(
         "figures": {
             "equity": {
                 "path": str(figure_path.resolve()),
-                "sha256": _sha256(figure_path),
+                "sha256": file_sha256(figure_path),
             },
             "drawdown": {
                 "path": str(drawdown_figure.resolve()),
-                "sha256": _sha256(drawdown_figure),
+                "sha256": file_sha256(drawdown_figure),
             },
             "outcomes": {
                 "path": str(outcomes_figure.resolve()),
-                "sha256": _sha256(outcomes_figure),
+                "sha256": file_sha256(outcomes_figure),
             },
         },
     }
@@ -588,7 +581,7 @@ def _plot_paired_train_test_equity(
     figure_path = output_dir / f"{label}_train_test_stochastic_equity.png"
     fig.savefig(figure_path, dpi=160, bbox_inches="tight")
     plt.close(fig)
-    return {"path": str(figure_path.resolve()), "sha256": _sha256(figure_path)}
+    return {"path": str(figure_path.resolve()), "sha256": file_sha256(figure_path)}
 
 
 def _parse_args() -> argparse.Namespace:
@@ -751,7 +744,7 @@ def main() -> int:
                 manifest["replays"].append(replay_record)
                 completed[key] = replay_record
                 _write_json(output_root / "ensemble_manifest.json", manifest)
-            if _sha256(Path(source["checkpoint"])) != source["checkpoint_sha256"]:
+            if file_sha256(Path(source["checkpoint"])) != source["checkpoint_sha256"]:
                 raise ValueError(f"source checkpoint changed during replay: {source['checkpoint']}")
 
     all_replays = [completed[(label, seed)] for label in labels for seed in args.seeds]

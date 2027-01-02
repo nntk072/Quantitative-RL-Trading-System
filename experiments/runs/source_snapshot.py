@@ -10,25 +10,10 @@ import subprocess
 import zipfile
 from typing import Any
 
+from artifacts.identity import file_sha256
 from experiments.runs.constants import ROOT
 
 _CACHE_FILE_HASHES: dict[tuple[str, int, int, int], str] = {}
-
-
-def sha256_file(path: pathlib.Path) -> str:
-    """Return the SHA-256 hex digest of a file, read in chunks so large files are not loaded whole.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        The lowercase hexadecimal digest.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def experiment_run_data_inputs(
@@ -59,14 +44,14 @@ def experiment_run_data_inputs(
                 path = raw_dir / str(filename)
                 relative = str(path.relative_to(root))
                 data_inputs[f"{dataset_name}:{relative}"] = (
-                    sha256_file(path) if path.is_file() else "MISSING"
+                    file_sha256(path) if path.is_file() else "MISSING"
                 )
         for _timeframe, symbol_files in dataset.get("timeframe_files", {}).items():
             for filename in symbol_files.values():
                 path = raw_dir / str(filename)
                 relative = str(path.relative_to(root))
                 data_inputs[f"{dataset_name}:{relative}"] = (
-                    sha256_file(path) if path.is_file() else "MISSING"
+                    file_sha256(path) if path.is_file() else "MISSING"
                 )
 
     schedule_value = data_config.get("session_schedule_file")
@@ -74,7 +59,7 @@ def experiment_run_data_inputs(
         schedule_path = root / str(schedule_value)
         relative = str(schedule_path.relative_to(root))
         data_inputs[f"calendar:{relative}"] = (
-            sha256_file(schedule_path) if schedule_path.is_file() else "MISSING"
+            file_sha256(schedule_path) if schedule_path.is_file() else "MISSING"
         )
     return data_inputs
 
@@ -94,7 +79,7 @@ def cached_sha256_file(path: pathlib.Path) -> str:
     identity = (str(path.resolve()), stat.st_ino, stat.st_size, stat.st_mtime_ns)
     digest = _CACHE_FILE_HASHES.get(identity)
     if digest is None:
-        digest = sha256_file(path)
+        digest = file_sha256(path)
         _CACHE_FILE_HASHES[identity] = digest
     return digest
 
@@ -211,7 +196,7 @@ def write_experiment_run_source_snapshot(
         if relative in resolved_files:
             continue
         resolved_files[relative] = resolved
-        records[relative] = sha256_file(resolved)
+        records[relative] = file_sha256(resolved)
 
     if not records:
         raise ValueError("experiment run source snapshot cannot be empty")
@@ -261,7 +246,7 @@ def write_experiment_run_source_snapshot(
     temporary.replace(destination)
     return {
         "path": destination.name,
-        "sha256": sha256_file(destination),
+        "sha256": file_sha256(destination),
         "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
         "file_count": len(records),
     }
@@ -284,7 +269,7 @@ def verify_experiment_run_source_snapshot(
     expected_hash = record.get("sha256")
     if not archive_path.is_file():
         return False, "source snapshot archive is missing"
-    if not isinstance(expected_hash, str) or sha256_file(archive_path) != expected_hash:
+    if not isinstance(expected_hash, str) or file_sha256(archive_path) != expected_hash:
         return False, "source snapshot archive hash mismatch"
     try:
         with zipfile.ZipFile(archive_path, mode="r") as archive:

@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 from omegaconf import DictConfig, OmegaConf
 
+from artifacts.identity import file_sha256
 from experiments.runs import named_cache_rebuild as cache_builder
 
 
@@ -88,7 +89,7 @@ def test_loaded_source_hashes_include_migrated_project_packages_only() -> None:
         module_path = Path(module_file).resolve()
         relative_path = module_path.relative_to(cache_builder.ROOT.resolve()).as_posix()
         assert relative_path in sources
-        assert sources[relative_path] == cache_builder.sha256_file(module_path)
+        assert sources[relative_path] == file_sha256(module_path)
 
     assert all(not path.startswith("quant_rl/") for path in sources)
     assert all("site-packages/" not in path for path in sources)

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -16,18 +15,10 @@ from research_tools.artifacts.evidence.verify_result_manifest import (
 )
 
 from artifacts.atomic import write_text_atomic
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
-
-
-def _sha256(path: Path) -> str:
-    """Hash one artifact in bounded chunks."""
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def refresh_repository_artifact_hashes(
@@ -61,7 +52,7 @@ def refresh_repository_artifact_hashes(
         if not path.is_file():
             issues.append(f"repository artifact is missing: {relative}")
             continue
-        digest = _sha256(path)
+        digest = file_sha256(path)
         if artifact["sha256"] != digest:
             artifact["sha256"] = digest
             updated += 1

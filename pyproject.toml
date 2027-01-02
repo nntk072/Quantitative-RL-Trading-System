@@ -301,6 +301,8 @@ packages = ["qrl", "configuration", "artifacts", "market_data", "features", "tra
 
 [tool.hatch.build.targets.wheel.force-include]
 "config/base/default.yaml" = "configuration/_resources/default.yaml"
+"config/fomc_statement_dates.yaml" = "market_data/news/_resources/fomc_statement_dates.yaml"
+"config/research/frozen_research_periods.yaml" = "training/configuration/_resources/frozen_research_periods.yaml"
 
 [project.scripts]
 # Umbrella command; every group below is also reachable as `qrl <group>`.

@@ -10,6 +10,7 @@ from zipfile import ZipFile
 import pytest
 
 from artifacts.checkpoint_resume import write_checkpoint_receipt
+from artifacts.identity import file_sha256
 from experiments.runs import survival_run_dispatcher as dispatcher
 from training.artifacts.walk_forward import fold_identity_sha256
 
@@ -76,7 +77,7 @@ def _capacity_lock_record(
             "allocated_resources": {"gh200": 2},
             "all_workers_completed": True,
             "validated_worker_count": workers_total,
-            "config_hashes": {arm: dispatcher._sha256(config) for arm, config in configs.items()},
+            "config_hashes": {arm: file_sha256(config) for arm, config in configs.items()},
             "steps_per_worker": 262_144,
             "full_wall_aggregate_fps": aggregate_fps,
         },
@@ -184,7 +185,7 @@ def test_campaign_plan_uses_registered_fold_capacity_lock_path(
     assert plan["walk_forward"]["retraining_fits"] == 120
     assert plan["qualification_disposition"] == "pending_registered_walk_forward_validation"
     assert plan["capacity_lock"]["lock_path"] == str(capacity_path)
-    assert plan["capacity_lock"]["lock_sha256"] == dispatcher._sha256(capacity_path)
+    assert plan["capacity_lock"]["lock_sha256"] == file_sha256(capacity_path)
 
 
 def test_plan_refuses_dirty_or_mismatched_source_before_planning(
@@ -515,7 +516,7 @@ def test_resolved_config_snapshot_normalizes_runtime_effective_env_count(tmp_pat
     )
     manifest_config = {
         "path": str(snapshot_path),
-        "sha256": dispatcher._sha256(snapshot_path),
+        "sha256": file_sha256(snapshot_path),
     }
     unit = {
         "resolved_config_sha256": "0d8476b1318dd1749c552986c805f1e4bb5e832ac7187d9f02aa077d37c40c16"
@@ -570,11 +571,14 @@ def _plan2_seed_manifest(identity: dict[str, Any], checkpoint: Path) -> dict[str
     )
     return {
         "artifact_paths": {"checkpoint": str(checkpoint.relative_to(checkpoint.parent.parent))},
-        "checkpoint": {"sha256": dispatcher._sha256(checkpoint)},
+        "checkpoint": {"sha256": file_sha256(checkpoint)},
         "seed": 42,
         "completed_steps": int(identity["requested_transitions"]),
         "source": {"available": True, "head": identity["source_commit"], "dirty_files": []},
-        "config": {"path": str(config_path.resolve()), "sha256": dispatcher._sha256(config_path)},
+        "config": {
+            "path": str(config_path.resolve()),
+            "sha256": file_sha256(config_path),
+        },
         "training_protocol": {"plan2_campaign_identity": identity},
     }
 
@@ -633,7 +637,7 @@ def test_seed_output_must_match_registered_campaign_arm_config_and_data_identity
     )
     manifest_config = manifest["config"]
     assert isinstance(manifest_config, dict)
-    manifest_config["sha256"] = dispatcher._sha256(snapshot_path)
+    manifest_config["sha256"] = file_sha256(snapshot_path)
 
     for field in ("campaign_id", "arm", "config_sha256", "data_manifest_sha256"):
         mutated = json.loads(json.dumps(manifest))
@@ -664,7 +668,7 @@ def test_fold_output_must_bind_the_registered_seed_manifest_and_fit_identity(
     seed_manifest["artifact_paths"] = {"checkpoint": "model/policy.zip"}
     seed_manifest_path = seed_root / "run_manifest.json"
     seed_manifest_path.write_text(json.dumps(seed_manifest))
-    run_manifest_sha = dispatcher._sha256(seed_manifest_path)
+    run_manifest_sha = file_sha256(seed_manifest_path)
     wf_identity = {
         "schema_version": "walk-forward-progress-v1",
         "seed": 42,
@@ -1161,7 +1165,7 @@ def test_data_identity_admission_binds_both_bundle_manifests(
         (path / "manifest.json").write_text(json.dumps({"bundle": name}), encoding="utf-8")
         records[name] = {
             "path": str(path),
-            "manifest_sha256": dispatcher._sha256(path / "manifest.json"),
+            "manifest_sha256": file_sha256(path / "manifest.json"),
             "completed_htf_history_enabled": name == "C",
         }
     gate_path = tmp_path / "gate.json"
@@ -1209,7 +1213,7 @@ def test_data_identity_admission_rejects_bundle_hash_drift(
                         },
                         "C": {
                             "path": str(bundle_c),
-                            "manifest_sha256": dispatcher._sha256(bundle_c / "manifest.json"),
+                            "manifest_sha256": file_sha256(bundle_c / "manifest.json"),
                             "completed_htf_history_enabled": True,
                         },
                     },
@@ -1438,14 +1442,14 @@ def test_config_snapshot_validation_rejects_changed_geometry_and_registry_hash(
         "quality_execution:\n  requested_n_envs: 16\n  effective_n_envs: 8\n",
         encoding="utf-8",
     )
-    identity = {"path": str(config_path), "sha256": dispatcher._sha256(config_path)}
+    identity = {"path": str(config_path), "sha256": file_sha256(config_path)}
     assert dispatcher._validate_resolved_config_snapshot(output, identity, unit) == (
         False,
         "resolved config snapshot changed the registered environment count",
     )
 
     config_path.write_text("quality_execution:\n  requested_n_envs: 16\n  effective_n_envs: 16\n")
-    identity["sha256"] = dispatcher._sha256(config_path)
+    identity["sha256"] = file_sha256(config_path)
     assert dispatcher._validate_resolved_config_snapshot(output, identity, unit) == (
         False,
         "resolved config snapshot differs from the registered arm config",
@@ -1461,7 +1465,7 @@ def test_config_snapshot_validation_rejects_bad_paths_and_unreadable_yaml(
     assert dispatcher._validate_resolved_config_snapshot(output, {}, {})[0] is False
     config_path = output / "config.yaml"
     config_path.write_text("[not: valid", encoding="utf-8")
-    identity = {"path": str(config_path), "sha256": dispatcher._sha256(config_path)}
+    identity = {"path": str(config_path), "sha256": file_sha256(config_path)}
     assert dispatcher._validate_resolved_config_snapshot(output, identity, {})[0] is False
 
 
@@ -1699,7 +1703,7 @@ def test_seed_output_validation_rejects_missing_receipts_and_wrong_fit_metadata(
         archive.writestr("weights", "valid")
     base_manifest: dict[str, Any] = {
         "artifact_paths": {"checkpoint": "checkpoint.zip"},
-        "checkpoint": {"sha256": dispatcher._sha256(checkpoint)},
+        "checkpoint": {"sha256": file_sha256(checkpoint)},
         "seed": 42,
         "completed_steps": 500,
     }

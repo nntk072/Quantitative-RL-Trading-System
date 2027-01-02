@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import re
 from collections import Counter
@@ -13,16 +12,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from artifacts.identity import file_sha256
+
 _CHECKPOINT_RE = re.compile(r"ppo_ckpt_(\d+)_steps\.zip$")
 _EXIT_RE = re.compile(r"(?:END key=.*? exit=|=== .*? exit=)(\d+)")
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -43,7 +36,7 @@ def _log_summary(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return result
     result["path"] = path.as_posix()
-    result["sha256"] = _sha256(path)
+    result["sha256"] = file_sha256(path)
     text = path.read_text(encoding="utf-8", errors="replace")
     for match in _EXIT_RE.finditer(text):
         result["exit_code"] = int(match.group(1))
@@ -79,7 +72,7 @@ def _checkpoint(attempt_dir: Path) -> dict[str, Any] | None:
     return {
         "steps": steps,
         "path": path.as_posix(),
-        "sha256": _sha256(path),
+        "sha256": file_sha256(path),
     }
 
 
@@ -99,7 +92,7 @@ def _episode_coverage(attempt_dir: Path) -> dict[str, Any]:
         return result
     episodes: list[dict[str, str]] = []
     for path in paths:
-        record = {"path": path.as_posix(), "sha256": _sha256(path)}
+        record = {"path": path.as_posix(), "sha256": file_sha256(path)}
         result["artifacts"].append(record)
         try:
             with path.open(newline="", encoding="utf-8") as stream:
@@ -195,7 +188,7 @@ def reconcile_experiment_run(experiment_run_dir: Path) -> dict[str, Any]:
                     "attempt": attempt_number,
                     "provenance": {
                         "path": provenance_path.as_posix() if provenance else None,
-                        "sha256": _sha256(provenance_path) if provenance else None,
+                        "sha256": file_sha256(provenance_path) if provenance else None,
                         "started": provenance.get("started") if provenance else None,
                         "slurm_job_id": provenance.get("slurm_job_id") if provenance else None,
                         "resume_origin": provenance.get("resume_origin") if provenance else None,
@@ -278,7 +271,7 @@ def reconcile_experiment_run(experiment_run_dir: Path) -> dict[str, Any]:
             "directory": str(experiment_run_dir),
             "git_sha": experiment_run.get("git_sha"),
             "fingerprint": experiment_run.get("fingerprint"),
-            "manifest_sha256": _sha256(experiment_run_dir / "experiment_run.json"),
+            "manifest_sha256": file_sha256(experiment_run_dir / "experiment_run.json"),
             "requested_timesteps_per_variant": experiment_run.get("timesteps"),
             "n_envs": experiment_run.get("n_envs"),
             "data_source": experiment_run.get("data_source"),

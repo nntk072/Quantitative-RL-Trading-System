@@ -10,6 +10,7 @@ api_paths:
 - trading/__init__.py
 - trading/account/__init__.py
 - trading/account/account_state.py
+- trading/account/drawdown.py
 - trading/account/snapshots.py
 - trading/baselines/__init__.py
 - trading/baselines/cash_hold.py
@@ -45,6 +46,8 @@ api_paths:
 - trading/orders/levels.py
 - trading/orders/patterns.py
 caller_paths:
+- evaluation/metrics/performance.py
+- tests/unit/trading/test_account_drawdown.py
 - evaluation/trade_ideas/stop_geometry.py
 - tests/unit/simulation/test_environment/test_train_eval_env_parity.py
 - evaluation/trade_ideas/outcomes.py
@@ -265,9 +268,11 @@ studies:
   question: Do account cashflows, loss anchors, payout rules, and hard breach latches reconcile through every transition?
   source_paths:
   - trading/account/account_state.py
+  - trading/account/drawdown.py
   - trading/account/snapshots.py
   - trading/risk/guardrails.py
   checks:
+  - tests/unit/trading/test_account_drawdown.py
   - tests/unit/trading/test_risk.py
   - tests/unit/trading/test_ftmo_midnight_fidelity.py
   - tests/unit/trading/test_repeated_payout_policy.py

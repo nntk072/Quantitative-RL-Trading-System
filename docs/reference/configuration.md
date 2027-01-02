@@ -312,7 +312,6 @@ is read by every listed package.
 | `evaluation.trade_idea_report.chart_overlays_off` | `array` | `["standard_deviation"]` | `evaluation` |
 | `evaluation.trade_idea_report.context_bars` | `integer` | `15` | `evaluation` |
 | `evaluation.trade_idea_report.day_close` | `string` | `"15:00"` | `evaluation` |
-| `evaluation.trade_idea_report.evidence_note` | `string` | `"The latest period has been seen before: it describes, it proves nothing."` | `evaluation` |
 | `evaluation.trade_idea_report.gate.min_cell_n` | `integer` | `200` | `evaluation` |
 | `evaluation.trade_idea_report.gate.stress_multiplier` | `number` | `1.5` | `evaluation` |
 | `evaluation.trade_idea_report.ideas` | `array` | `["po3","order_block","fvg_retest","ifvg_retest","ifvg_unretested"]` | `evaluation` |
@@ -321,14 +320,8 @@ is read by every listed package.
 | `evaluation.trade_idea_report.min_stop_atr` | `number` | `1.0` | `evaluation` |
 | `evaluation.trade_idea_report.pause_minutes_after_trade` | `integer` | `15` | `evaluation` |
 | `evaluation.trade_idea_report.pause_rules` | `array` | `[["no pause",0,0],["10 min after a loss",0,10],["15 min after any trade",15,0],["30 min after a loss",15,30],["60 min after a loss",15,60]]` | `evaluation` |
-| `evaluation.trade_idea_report.periods.TEST` | `array` | `["2026-01-02","2026-10-17"]` | `evaluation` |
-| `evaluation.trade_idea_report.periods.TRAIN` | `array` | `["2025-01-02","2026-01-01"]` | `evaluation` |
 | `evaluation.trade_idea_report.random_entry_draws` | `integer` | `3` | `evaluation` |
 | `evaluation.trade_idea_report.random_seed` | `integer` | `0` | `evaluation` |
-| `evaluation.trade_idea_report.report_years` | `array` | `[2025,2026]` | `evaluation` |
-| `evaluation.trade_idea_report.sample_orders.order_by_year.2025` | `array` | `["M1","M5","M15","M30","H1"]` | `evaluation` |
-| `evaluation.trade_idea_report.sample_orders.order_by_year.2026` | `array` | `["M3","M10","H4","D1","M1"]` | `evaluation` |
-| `evaluation.trade_idea_report.sample_orders.per_year` | `integer` | `5` | `evaluation` |
 | `evaluation.trade_idea_report.signal_skip_minutes` | `integer` | `10` | `evaluation` |
 | `evaluation.trade_idea_report.stop_rule` | `string` | `"swing"` | `evaluation` |
 | `evaluation.trade_idea_report.timeframes` | `array` | `["M1","M3","M5","M10","M15","M30","H1","H4","D1"]` | `evaluation` |

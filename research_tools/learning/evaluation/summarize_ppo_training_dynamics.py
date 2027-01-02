@@ -8,7 +8,6 @@ as counts; this tool does not define PPO health thresholds or infer causality.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -16,6 +15,8 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+
+from artifacts.identity import file_sha256
 
 PPO_METRIC_COLUMNS = (
     "train/entropy_loss",
@@ -27,14 +28,6 @@ PPO_METRIC_COLUMNS = (
     "train/explained_variance",
 )
 STEP_COLUMNS = ("timestep", "time/total_timesteps", "total_timesteps", "steps")
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _step_value(value: Any) -> int | float | None:
@@ -136,7 +129,7 @@ def summarize_training_log(path: Path) -> dict[str, Any]:
         ]
     return {
         "source_path": str(path.resolve()),
-        "source_sha256": _sha256(path),
+        "source_sha256": file_sha256(path),
         "row_count": int(len(frame)),
         "step_column": step_column,
         "step_min": min(numeric_step_values) if numeric_step_values else None,
@@ -189,7 +182,7 @@ def build_report(inputs: list[tuple[str, Path]]) -> dict[str, Any]:
         "thresholds_applied": False,
         "quantile_method": "numpy.quantile default linear",
         "analysis_tool_path": str(Path(__file__).resolve()),
-        "analysis_tool_sha256": _sha256(Path(__file__).resolve()),
+        "analysis_tool_sha256": file_sha256(Path(__file__).resolve()),
         "arms": {name: summarize_training_log(path) for name, path in inputs},
     }
 
