@@ -93,6 +93,10 @@ caller_paths:
 - tests/unit/experiments/test_source_snapshot_integrity_contracts.py
 - tests/unit/research/test_experiment_evidence_index.py
 - tests/research/test_quote_coverage_sensitivity.py
+- tests/research/test_observation_warmup_validity_profiles.py
+- tests/unit/experiments/test_identity_migration.py
+- tests/unit/experiments/test_rebuild_named_prebuilt_feature_caches.py
+- tests/unit/research/test_pretraining_task_runner_contracts.py
 source_scopes:
   - {path: artifacts/atomic.py, study_ids: [artifacts.identity_and_atomic_storage]}
   - {path: artifacts/identity.py, study_ids: [artifacts.identity_and_atomic_storage]}
