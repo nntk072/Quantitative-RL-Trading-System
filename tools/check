@@ -246,7 +246,11 @@ run_coverage_report() {
   run_module coverage report -m
   run_module coverage json -o coverage.json
   run_module coverage xml -o coverage.xml
-  run_module tools.quality.coverage_report --coverage-json coverage.json
+  local base_args=()
+  if [[ -n "${QRL_COVERAGE_BASE:-}" ]]; then
+    base_args=(--base "$QRL_COVERAGE_BASE")
+  fi
+  run_module tools.quality.coverage_report --coverage-json coverage.json "${base_args[@]}"
 }
 run_coverage() {
   QRL_COVERAGE_FILE=.coverage.unit run_unit
