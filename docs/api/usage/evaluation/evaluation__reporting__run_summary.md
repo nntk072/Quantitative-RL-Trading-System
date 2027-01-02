@@ -93,7 +93,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_build_comparison_table`](../../../../tests/unit/evaluation/test_plots_export.py#L175)
+1. [test fixture: `test_build_comparison_table`](../../../../tests/unit/evaluation/test_plots_export.py#L174)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -222,7 +222,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_build_summary_table`](../../../../tests/unit/evaluation/test_plots_export.py#L168)
+1. [test fixture: `test_build_summary_table`](../../../../tests/unit/evaluation/test_plots_export.py#L167)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -321,7 +321,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_save_metrics_json`](../../../../tests/unit/evaluation/test_plots_export.py#L183)
+1. [test fixture: `test_save_metrics_json`](../../../../tests/unit/evaluation/test_plots_export.py#L182)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -456,7 +456,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_build_comparison_table`](../../../../tests/unit/evaluation/test_plots_export.py#L175)
+1. [test fixture: `test_build_comparison_table`](../../../../tests/unit/evaluation/test_plots_export.py#L174)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -585,7 +585,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_build_summary_table`](../../../../tests/unit/evaluation/test_plots_export.py#L168)
+1. [test fixture: `test_build_summary_table`](../../../../tests/unit/evaluation/test_plots_export.py#L167)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -684,7 +684,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_save_metrics_json`](../../../../tests/unit/evaluation/test_plots_export.py#L183)
+1. [test fixture: `test_save_metrics_json`](../../../../tests/unit/evaluation/test_plots_export.py#L182)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

@@ -92,7 +92,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_save_run_creates_files`](../../../../tests/unit/evaluation/test_plots_export.py#L985)
+2. [test fixture: `test_save_run_creates_files`](../../../../tests/unit/evaluation/test_plots_export.py#L975)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

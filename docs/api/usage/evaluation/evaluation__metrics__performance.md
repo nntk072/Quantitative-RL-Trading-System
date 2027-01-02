@@ -50,7 +50,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L181)
+2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L183)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -576,7 +576,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L181)
+2. [test fixture: `test_walk_forward_validation_trains_evaluates_and_persists_one_fold`](../../../../tests/unit/training/test_walk_forward_validation_coverage.py#L183)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

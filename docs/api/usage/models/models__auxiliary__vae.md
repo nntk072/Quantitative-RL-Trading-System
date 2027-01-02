@@ -26,7 +26,7 @@ This page contains 5 public callable records owned by `models.auxiliary.vae`. St
 
 **Observed usage:**
 
-1. [test fixture: `test_vae_encode_decode`](../../../../tests/unit/models/test_vae.py#L97)
+1. [test fixture: `test_vae_encode_decode`](../../../../tests/unit/models/test_vae.py#L99)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -52,7 +52,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_vae_forward`](../../../../tests/unit/models/test_vae.py#L121)
+2. [test fixture: `test_vae_forward`](../../../../tests/unit/models/test_vae.py#L123)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -99,7 +99,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_vae_encode_decode`](../../../../tests/unit/models/test_vae.py#L116)
+1. [test fixture: `test_vae_encode_decode`](../../../../tests/unit/models/test_vae.py#L118)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -157,7 +157,7 @@ def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Te
 
 **Observed usage:**
 
-1. [test fixture: `test_vae_encode_decode`](../../../../tests/unit/models/test_vae.py#L110)
+1. [test fixture: `test_vae_encode_decode`](../../../../tests/unit/models/test_vae.py#L112)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -269,7 +269,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_vae_reparameterize`](../../../../tests/unit/models/test_vae.py#L137)
+1. [test fixture: `test_vae_reparameterize`](../../../../tests/unit/models/test_vae.py#L139)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -286,7 +286,7 @@ def test_vae_reparameterize(self) -> None:
     assert isinstance(z, torch.Tensor)
 ```
 
-2. [test fixture: `test_vae_reparameterization_differs`](../../../../tests/unit/models/test_vae.py#L178)
+2. [test fixture: `test_vae_reparameterization_differs`](../../../../tests/unit/models/test_vae.py#L180)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
