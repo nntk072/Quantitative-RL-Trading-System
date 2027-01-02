@@ -13,8 +13,8 @@ import pathlib
 from datetime import UTC, datetime
 from typing import Any
 
+from artifacts.identity import file_sha256
 from experiments.runs.artifact_validation import verify_run_artifacts
-from experiments.runs.source_snapshot import sha256_file
 
 REVERIFICATION_DIR = "reports/attempt_reverifications"
 VALIDATOR_PATH = pathlib.Path(__file__).resolve().parent / "artifact_validation.py"
@@ -53,7 +53,7 @@ def reverify_attempt(experiment_run_dir: pathlib.Path, run_key: str) -> dict[str
         "attempt_dir": attempt_dir.relative_to(experiment_run_dir).as_posix(),
         "original": {
             "record": "experiment_run.json",
-            "record_sha256": sha256_file(record_path),
+            "record_sha256": file_sha256(record_path),
             "status": job.get("status"),
             "exit_code": job.get("exit_code"),
             "failure_reason": job.get("failure_reason"),
@@ -67,7 +67,7 @@ def reverify_attempt(experiment_run_dir: pathlib.Path, run_key: str) -> dict[str
         },
         "validator": {
             "module": "experiments.runs.artifact_validation",
-            "sha256": sha256_file(VALIDATOR_PATH),
+            "sha256": file_sha256(VALIDATOR_PATH),
         },
         "reverified_at": datetime.now(UTC).isoformat(),
         "note": (

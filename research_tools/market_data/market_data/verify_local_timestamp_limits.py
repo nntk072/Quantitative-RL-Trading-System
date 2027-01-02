@@ -3,10 +3,11 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
+
+from artifacts.identity import file_sha256
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKET = (
@@ -29,15 +30,6 @@ def _read_json(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"expected JSON object: {path}")
     return value
-
-
-def _sha256(path: Path) -> str:
-    """Hash one file without loading its contents into memory."""
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def verify() -> dict[str, Any]:
@@ -67,7 +59,7 @@ def verify() -> dict[str, Any]:
 
     for identity in packet["source_identities"]:
         path = ROOT / identity["path"]
-        if _sha256(path) != identity["sha256"]:
+        if file_sha256(path) != identity["sha256"]:
             raise ValueError(f"source identity mismatch: {identity['path']}")
 
     ticks = [item for item in profile["inputs"] if item.get("kind") == "tick"]

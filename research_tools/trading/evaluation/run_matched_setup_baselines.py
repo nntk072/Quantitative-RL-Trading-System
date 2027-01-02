@@ -60,10 +60,10 @@ from features import build_features, feature_cache_path
 from features.context.policy_market import attach_policy_market_context
 from market_data.loading import build_tick_books, run_pipeline
 from market_data.splits.definitions import (
+    get_exposed_window_config,
     get_split_config,
     get_train_start_config,
     make_train_mask,
-    split_bars,
     split_train_test,
 )
 from trading.baselines.classical import EMAMACDRSIStrategy
@@ -177,7 +177,7 @@ def _clip_frames_to_end(
     for timeframe, bars in frames.items():
         if not isinstance(bars.index, pd.DatetimeIndex):
             raise TypeError(f"{timeframe} bars require a DatetimeIndex")
-        clipped[timeframe] = split_bars(bars, train_end=end_date)[0]
+        clipped[timeframe] = bars[make_train_mask(bars.index, end_date)]
     return clipped
 
 
@@ -377,12 +377,13 @@ def select_period(
         if stage not in windows:
             raise ValueError(f"stage {stage!r} is not configured in evaluation.stages")
         window = windows[stage]
+        window_start, window_end = get_exposed_window_config(cfg)
         dates = bars.index.tz_localize(None) if bars.index.tz is not None else bars.index
         stage_mask = (
             (dates >= pd.Timestamp(window.start))
             & (dates < pd.Timestamp(window.end) + pd.DateOffset(days=1))
-            & (dates >= pd.Timestamp("2026-01-01"))
-            & (dates < pd.Timestamp("2026-10-17"))
+            & (dates >= pd.Timestamp(window_start))
+            & (dates < pd.Timestamp(window_end) + pd.DateOffset(days=1))
         )
         selected_bars = bars.loc[stage_mask]
         selected_features = features.loc[stage_mask]
@@ -396,8 +397,9 @@ def select_period(
         selected_dates = (
             report_index.tz_localize(None) if report_index.tz is not None else report_index
         )
-        exposed_mask = (selected_dates >= pd.Timestamp("2026-01-01")) & (
-            selected_dates < pd.Timestamp("2026-10-17")
+        window_start, window_end = get_exposed_window_config(cfg)
+        exposed_mask = (selected_dates >= pd.Timestamp(window_start)) & (
+            selected_dates < pd.Timestamp(window_end) + pd.DateOffset(days=1)
         )
         selected_bars = report_bars.loc[exposed_mask]
         selected_features = report_features.loc[exposed_mask]

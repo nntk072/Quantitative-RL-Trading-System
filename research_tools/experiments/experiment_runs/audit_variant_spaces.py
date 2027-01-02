@@ -77,7 +77,7 @@ def main() -> int:
         .splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     ]
-    base_cfg = load_config(config_path="config/features/full_po3_mtf.yaml")
+    base_cfg = load_config(config_path=ROOT / "config/features/full_po3_mtf.yaml")
     market = run_pipeline(base_cfg)
     primary_symbol = str(base_cfg.data.primary)
     secondary_symbol = str(base_cfg.data.secondary)

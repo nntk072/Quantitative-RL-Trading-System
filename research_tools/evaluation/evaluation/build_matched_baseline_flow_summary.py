@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_BUNDLE = Path(
@@ -26,15 +26,6 @@ DEFAULT_OUTPUT = Path(
     "evidence/research/pipeline_denominators/current_matched_baseline_flow_summary.json"
 )
 ARMS = ("always_no_trade", "random_eligible_setup", "structure_priority")
-
-
-def _sha256(path: Path) -> str:
-    """Return the SHA-256 of a file using bounded memory."""
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _read_object(path: Path) -> dict[str, Any]:
@@ -72,7 +63,7 @@ def _verify_artifact(path: Path, relative: str, artifacts: dict[str, str]) -> st
     expected = artifacts.get(relative)
     if expected is None:
         raise ValueError(f"manifest does not declare artifact: {relative}")
-    observed = _sha256(path)
+    observed = file_sha256(path)
     if observed != expected:
         raise ValueError(f"manifest hash mismatch for {relative}")
     return observed
@@ -227,8 +218,8 @@ def build_summary(root: Path, bundle: Path) -> dict[str, Any]:
     output_arms: dict[str, Any] = {}
     generator_path = Path(__file__).resolve()
     source_hashes = {
-        str(manifest_path.relative_to(root)): _sha256(manifest_path),
-        str(generator_path.relative_to(root)): _sha256(generator_path),
+        str(manifest_path.relative_to(root)): file_sha256(manifest_path),
+        str(generator_path.relative_to(root)): file_sha256(generator_path),
     }
     for arm in ARMS:
         decision_relative = f"{bundle.name}/{arm}/decisions.csv"

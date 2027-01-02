@@ -27,6 +27,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from configuration.paths import repository_root
+
 _NEWS_MASK_CACHE_LIMIT = 4
 _NEWS_MASK_CACHE: OrderedDict[Hashable, np.ndarray[Any, Any]] = OrderedDict()
 _NEWS_MASK_CACHE_LOCK = RLock()
@@ -208,9 +210,6 @@ def cached_news_block_mask(
         return mask
 
 
-_REPO_ROOT = Path(__file__).resolve().parents[2]
-
-
 def news_guard_config(block: Mapping[str, Any] | None) -> NewsGuardConfig | None:
     """Build the guard from ``execution.news_spike_guard``; None when the guard is disabled.
 
@@ -224,7 +223,7 @@ def news_guard_config(block: Mapping[str, Any] | None) -> NewsGuardConfig | None
         return None
     calendar = Path(str(block["calendar_path"]))
     if not calendar.is_absolute():
-        calendar = _REPO_ROOT / calendar
+        calendar = repository_root(__file__) / calendar
     return NewsGuardConfig(
         calendar_path=calendar,
         blackout_minutes_before=int(block["blackout_minutes_before"]),

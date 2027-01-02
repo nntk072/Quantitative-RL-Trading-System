@@ -50,7 +50,12 @@ def test_feature_grid_switches_off_unused_panels():
 def test_quality_table_renders_metrics_by_group():
     table = pd.DataFrame({"train": [10, 0], "test": [5, 1]}, index=["rows", "gaps"])
     fig = plot_quality_table(table, title="Quality")
-    assert fig.axes
+    # Metrics are rows 1-2 ("rows", "gaps"); groups are columns 0-1 ("train", "test").
+    cells = fig.axes[0].tables[0].get_celld()
+    assert cells[(1, 0)].get_text().get_text() == "10"
+    assert cells[(1, 1)].get_text().get_text() == "5"
+    assert cells[(2, 0)].get_text().get_text() == "0"
+    assert cells[(2, 1)].get_text().get_text() == "1"
 
 
 def test_split_timeline_spans_the_requested_period():

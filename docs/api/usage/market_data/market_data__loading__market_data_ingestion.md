@@ -57,7 +57,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `load_m1_bars`](../../../../evaluation/trade_ideas/settings.py#L193)
+2. [production caller: `load_m1_bars`](../../../../evaluation/trade_ideas/settings.py#L306)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -130,7 +130,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `load_m1_bars`](../../../../evaluation/trade_ideas/settings.py#L193)
+2. [production caller: `load_m1_bars`](../../../../evaluation/trade_ideas/settings.py#L306)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

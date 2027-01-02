@@ -8,7 +8,6 @@ This is a descriptive development analysis. It does not tune a policy, use the
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -16,6 +15,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from market_data.transforms.align import timeframe_close_times
 
 TECHNICAL_D1_FEATURES = (
@@ -27,22 +27,6 @@ TECHNICAL_D1_FEATURES = (
     "D1_adx",
     "D1_realized_vol",
 )
-
-
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        Lowercase SHA-256 hex digest of the file bytes, read in 1 MiB blocks.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def build_completed_daily_context(daily_bars: pd.DataFrame) -> pd.DataFrame:
@@ -288,11 +272,11 @@ def _load_and_join(
     )
     provenance = {
         "run_dir": str(run_dir.resolve()),
-        "training_trades_sha256": sha256_file(trades_path),
-        "training_positions_sha256": sha256_file(positions_path),
-        "run_manifest_sha256": sha256_file(manifest_path),
+        "training_trades_sha256": file_sha256(trades_path),
+        "training_positions_sha256": file_sha256(positions_path),
+        "run_manifest_sha256": file_sha256(manifest_path),
         "daily_bars_path": str(daily_bars_path.resolve()),
-        "daily_bars_sha256": sha256_file(daily_bars_path),
+        "daily_bars_sha256": file_sha256(daily_bars_path),
         "feature_cache": manifest.get("feature_cache", {}),
         "split": manifest.get("split", {}),
         "trade_count": int(len(joined)),
@@ -367,7 +351,7 @@ def generate_report(
             ]
         )
         provenance["feature_rebuild_check_path"] = str(feature_rebuild_check.resolve())
-        provenance["feature_rebuild_check_sha256"] = sha256_file(feature_rebuild_check)
+        provenance["feature_rebuild_check_sha256"] = file_sha256(feature_rebuild_check)
         provenance["treatment_feature_cache_sha256"] = feature_check[
             "treatment_feature_cache_sha256"
         ]

@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 from pathlib import Path
 from typing import Any, cast
+
+from artifacts.identity import file_sha256
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKET = ROOT / "evidence/research/model_observation_and_action_semantics"
@@ -30,22 +31,6 @@ def display_path(path: Path) -> str:
         return path.relative_to(ROOT).as_posix()
     except ValueError:
         return str(path)
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``, read in 1 MiB chunks.
-
-    Args:
-        path: File to hash. It is read in 1 MiB chunks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes (``str``).
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -108,7 +93,7 @@ def contract_record(
         {
             "path": item["path"],
             "expected_sha256": item["sha256"],
-            "observed_sha256": sha256(ROOT / item["path"]),
+            "observed_sha256": file_sha256(ROOT / item["path"]),
         }
         for item in sources
     ]
@@ -144,7 +129,7 @@ def contract_record(
 
     return {
         "path": display_path(path),
-        "sha256": sha256(path),
+        "sha256": file_sha256(path),
         "config": scope["config"],
         "resolved_config_sha256": identity["resolved_config_sha256"],
         "implementation_source_count": len(source_checks),
@@ -198,7 +183,7 @@ def main(argv: list[str] | None = None) -> None:
     source_paths = sorted(
         {item["path"] for report in reports for item in report["identity"]["source_files"]}
     )
-    current_input_hashes = {relative: sha256(ROOT / relative) for relative in source_paths}
+    current_input_hashes = {relative: file_sha256(ROOT / relative) for relative in source_paths}
     records = [
         contract_record(path, report, current_input_hashes)
         for path, report in zip(contracts, reports, strict=True)
@@ -261,29 +246,29 @@ def main(argv: list[str] | None = None) -> None:
             "configured_supported_entries": configured_supported,
             "support_review_status_counts": support_counts,
             "input_path": display_path(support_csv),
-            "input_sha256": sha256(support_csv),
+            "input_sha256": file_sha256(support_csv),
         },
         "source_history_test_reference": {
             "path": HISTORY_TEST.relative_to(ROOT).as_posix(),
-            "sha256": sha256(HISTORY_TEST),
+            "sha256": file_sha256(HISTORY_TEST),
             "test": "test_mtf_reasoning_encoder_uses_earlier_history_with_latest_candle_fixed",
             "execution_status": "referenced_source_test; not run by this verifier",
         },
         "masked_action_test_references": [
             {
                 "path": MASK_TEST.relative_to(ROOT).as_posix(),
-                "sha256": sha256(MASK_TEST),
+                "sha256": file_sha256(MASK_TEST),
                 "test": "test_trade_setup_hybrid_distribution_samples_only_each_rows_valid_candidates",
             },
             {
                 "path": MASK_TEST.relative_to(ROOT).as_posix(),
-                "sha256": sha256(MASK_TEST),
+                "sha256": file_sha256(MASK_TEST),
                 "test": "test_trade_setup_conditioned_distribution_masks_and_conditions_execution",
             },
         ],
         "trace_inventory": {
             "path": display_path(trace_inventory),
-            "sha256": sha256(trace_inventory),
+            "sha256": file_sha256(trace_inventory),
             "scanned_artifacts": trace["artifact_count"],
             "roots": trace.get("roots", []),
             "scope_limitation": "Four supplied roots; directory symlinks were not followed; not global absence proof.",
@@ -300,7 +285,7 @@ def main(argv: list[str] | None = None) -> None:
         ],
         "generator": GENERATOR,
     }
-    report["generator_sha256"] = sha256(Path(__file__).resolve())
+    report["generator_sha256"] = file_sha256(Path(__file__).resolve())
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / "verification.json"
     output_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -342,7 +327,7 @@ python scripts/research/analysis/models/verify_configured_observation_action_con
     (output_dir / "README.md").write_text(readme, encoding="utf-8")
     output_files = ["README.md", "verification.json"]
     output_prefix = display_path(output_dir)
-    sums = [f"{sha256(output_dir / name)}  {output_prefix}/{name}" for name in output_files]
+    sums = [f"{file_sha256(output_dir / name)}  {output_prefix}/{name}" for name in output_files]
     sums.append(f"{report['generator_sha256']}  {display_path(Path(__file__).resolve())}")
     (output_dir / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
     print(

@@ -22,6 +22,7 @@ from omegaconf import DictConfig, OmegaConf
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
+from artifacts.identity import file_sha256  # noqa: E402
 from configuration import apply_overrides, load_config  # noqa: E402
 from features import (  # noqa: E402
     FEATURE_CACHE_VERSION,
@@ -52,22 +53,6 @@ STRATEGIES = {
     "po3_ifvg": PO3IFVGStrategy,
     "distribution": DistributionStrategy,
 }
-
-
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash. It is read in 8 MiB blocks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes, 64 characters long.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def resolve_report_path(report_path: Path, root: Path = ROOT) -> tuple[Path, Path]:
@@ -349,7 +334,7 @@ def main(report_path: Path = OUT) -> None:
             "primary_rows": len(primary),
             "train_rows": len(train),
             "raw_input_sha256": {
-                str(path.relative_to(ROOT)): sha256_file(path)
+                str(path.relative_to(ROOT)): file_sha256(path)
                 for path in (primary_path, secondary_path)
             },
         },
@@ -374,8 +359,8 @@ def main(report_path: Path = OUT) -> None:
             for group in groups.values()
         ],
         "fold_count": len(folds),
-        "source_sha256": {str(path.relative_to(ROOT)): sha256_file(path) for path in source_paths},
-        "audit_script_sha256": sha256_file(Path(__file__).resolve()),
+        "source_sha256": {str(path.relative_to(ROOT)): file_sha256(path) for path in source_paths},
+        "audit_script_sha256": file_sha256(Path(__file__).resolve()),
         "all_profiles_pass": len(results) == len(groups) * len(folds)
         and all(row["passed"] for row in results),
         "results": results,

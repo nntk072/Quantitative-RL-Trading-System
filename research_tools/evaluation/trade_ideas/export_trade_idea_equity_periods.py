@@ -1,99 +1,118 @@
 #!/usr/bin/env python3
-"""Joint multi-timeframe equity of the training year and of the exposed 2026 interval, in one figure.
+"""Joint multi-timeframe equity of every configured period, in one figure.
 
-Reads the joint portfolio trades written by the training-year and exposed-2026 producers, and writes one
-vector PDF with one column per period: each idea's running total across its timeframes, the whole
-portfolio, and its drawdown. The 2026 column is descriptive: the rules are those of the training year,
-and nothing is selected on that interval. The figure reads both periods, so it has its own evidence folder
-and a manifest of input and output hashes; the training-year producer itself reads no 2026 row.
+Reads each period's joint portfolio trades from its folder under ``--evidence`` (written by
+``export_trade_idea_figures``) and writes one vector PDF with one column per period: each idea's running
+total across its timeframes, the whole portfolio, and its drawdown. The exposed period's column is labelled
+as such and the configured evidence note is printed. A manifest of input and output hashes is written beside it.
 """
 
 from __future__ import annotations
 
-import hashlib
+import argparse
 import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
+from omegaconf import DictConfig, OmegaConf
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
+from research_tools.evaluation.trade_ideas.export_trade_idea_figures import (  # noqa: E402
+    DEFAULT_CONFIG,
+    DEFAULT_EVIDENCE,
+    DEFAULT_STUDY,
+    period_folder,
+    relative,
+    sha256,
+)
+
 from evaluation.trade_ideas.figures import plot_mtf_equity_periods  # noqa: E402
-
-TRAIN_JOINT = (
-    ROOT
-    / "evidence"
-    / "research"
-    / "trade_ideas_train2025"
-    / "joint_portfolio_trades_train2025.parquet"
-)
-TEST_JOINT = (
-    ROOT
-    / "evidence"
-    / "research"
-    / "trade_ideas_test2026"
-    / "joint_portfolio_trades_test2026.parquet"
-)
-OUT = ROOT / "evidence" / "research" / "trade_ideas_equity_periods"
-FIG = OUT / "figures"
-NAME = "trade_ideas_equity_mtf_by_period.pdf"
-NOTE = "Right: exposed 2026 report period, descriptive only; rules fixed from the training year, nothing selected on it."
+from evaluation.trade_ideas.settings import TradeIdeaSettings, TradeIdeaStudy  # noqa: E402
 
 
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of a file.
+def write_equity_periods(
+    settings: TradeIdeaSettings,
+    folders: dict[str, Path],
+    out_dir: Path,
+    name: str = "trade_ideas_equity_mtf_by_period.pdf",
+) -> Path:
+    """Write the multi-period equity figure and its manifest.
 
     Args:
-        path: File to hash.
+        settings: Trade-idea settings with the periods, labels and evidence note.
+        folders: Folder of each period, keyed by period name, in the order to draw.
+        out_dir: Folder for the figure and manifest; created when missing.
+        name: File name of the figure.
 
     Returns:
-        The digest as a lowercase hex string.
+        Path of the manifest.
     """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    panels: list[tuple[pd.DataFrame, str]] = []
+    inputs: dict[str, Path] = {}
+    for period, folder in folders.items():
+        path = folder / f"joint_portfolio_trades_{settings.period_slug(period)}.parquet"
+        inputs[period] = path
+        title = settings.period_label(period)
+        if period == settings.exposed_period:
+            title = f"{title} (exposed, descriptive)"
+        panels.append((pd.read_parquet(path), title))
+    figure = plot_mtf_equity_periods(panels, out_dir / name, note=settings.evidence_note)
+    manifest_path = out_dir / "manifest.json"
+    manifest = {
+        "schema": "trade-idea joint equity, all configured periods v2",
+        "created_at_utc": datetime.now(UTC).isoformat(),
+        "evidence_note": settings.evidence_note,
+        "producer": relative(Path(__file__)),
+        "producer_sha256": sha256(Path(__file__)),
+        "inputs": {
+            period: {"path": relative(path), "sha256": sha256(path)}
+            for period, path in inputs.items()
+        },
+        "outputs": {f"figures/{name}": sha256(figure)},
+    }
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print("written", relative(figure), figure.stat().st_size, "bytes", flush=True)
+    return manifest_path
 
 
-def main() -> int:
-    """Write the two-period joint equity figure and its manifest.
+def main(argv: list[str] | None = None) -> int:
+    """Write the equity figure for every configured period.
+
+    Args:
+        argv: Arguments without the program name, or ``None`` for ``sys.argv``.
 
     Returns:
         Process exit status ``0``.
     """
-    FIG.mkdir(parents=True, exist_ok=True)
-    train = pd.read_parquet(TRAIN_JOINT)
-    test = pd.read_parquet(TEST_JOINT)
-    path = plot_mtf_equity_periods(
-        [(train, "Training year 2025"), (test, "Exposed 2026 interval (descriptive)")],
-        FIG / NAME,
-        note=NOTE,
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--config", type=Path, default=DEFAULT_CONFIG, help="resolved configuration YAML"
     )
-    manifest = {
-        "schema": "trade-idea joint equity, training year and exposed 2026 interval v1",
-        "created_at_utc": datetime.now(UTC).isoformat(),
-        "producer": "scripts/research/analysis/trade_ideas/export_trade_idea_equity_periods.py",
-        "producer_sha256": sha256(Path(__file__)),
-        "figure_module": "evaluation/trade_ideas/figures.py",
-        "figure_module_sha256": sha256(ROOT / "evaluation" / "trade_ideas" / "figures.py"),
-        "inputs": {
-            "joint_trades_training": {
-                "path": str(TRAIN_JOINT.relative_to(ROOT)),
-                "sha256": sha256(TRAIN_JOINT),
-            },
-            "joint_trades_exposed_2026": {
-                "path": str(TEST_JOINT.relative_to(ROOT)),
-                "sha256": sha256(TEST_JOINT),
-            },
-        },
-        "outputs": {f"figures/{NAME}": sha256(path)},
-    }
-    (FIG / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print("written", path.relative_to(ROOT), path.stat().st_size, "bytes", flush=True)
+    parser.add_argument(
+        "--study", type=Path, default=DEFAULT_STUDY, help="registered study periods YAML"
+    )
+    parser.add_argument(
+        "--evidence", type=Path, default=DEFAULT_EVIDENCE, help="evidence root folder"
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="output folder; default evidence/trade_ideas_equity_periods",
+    )
+    args = parser.parse_args(argv)
+    settings = TradeIdeaSettings.from_config(
+        cast(DictConfig, OmegaConf.load(args.config)), TradeIdeaStudy.from_yaml(args.study)
+    )
+    folders = {name: period_folder(args.evidence, settings, name) for name in settings.periods}
+    out_dir = args.out or args.evidence / "trade_ideas_equity_periods"
+    write_equity_periods(settings, folders, out_dir / "figures")
     return 0
 
 

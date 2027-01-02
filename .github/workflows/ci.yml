@@ -215,6 +215,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/qrl-environment
         with:
           profile: dev
@@ -223,7 +225,7 @@ jobs:
           pattern: qrl-coverage-*
           path: coverage-data
           merge-multiple: true
-      - run: QRL_COVERAGE_DATA_DIR=coverage-data ./tools/check coverage-report
+      - run: QRL_COVERAGE_DATA_DIR=coverage-data QRL_COVERAGE_BASE=origin/main ./tools/check coverage-report
       - name: Record advisory coverage provenance
         continue-on-error: true
         run: |

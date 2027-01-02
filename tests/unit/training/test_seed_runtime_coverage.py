@@ -1163,6 +1163,7 @@ def test_training_progress_artifacts_use_configured_plot_options_and_optional_tr
 def test_training_progress_plot_failure_is_non_fatal(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     from training.reporting import training_curves
 
@@ -1183,3 +1184,5 @@ def test_training_progress_plot_failure_is_non_fatal(
     monkeypatch.setattr(training_curves, "save_training_plots", fail_plot)
 
     runner._write_training_progress_artifacts()
+
+    assert "Training progress plots skipped: plot export unavailable" in caplog.text

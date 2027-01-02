@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import math
 import os
 from pathlib import Path
 from typing import Any
+
+from artifacts.identity import file_sha256
 
 _JSON_NAMES = {
     "run_manifest.json",
@@ -50,15 +51,6 @@ _STOP_GEOMETRY_KEYS = {"proposed_stop_price", "stop_price", "stop_anchor", "init
 _TARGET_GEOMETRY_KEYS = {"proposed_target_price", "target_price", "target_anchor"}
 _TTL_GEOMETRY_KEYS = {"order_ttl", "ttl", "expires_at", "max_wait"}
 _MAX_JSON_BYTES = 64 * 1024 * 1024
-
-
-def _sha256(path: Path) -> str:
-    """Return the SHA-256 digest of one file without changing it."""
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _walk_json(value: Any, path: str = "$") -> Any:
@@ -148,7 +140,7 @@ def _inspect_json(path: Path, relative_path: str) -> dict[str, Any]:
         "path": relative_path,
         "kind": path.name,
         "size_bytes": path.stat().st_size,
-        "sha256": _sha256(path),
+        "sha256": file_sha256(path),
         "observation_shapes": [],
         "action_schemas": [],
         "action_space_widths": [],
@@ -256,7 +248,7 @@ def _inspect_trace_file(path: Path, relative_path: str) -> dict[str, Any]:
         "path": relative_path,
         "kind": "named_trace_file",
         "size_bytes": path.stat().st_size,
-        "sha256": _sha256(path),
+        "sha256": file_sha256(path),
         "columns": sorted(headers),
         "row_evidence_status": "rows_present" if has_data_rows else "no_data_rows",
         "per_decision_setup_trace": has_setup_trace,
@@ -403,7 +395,7 @@ def main() -> None:
     report = build_report(args.root)
     report["generator"] = {
         "path": "scripts/research/analysis/models/inspect_observation_action_artifacts.py",
-        "sha256": _sha256(Path(__file__).resolve()),
+        "sha256": file_sha256(Path(__file__).resolve()),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")

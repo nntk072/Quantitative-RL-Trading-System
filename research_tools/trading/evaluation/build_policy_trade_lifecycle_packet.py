@@ -3,23 +3,16 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
+
+from artifacts.identity import file_sha256
 
 PARTITIONS = ("a4a_training", "a4b_training", "a4a_testing", "a4b_testing")
 SCHEMA = "qrl.selected_policy_trade_lifecycle_packet.v1"
 SCRIPT_PATH = Path(__file__).resolve()
 REPO_ROOT = SCRIPT_PATH.parents[3]
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def build_packet(packet_dir: Path, partitions: tuple[str, ...] = PARTITIONS) -> dict[str, Any]:
@@ -55,20 +48,20 @@ def build_packet(packet_dir: Path, partitions: tuple[str, ...] = PARTITIONS) -> 
         expected_script = analysis_script.get("sha256")
         if analysis_script.get("path") != expected_script_path:
             failures.append({"partition": partition, "reason": "analysis_script_path_mismatch"})
-        actual_script = _sha256(REPO_ROOT / expected_script_path)
+        actual_script = file_sha256(REPO_ROOT / expected_script_path)
         if expected_script != actual_script:
             failures.append({"partition": partition, "reason": "analysis_script_hash_mismatch"})
 
         for name, expected_hash in manifest.get("report_files", {}).items():
             path = partition_dir / name
-            if not path.is_file() or _sha256(path) != expected_hash:
+            if not path.is_file() or file_sha256(path) != expected_hash:
                 failures.append({"partition": partition, "reason": f"report_hash_mismatch:{name}"})
 
         partition_inputs: dict[str, Any] = {}
         for name, identity in manifest.get("input_files", {}).items():
             path = Path(identity["path"])
             exists = path.is_file()
-            actual_hash = _sha256(path) if exists else None
+            actual_hash = file_sha256(path) if exists else None
             matched = exists and actual_hash == identity.get("sha256")
             if not matched:
                 failures.append({"partition": partition, "reason": f"input_hash_mismatch:{name}"})
@@ -80,8 +73,8 @@ def build_packet(packet_dir: Path, partitions: tuple[str, ...] = PARTITIONS) -> 
             }
 
         source_evidence[partition] = {
-            "manifest_sha256": _sha256(manifest_path),
-            "report_sha256": _sha256(report_path),
+            "manifest_sha256": file_sha256(manifest_path),
+            "report_sha256": file_sha256(report_path),
             "inputs": partition_inputs,
         }
         counts = report.get("counts", {})
@@ -199,17 +192,17 @@ def write_packet(packet_dir: Path) -> dict[str, Any]:
         "schema": SCHEMA,
         "analysis_script": {
             "path": SCRIPT_PATH.relative_to(REPO_ROOT).as_posix(),
-            "sha256": _sha256(SCRIPT_PATH),
+            "sha256": file_sha256(SCRIPT_PATH),
         },
         "partition_manifests": {
             name: item["manifest_sha256"] for name, item in report["source_evidence"].items()
         },
         "source_evidence": report["source_evidence"],
         "report_files": {
-            json_path.name: _sha256(json_path),
-            markdown_path.name: _sha256(markdown_path),
+            json_path.name: file_sha256(json_path),
+            markdown_path.name: file_sha256(markdown_path),
             **(
-                {"README.md": _sha256(packet_dir / "README.md")}
+                {"README.md": file_sha256(packet_dir / "README.md")}
                 if (packet_dir / "README.md").is_file()
                 else {}
             ),

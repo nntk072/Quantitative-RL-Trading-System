@@ -23,6 +23,7 @@ import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 from omegaconf import OmegaConf
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from evaluation.candidate_execution import replay_candidate_proposal
@@ -54,14 +55,6 @@ OUTCOME_SOURCE_FILES = (
 )
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _verify_packet(packet: Path) -> None:
     """Verify each file in an input packet against its checksum manifest.
 
@@ -70,7 +63,7 @@ def _verify_packet(packet: Path) -> None:
     """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
-        if _sha256(packet / name.strip()) != expected:
+        if file_sha256(packet / name.strip()) != expected:
             raise ValueError(f"input packet checksum mismatch: {packet / name.strip()}")
 
 
@@ -359,10 +352,10 @@ def build_outcome_ledger(
         "resolved_config_sha256": resolved_config_sha256,
         "proposal_resolved_config_sha256": proposal_config_sha256,
         "config_relationship": config_relationship,
-        "proposal_manifest_sha256": _sha256(proposal_dir / "proposal_ledger_manifest.json"),
+        "proposal_manifest_sha256": file_sha256(proposal_dir / "proposal_ledger_manifest.json"),
         "local_data_manifest_sha256": proposal_manifest["local_data_manifest_sha256"],
-        "proposal_parquet_sha256": _sha256(proposals_path),
-        "quote_coverage_manifest_sha256": _sha256(coverage_dir / "coverage_manifest.json"),
+        "proposal_parquet_sha256": file_sha256(proposals_path),
+        "quote_coverage_manifest_sha256": file_sha256(coverage_dir / "coverage_manifest.json"),
         "quote_coverage_rule": json.loads(
             (coverage_dir / "coverage_manifest.json").read_text(encoding="utf-8")
         )["coverage_rule"],
@@ -387,10 +380,12 @@ def build_outcome_ledger(
         "conditional_outcome_rows": outcome_count,
         "outcome_status_counts": dict(sorted(status_counts.items())),
         "candidate_label_split_manifest_sha256": (
-            None if split_manifest_path is None else _sha256(split_manifest_path)
+            None if split_manifest_path is None else file_sha256(split_manifest_path)
         ),
-        "source_sha256": {relative: _sha256(ROOT / relative) for relative in OUTCOME_SOURCE_FILES},
-        "output_sha256": {path.name: _sha256(path) for path in outcome_outputs},
+        "source_sha256": {
+            relative: file_sha256(ROOT / relative) for relative in OUTCOME_SOURCE_FILES
+        },
+        "output_sha256": {path.name: file_sha256(path) for path in outcome_outputs},
     }
     manifest_path = output_dir / "outcome_manifest.json"
     manifest_path.write_text(
@@ -406,7 +401,7 @@ def build_outcome_ledger(
     )
     outputs = (*outcome_outputs, manifest_path, readme_path)
     (output_dir / "OUTPUT_SHA256SUMS").write_text(
-        "".join(f"{_sha256(path)}  {path.name}\n" for path in outputs), encoding="utf-8"
+        "".join(f"{file_sha256(path)}  {path.name}\n" for path in outputs), encoding="utf-8"
     )
     return manifest
 

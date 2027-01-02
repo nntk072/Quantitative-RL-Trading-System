@@ -38,14 +38,15 @@ class TestVAEEncoder:
             f"Expected log_var shape ({batch_size}, {latent_dim}), got {log_var.shape}"
         )
 
-    def test_encoder_output_type(self) -> None:
-        """Test that encoder outputs are tensors."""
+    def test_encoder_output_depends_on_input(self) -> None:
+        """Different input sequences must yield different latent statistics."""
         encoder = VAEEncoder(seq_len=186, n_features=5, latent_dim=16)
-        x = torch.randn(2, 186, 5)
-        mu, log_var = encoder(x)
+        mu_zero, log_var_zero = encoder(torch.zeros(2, 186, 5))
+        mu_one, _ = encoder(torch.ones(2, 186, 5))
 
-        assert isinstance(mu, torch.Tensor)
-        assert isinstance(log_var, torch.Tensor)
+        assert torch.isfinite(mu_zero).all()
+        assert torch.isfinite(log_var_zero).all()
+        assert not torch.allclose(mu_zero, mu_one)
 
 
 class TestVAEDecoder:
@@ -76,13 +77,14 @@ class TestVAEDecoder:
             f"Expected x_recon shape ({batch_size}, {seq_len}, {n_features}), got {x_recon.shape}"
         )
 
-    def test_decoder_output_type(self) -> None:
-        """Test that decoder output is a tensor."""
+    def test_decoder_output_depends_on_latent(self) -> None:
+        """Different latent codes must decode to different finite sequences."""
         decoder = VAEDecoder(seq_len=186, n_features=5, latent_dim=16)
-        z = torch.randn(2, 16)
-        x_recon = decoder(z)
+        x_zero = decoder(torch.zeros(2, 16))
+        x_one = decoder(torch.ones(2, 16))
 
-        assert isinstance(x_recon, torch.Tensor)
+        assert torch.isfinite(x_zero).all()
+        assert not torch.allclose(x_zero, x_one)
 
 
 class TestVAE:
@@ -195,8 +197,10 @@ class TestVAETraining:
     def test_vae_trainable_by_default(self) -> None:
         """Test that VAE parameters are trainable by default."""
         vae = VAE(seq_len=186, n_features=5, latent_dim=16)
+        parameters = list(vae.parameters())
 
-        for param in vae.parameters():
+        assert parameters
+        for param in parameters:
             assert param.requires_grad, "VAE parameters should be trainable by default"
 
     def test_vae_freeze(self) -> None:

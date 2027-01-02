@@ -13,14 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from artifacts.atomic import write_json_atomic
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+from artifacts.identity import file_sha256
 
 
 def monthly_tick_quote_rows(profile: dict[str, Any], profile_sha256: str) -> list[dict[str, Any]]:
@@ -213,13 +206,13 @@ def main() -> int:
         {
             "schema": "qrl.monthly_tick_quote_quality_figure.v2",
             "generator_path": str(Path(__file__).resolve()),
-            "generator_sha256": _sha256(Path(__file__).resolve()),
+            "generator_sha256": file_sha256(Path(__file__).resolve()),
             "profile_path": str(args.profile),
-            "profile_sha256": _sha256(args.profile),
+            "profile_sha256": file_sha256(args.profile),
             "csv_path": str(args.csv_out),
-            "csv_sha256": _sha256(args.csv_out),
+            "csv_sha256": file_sha256(args.csv_out),
             "figure_path": str(args.figure_out),
-            "figure_sha256": _sha256(args.figure_out),
+            "figure_sha256": file_sha256(args.figure_out),
             "monthly_records": count,
             "period_basis": "parsed source wall-clock month; no timezone/session conversion",
         },

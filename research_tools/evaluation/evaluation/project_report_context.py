@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -11,6 +10,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from artifacts.identity import file_sha256
 
 PIPELINE_STAGES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
@@ -86,6 +87,18 @@ GLOSSARY = {
 }
 
 
+def _sha256(path: Path) -> str | None:
+    """Return the file's SHA-256 digest, or ``None`` when the path is not a file.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        The lowercase hexadecimal digest, or ``None``.
+    """
+    return file_sha256(path) if path.is_file() else None
+
+
 def _dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
@@ -108,16 +121,6 @@ def _read_yaml(path: Path) -> dict[str, Any]:
     except (OSError, yaml.YAMLError):
         return {}
     return value if isinstance(value, dict) else {}
-
-
-def _sha256(path: Path) -> str | None:
-    if not path.is_file():
-        return None
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _git_identity(root: Path) -> dict[str, Any]:

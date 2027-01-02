@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from artifacts.identity import file_sha256
 
 _FIELDS = (
     "config_role",
@@ -82,14 +83,6 @@ def _variant_seed(relative: Path, role: str) -> tuple[str, str]:
     return variant, match.group(1) if match else "not_saved"
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _debug_value(run_path: Path, key: str) -> Any:
     debug_path = run_path / "debug_wiring.json"
     if not debug_path.is_file():
@@ -144,7 +137,7 @@ def _record(path: Path, root: Path) -> dict[str, Any]:
         "entry_state_observation": _get(config, "env", "entry_state_observation"),
         "trade_setup_actions": _get(config, "env", "trade_setup_actions"),
         "agent_entry_execution": _get(config, "env", "agent_entry_execution"),
-        "config_sha256": _sha256(resolved),
+        "config_sha256": file_sha256(resolved),
         "config_path": str(path),
         "run_path": str(path.parent),
     }

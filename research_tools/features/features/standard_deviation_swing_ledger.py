@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from features import build_features
@@ -242,17 +243,9 @@ def _swing_leg_ledger(
     return legs, groups, {"by_timeframe": summary, "totals": totals}
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _write_checksums(output_dir: Path) -> None:
     lines = [
-        f"{_sha256(path)}  {path.name}"
+        f"{file_sha256(path)}  {path.name}"
         for path in sorted(output_dir.iterdir(), key=lambda item: item.name)
         if path.is_file() and path.name != "OUTPUT_SHA256SUMS"
     ]
@@ -395,9 +388,9 @@ def build_ledger(
             "projections. It is a linkage relation, not proof of one shared logical event."
         ),
         "counts": counts,
-        "source_hashes": {path: _sha256(ROOT / path) for path in source_paths},
+        "source_hashes": {path: file_sha256(ROOT / path) for path in source_paths},
         "raw_data_manifest_path": str(raw_manifest.relative_to(ROOT)),
-        "raw_data_manifest_sha256": _sha256(raw_manifest),
+        "raw_data_manifest_sha256": file_sha256(raw_manifest),
         "training_input_sha256": training_input_hashes,
         "git_head": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True

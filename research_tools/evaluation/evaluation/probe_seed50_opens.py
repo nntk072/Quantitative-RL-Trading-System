@@ -10,6 +10,7 @@ from omegaconf import OmegaConf
 from stable_baselines3 import PPO
 
 from configuration import load_config
+from configuration.paths import repository_root
 from market_data.loading import run_pipeline
 from market_data.splits.definitions import get_split_config, get_train_start_config
 from simulation.environment.env import TradingEnv
@@ -123,7 +124,7 @@ def probe(run: Path, bars, feat, n_steps=2000):
 def main():
     """Run the seed-50 open-position probe and print the result."""
     cfg = load_config(
-        config_path="config/features/full_po3_mtf.yaml",
+        config_path=repository_root(__file__) / "config/features/full_po3_mtf.yaml",
         overrides=[
             "features.include_session_ohlc=true",
             "features.context.liquidity.enabled=true",

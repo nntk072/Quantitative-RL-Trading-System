@@ -84,7 +84,7 @@ def _clip_data_to_development_end(
         for timeframe, bars in timeframes.items():
             if not isinstance(bars.index, pd.DatetimeIndex):
                 raise TypeError(f"{symbol} {timeframe} bars require a DatetimeIndex")
-            clipped[symbol][timeframe] = split_bars(bars, train_end=train_end)[0]
+            clipped[symbol][timeframe] = bars[make_train_mask(bars.index, train_end)]
     return clipped
 
 

@@ -43,7 +43,7 @@ def _source_experiment_run(tmp_path: Path) -> tuple[Path, Path, dict[str, Any]]:
     model_dir.mkdir(parents=True)
     source_file = experiment_run_dir / "source.txt"
     source_file.write_text("parent source\n", encoding="utf-8")
-    source_hash = controller.sha256_file(source_file)
+    source_hash = controller.file_sha256(source_file)
     source_snapshot = controller.write_experiment_run_source_snapshot(
         experiment_run_dir,
         [source_file],
@@ -89,10 +89,10 @@ def _source_experiment_run(tmp_path: Path) -> tuple[Path, Path, dict[str, Any]]:
         "source_experiment_run_dir": str(experiment_run_dir),
         "source_experiment_run_fingerprint": fingerprint,
         "source_attempt": 1,
-        "source_attempt_provenance_sha256": controller.sha256_file(provenance_path),
+        "source_attempt_provenance_sha256": controller.file_sha256(provenance_path),
         "source_num_timesteps": 1_000_000,
         "checkpoint_path": str(checkpoint),
-        "checkpoint_sha256": controller.sha256_file(checkpoint),
+        "checkpoint_sha256": controller.file_sha256(checkpoint),
     }
     return experiment_run_dir, checkpoint, record
 
@@ -125,7 +125,7 @@ def test_build_and_validate_initial_checkpoint_lineage(tmp_path: Path) -> None:
     successor_dir = tmp_path / "successor"
     archived = controller.archive_initial_checkpoints(successor_dir, validated)
     assert (
-        controller.sha256_file(archived["variant__seed42"]) == expected_record["checkpoint_sha256"]
+        controller.file_sha256(archived["variant__seed42"]) == expected_record["checkpoint_sha256"]
     )
     selected, origin = controller.choose_resume_checkpoint(
         successor_dir,
@@ -264,7 +264,7 @@ def test_explicit_checkpoint_map_keeps_selected_attempt_after_newer_attempt_exis
     assert records["variant__seed42"]["source_attempt"] == 1
     assert records["variant__seed42"]["source_num_timesteps"] == 1_000_000
     assert provenance_record["schema_version_added"] is True
-    assert provenance_record["input_sha256"] == controller.sha256_file(frozen_map_path)
+    assert provenance_record["input_sha256"] == controller.file_sha256(frozen_map_path)
 
 
 def test_full_budget_checkpoint_can_be_migrated_for_policy_reevaluation(
@@ -281,7 +281,7 @@ def test_full_budget_checkpoint_can_be_migrated_for_policy_reevaluation(
     record = {
         **record,
         "checkpoint_path": str(full_checkpoint),
-        "checkpoint_sha256": controller.sha256_file(full_checkpoint),
+        "checkpoint_sha256": controller.file_sha256(full_checkpoint),
         "source_num_timesteps": 20_000_000,
     }
     map_path = tmp_path / "checkpoint_map.json"

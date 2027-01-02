@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
-from evaluation.trade_ideas.settings import TradeIdeaSettings
+from evaluation.trade_ideas.settings import TradeIdeaSettings, TradeIdeaStudy
 from evaluation.trade_ideas.statistics import edge_interval, net_interval, simulate, worst_fall
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -16,7 +16,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 def _settings(**overrides: Any) -> TradeIdeaSettings:
     base = TradeIdeaSettings.from_config(
-        cast(DictConfig, OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml"))
+        cast(DictConfig, OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml")),
+        TradeIdeaStudy.from_yaml(REPO_ROOT / "config" / "research" / "trade_idea_periods.yaml"),
     )
     return replace(base, **overrides)
 

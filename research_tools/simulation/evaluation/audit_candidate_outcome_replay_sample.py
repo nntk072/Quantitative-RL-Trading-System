@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -15,6 +14,7 @@ from research_tools.simulation.evaluation.replay_candidate_proposal_outcomes imp
     _proposal,
 )
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from evaluation.candidate_execution import replay_candidate_proposal
@@ -40,14 +40,6 @@ SOURCE_FILES = (
 REPORT_NAME = "outcome_replay_sample_verification.json"
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _verify_packet(packet: Path) -> None:
     """Verify each file in an outcome packet against its checksum manifest.
 
@@ -56,7 +48,7 @@ def _verify_packet(packet: Path) -> None:
     """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
-        if _sha256(packet / name.strip()) != expected:
+        if file_sha256(packet / name.strip()) != expected:
             raise ValueError(f"packet checksum mismatch: {packet / name.strip()}")
 
 
@@ -116,12 +108,14 @@ def audit_sample(
     outcome_manifest = json.loads(outcome_manifest_path.read_text(encoding="utf-8"))
     if outcome_manifest.get("status") != "training_conditional_outcomes_with_coverage_dispositions":
         raise ValueError("outcome packet is not a complete training replay")
-    if outcome_manifest["proposal_manifest_sha256"] != _sha256(proposal_manifest_path):
+    if outcome_manifest["proposal_manifest_sha256"] != file_sha256(proposal_manifest_path):
         raise ValueError("outcome packet references a different proposal manifest")
-    if outcome_manifest["output_sha256"]["conditional_outcomes.parquet"] != _sha256(outcome_path):
+    if outcome_manifest["output_sha256"]["conditional_outcomes.parquet"] != file_sha256(
+        outcome_path
+    ):
         raise ValueError("outcome parquet does not match its manifest")
     for relative in SOURCE_FILES:
-        if outcome_manifest["source_sha256"].get(relative) != _sha256(ROOT / relative):
+        if outcome_manifest["source_sha256"].get(relative) != file_sha256(ROOT / relative):
             raise ValueError(f"outcome source changed since replay: {relative}")
 
     cfg = load_config(config_path=config_path)
@@ -214,12 +208,12 @@ def audit_sample(
         "exact_rows_matched": int(len(sample_rows)) if not mismatches else None,
         "mismatches": mismatches,
         "strata_counts": strata_counts,
-        "proposal_manifest_sha256": _sha256(proposal_manifest_path),
-        "outcome_manifest_sha256": _sha256(outcome_manifest_path),
-        "outcome_parquet_sha256": _sha256(outcome_path),
+        "proposal_manifest_sha256": file_sha256(proposal_manifest_path),
+        "outcome_manifest_sha256": file_sha256(outcome_manifest_path),
+        "outcome_parquet_sha256": file_sha256(outcome_path),
         "tickbook_sha256": tickbook.content_sha256(),
-        "source_sha256": {relative: _sha256(ROOT / relative) for relative in SOURCE_FILES},
-        "script_sha256": _sha256(Path(__file__).resolve()),
+        "source_sha256": {relative: file_sha256(ROOT / relative) for relative in SOURCE_FILES},
+        "script_sha256": file_sha256(Path(__file__).resolve()),
     }
     report_path = outcome_dir / REPORT_NAME
     temporary_path = report_path.with_suffix(".json.tmp")
@@ -232,7 +226,7 @@ def audit_sample(
         line.split(maxsplit=1)[1].strip(): line.split(maxsplit=1)[0]
         for line in (outcome_dir / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines()
     }
-    checksums[REPORT_NAME] = _sha256(report_path)
+    checksums[REPORT_NAME] = file_sha256(report_path)
     (outcome_dir / "OUTPUT_SHA256SUMS").write_text(
         "".join(f"{checksums[name]}  {name}\n" for name in sorted(checksums)),
         encoding="utf-8",

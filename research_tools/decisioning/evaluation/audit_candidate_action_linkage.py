@@ -10,13 +10,13 @@ conditional replay outcome.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
@@ -42,15 +42,6 @@ DECISION_COLUMNS = (
 )
 
 
-def _sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``, read in 1 MiB chunks."""
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _verify_candidate_packet() -> None:
     """Verify every file listed in the candidate proposal packet's checksum file.
 
@@ -59,7 +50,7 @@ def _verify_candidate_packet() -> None:
     """
     for line in (PROPOSALS / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
-        if _sha256(PROPOSALS / name.strip()) != expected:
+        if file_sha256(PROPOSALS / name.strip()) != expected:
             raise ValueError(f"candidate proposal packet checksum mismatch: {name}")
 
 
@@ -154,7 +145,7 @@ def build_action_linkage(output_dir: Path) -> dict[str, Any]:
             continue
         relative = str(decision_artifact["path"])
         decision_path = BASELINE.parent / relative
-        actual_hash = _sha256(decision_path)
+        actual_hash = file_sha256(decision_path)
         if actual_hash != decision_artifact["sha256"]:
             raise ValueError(f"decision-trace checksum mismatch for {relative}")
         decisions = pd.read_csv(decision_path, usecols=list(DECISION_COLUMNS))
@@ -290,11 +281,13 @@ def build_action_linkage(output_dir: Path) -> dict[str, Any]:
             "account-state eligibility or portfolio contention",
             "realized economic value from the conditional outcomes",
         ],
-        "candidate_proposal_manifest_sha256": _sha256(PROPOSALS / "proposal_ledger_manifest.json"),
-        "candidate_proposal_parquet_sha256": _sha256(PROPOSALS / "candidate_proposals.parquet"),
-        "matched_baseline_result_manifest_sha256": _sha256(result_manifest_path),
+        "candidate_proposal_manifest_sha256": file_sha256(
+            PROPOSALS / "proposal_ledger_manifest.json"
+        ),
+        "candidate_proposal_parquet_sha256": file_sha256(PROPOSALS / "candidate_proposals.parquet"),
+        "matched_baseline_result_manifest_sha256": file_sha256(result_manifest_path),
         "audit_source_sha256": {
-            "scripts/research/analysis/evaluation/audit_candidate_action_linkage.py": _sha256(
+            "scripts/research/analysis/evaluation/audit_candidate_action_linkage.py": file_sha256(
                 ROOT / "scripts/research/analysis/evaluation/audit_candidate_action_linkage.py"
             )
         },
@@ -308,10 +301,10 @@ def build_action_linkage(output_dir: Path) -> dict[str, Any]:
             len(within_window_proposal_events)
         ),
         "baseline_arms": arm_reports,
-        "matched_rows_csv_sha256": _sha256(links_path),
+        "matched_rows_csv_sha256": file_sha256(links_path),
         "unmatched_action_rows": int(len(unmatched_frame)),
-        "unmatched_rows_csv_sha256": _sha256(unmatched_path),
-        "within_window_rows_csv_sha256": _sha256(window_path),
+        "unmatched_rows_csv_sha256": file_sha256(unmatched_path),
+        "within_window_rows_csv_sha256": file_sha256(window_path),
     }
     manifest_path = output_dir / "linkage_manifest.json"
     manifest_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -324,7 +317,7 @@ def build_action_linkage(output_dir: Path) -> dict[str, Any]:
     )
     outputs = (links_path, unmatched_path, window_path, manifest_path, readme_path)
     (output_dir / "OUTPUT_SHA256SUMS").write_text(
-        "".join(f"{_sha256(path)}  {path.name}\n" for path in outputs), encoding="utf-8"
+        "".join(f"{file_sha256(path)}  {path.name}\n" for path in outputs), encoding="utf-8"
     )
     return summary
 

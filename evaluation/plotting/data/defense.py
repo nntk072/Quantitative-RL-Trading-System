@@ -402,7 +402,7 @@ def plot_event_rates(
 @figure_style
 def plot_ifvg_occupancy_monthly(
     features: pd.DataFrame,
-    test_start: str = "2026-01-01",
+    test_start: str,
     out_path: Path | str | None = None,
     dpi: int = 150,
 ) -> Figure:

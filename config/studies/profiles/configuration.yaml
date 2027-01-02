@@ -2,11 +2,17 @@ module_id: configuration
 source_roots: [configuration]
 api_paths:
 - configuration/__init__.py
+- configuration/reference_files.py
 - configuration/configuration_loader.py
 - configuration/hashing.py
 - configuration/paths.py
 - configuration/schema.py
 caller_paths:
+- market_data/news/calendar.py
+- market_data/news/guard.py
+- training/configuration/research_protocol.py
+- tests/research/test_score_rule_baselines_period_scope.py
+- tests/unit/market_data/test_data_split.py
 - tests/unit/simulation/test_environment/test_train_eval_env_parity.py
 - tests/unit/features/test_feature_matrix_builder_remaining_contracts.py
 - tests/unit/training/test_data_stage_remaining_contracts.py
@@ -41,6 +47,7 @@ caller_paths:
 - tests/unit/configuration/test_data_split_sections.py
 - tests/unit/configuration/test_config_typo_safety.py
 - tests/unit/configuration/test_configuration_helpers.py
+- tests/unit/configuration/test_reference_files.py
 - tests/unit/configuration/test_survival_candidate_geometry_config.py
 - tests/unit/evaluation/test_matched_setup_baseline_cli.py
 - tests/unit/evaluation/test_matched_baseline_validation_contracts.py
@@ -90,6 +97,7 @@ source_scopes:
   - {path: configuration/configuration_loader.py, study_ids: [configuration.schema_and_domain_validation, configuration.merge_precedence_and_overrides]}
   - {path: configuration/hashing.py, study_ids: [configuration.resolved_identity]}
   - {path: configuration/paths.py, study_ids: [configuration.merge_precedence_and_overrides]}
+  - {path: configuration/reference_files.py, study_ids: [configuration.merge_precedence_and_overrides]}
   - {path: configuration/__init__.py, study_ids: [configuration.schema_and_domain_validation, configuration.resolved_identity]}
 config_paths: [config/base/default.yaml]
 test_paths: [tests/unit/configuration]
@@ -103,8 +111,8 @@ studies:
   - id: configuration.merge_precedence_and_overrides
     type: code_check
     question: Do defaults, overlays, and CLI overrides resolve in one documented order without admitting unknown keys?
-    source_paths: [configuration/configuration_loader.py]
-    checks: [tests/unit/configuration/test_config_typo_safety.py]
+    source_paths: [configuration/configuration_loader.py, configuration/reference_files.py]
+    checks: [tests/unit/configuration/test_config_typo_safety.py, tests/unit/configuration/test_reference_files.py]
     outputs: [configuration_resolution_check]
   - id: configuration.resolved_identity
     type: code_check

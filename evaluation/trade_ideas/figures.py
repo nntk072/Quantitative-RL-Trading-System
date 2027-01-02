@@ -24,6 +24,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.axes import Axes
 from matplotlib.colors import TwoSlopeNorm  # noqa: E402
+from matplotlib.figure import Figure
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import (
     Patch,  # noqa: E402
@@ -55,13 +56,27 @@ TIMEFRAME_COLOURS = [
 ]
 
 
-def plot_timeframe_outcomes(stats: pd.DataFrame, out: Path) -> Path:
+def _footnote(fig: Figure, note: str | None, *, y: float = 0.005, va: str = "bottom") -> None:
+    """Print an evidence note at the bottom (or top) edge of a figure, when there is one.
+
+    Args:
+        fig: Figure to annotate.
+        note: Text to print; ``None`` or an empty string prints nothing.
+        y: Height of the note in figure coordinates.
+        va: Vertical alignment of the note; ``"bottom"`` or ``"top"``.
+    """
+    if note:
+        fig.text(0.01, y, textwrap.fill(note, 120), fontsize=6.8, color="#555555", va=va)
+
+
+def plot_timeframe_outcomes(stats: pd.DataFrame, out: Path, *, note: str | None = None) -> Path:
     """Mean net R per trade with its 95% bootstrap range, for each idea across timeframes.
 
     Args:
         stats: Statistics table with columns ``idea``, ``tf``, ``trades``, ``net``, ``net_low``, ``net_high``
             (the range of net R itself, not the edge over random entries).
         out: Destination PDF.
+        note: Optional evidence note printed along the bottom edge.
 
     Returns:
         The destination path.
@@ -88,18 +103,20 @@ def plot_timeframe_outcomes(stats: pd.DataFrame, out: Path) -> Path:
     axes[-1].set_xlim(-0.5, len(TF_ORDER) - 0.5)
     axes[-1].set_xlabel("Timeframe of the idea", fontsize=9)
     fig.supylabel("Mean net R per trade", fontsize=9)
-    fig.tight_layout()
+    _footnote(fig, note)
+    fig.tight_layout(rect=(0, 0.03 if note else 0, 1, 1))
     fig.savefig(out)
     plt.close(fig)
     return out
 
 
-def plot_exit_mix(stats: pd.DataFrame, out: Path) -> Path:
+def plot_exit_mix(stats: pd.DataFrame, out: Path, *, note: str | None = None) -> Path:
     """Share of trades that exit at target, at stop, or at neither, for each idea and timeframe.
 
     Args:
         stats: Statistics table with columns ``idea``, ``tf``, ``trades``, ``target``, ``stop``, ``close``.
         out: Destination PDF.
+        note: Optional evidence note printed along the bottom edge.
 
     Returns:
         The destination path.
@@ -132,18 +149,24 @@ def plot_exit_mix(stats: pd.DataFrame, out: Path) -> Path:
     fig.text(
         0.01,
         0.005,
-        "Portfolio trades only (fewer than 30 trades omitted). Shares sum to one.",
+        f"Portfolio trades only (fewer than {READABLE_TRADES} trades omitted). Shares sum to one.",
         fontsize=7.5,
         color="#444444",
     )
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    _footnote(fig, note, y=0.022)
+    fig.tight_layout(rect=(0, 0.045 if note else 0.03, 1, 1))
     fig.savefig(out)
     plt.close(fig)
     return out
 
 
 def plot_gate_heatmap(
-    cells: pd.DataFrame, out: Path, *, min_cell_n: int, stress_multiplier: float
+    cells: pd.DataFrame,
+    out: Path,
+    *,
+    min_cell_n: int,
+    stress_multiplier: float,
+    note: str | None = None,
 ) -> Path:
     """Expectancy-screen cells: mean net R at the observed cost, by family, direction and timeframe.
 
@@ -153,12 +176,13 @@ def plot_gate_heatmap(
         out: Destination PDF.
         min_cell_n: Eligibility threshold; cells below it are greyed.
         stress_multiplier: Stressed cost multiple used by the screen (for the caption and label).
+        note: Optional evidence note printed along the bottom edge.
 
     Returns:
         The destination path.
     """
     stress_col = f"net_{stress_multiplier:g}_r"
-    family_order = ["po3", "order_block", "fvg_retest", "ifvg_retest", "ifvg_unretested"]
+    family_order = IDEA_ORDER
     row_keys = [(f, d) for f in family_order for d in (1, -1)]
     grid = np.full((len(row_keys), len(TF_ORDER)), np.nan)
     passed = np.zeros(grid.shape, dtype=bool)
@@ -239,6 +263,7 @@ def plot_gate_heatmap(
         fontsize=7.2,
         color="#444444",
     )
+    _footnote(fig, note)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(out)
     plt.close(fig)
@@ -250,7 +275,9 @@ RR_BIN_WIDTH = 0.1
 RR_BIN_MAX = 3.0
 
 
-def plot_idea_rr_by_timeframe(trades: pd.DataFrame, idea: str, out: Path) -> Path:
+def plot_idea_rr_by_timeframe(
+    trades: pd.DataFrame, idea: str, out: Path, *, note: str | None = None
+) -> Path:
     """Planned reward-to-risk of one idea's portfolio trades, one panel per timeframe.
 
     Each panel bins the planned R:R of the taken trades in steps of 0.1 from 1.0 (a target exactly one
@@ -263,6 +290,7 @@ def plot_idea_rr_by_timeframe(trades: pd.DataFrame, idea: str, out: Path) -> Pat
             ``near_won`` and ``near_gross``.
         idea: Idea identifier, one of ``IDEA_ORDER``.
         out: Destination PDF.
+        note: Optional evidence note printed along the bottom edge.
 
     Returns:
         The destination path.
@@ -336,6 +364,7 @@ def plot_idea_rr_by_timeframe(trades: pd.DataFrame, idea: str, out: Path) -> Pat
         "Planned R:R of the nearest target (the 3.0 bar includes all larger values)", fontsize=7.5
     )
     fig.supylabel("Share of the timeframe's trades (%)", fontsize=7.5)
+    _footnote(fig, note)
     fig.tight_layout(rect=(0.02, 0.07, 1, 0.9))
     fig.savefig(out)
     plt.close(fig)
@@ -429,25 +458,28 @@ def plot_mtf_equity_periods(
     for col, (trades, title) in enumerate(panels):
         top, bottom = axes[0, col], axes[1, col]
         _draw_joint_portfolio(top, bottom, trades)
-        top.set_title(title, fontsize=8.2, loc="left")
+        total = [
+            label
+            for label in top.get_legend_handles_labels()[1]
+            if label.startswith("All ideas together")
+        ]
+        top.set_title(f"{title}\n{total[0]}" if total else title, fontsize=8.2, loc="left")
         bottom.set_xlabel("Entry time")
         bottom.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 4, 7, 10]))
         bottom.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
-        handles, labels = top.get_legend_handles_labels()
-        bottom.legend(
-            handles,
-            labels,
-            loc="upper center",
-            bbox_to_anchor=(0.5, -0.45),
-            ncol=1,
-            fontsize=6.8,
-            frameon=False,
-        )
     axes[0, 0].set_ylabel("Cumulative net R")
     axes[1, 0].set_ylabel("Drawdown (R)")
-    if note:
-        fig.text(0.01, 0.005, note, fontsize=7.0, color="#555555")
-    fig.tight_layout()
+    handles: list[Any] = []
+    names: list[str] = []
+    for top in axes[0]:
+        for handle, label in zip(*top.get_legend_handles_labels(), strict=True):
+            name = label.rsplit(":", 1)[0]
+            if name not in names:
+                handles.append(handle)
+                names.append(name)
+    _footnote(fig, note, y=0.995, va="top")
+    fig.tight_layout(rect=(0, 0.14, 1, 0.95 if note else 1))
+    fig.legend(handles, names, loc="lower center", ncol=3, fontsize=6.8, frameon=False)
     fig.savefig(out, bbox_inches="tight")
     plt.close(fig)
     return out
@@ -458,16 +490,17 @@ def plot_idea_panels(
 ) -> Path:
     """One subplot per trade idea, each showing its timeframes as separate lines on one shared scale.
 
-    The five ideas sit in three rows (two, two and one). Inside an idea's joint system one trade is open at a
-    time across all of its timeframes. Each coloured line is the running total of one timeframe's trades
-    within that system, and the black line is the idea's total. Panels in one row share an R scale fitted to that row's data; all panels share the entry-time axis. The last cell holds the timeframe legend and a short explanation.
+    The ideas fill a two-column grid, one row per pair of ideas. Inside an idea's joint system one trade is open at
+    a time across all of its timeframes. Each coloured line is the running total of one timeframe's trades within
+    that system, and the black line is the idea's total. Panels in one row share an R scale fitted to that row's
+    data; all panels share the entry-time axis. A single legend row sits under the grid.
 
     Args:
         trades: Joint portfolio trades with columns ``scope``, ``source_timeframe``, ``wall`` (entry time) and
             ``near_net`` (net R after cost).
         out: Destination PDF.
         period_label: Name of the period, used in the title and the entry-time label.
-        note: Optional explanation, for example that the period is descriptive only.
+        note: Optional explanation printed under the title, for example that the period is descriptive only.
 
     Returns:
         The destination path.
@@ -476,7 +509,10 @@ def plot_idea_panels(
         ValueError: If an idea has no joint trades, or a trade lies on a timeframe outside ``TF_ORDER``.
     """
     colour_of = dict(zip(TF_ORDER, TIMEFRAME_COLOURS, strict=True))
-    fig, axes = plt.subplots(3, 2, figsize=(5.4, 7.4), sharex=True, sharey="row")
+    nrows = (len(IDEA_ORDER) + 1) // 2
+    fig, axes = plt.subplots(
+        nrows, 2, figsize=(5.4, 2.6 * nrows + 0.9), sharex=True, sharey="row", squeeze=False
+    )
     ranges: list[tuple[float, float]] = []
     for ax, idea in zip(axes.ravel()[: len(IDEA_ORDER)], IDEA_ORDER, strict=True):
         t = trades[trades.scope == idea].sort_values("wall", kind="stable")
@@ -503,10 +539,8 @@ def plot_idea_panels(
         ax.tick_params(labelsize=7.2)
         ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 4, 7, 10]))
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
-    for row in range(3):
+    for row in range(nrows):
         members = [ranges[i] for i in range(len(IDEA_ORDER)) if i // 2 == row]
-        if not members:
-            continue
         lo = min(0.0, min(m[0] for m in members))
         hi = max(0.0, max(m[1] for m in members))
         pad = 0.06 * (hi - lo)
@@ -514,41 +548,17 @@ def plot_idea_panels(
         top_lim = float(np.ceil((hi + pad) / 10.0) * 10.0)
         axes[row, 0].set_ylim(bottom_lim, top_lim)
         axes[row, 1].set_ylim(bottom_lim, top_lim)
-    cell = axes[2, 1]
-    cell.axis("off")
+    for ax in axes.ravel()[len(IDEA_ORDER) :]:
+        ax.axis("off")
     handles = [Line2D([0], [0], color=colour_of[tf], lw=1.6, label=tf) for tf in TF_ORDER]
     handles.append(Line2D([0], [0], color="black", lw=1.8, label="Idea total"))
-    cell.legend(
-        handles=handles,
-        loc="upper left",
-        ncol=2,
-        fontsize=7.6,
-        frameon=False,
-        title="Timeframe",
-        title_fontsize=8.2,
-    )
-    explanation = [
-        textwrap.fill(
-            "Each line is one timeframe's running total inside the idea's joint system, with one trade open at a time "
-            "across all timeframes. Each row has its own R scale.",
-            46,
-        )
-    ]
-    if note:
-        explanation.append(textwrap.fill(note, 46))
-    cell.text(
-        0.0,
-        0.3,
-        "\n\n".join(explanation),
-        transform=cell.transAxes,
-        fontsize=6.9,
-        color="#555555",
-        va="top",
-    )
+    fig.legend(handles=handles, loc="lower center", ncol=5, fontsize=7.6, frameon=False)
     fig.suptitle(f"Trade ideas by timeframe, {period_label}", fontsize=9.6, x=0.02, ha="left")
-    fig.text(0.5, 0.012, f"Entry time, {period_label}", ha="center", fontsize=8.4)
+    fig.text(0.5, 0.075, f"Entry time, {period_label}", ha="center", fontsize=8.4)
     fig.supylabel("Cumulative net R", fontsize=8.4)
-    fig.tight_layout(rect=(0.02, 0.04, 1, 0.95))
+    if note:
+        fig.text(0.02, 0.955, textwrap.fill(note, 110), fontsize=6.8, color="#555555", va="top")
+    fig.tight_layout(rect=(0.02, 0.13, 1, 0.93))
     fig.savefig(out)
     plt.close(fig)
     return out

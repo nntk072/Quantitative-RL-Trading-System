@@ -277,7 +277,7 @@ class TestTPModeStateMachine:
             return feat_row
 
         with mock.patch.object(env, "_feature_row_at", new=mock_feature_row_at):
-            env._default_tp_mode(pos)
+            assert env._default_tp_mode(pos) == "trailing"
 
     def test_tp_mode_agent_override(self) -> None:
         """Agent-selected mode (outside defer band) persists and tp_mode_overridden=True blocks state machine."""

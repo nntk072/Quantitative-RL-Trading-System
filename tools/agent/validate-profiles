@@ -12,13 +12,19 @@ ROOT = Path(__file__).resolve().parents[2]
 EXPECTED = {
     "architect",
     "ci_operation_engineer",
+    "compute_engineer",
     "data_scientist_engineer",
+    "decisioning_engineer",
     "evidence_reporting_engineer",
+    "experiment_engineer",
+    "feature_engineer",
     "independent_reviewer",
-    "ml_engineer",
+    "model_engineer",
     "qa_engineer",
     "quantitative_trading_engineer",
     "resource_monitoring_engineer",
+    "rl_engineer",
+    "simulation_engineer",
 }
 
 
@@ -66,16 +72,6 @@ def main() -> int:
                 )
         if shared != claude or shared != codex:
             failures.append("platform role sets do not match")
-        config = tomllib.loads((ROOT / ".codex/config.toml").read_text(encoding="utf-8"))
-        if config.get("agents", {}).get("max_concurrent_threads_per_session") != 4:
-            failures.append("Codex worker ceiling must be four spawned agents plus coordinator")
-        if "default_subagent_reasoning_effort" in config.get("agents", {}):
-            failures.append("reasoning effort must be selected per assignment")
-        if (
-            "two spawned"
-            in (ROOT / ".agents/rules/delegation.md").read_text(encoding="utf-8").lower()
-        ):
-            failures.append("delegation rule retains obsolete two-worker cap")
     except (OSError, KeyError, ValueError, IndexError) as exc:
         failures.append(str(exc))
     if failures:

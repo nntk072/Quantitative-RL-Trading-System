@@ -9,7 +9,6 @@ confirmation that prohibited selection/leakage states were absent.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import subprocess
 from datetime import UTC, datetime
@@ -17,26 +16,11 @@ from pathlib import Path
 from typing import Any
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
 SCHEMA_VERSION = "pretraining-scientific-gate-review-v1"
-
-
-def file_sha256(path: Path) -> str:
-    """Hash one file with bounded memory.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        Lowercase SHA-256 hex digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def current_source_sha() -> str:

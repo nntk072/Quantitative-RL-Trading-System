@@ -23,6 +23,7 @@ from typing import Any
 
 import yaml
 
+from artifacts.identity import file_sha256
 from artifacts.layout import ArtifactLayout
 from compute.slurm.worker_resources import expand_slurm_hosts
 from experiments.runs.artifact_validation import validate_experiment_run_evaluation
@@ -31,7 +32,6 @@ from experiments.runs.runtime_metadata import runtime_metadata
 from experiments.runs.source_snapshot import (
     experiment_run_data_inputs,
     experiment_run_source_files,
-    sha256_file,
     verify_experiment_run_source_snapshot,
     write_experiment_run_source_snapshot,
 )
@@ -214,7 +214,7 @@ def main() -> int:
             and manifest.get("preflight_migration")
         ):
             source_hashes = {
-                str(path.relative_to(ROOT)): sha256_file(path)
+                str(path.relative_to(ROOT)): file_sha256(path)
                 for path in experiment_run_source_files(ROOT, spec_path)
             }
             if source_hashes != manifest.get("source_hashes"):
@@ -291,7 +291,7 @@ def main() -> int:
         (original_snapshot_path, old_snapshot_copy),
     ):
         if destination.exists():
-            if sha256_file(source) != sha256_file(destination):
+            if file_sha256(source) != file_sha256(destination):
                 raise RuntimeError(f"preserved preflight artifact differs: {destination}")
         else:
             shutil.copy2(source, destination)
@@ -308,7 +308,7 @@ def main() -> int:
         raise RuntimeError("configured market-data inputs changed since the preflight fingerprint")
 
     source_files = experiment_run_source_files(ROOT, spec_path)
-    source_hashes = {str(path.relative_to(ROOT)): sha256_file(path) for path in source_files}
+    source_hashes = {str(path.relative_to(ROOT)): file_sha256(path) for path in source_files}
     identity: dict[str, Any] = {
         "jobs": expected_jobs,
         "steps": int(spec["timesteps"]),

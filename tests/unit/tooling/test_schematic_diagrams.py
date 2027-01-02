@@ -23,6 +23,7 @@ from evaluation.plotting.shared.schematic import Node, canvas, draw_chain  # noq
 )
 def test_each_schematic_builds_a_figure(builder):
     fig = builder()
+    fig.canvas.draw()
     assert fig.axes
     plt.close(fig)
 

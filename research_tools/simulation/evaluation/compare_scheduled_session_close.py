@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 from market_data.loading.ticks import TickBook
 from simulation.backtest import run_backtest
@@ -50,14 +51,6 @@ FIELDS = (
     "fill_time",
     "fill_quote_source",
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _json_value(value: Any) -> Any:
@@ -255,9 +248,9 @@ def build_report() -> dict[str, Any]:
                 ),
             }
         )
-    source_hashes = {path: _sha256(ROOT / path) for path in SOURCE_PATHS}
+    source_hashes = {path: file_sha256(ROOT / path) for path in SOURCE_PATHS}
     generator_path = Path(__file__).resolve().relative_to(ROOT).as_posix()
-    source_hashes[generator_path] = _sha256(Path(__file__).resolve())
+    source_hashes[generator_path] = file_sha256(Path(__file__).resolve())
     return {
         "schema_version": 1,
         "scenario": "scheduled_session_close",

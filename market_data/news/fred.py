@@ -122,8 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--start", default="2025-01-01")
-    parser.add_argument("--end", default="2026-12-31")
+    parser.add_argument("--start", required=True, help="First release date to fetch, YYYY-MM-DD")
+    parser.add_argument("--end", required=True, help="Last release date to fetch, YYYY-MM-DD")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     api_key = os.environ.get("FRED_API_KEY")

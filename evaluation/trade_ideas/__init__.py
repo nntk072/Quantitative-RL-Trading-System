@@ -6,7 +6,8 @@ Stages, each a module here and a subcommand of ``research_tools/evaluation/evalu
 2. ``costs``: the cost of every trade from the tick quotes (``costs.tick_costs``).
 3. ``report``: statistics (``statistics``) and the PDF (``report``).
 
-All settings come from ``evaluation.trade_idea_report`` in the resolved config; the defaults are in ``config/base/default.yaml``.
+Report settings come from ``evaluation.trade_idea_report`` in the resolved config. The study's periods, report years,
+sample orders and evidence note come from the registered study file ``config/research/trade_idea_periods.yaml``.
 The report is descriptive. Its evidence note says which periods have already been inspected.
 """
 

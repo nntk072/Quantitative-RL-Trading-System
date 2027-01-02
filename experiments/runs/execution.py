@@ -24,6 +24,7 @@ import sys
 import time
 from typing import Any, TextIO
 
+from artifacts.identity import file_sha256
 from artifacts.layout import ArtifactLayout
 from compute.slurm.worker_resources import (
     available_resources as available_resources,
@@ -108,9 +109,6 @@ from experiments.runs.source_snapshot import (
     experiment_run_source_files as experiment_run_source_files,
 )
 from experiments.runs.source_snapshot import (
-    sha256_file as sha256_file,
-)
-from experiments.runs.source_snapshot import (
     verify_experiment_run_source_snapshot as verify_experiment_run_source_snapshot,
 )
 from experiments.runs.source_snapshot import (
@@ -168,7 +166,6 @@ __all__ = [
     "runtime_metadata",
     "sample_resources",
     "plan_worker_capacity",
-    "sha256_file",
     "STOP",
     "utc",
     "validate_experiment_run_evaluation",
@@ -961,7 +958,7 @@ def main() -> int:
     if args.initial_checkpoints is not None:
         source_files.append(args.initial_checkpoints)
     source_files = sorted(set(source_files))
-    source_hashes = {str(path.relative_to(ROOT)): sha256_file(path) for path in source_files}
+    source_hashes = {str(path.relative_to(ROOT)): file_sha256(path) for path in source_files}
     raw_config = yaml.safe_load((ROOT / "config" / "base" / "default.yaml").read_text())
     data_config = raw_config["data"]
     for override_key, override_value in config_overrides.items():
@@ -1329,7 +1326,7 @@ def main() -> int:
             archived_bootstrap,
         )
         bootstrap_lineage = initial_checkpoints.get(key)
-        resume_checkpoint_hash = sha256_file(resume_checkpoint) if resume_checkpoint else None
+        resume_checkpoint_hash = file_sha256(resume_checkpoint) if resume_checkpoint else None
         worker_node = None
         worker_cpu_mask = None
         worker_cpu_ids: list[int] = []

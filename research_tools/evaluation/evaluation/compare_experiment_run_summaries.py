@@ -4,11 +4,12 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 from pathlib import Path
 from typing import Any
+
+from artifacts.identity import file_sha256
 
 
 def _load_summary(path: Path, *, variant: str) -> dict[str, Any]:
@@ -27,14 +28,6 @@ def _load_summary(path: Path, *, variant: str) -> dict[str, Any]:
         raise ValueError(f"expected exactly one {variant!r} job in {path}")
     value["jobs"] = matches
     return value
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _metrics(
@@ -143,7 +136,7 @@ def render_comparison(control_path: Path, treatment_path: Path) -> str:
                 summary["experiment_run_dir"].rstrip("/").split("/")[-1],
                 summary.get("experiment_run_git_sha", "unavailable"),
                 summary.get("experiment_run_fingerprint", "unavailable"),
-                _sha256(path),
+                file_sha256(path),
             )
         )
     lines.extend(

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report package line/branch coverage and enforce the committed main baseline."""
+"""Report package line/branch coverage and gate changed product code or the main baseline."""
 
 from __future__ import annotations
 
@@ -183,22 +183,61 @@ def _current_branch() -> str:
     return result.stdout.strip() or "detached checkout"
 
 
+def gate_changed_code(coverage_json: Path, base: str) -> int:
+    """Fail when lines changed since ``base`` miss the policy's changed-code targets.
+
+    The targets, the critical-prefix list, and the rule against new ``# pragma: no cover``
+    lines come from ``tools/quality/local_checks/policy.json``. The main baseline is not
+    consulted, so the gate does not move when unrelated code changes.
+
+    Args:
+        coverage_json: Coverage JSON for the checked-out tree.
+        base: Git ref whose merge base with ``HEAD`` defines the changed lines.
+
+    Returns:
+        ``0`` when every changed product file meets its target, and ``1`` when a
+        finding is printed or the changed-code analysis cannot run.
+    """
+    from tools.quality.local_checks.coverage_tools import analyze_local_coverage
+
+    try:
+        result = analyze_local_coverage(coverage_json, base, full=False)
+    except ValueError as exc:
+        print(f"changed-code coverage gate cannot run against {base}: {exc}")
+        return 1
+    if result["findings"]:
+        for message in result["findings"]:
+            print(f"changed-code coverage: {message}")
+        return 1
+    print(
+        f"Changed product code meets the policy targets against {base} "
+        f"(merge base {result['merge_base'][:8]})."
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Compare current package coverage with the frozen main-branch baseline.
+    """Gate changed product code, or compare with the frozen main-branch baseline.
 
     Args:
         argv: Command-line arguments without the program name. ``None`` reads
             ``sys.argv``. Options select the coverage JSON, the baseline file, a
-            branch label, and ``--no-ratchet`` to report without comparing.
+            branch label, ``--base`` to gate changed lines against a Git ref, and
+            ``--no-ratchet`` to report without comparing the baseline.
 
     Returns:
-        ``0`` when ``--no-ratchet`` is given or no regression is found, and ``1``
-        when at least one regression is printed.
+        ``0`` when the selected gate passes, and ``1`` when it reports a finding.
+        With ``--base``, only changed-code findings fail; baseline deltas are printed
+        for context.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--coverage-json", type=Path, default=ROOT / "coverage.json")
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--branch", help="label the source branch in the report")
+    parser.add_argument(
+        "--base",
+        help="gate lines changed since this Git ref against the policy targets",
+    )
     parser.add_argument(
         "--no-ratchet", action="store_true", help="report without comparing to baseline"
     )
@@ -231,6 +270,10 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{name:<23} {_percent(metrics['line_ratio']):>8} {_percent(metrics['branch_ratio']):>12}"
         )
+    if args.base is not None:
+        for message in compare_baseline(current, baseline):
+            print(f"main baseline (informational): {message}")
+        return gate_changed_code(args.coverage_json, args.base)
     if args.no_ratchet:
         return 0
     errors = compare_baseline(current, baseline)

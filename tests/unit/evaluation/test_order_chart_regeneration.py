@@ -67,7 +67,15 @@ def test_chart_feature_build_uses_full_history_and_saved_training_mask(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     config = OmegaConf.create(
-        {"data": {"split": {"train_start": "2025-01-02", "train_end": "2025-01-03"}}}
+        {
+            "data": {
+                "split": {
+                    "train_start": "2025-01-02",
+                    "train_end": "2025-01-03",
+                    "test_start": "2025-01-04",
+                }
+            }
+        }
     )
     index = pd.DatetimeIndex(
         [

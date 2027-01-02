@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import time
 from itertools import zip_longest
@@ -13,19 +12,12 @@ from typing import Any
 
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
 DEFAULT_REFERENCE = ROOT / "evidence/research/candidate_outcomes/conditional_outcomes.parquet"
 BATCH_SIZE = 16_384
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def compare_parquet_values(
@@ -112,8 +104,8 @@ def compare_parquet_values(
         ),
         "reference_path": str(reference_path),
         "replay_path": str(replay_path),
-        "reference_sha256": _sha256(reference_path),
-        "replay_sha256": _sha256(replay_path),
+        "reference_sha256": file_sha256(reference_path),
+        "replay_sha256": file_sha256(replay_path),
         "reference_rows": reference.metadata.num_rows,
         "replay_rows": replay.metadata.num_rows,
         "rows_compared": rows_compared,
@@ -121,7 +113,7 @@ def compare_parquet_values(
         "batch_size": batch_size,
         "first_mismatch": mismatch,
         "script_path": str(script_path.relative_to(ROOT)),
-        "script_sha256": _sha256(script_path),
+        "script_sha256": file_sha256(script_path),
         "elapsed_seconds": round(time.monotonic() - started, 3),
     }
 
@@ -156,7 +148,7 @@ def main() -> int:
         if checksums_path.exists()
         else []
     )
-    prior.append(f"{_sha256(report_path)}  {report_path.name}")
+    prior.append(f"{file_sha256(report_path)}  {report_path.name}")
     checksums_path.write_text("\n".join(sorted(prior)) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
     return 0 if report["status"] == "all_rows_exactly_equal" else 1

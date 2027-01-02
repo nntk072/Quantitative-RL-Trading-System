@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import subprocess
 from collections.abc import Mapping
@@ -16,6 +15,7 @@ import numpy as np
 import pandas as pd
 from gymnasium import spaces
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 from decisioning.actions import build_action_schema
 from decisioning.observations import build_observation_schema
@@ -78,14 +78,6 @@ def _annualization_convention(cfg: Any) -> str:
         if isinstance(convention, str) and convention.strip():
             return convention
     return LEGACY_M1_ANNUALIZATION_CONVENTION
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _checkpoint_provenance(run_dir: Path, checkpoint: Path) -> tuple[Path, dict[str, Any]]:
@@ -432,7 +424,7 @@ def main() -> int:
         expected_config_hash = (
             config_record.get("sha256") if isinstance(config_record, dict) else None
         )
-        if not isinstance(expected_config_hash, str) or _sha256(run_dir / "config.yaml") != (
+        if not isinstance(expected_config_hash, str) or file_sha256(run_dir / "config.yaml") != (
             expected_config_hash
         ):
             raise ValueError("saved run config does not match the source manifest")
@@ -607,16 +599,16 @@ def main() -> int:
                     ["git", "branch", "--show-current"], text=True
                 ).strip(),
             },
-            "audit_script_sha256": _sha256(Path(__file__).resolve()),
+            "audit_script_sha256": file_sha256(Path(__file__).resolve()),
             "source_run": str(run_dir),
             "checkpoint": str(checkpoint),
-            "checkpoint_sha256": _sha256(checkpoint),
+            "checkpoint_sha256": file_sha256(checkpoint),
             "checkpoint_manifest_hash_disposition": checkpoint_hash_disposition,
             "stop_schema_disposition": stop_schema_disposition,
             "checkpoint_timesteps": int(model.num_timesteps),
             "attempt_provenance": str(provenance_path),
-            "attempt_provenance_sha256": _sha256(provenance_path),
-            "config_sha256": _sha256(run_dir / "config.yaml"),
+            "attempt_provenance_sha256": file_sha256(provenance_path),
+            "config_sha256": file_sha256(run_dir / "config.yaml"),
             "execution_seed": execution_seed,
             "training_data_source": manifest.get("training_protocol", {}).get("data_source"),
             "sequence_feature_schema": sequence_schema,
@@ -627,7 +619,7 @@ def main() -> int:
             "evaluated_datasets": evaluated_datasets,
             "source_feature_cache_replay": args.source_feature_cache is not None,
             "feature_cache": str(feature_cache),
-            "feature_cache_sha256": _sha256(feature_cache),
+            "feature_cache_sha256": file_sha256(feature_cache),
             "split": {
                 "name": split_name,
                 "role": split_role,

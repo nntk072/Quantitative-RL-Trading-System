@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import ast
 import configparser
-import hashlib
 import json
 import os
 import tomllib
@@ -13,6 +12,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from artifacts.identity import file_sha256
 
 _CONFIG_SUFFIXES = {".ini", ".json", ".toml", ".yaml", ".yml"}
 _CONFIG_NAMES = {".env.example", "Dockerfile", "Makefile"}
@@ -29,9 +30,11 @@ _SKIP_DIRS = {
     ".codex",
     ".cache",
     ".vscode",
+    ".worktrees",
     "__pycache__",
     "data",
     "logs",
+    "node_modules",
     "outputs",
 }
 
@@ -78,10 +81,6 @@ class UniqueKeyLoader(yaml.SafeLoader):  # type: ignore[misc]  # PyYAML does not
                 )
             mapping[key] = self.construct_object(value_node, deep=deep)
         return mapping
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _repo_files(root: Path, *, suffixes: set[str], names: set[str] | None = None) -> list[Path]:
@@ -174,7 +173,7 @@ def _source_inventory(root: Path, profiles: Mapping[str, Mapping[str, Any]]) -> 
             units.append(
                 {
                     "path": relative,
-                    "sha256": _sha256(path),
+                    "sha256": file_sha256(path),
                     "study_ids": owners,
                     "symbols": symbols,
                 }
@@ -328,7 +327,7 @@ def _config_inventory(
         rows.append(
             {
                 "path": relative,
-                "sha256": _sha256(path),
+                "sha256": file_sha256(path),
                 "module_ids": sorted(owners["modules"]),
                 "study_ids": sorted(owners["studies"]),
                 "keys": keys,
@@ -368,7 +367,7 @@ def _test_inventory(root: Path, profiles: Mapping[str, Mapping[str, Any]]) -> di
                 "path": relative,
                 "module_ids": module_ids,
                 "study_ids": study_ids,
-                "sha256": _sha256(path),
+                "sha256": file_sha256(path),
             }
         )
     return {
@@ -407,7 +406,7 @@ def build_repository_inventory(
         evidence_rows.append(
             {
                 **item,
-                "sha256": _sha256(path),
+                "sha256": file_sha256(path),
                 "size_bytes": path.stat().st_size,
             }
         )
@@ -421,7 +420,7 @@ def build_repository_inventory(
         "tests": tests,
         "evidence": {
             "index_path": evidence_index_path,
-            "index_sha256": _sha256(evidence_index),
+            "index_sha256": file_sha256(evidence_index),
             "file_count": len(evidence_rows),
             "files": evidence_rows,
         },

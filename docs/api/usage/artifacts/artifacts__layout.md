@@ -603,7 +603,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `latest_resumable_checkpoint`](../../../../experiments/runs/checkpoint_lineage.py#L39)
+2. [production caller: `latest_resumable_checkpoint`](../../../../experiments/runs/checkpoint_lineage.py#L40)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -652,7 +652,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [production caller: `archive_initial_checkpoints`](../../../../experiments/runs/checkpoint_lineage.py#L344)
+1. [production caller: `archive_initial_checkpoints`](../../../../experiments/runs/checkpoint_lineage.py#L345)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -663,7 +663,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         destination.parent.mkdir(parents=True, exist_ok=True)
         expected_sha = str(checkpoint["checkpoint_sha256"])
         if destination.is_file():
-            if sha256_file(destination) != expected_sha:
+            if file_sha256(destination) != expected_sha:
                 raise RuntimeError(f"archived bootstrap checkpoint changed for {key}")
 # … caller assertions omitted …
 ```
@@ -1113,7 +1113,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_initial_checkpoint_map`](../../../../experiments/runs/checkpoint_lineage.py#L255)
+2. [production caller: `build_initial_checkpoint_map`](../../../../experiments/runs/checkpoint_lineage.py#L256)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1188,7 +1188,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L434)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L431)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1301,7 +1301,7 @@ def recovery_checkpoint(self, value: str | Path) -> Path:
         ) from None
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L527)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L524)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -1589,7 +1589,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L529)
+2. [production caller: `build_summary`](../../../../experiments/runs/reporting.py#L526)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

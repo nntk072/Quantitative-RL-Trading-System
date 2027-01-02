@@ -82,6 +82,7 @@ class TestSACAgentBuild:
         model = build_agent(env, cfg, arch=arch, algo="sac")
 
         assert isinstance(model, SAC)
+        assert model.action_space.shape == env.action_space.shape
 
     def test_cuda_finalization_wraps_sac_extractors(
         self, cfg: Any, monkeypatch: pytest.MonkeyPatch

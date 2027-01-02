@@ -14,18 +14,20 @@ This page contains 2 public callable records owned by `features.po3.fvg_detectio
 
 **Observed usage:**
 
-1. [test fixture: `test_fvg_with_custom_config`](../../../../tests/unit/features/test_po3_config.py#L68)
+1. [test fixture: `test_fvg_with_custom_config`](../../../../tests/unit/features/test_po3_config.py#L69)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
 def test_fvg_with_custom_config(self, sample_bars: pd.DataFrame) -> None:
-    config = FVGConfig(min_imbalance_pts=0.5)
-    result = detect_fvg(sample_bars, config=config)
-    assert isinstance(result, pd.DataFrame)
+    default = detect_fvg(sample_bars)
+    strict = detect_fvg(sample_bars, config=FVGConfig(min_imbalance_pts=0.5))
+    assert default["fvg_bullish"].sum() + default["fvg_bearish"].sum() > 0
+    for column in ("fvg_bullish", "fvg_bearish"):
+        assert strict[column].sum() <= default[column].sum()
 ```
 
-2. [test fixture: `test_fvg_buffer_fraction_is_not_forced_to_ten_percent`](../../../../tests/unit/features/test_po3_config.py#L140)
+2. [test fixture: `test_fvg_buffer_fraction_is_not_forced_to_ten_percent`](../../../../tests/unit/features/test_po3_config.py#L142)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

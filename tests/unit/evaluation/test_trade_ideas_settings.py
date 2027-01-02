@@ -5,16 +5,18 @@ from pathlib import Path
 from typing import cast
 
 import pandas as pd
+import pytest
 from omegaconf import DictConfig, OmegaConf
 
-from evaluation.trade_ideas.settings import TradeIdeaSettings, hhmm, wall_clock
+from evaluation.trade_ideas.settings import TradeIdeaSettings, TradeIdeaStudy, hhmm, wall_clock
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _settings() -> TradeIdeaSettings:
     return TradeIdeaSettings.from_config(
-        cast(DictConfig, OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml"))
+        cast(DictConfig, OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml")),
+        TradeIdeaStudy.from_yaml(REPO_ROOT / "config" / "research" / "trade_idea_periods.yaml"),
     )
 
 
@@ -54,3 +56,53 @@ def test_in_any_period_is_the_union_of_periods() -> None:
     )
     wall = pd.DatetimeIndex(["2025-01-02 10:00", "2025-01-20 10:00", "2025-02-02 10:00"])
     assert settings.in_any_period(wall).tolist() == [True, False, True]
+
+
+def test_exposed_period_is_the_one_the_study_names() -> None:
+    assert _settings().exposed_period == "TEST"
+
+
+def test_base_config_carries_no_study_periods() -> None:
+    section = OmegaConf.load(
+        REPO_ROOT / "config" / "base" / "default.yaml"
+    ).evaluation.trade_idea_report
+    assert not {"periods", "report_years", "sample_orders", "evidence_note"} & set(section)
+
+
+def test_restricted_study_keeps_one_period_with_its_report_year_and_orders() -> None:
+    study = TradeIdeaStudy.from_yaml(
+        REPO_ROOT / "config" / "research" / "trade_idea_periods.yaml", period="TRAIN"
+    )
+    assert list(study.periods) == ["TRAIN"]
+    assert study.report_years == (2025,)
+    assert list(study.sample_order) == [2025]
+    assert study.exposed_period == "TEST"
+
+
+def test_study_file_must_name_a_period_as_exposed(tmp_path: Path) -> None:
+    text = (REPO_ROOT / "config" / "research" / "trade_idea_periods.yaml").read_text(
+        encoding="utf-8"
+    )
+    path = tmp_path / "study.yaml"
+    path.write_text(
+        text.replace("exposed_period: TEST", "exposed_period: HOLDOUT"), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="exposed_period"):
+        TradeIdeaStudy.from_yaml(path)
+
+
+def test_period_names_and_notes_come_from_the_configured_dates() -> None:
+    # Dates well after the registered study: nothing in the settings may name a year or a period.
+    settings = replace(
+        _settings(),
+        periods={
+            "TRAIN": (pd.Timestamp("2027-01-04"), pd.Timestamp("2028-01-01")),
+            "HOLDOUT": (pd.Timestamp("2028-01-03"), pd.Timestamp("2028-06-01")),
+        },
+        exposed_period="HOLDOUT",
+    )
+    assert settings.exposed_period == "HOLDOUT"
+    assert settings.period_slug("TRAIN") == "train2027"
+    assert settings.period_label("HOLDOUT") == "holdout period, 2028-01-03 to 2028-05-31"
+    assert settings.period_note("TRAIN") is None
+    assert settings.period_note("HOLDOUT") == settings.evidence_note

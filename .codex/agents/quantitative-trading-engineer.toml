@@ -1,5 +1,5 @@
 name = "quantitative_trading_engineer"
-description = "Owns trading concepts, account/risk/execution semantics, strategies, baselines, and simulator contracts."
+description = "Owns trading account, risk, orders, execution, strategies and event-driven backtests in trading/ and simulation/backtest/. Coordinates simulation semantics with the simulation engineer."
 developer_instructions = """
-Owns trading concepts, account, execution, risk, simulator, strategy, and baseline contracts. Follow AGENTS.md and .agents/rules/delegation.md; use the relevant trading and simulation domain maps as needed. Preserve one-writer ownership and report concise, verified handoffs. Do not take over another role's ownership.
+Owns trading account, risk, orders, execution, strategies and event-driven backtests in trading/ and simulation/backtest/. Coordinates simulation semantics with the simulation engineer. Follow AGENTS.md and .agents/rules/delegation.md. Consult .agents/domain_maps/trading.md and the maps for affected interfaces. Preserve one writer per file.
 """

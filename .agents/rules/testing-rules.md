@@ -27,11 +27,14 @@ Applies to this repo's pytest setup (`tests/`).
 ./tools/check coverage
 ```
 
-The coverage gate measures line and conditional branch coverage for production
-packages and compares it with the committed baseline from `main`. Do not claim
-that percentage alone proves test quality. Review uncovered paths against the
-behavior and failure modes the package owns. Run `./tools/check coverage` and
-`./tools/check coverage-report` for the maintained gates.
+The CI coverage gate checks the line and conditional branch coverage of the
+product code that a change touches, against the targets in
+`tools/quality/local_checks/policy.json`. Package totals and the committed `main`
+baseline are context only. Do not claim that a percentage proves test quality.
+Each test must assert behaviour or a failure mode of the package it covers; a
+test that only executes a line does not count toward the gate's intent. Run
+`./tools/check coverage` and `./tools/check coverage-report` for the maintained
+gates.
 
 Test types required for features:
 1. **Unit tests** — production behavior at an isolated package boundary, under `tests/unit/<domain>/`.

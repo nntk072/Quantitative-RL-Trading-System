@@ -56,7 +56,7 @@ mindmap
     data, 100 keys
     session, 4 keys
     account, 5 keys
-    evaluation, 155 keys
+    evaluation, 137 keys
     costs, 7 keys
     execution, 18 keys
     trading_policy, 21 keys

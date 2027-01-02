@@ -9,7 +9,6 @@ not infer a ground-truth logical-event count from feature outputs.
 from __future__ import annotations
 
 import csv
-import hashlib
 import json
 import sys
 from collections import defaultdict
@@ -19,6 +18,7 @@ from typing import Any, cast
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
+from artifacts.identity import file_sha256  # noqa: E402
 from decisioning.trade_setup import trade_setup_candidate  # noqa: E402
 from features.context.trade_setup_candidates import (  # noqa: E402
     TRADE_SETUP_EVENT_IDENTITY_VERSION,
@@ -43,22 +43,6 @@ INPUTS = [
     "features/context/trade_setup_candidates.py",
     "decisioning/trade_setup.py",
 ]
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash. It is read in 1 MiB chunks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file contents.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -188,7 +172,7 @@ def verify_packet_checksums(relative_csv: str) -> list[str]:
     for line in checksum_path.read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
         path = packet / name.strip()
-        actual = sha256(path)
+        actual = file_sha256(path)
         if actual != expected:
             raise ValueError(f"Checksum mismatch: {path}")
         verified.append(path.relative_to(ROOT).as_posix())
@@ -572,7 +556,7 @@ def main() -> None:
         "candidate_identity_contract": {
             "version": TRADE_SETUP_EVENT_IDENTITY_VERSION,
             "path": identity_contract_path.relative_to(ROOT).as_posix(),
-            "sha256": sha256(identity_contract_path),
+            "sha256": file_sha256(identity_contract_path),
             "candidate_categories": len(identity_contract),
             "semantics": "candidate-scoped ordered source-time keys from the production identity function",
             "global_source_object_deduplication": False,
@@ -582,10 +566,10 @@ def main() -> None:
         "historical_candidate_to_action_linkage_paths": historical_setup_paths,
         "historical_price_geometry_trace": historical_geometry_status,
         "historical_price_geometry_trace_paths": historical_geometry_paths,
-        "input_sha256": {relative: sha256(ROOT / relative) for relative in INPUTS},
+        "input_sha256": {relative: file_sha256(ROOT / relative) for relative in INPUTS},
         "verified_packet_files": sorted(verified_packet_files),
         "generator": "scripts/research/analysis/evidence/build_candidate_event_cardinality_register.py",
-        "generator_sha256": sha256(Path(__file__).resolve()),
+        "generator_sha256": file_sha256(Path(__file__).resolve()),
         "limitations": [
             "Producer event counts, feature scalar pulses, candidate identities, and eligibility contexts use different units and are not summed into one event count.",
             "The generated identity contract records exact source-time fields and scales for each candidate category; it does not assert that candidate-scoped IDs equal globally unique market source objects.",
@@ -665,11 +649,11 @@ totals or the IFVG scalar/per-zone reconciliation do not match.
         "cardinality_register.json",
     ]
     output_prefix = OUT.relative_to(ROOT).as_posix()
-    sums = [f"{sha256(OUT / name)}  {output_prefix}/{name}" for name in output_files]
+    sums = [f"{file_sha256(OUT / name)}  {output_prefix}/{name}" for name in output_files]
     generator_relative = (
         "scripts/research/analysis/evidence/build_candidate_event_cardinality_register.py"
     )
-    sums.append(f"{sha256(ROOT / generator_relative)}  {generator_relative}")
+    sums.append(f"{file_sha256(ROOT / generator_relative)}  {generator_relative}")
     (OUT / "OUTPUT_SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
     print(f"wrote {len(register)} register rows to {csv_path.relative_to(ROOT)}")
     print(

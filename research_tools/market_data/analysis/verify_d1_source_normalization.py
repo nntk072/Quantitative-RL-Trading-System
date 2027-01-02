@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -12,6 +11,7 @@ from typing import Any
 import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
+from artifacts.identity import file_sha256
 from features import build_features, feature_cache_path
 from market_data.loading import BAR_CACHE_VERSION
 from market_data.splits.definitions import (
@@ -29,14 +29,6 @@ TECHNICAL_COLUMNS = (
     "D1_adx",
     "D1_realized_vol",
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _load_timeframes(
@@ -157,13 +149,13 @@ def verify(run_dir: Path, output_path: Path) -> dict[str, Any]:
     treatment = _availability(treatment_cache, entries, TECHNICAL_COLUMNS)
     result = {
         "run_dir": str(run_dir.resolve()),
-        "manifest_sha256": _sha256(manifest_path),
-        "entry_ledger_sha256": _sha256(trades_path),
+        "manifest_sha256": file_sha256(manifest_path),
+        "entry_ledger_sha256": file_sha256(trades_path),
         "entry_count": int(len(entries)),
         "baseline_feature_cache": str(baseline_cache.resolve()),
-        "baseline_feature_cache_sha256": _sha256(baseline_cache),
+        "baseline_feature_cache_sha256": file_sha256(baseline_cache),
         "treatment_feature_cache": str(treatment_cache.resolve()),
-        "treatment_feature_cache_sha256": _sha256(treatment_cache),
+        "treatment_feature_cache_sha256": file_sha256(treatment_cache),
         "treatment_cache_hash_sidecar": Path(str(treatment_cache) + ".hash")
         .read_text(encoding="utf-8")
         .strip(),

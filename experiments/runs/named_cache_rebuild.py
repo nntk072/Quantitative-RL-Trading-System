@@ -30,6 +30,7 @@ from typing import Any, cast
 import pandas as pd
 from omegaconf import DictConfig, OmegaConf
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 from features import (
     FEATURE_CACHE_VERSION,
@@ -102,22 +103,6 @@ def _historical_named_cache_path(name: str, resolved: dict[str, Any]) -> str:
     return f"data/prebuilt_feature_cache/{filename}"
 
 
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of a file, read in bounded chunks.
-
-    Args:
-        path: File to hash.
-
-    Returns:
-        The lowercase hexadecimal digest.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _resolved_config_record(cfg: DictConfig) -> dict[str, Any]:
     """Return the resolved config mapping with the SHA-256 of its compact, key-sorted JSON encoding.
 
@@ -154,7 +139,7 @@ def _loaded_project_source_hashes() -> dict[str, str]:
         if relative.parts and relative.parts[0] in PROJECT_SOURCE_ROOTS and path.suffix == ".py":
             paths.add(path)
     return {
-        path.relative_to(ROOT.resolve()).as_posix(): sha256_file(path) for path in sorted(paths)
+        path.relative_to(ROOT.resolve()).as_posix(): file_sha256(path) for path in sorted(paths)
     }
 
 
@@ -355,7 +340,7 @@ def plan() -> list[dict[str, Any]]:
                 "base_config": resolved["base_config"],
                 "resolved_overrides": resolved["overrides"],
                 "strategy_config": strategy_config,
-                "config_sha256": {path: sha256_file(ROOT / path) for path in sorted(config_paths)},
+                "config_sha256": {path: file_sha256(ROOT / path) for path in sorted(config_paths)},
                 "effective_config": _resolved_config_record(cfg),
                 "cache_path": str(cache.resolve()),
                 "cache_path_exists": cache.is_file(),
@@ -487,7 +472,7 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
     for symbol, path in input_paths.items():
         if not path.is_file():
             raise FileNotFoundError(f"raw M1 input missing for {symbol}: {path}")
-    raw_hashes_before = {symbol: sha256_file(path) for symbol, path in input_paths.items()}
+    raw_hashes_before = {symbol: file_sha256(path) for symbol, path in input_paths.items()}
 
     cache_files = [
         artifact
@@ -576,14 +561,14 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
                     "variant": name,
                     "target": target.relative_to(ROOT).as_posix(),
                     "feature_cache_hash": expected_hash,
-                    "previous_cache_sha256": sha256_file(target) if target.is_file() else None,
+                    "previous_cache_sha256": file_sha256(target) if target.is_file() else None,
                     "previous_sidecar_sha256": (
-                        sha256_file(Path(f"{target}.hash"))
+                        file_sha256(Path(f"{target}.hash"))
                         if Path(f"{target}.hash").is_file()
                         else None
                     ),
-                    "cache_sha256": sha256_file(staged_cache),
-                    "sidecar_sha256": sha256_file(staged_hash),
+                    "cache_sha256": file_sha256(staged_cache),
+                    "sidecar_sha256": file_sha256(staged_hash),
                     "requires_htf_sweep_audit": _requires_htf_sweep_audit(cfg),
                     "htf_sweep_audit_path": (
                         Path(f"{target}.htf_sweeps.parquet").relative_to(ROOT).as_posix()
@@ -591,12 +576,12 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
                         else None
                     ),
                     "previous_htf_sweep_audit_sha256": (
-                        sha256_file(Path(f"{target}.htf_sweeps.parquet"))
+                        file_sha256(Path(f"{target}.htf_sweeps.parquet"))
                         if Path(f"{target}.htf_sweeps.parquet").is_file()
                         else None
                     ),
                     "htf_sweep_audit_sha256": (
-                        sha256_file(staged_aux) if staged_aux is not None else None
+                        file_sha256(staged_aux) if staged_aux is not None else None
                     ),
                     "rows": int(len(cached)),
                     "columns": int(cached.shape[1]),
@@ -605,7 +590,7 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
             )
             del cached, features
 
-        raw_hashes_after = {symbol: sha256_file(path) for symbol, path in input_paths.items()}
+        raw_hashes_after = {symbol: file_sha256(path) for symbol, path in input_paths.items()}
         if raw_hashes_after != raw_hashes_before:
             raise RuntimeError("raw market inputs changed during cache rebuild")
 
@@ -629,7 +614,7 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
                 "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
                 "packages": _dependency_versions(),
                 "dependency_files_sha256": {
-                    path: sha256_file(ROOT / path)
+                    path: file_sha256(ROOT / path)
                     for path in ("pyproject.toml", "uv.lock")
                     if (ROOT / path).is_file()
                 },
@@ -686,7 +671,7 @@ def rebuild(backup_dir: Path, report_path: Path) -> dict[str, Any]:
                 if item["requires_htf_sweep_audit"] and audit_path is None:
                     raise RuntimeError(f"required HTF sweep audit was not published: {target}")
                 if audit_path is not None:
-                    actual_audit_hash = sha256_file(ROOT / audit_path)
+                    actual_audit_hash = file_sha256(ROOT / audit_path)
                     if actual_audit_hash != item["htf_sweep_audit_sha256"]:
                         raise RuntimeError(f"published HTF sweep audit hash mismatch: {audit_path}")
 

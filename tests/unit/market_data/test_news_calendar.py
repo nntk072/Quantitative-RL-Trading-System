@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -10,6 +10,7 @@ from market_data.news.calendar import (
     classify,
     events_from_ics,
     fomc_events,
+    load_fomc_statement_dates,
     parse_ics,
     write_calendar,
 )
@@ -107,3 +108,28 @@ def test_write_calendar_sorts_rows_and_records_provenance(tmp_path: Path) -> Non
     assert lines[0].startswith("utc_time,category,summary")
     assert lines[1].startswith("2025-01-29T19:00:00Z,FOMC")
     assert lines[1].endswith(",2026-11-23")
+
+
+def test_fomc_statement_dates_come_from_the_registered_file() -> None:
+    dates = load_fomc_statement_dates()
+    assert dates == tuple(sorted(set(dates)))
+    assert date(2027, 11, 17) in dates
+    assert date(2027, 10, 27) not in dates  # October 2027 meeting issues no policy statement
+    assert len(fomc_events()) == len(dates)
+
+
+def test_fomc_statement_dates_reject_wrong_schema(tmp_path: Path) -> None:
+    path = tmp_path / "dates.yaml"
+    path.write_text("schema_version: other\nstatement_dates: []\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="schema_version"):
+        load_fomc_statement_dates(path)
+
+
+def test_fomc_statement_dates_reject_unordered_dates(tmp_path: Path) -> None:
+    path = tmp_path / "dates.yaml"
+    path.write_text(
+        "schema_version: fomc-statement-dates-v1\nstatement_dates: [2027-03-17, 2027-01-27]\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="strictly increasing"):
+        load_fomc_statement_dates(path)

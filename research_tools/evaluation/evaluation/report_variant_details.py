@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import ast
 import csv
-import hashlib
 import json
 import math
 import os
@@ -25,9 +24,23 @@ from typing import Any
 
 import yaml
 
+from artifacts.identity import file_sha256
+
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
+
+
+def _sha256(path: Path) -> str | None:
+    """Return the file's SHA-256 digest, or ``None`` when the path is not a file.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        The lowercase hexadecimal digest, or ``None``.
+    """
+    return file_sha256(path) if path.is_file() else None
 
 
 def _json(path: Path) -> dict[str, Any] | None:
@@ -36,16 +49,6 @@ def _json(path: Path) -> dict[str, Any] | None:
     except (OSError, json.JSONDecodeError):
         return None
     return value if isinstance(value, dict) else None
-
-
-def _sha256(path: Path) -> str | None:
-    if not path.is_file():
-        return None
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _rows(path: Path) -> list[dict[str, str]]:

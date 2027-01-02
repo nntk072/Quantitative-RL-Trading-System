@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from configuration import load_config
+from configuration.paths import repository_root
 from evaluation.plotting.data_plots import plot_split_overlay
 from evaluation.plotting.defense_plots import (
     plot_activity_24h,
@@ -209,9 +210,9 @@ def main() -> None:
     logging.getLogger().handlers[0].flush if logging.getLogger().handlers else None
     out: Path = args.out
     out.mkdir(parents=True, exist_ok=True)
-    cfg = load_config(config_path=Path("config/features/full_po3_mtf.yaml"))
+    cfg = load_config(config_path=repository_root(__file__) / "config/features/full_po3_mtf.yaml")
     cfg = merge_strategy_config(cfg, "po3_ifvg")
-    cfg.features.vwap_session = True
+    cfg.features.vwap_session = False  # VWAP stays off in feature caches and runs
     cfg.features.include_session_ohlc = True
     train_end, test_start = get_split_config(cfg)
     train_start = get_train_start_config(cfg)

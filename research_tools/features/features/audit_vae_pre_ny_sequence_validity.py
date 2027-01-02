@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from datetime import date, time
 from pathlib import Path
@@ -14,6 +13,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from artifacts.identity import file_sha256
 from learning.self_supervised.vae_pre_ny import build_pre_ny_by_date
 from market_data.loading.bars import load_bars
 from market_data.transforms.resample import resample
@@ -33,14 +33,6 @@ _SOURCE_PATHS = (
     "config/experiments.yaml",
     "config/vae.yaml",
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _normalized_input(bars: pd.DataFrame) -> pd.DataFrame:
@@ -97,7 +89,7 @@ def audit(
         if dataset.ndim != 3:
             dataset_report = {
                 "path": str(dataset_path),
-                "sha256": _sha256(dataset_path),
+                "sha256": file_sha256(dataset_path),
                 "shape": list(dataset.shape),
                 "dtype": str(dataset.dtype),
                 "valid_shape": False,
@@ -111,7 +103,7 @@ def audit(
                 leading_zero_rows.append(int(nonzero[0]) if nonzero.size else int(dataset.shape[1]))
             dataset_report = {
                 "path": str(dataset_path),
-                "sha256": _sha256(dataset_path),
+                "sha256": file_sha256(dataset_path),
                 "shape": list(dataset.shape),
                 "dtype": str(dataset.dtype),
                 "valid_shape": bool(dataset.shape[1:] == (seq_len, n_features)),
@@ -266,14 +258,14 @@ def audit(
             "claim_limit": "Describes input completeness, resampled rows, normalization output, and fixed-shape padding only. It does not measure learned VAE quality or policy value.",
         },
         "input": {
-            "sha256": _sha256(input_path),
+            "sha256": file_sha256(input_path),
             "rows_in_date_scope": int(len(bars)),
             "start": None if bars.empty else bars.index.min().isoformat(),
             "end": None if bars.empty else bars.index.max().isoformat(),
             "duplicate_timestamps": int(bars.index.duplicated(keep=False).sum()),
         },
         "config": {
-            "sha256": _sha256(config_path),
+            "sha256": file_sha256(config_path),
             "seq_len": seq_len,
             "n_features": n_features,
         },
@@ -286,7 +278,7 @@ def audit(
             "implication": "Current training data lack date/session identity and contain leading all-zero rows; random splitting and unmasked reconstruction do not establish chronological train-only fitting or distinguish padded rows from valid zero-valued inputs.",
         },
         "source_hashes": {
-            relpath: _sha256(repo_root / relpath)
+            relpath: file_sha256(repo_root / relpath)
             for relpath in (
                 *_SOURCE_PATHS,
                 "scripts/research/analysis/features/audit_vae_pre_ny_sequence_validity.py",

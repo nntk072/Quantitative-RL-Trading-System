@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import os
 import re
@@ -18,6 +17,8 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from artifacts.identity import file_sha256
 
 _TEXT_SUFFIXES = {
     ".csv",
@@ -41,14 +42,6 @@ _ACTION_FIELDS = {"action", "action_id", "decision_id", "inference_id"}
 _TIME_FIELDS = {"timestamp", "decision_time", "action_time", "time"}
 _ORDER_FIELDS = {"order_id", "order_attempt_id", "submission_id", "fill_id"}
 _JSON_KEY = re.compile(r"[\"']([A-Za-z_][A-Za-z0-9_]*)[\"']\s*:")
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _member_fields(name: str, payload: bytes) -> set[str]:
@@ -235,7 +228,7 @@ def scan_archive_contents(root: Path) -> dict[str, Any]:
         "archive_records": archive_records,
         "archive_contents_hashed": False,
         "member_contents_extracted": False,
-        "scanner_sha256": _sha256(Path(__file__).resolve()),
+        "scanner_sha256": file_sha256(Path(__file__).resolve()),
         "limitations": [
             "Only the first 64 KiB of CSV, TSV, JSON, JSONL, YAML, text, and log members were inspected.",
             "Parquet, SQLite, binary members, and fields beyond the inspected text prefix were not searched.",

@@ -13,6 +13,7 @@ from typing import Any
 import pandas as pd
 from omegaconf import OmegaConf
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from evaluation.candidate_eligibility import CandidateActionEligibilityIndex
@@ -22,14 +23,6 @@ from market_data.transforms.sessions import ny_session_mask
 ROOT = repository_root(__file__)
 DEFAULT_CONFIG = ROOT / "config/research/trade_setup_mtf_reasoning_2m.yaml"
 DEFAULT_OUTPUT = ROOT / "evidence/research/candidate_action_eligibility"
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def audit_training_eligibility(
@@ -152,14 +145,14 @@ def audit_training_eligibility(
         ),
         "input": {
             "path": m1_path.relative_to(ROOT).as_posix(),
-            "sha256": _sha256(m1_path),
+            "sha256": file_sha256(m1_path),
             "size_bytes": m1_path.stat().st_size,
         },
         "resolved_config_sha256": hashlib.sha256(
             OmegaConf.to_yaml(cfg, resolve=True).encode()
         ).hexdigest(),
         "sources": {
-            path: _sha256(ROOT / path)
+            path: file_sha256(ROOT / path)
             for path in (
                 "scripts/research/analysis/evaluation/audit_candidate_action_eligibility.py",
                 "evaluation/candidate_eligibility.py",
@@ -168,7 +161,7 @@ def audit_training_eligibility(
             )
         },
         "outputs": {
-            eligibility_path.name: _sha256(eligibility_path),
+            eligibility_path.name: file_sha256(eligibility_path),
         },
     }
     summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
@@ -182,7 +175,7 @@ def audit_training_eligibility(
         encoding="utf-8",
     )
     checksum_paths = (eligibility_path, summary_path, readme_path)
-    sums = "\n".join(f"{_sha256(path)}  {path.name}" for path in checksum_paths) + "\n"
+    sums = "\n".join(f"{file_sha256(path)}  {path.name}" for path in checksum_paths) + "\n"
     (output_dir / "OUTPUT_SHA256SUMS").write_text(sums, encoding="utf-8")
     return summary
 

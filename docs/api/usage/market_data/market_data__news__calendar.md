@@ -8,7 +8,7 @@ This page contains 5 public callable records owned by `market_data.news.calendar
 
 **Purpose:** One high-impact USD release.
 
-**Exact API:** {py:obj}`market_data.news.calendar.CalendarEvent` · **Source:** [market_data/news/calendar.py:60](../../../../market_data/news/calendar.py#L60)
+**Exact API:** {py:obj}`market_data.news.calendar.CalendarEvent` · **Source:** [market_data/news/calendar.py:48](../../../../market_data/news/calendar.py#L48)
 
 **Observed usage:**
 
@@ -28,7 +28,7 @@ def _event(category: str, source: str) -> CalendarEvent:
     )
 ```
 
-2. [production caller: `events_from_ics`](../../../../market_data/news/calendar.py#L194)
+2. [production caller: `events_from_ics`](../../../../market_data/news/calendar.py#L182)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -54,7 +54,7 @@ def events_from_ics(path: Path, source: str) -> list[CalendarEvent]:
 
 **Purpose:** True for each bar whose start falls within the blackout window of any release.
 
-**Exact API:** {py:obj}`market_data.news.calendar.blackout_mask` · **Source:** [market_data/news/calendar.py:255](../../../../market_data/news/calendar.py#L255)
+**Exact API:** {py:obj}`market_data.news.calendar.blackout_mask` · **Source:** [market_data/news/calendar.py:277](../../../../market_data/news/calendar.py#L277)
 
 **Inputs and outputs:**
 
@@ -75,7 +75,7 @@ def events_from_ics(path: Path, source: str) -> list[CalendarEvent]:
 
 **Observed usage:**
 
-1. [test fixture: `test_blackout_window_is_inclusive_and_uses_bar_start`](../../../../tests/unit/market_data/test_news_calendar.py#L94)
+1. [test fixture: `test_blackout_window_is_inclusive_and_uses_bar_start`](../../../../tests/unit/market_data/test_news_calendar.py#L95)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -108,7 +108,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return the USD high-impact category for a release summary, or None to skip it.
 
-**Exact API:** {py:obj}`market_data.news.calendar.classify` · **Source:** [market_data/news/calendar.py:152](../../../../market_data/news/calendar.py#L152)
+**Exact API:** {py:obj}`market_data.news.calendar.classify` · **Source:** [market_data/news/calendar.py:140](../../../../market_data/news/calendar.py#L140)
 
 **Inputs and outputs:**
 
@@ -126,7 +126,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_classify_keeps_headline_releases_only`](../../../../tests/unit/market_data/test_news_calendar.py#L54)
+1. [test fixture: `test_classify_keeps_headline_releases_only`](../../../../tests/unit/market_data/test_news_calendar.py#L55)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -144,7 +144,7 @@ def test_classify_keeps_headline_releases_only() -> None:
     assert classify("GDP by State and Personal Income by State") is None
 ```
 
-2. [production caller: `events_from_ics`](../../../../market_data/news/calendar.py#L192)
+2. [production caller: `events_from_ics`](../../../../market_data/news/calendar.py#L180)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -172,7 +172,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Parse one downloaded feed and keep its USD high-impact releases.
 
-**Exact API:** {py:obj}`market_data.news.calendar.events_from_ics` · **Source:** [market_data/news/calendar.py:179](../../../../market_data/news/calendar.py#L179)
+**Exact API:** {py:obj}`market_data.news.calendar.events_from_ics` · **Source:** [market_data/news/calendar.py:167](../../../../market_data/news/calendar.py#L167)
 
 **Inputs and outputs:**
 
@@ -191,7 +191,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_events_from_ics_records_source_hash`](../../../../tests/unit/market_data/test_news_calendar.py#L70)
+1. [test fixture: `test_events_from_ics_records_source_hash`](../../../../tests/unit/market_data/test_news_calendar.py#L71)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -206,7 +206,7 @@ def test_events_from_ics_records_source_hash(tmp_path: Path) -> None:
     assert all(len(row.source_sha256) == 64 for row in rows)
 ```
 
-2. [production caller: `main`](../../../../market_data/news/calendar.py#L320)
+2. [production caller: `main`](../../../../market_data/news/calendar.py#L342)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -239,7 +239,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Purpose:** FOMC statement rows at ``statement_time`` ET, marked by their assumed time in the summary.
 
-**Exact API:** {py:obj}`market_data.news.calendar.fomc_events` · **Source:** [market_data/news/calendar.py:198](../../../../market_data/news/calendar.py#L198)
+**Exact API:** {py:obj}`market_data.news.calendar.fomc_events` · **Source:** [market_data/news/calendar.py:215](../../../../market_data/news/calendar.py#L215)
 
 **Inputs and outputs:**
 
@@ -247,6 +247,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
   ```text
   statement_time: Assumed statement time as ``HH:MM`` in America/New_York.
+  statement_dates: Statement dates to use; the registered reference file when omitted.
   ```
 
 - **Returns:**
@@ -257,7 +258,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_fomc_statement_time_follows_daylight_saving`](../../../../tests/unit/market_data/test_news_calendar.py#L77)
+1. [test fixture: `test_fomc_statement_time_follows_daylight_saving`](../../../../tests/unit/market_data/test_news_calendar.py#L78)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -270,7 +271,7 @@ def test_fomc_statement_time_follows_daylight_saving() -> None:
     assert rows[datetime(2025, 6, 18).date()] == datetime(2025, 6, 18, 18, tzinfo=UTC)
 ```
 
-2. [test fixture: `test_write_calendar_sorts_rows_and_records_provenance`](../../../../tests/unit/market_data/test_news_calendar.py#L100)
+2. [test fixture: `test_write_calendar_sorts_rows_and_records_provenance`](../../../../tests/unit/market_data/test_news_calendar.py#L101)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

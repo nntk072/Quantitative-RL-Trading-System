@@ -153,22 +153,22 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 # … caller assertions omitted …
 ```
 
-2. [test fixture: `test_file_sha256_matches_standard_digest_for_empty_and_nonempty_files`](../../../../tests/unit/artifacts/test_artifact_lifecycle.py#L38)
+2. [test fixture: `test_source_hash_snapshot_uses_relative_paths_and_content_hashes`](../../../../tests/research/test_observation_warmup_validity_profiles.py#L166)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_file_sha256_matches_standard_digest_for_empty_and_nonempty_files(
-    tmp_path: Path,
+def test_source_hash_snapshot_uses_relative_paths_and_content_hashes(
+    monkeypatch, tmp_path: Path
 ) -> None:
-    payload = b"artifact bytes\x00with boundaries"
-    nonempty = tmp_path / "payload.bin"
-    empty = tmp_path / "empty.bin"
-    nonempty.write_bytes(payload)
-    empty.write_bytes(b"")
+    source = tmp_path / "audit.py"
+    source.write_text("source-v1\n", encoding="utf-8")
+    monkeypatch.setattr(runner, "ROOT", tmp_path)
+    monkeypatch.setattr(runner, "SOURCE_PATHS", (source,))
 
-    assert file_sha256(nonempty) == hashlib.sha256(payload).hexdigest()
-    assert file_sha256(empty) == hashlib.sha256(b"").hexdigest()
+    assert runner._source_hashes() == {
+        "audit.py": file_sha256(source),
+    }
 ```
 
 These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.

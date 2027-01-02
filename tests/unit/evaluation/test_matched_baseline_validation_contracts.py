@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import pytest
+from omegaconf import OmegaConf
 
 from configuration.configuration_loader import load_config
 from decisioning.trade_setup import build_trade_setup_action_schema
@@ -21,8 +22,19 @@ from evaluation.rollout.matched_setup_baselines import (
 )
 
 
-def _inputs() -> tuple[dict[str, object], pd.DataFrame, pd.DataFrame]:
-    cfg: dict[str, object] = {"env": {"strategy_actions": True, "trade_setup_actions": True}}
+def _inputs() -> tuple[Any, pd.DataFrame, pd.DataFrame]:
+    cfg = OmegaConf.create(
+        {
+            "env": {"strategy_actions": True, "trade_setup_actions": True},
+            "data": {
+                "split": {
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                }
+            },
+        }
+    )
     index = pd.DatetimeIndex([], tz="UTC")
     return cfg, pd.DataFrame(index=index), pd.DataFrame(index=index)
 

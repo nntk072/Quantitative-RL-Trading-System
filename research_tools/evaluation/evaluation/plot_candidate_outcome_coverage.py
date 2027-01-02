@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -12,6 +11,7 @@ from typing import Any
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
@@ -32,14 +32,6 @@ STATUS_COLORS = {
     "censored_exit_horizon": "#f4a261",
     "unresolved_data": "#d1495b",
 }
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _verify_inputs(proposal_dir: Path, outcome_dir: Path) -> tuple[Path, Path]:
@@ -68,13 +60,13 @@ def _verify_inputs(proposal_dir: Path, outcome_dir: Path) -> tuple[Path, Path]:
     )
     if verification.get("status") != "verified_training_conditional_outcome_packet":
         raise ValueError("candidate outcome packet has no passing independent verification")
-    if verification.get("outcome_manifest_sha256") != _sha256(outcome_manifest_path):
+    if verification.get("outcome_manifest_sha256") != file_sha256(outcome_manifest_path):
         raise ValueError("independent verification references a different outcome manifest")
-    if verification.get("outcome_parquet_sha256") != _sha256(outcome_path):
+    if verification.get("outcome_parquet_sha256") != file_sha256(outcome_path):
         raise ValueError("independent verification references a different outcome parquet")
     if verification.get("source_sha256", {}).get(
         "scripts/research/analysis/evaluation/verify_candidate_proposal_outcomes.py"
-    ) != _sha256(verifier_source):
+    ) != file_sha256(verifier_source):
         raise ValueError("independent verification was produced by a different verifier source")
     return proposal_path, outcome_path
 
@@ -94,11 +86,11 @@ def _update_packet_checksums(outcome_dir: Path, output_paths: tuple[Path, ...]) 
             name = name.strip()
             if name in replaced_names:
                 continue
-            if _sha256(outcome_dir / name) != expected:
+            if file_sha256(outcome_dir / name) != expected:
                 raise ValueError(f"existing outcome-packet checksum mismatch: {name}")
             current[name] = expected
     for path in output_paths:
-        current[path.name] = _sha256(path)
+        current[path.name] = file_sha256(path)
     checksum_path.write_text(
         "".join(f"{digest}  {name}\n" for name, digest in sorted(current.items())),
         encoding="utf-8",
@@ -132,9 +124,12 @@ def build_outcome_coverage_figure(*, proposal_dir: Path, outcome_dir: Path) -> d
     outcome_manifest = json.loads(outcome_manifest_path.read_text(encoding="utf-8"))
     if outcome_manifest["status"] != "training_conditional_outcomes_with_coverage_dispositions":
         raise ValueError("outcome packet is not the full training replay")
-    if _sha256(proposal_path) != outcome_manifest["proposal_parquet_sha256"]:
+    if file_sha256(proposal_path) != outcome_manifest["proposal_parquet_sha256"]:
         raise ValueError("outcome manifest proposal parquet hash does not verify")
-    if _sha256(outcome_path) != outcome_manifest["output_sha256"]["conditional_outcomes.parquet"]:
+    if (
+        file_sha256(outcome_path)
+        != outcome_manifest["output_sha256"]["conditional_outcomes.parquet"]
+    ):
         raise ValueError("outcome manifest outcome parquet hash does not verify")
 
     proposal_columns = [
@@ -573,8 +568,8 @@ def build_outcome_coverage_figure(*, proposal_dir: Path, outcome_dir: Path) -> d
             }
             for entry_type in entry_types
         },
-        "output_sha256": {path.name: _sha256(path) for path in plot_outputs},
-        "plot_script_sha256": _sha256(Path(__file__).resolve()),
+        "output_sha256": {path.name: file_sha256(path) for path in plot_outputs},
+        "plot_script_sha256": file_sha256(Path(__file__).resolve()),
     }
     summary_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     outputs = (*plot_outputs, summary_path)

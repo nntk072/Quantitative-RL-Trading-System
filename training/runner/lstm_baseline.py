@@ -31,7 +31,7 @@ from torch import nn
 
 from compute.environment.device import get_device
 from evaluation import build_run_report, run_episode
-from market_data.splits.definitions import split_train_test
+from market_data.splits.definitions import get_split_config, split_train_test
 from simulation.environment.env import TradingEnv
 from trading.baselines import (
     LSTMStrategy,
@@ -65,8 +65,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out", default="outputs/lstm_sweep.pt")
     parser.add_argument("--train-start", help="Optional first in-sample date")
-    parser.add_argument("--train-end", default="2025-12-31", help="Last in-sample date")
-    parser.add_argument("--test-start", default="2026-01-01", help="First held-out date")
+    parser.add_argument(
+        "--train-end", help="Last in-sample date; defaults to data.split.train_end in --config"
+    )
+    parser.add_argument(
+        "--test-start", help="First held-out date; defaults to data.split.test_start in --config"
+    )
     parser.add_argument("--obs-window", type=int, default=OBS_WINDOW, help="Env observation window")
     return parser.parse_args()
 
@@ -102,6 +106,9 @@ def main() -> None:
 
     bars = _load_csv(args.bars_csv, getattr(args, "index_col", None))
     cfg = cast(DictConfig, OmegaConf.load(args.config))
+    configured_train_end, configured_test_start = get_split_config(cfg)
+    train_end = args.train_end or configured_train_end
+    test_start = args.test_start or configured_test_start
     configured_train_start = OmegaConf.select(cfg, "data.split.train_start")
     train_start = args.train_start or (
         str(configured_train_start) if configured_train_start is not None else None
@@ -110,7 +117,7 @@ def main() -> None:
         bars,
         cfg=cfg,
         train_start=train_start,
-        train_end=args.train_end,
+        train_end=train_end,
     )
     if args.features_csv:
         features = _load_csv(args.features_csv, getattr(args, "index_col", None))
@@ -123,11 +130,11 @@ def main() -> None:
         print(f"Built features: {features.shape[1]} columns")
 
     train_bars, test_bars, train_features, test_features = split_train_test(
-        bars, features, args.train_end, args.test_start, train_start
+        bars, features, train_end, test_start, train_start
     )
     if train_bars.empty or test_bars.empty:
         raise SystemExit(
-            f"empty split with --train-end {args.train_end} / --test-start {args.test_start}: "
+            f"empty split with train_end {train_end} / test_start {test_start}: "
             f"train={len(train_bars)} bars, test={len(test_bars)} bars"
         )
 
@@ -186,9 +193,9 @@ def main() -> None:
         "evaluation_role": "exposed_report_only",
         "sweep_direction_accuracy": exposed_accuracy,
         "split": {
-            "train_end": args.train_end,
+            "train_end": train_end,
             "train_start": train_start,
-            "test_start": args.test_start,
+            "test_start": test_start,
             "train_bars": int(len(train_bars)),
             "test_bars": int(len(test_bars)),
         },

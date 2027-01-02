@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import math
 from collections import defaultdict
@@ -13,17 +12,11 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from artifacts.identity import file_sha256
+
 _CLOSE_TYPES = frozenset(
     {"close", "stop_close", "tp_close", "forced_close", "eod_close", "tp_partial_close"}
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _parse_time(value: str | None) -> datetime | None:
@@ -135,7 +128,7 @@ def _configured_session_map(
         return {}, {
             "status": "mismatch",
             "source_path": source_path.as_posix(),
-            "source_sha256": _sha256(source_path),
+            "source_sha256": file_sha256(source_path),
             "source_row_count": source_row_count,
             "selected_source_row_count": selected_source_row_count,
             "unique_timestamp_count": len(timestamps),
@@ -153,7 +146,7 @@ def _configured_session_map(
         "mapping_method": "market_data.transforms.sessions.add_session_id assigns zero-based IDs over sorted unique dates after clean; raw row count, unique timestamps, and date bounds match reanalysis source_bars manifest",
         "dataset": dataset_name,
         "source_path": source_path.as_posix(),
-        "source_sha256": _sha256(source_path),
+        "source_sha256": file_sha256(source_path),
         "source_row_count": source_row_count,
         "selected_source_row_count": selected_source_row_count,
         "unique_timestamp_count": len(timestamps),
@@ -208,7 +201,7 @@ def audit_gross_realized_loss_counter(run_dir: Path) -> dict[str, Any]:
     if not isinstance(source_run, str) or not isinstance(expected_config_hash, str):
         raise ValueError("reanalysis manifest lacks source_run or source_config_sha256")
     config_path = Path(source_run) / "config.yaml"
-    if not config_path.is_file() or _sha256(config_path) != expected_config_hash:
+    if not config_path.is_file() or file_sha256(config_path) != expected_config_hash:
         raise ValueError("source config is missing or its SHA-256 differs from reanalysis manifest")
 
     import yaml
@@ -399,10 +392,10 @@ def audit_gross_realized_loss_counter(run_dir: Path) -> dict[str, Any]:
             "daily_loss_limit_usd": limit,
         },
         "inputs": {
-            "trades_csv": {"path": trades_path.as_posix(), "sha256": _sha256(trades_path)},
+            "trades_csv": {"path": trades_path.as_posix(), "sha256": file_sha256(trades_path)},
             "breach_events_csv": {
                 "path": breaches_path.as_posix(),
-                "sha256": _sha256(breaches_path),
+                "sha256": file_sha256(breaches_path),
             },
         },
         "close_event_count": len(close_rows),

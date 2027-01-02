@@ -8,7 +8,6 @@ of broker-tape completeness, broker-equivalent fills, or strategy profitability.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from collections import Counter, deque
 from pathlib import Path
@@ -22,6 +21,7 @@ from research_tools.market_data.evaluation.compare_quote_coverage_sensitivity im
     validate_paired_manifests,
 )
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from market_data.loading import build_tick_books
@@ -30,22 +30,6 @@ ROOT = repository_root(__file__)
 DEFAULT_CONFIG = ROOT / "config/research/trade_setup_mtf_reasoning_2m.yaml"
 DEFAULT_PROPOSALS = ROOT / "evidence/research/candidate_proposals"
 DEFAULT_COVERAGE = ROOT / "evidence/research/tick_quote_coverage"
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash. It is read in 8 MiB blocks, so large files are not loaded whole.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def verify_packet_checksums(packet: Path) -> None:
@@ -64,7 +48,7 @@ def verify_packet_checksums(packet: Path) -> None:
     for line in sums.read_text(encoding="utf-8").splitlines():
         expected, filename = line.split(maxsplit=1)
         target = packet / filename.strip()
-        if not target.is_file() or sha256(target) != expected:
+        if not target.is_file() or file_sha256(target) != expected:
             raise ValueError(f"checksum mismatch: {target}")
 
 
@@ -419,7 +403,7 @@ def build_audit(
     proposal_manifest_path = proposal_dir / "proposal_ledger_manifest.json"
     proposal_manifest = json.loads(proposal_manifest_path.read_text(encoding="utf-8"))
     proposal_path = proposal_dir / "candidate_proposals.parquet"
-    if sha256(proposal_path) != proposal_manifest["outputs"]["candidate_proposals.parquet"]:
+    if file_sha256(proposal_path) != proposal_manifest["outputs"]["candidate_proposals.parquet"]:
         raise ValueError("proposal parquet hash differs from proposal manifest")
     proposals = pd.read_parquet(
         proposal_path,
@@ -499,7 +483,7 @@ def build_audit(
     coverage_manifest_path = coverage_dir / "coverage_manifest.json"
     coverage_manifest = json.loads(coverage_manifest_path.read_text(encoding="utf-8"))
     coverage_path = coverage_dir / "minute_quote_coverage.csv"
-    if sha256(coverage_path) != coverage_manifest["coverage_csv_sha256"]:
+    if file_sha256(coverage_path) != coverage_manifest["coverage_csv_sha256"]:
         raise ValueError("strict quote coverage CSV hash differs from manifest")
     coverage = pd.read_csv(coverage_path)
     minute_col = (
@@ -522,7 +506,7 @@ def build_audit(
     raw_tick_path = ROOT / str(dataset.raw_dir) / str(dataset.tick_files[symbol])
     raw_relative = str(raw_tick_path.relative_to(ROOT))
     expected_raw_hash = coverage_manifest["input_sha256"].get(raw_relative)
-    if expected_raw_hash is None or sha256(raw_tick_path) != expected_raw_hash:
+    if expected_raw_hash is None or file_sha256(raw_tick_path) != expected_raw_hash:
         raise ValueError("raw tick input differs from strict quote-coverage evidence")
 
     context_minutes = {
@@ -620,22 +604,28 @@ def build_audit(
             "config": str(config_path.relative_to(ROOT)),
             "raw_tick_path": raw_relative,
             "raw_tick_sha256": expected_raw_hash,
-            "proposal_manifest_sha256": sha256(proposal_manifest_path),
-            "proposal_parquet_sha256": sha256(proposal_path),
-            "strict_coverage_manifest_sha256": sha256(coverage_manifest_path),
-            "strict_coverage_csv_sha256": sha256(coverage_path),
+            "proposal_manifest_sha256": file_sha256(proposal_manifest_path),
+            "proposal_parquet_sha256": file_sha256(proposal_path),
+            "strict_coverage_manifest_sha256": file_sha256(coverage_manifest_path),
+            "strict_coverage_csv_sha256": file_sha256(coverage_path),
             "tickbook_sha256": tickbook_digest,
-            "strict_outcome_manifest_sha256": sha256(strict_dir / "outcome_manifest.json"),
-            "strict_outcome_parquet_sha256": sha256(strict_dir / "conditional_outcomes.parquet"),
-            "count_checked_manifest_sha256": sha256(count_checked_dir / "outcome_manifest.json"),
-            "count_checked_parquet_sha256": sha256(
+            "strict_outcome_manifest_sha256": file_sha256(strict_dir / "outcome_manifest.json"),
+            "strict_outcome_parquet_sha256": file_sha256(
+                strict_dir / "conditional_outcomes.parquet"
+            ),
+            "count_checked_manifest_sha256": file_sha256(
+                count_checked_dir / "outcome_manifest.json"
+            ),
+            "count_checked_parquet_sha256": file_sha256(
                 count_checked_dir / "conditional_outcomes.parquet"
             ),
-            "tickbook_only_manifest_sha256": sha256(tickbook_only_dir / "outcome_manifest.json"),
-            "tickbook_only_parquet_sha256": sha256(
+            "tickbook_only_manifest_sha256": file_sha256(
+                tickbook_only_dir / "outcome_manifest.json"
+            ),
+            "tickbook_only_parquet_sha256": file_sha256(
                 tickbook_only_dir / "conditional_outcomes.parquet"
             ),
-            "audit_source_sha256": sha256(Path(__file__)),
+            "audit_source_sha256": file_sha256(Path(__file__)),
         },
         "interpretation_limits": [
             "Stateful reconstruction of one-sided MT5 export rows does not prove broker tape completeness.",
@@ -648,7 +638,7 @@ def build_audit(
     report_path = output_dir / "audit.json"
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n")
     (output_dir / "OUTPUT_SHA256SUMS").write_text(
-        f"{sha256(report_path)}  {report_path.name}\n",
+        f"{file_sha256(report_path)}  {report_path.name}\n",
         encoding="utf-8",
     )
     return report
@@ -690,7 +680,7 @@ def main() -> None:
         json.dumps(
             {
                 "status": report["status"],
-                "audit_sha256": sha256(resolve(args.output_dir) / "audit.json"),
+                "audit_sha256": file_sha256(resolve(args.output_dir) / "audit.json"),
                 "strict_unresolved": report["paired_comparisons"]["reconstructed_tickbook_only"][
                     "strict_unresolved"
                 ],

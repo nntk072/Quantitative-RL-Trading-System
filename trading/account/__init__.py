@@ -2,6 +2,7 @@
 
 from .account_state import AccountState
 from .accounting import payout_amount, payout_due
+from .drawdown import max_drawdown_fraction
 from .limits import (
     canonical_daily_loss,
     daily_floor,
@@ -16,6 +17,7 @@ __all__ = [
     "account_state_snapshot",
     "canonical_daily_loss",
     "daily_floor",
+    "max_drawdown_fraction",
     "payout_amount",
     "payout_due",
     "remaining_account_capacity",

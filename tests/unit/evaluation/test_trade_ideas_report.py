@@ -9,14 +9,15 @@ from omegaconf import DictConfig, OmegaConf
 from evaluation.trade_ideas.descriptions import DESCRIPTIONS, DISPLAY_NAMES, SKETCHES
 from evaluation.trade_ideas.outcomes import _beyond_zone
 from evaluation.trade_ideas.report import _rows
-from evaluation.trade_ideas.settings import TradeIdeaSettings
+from evaluation.trade_ideas.settings import TradeIdeaSettings, TradeIdeaStudy
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_every_configured_idea_has_a_name_a_description_and_a_sketch() -> None:
     settings = TradeIdeaSettings.from_config(
-        cast(DictConfig, OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml"))
+        cast(DictConfig, OmegaConf.load(REPO_ROOT / "config" / "base" / "default.yaml")),
+        TradeIdeaStudy.from_yaml(REPO_ROOT / "config" / "research" / "trade_idea_periods.yaml"),
     )
     for idea in settings.ideas:
         assert idea in DISPLAY_NAMES, idea

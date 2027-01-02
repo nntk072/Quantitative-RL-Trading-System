@@ -13,6 +13,7 @@ from typing import Any
 from omegaconf import OmegaConf
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from training.configuration.research_protocol import (
@@ -22,14 +23,6 @@ from training.configuration.research_protocol import (
 
 ROOT = repository_root(__file__)
 DEFAULT_PROTOCOL = ROOT / "config/research/prospective_research_protocol.yaml"
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _resolved_config_sha256(path: Path) -> str:
@@ -71,7 +64,7 @@ def build_manifest(protocol_path: Path) -> dict[str, Any]:
             raise FileNotFoundError(f"protocol config is missing: {relative}")
         configs[role] = {
             "path": relative.as_posix(),
-            "file_sha256": _sha256(path),
+            "file_sha256": file_sha256(path),
             "resolved_config_sha256": _resolved_config_sha256(path),
         }
 
@@ -88,7 +81,7 @@ def build_manifest(protocol_path: Path) -> dict[str, Any]:
         "source_dirty": bool(dirty),
         "dirty_paths": dirty,
         "protocol_path": protocol_path.resolve().relative_to(ROOT.resolve()).as_posix(),
-        "protocol_file_sha256": _sha256(protocol_path),
+        "protocol_file_sha256": file_sha256(protocol_path),
         "protocol_semantic_sha256": research_protocol_sha256(protocol),
         "configs": configs,
         "forbidden_inputs": [

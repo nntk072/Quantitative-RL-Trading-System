@@ -2,28 +2,13 @@
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash, read in 8 MiB blocks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+from artifacts.identity import file_sha256
 
 
 def scan_tick_file(path: Path, expected_sha256: str) -> dict[str, Any]:
@@ -103,7 +88,7 @@ def scan_tick_file(path: Path, expected_sha256: str) -> dict[str, Any]:
             ask_min = min(ask_min, float(ask[finite].min()))
             ask_max = max(ask_max, float(ask[finite].max()))
 
-    actual_sha256 = sha256_file(path)
+    actual_sha256 = file_sha256(path)
     return {
         "path": str(path),
         "bytes": path.stat().st_size,

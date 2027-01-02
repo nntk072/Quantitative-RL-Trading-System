@@ -8,7 +8,6 @@ rows without bundling quote values.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -16,6 +15,7 @@ from typing import Any
 
 from omegaconf import OmegaConf
 
+from artifacts.identity import file_sha256
 from market_data.loading.ticks import TickBookBuildDiagnostics, build_tick_book
 from market_data.transforms.price_grid import configured_price_grid_increment
 
@@ -23,22 +23,6 @@ ROOT = Path(__file__).resolve().parents[3]
 PROFILE = Path("evidence/research/market_data_quality/local_market_data_quality.json")
 OUTPUT = Path("evidence/research/market_data_quality/tickbook_carry_forward_audit.json")
 CONFIG = Path("config/base/default.yaml")
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash. It is read in 4 MiB chunks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(4 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def write_packet(report: dict[str, Any], output: Path) -> None:
@@ -58,7 +42,7 @@ def write_packet(report: dict[str, Any], output: Path) -> None:
         path for path in output.parent.iterdir() if path.is_file() and path.name != "SHA256SUMS"
     )
     checksum_path.write_text(
-        "\n".join(f"{sha256(path)}  {path.name}" for path in entries) + "\n",
+        "\n".join(f"{file_sha256(path)}  {path.name}" for path in entries) + "\n",
         encoding="utf-8",
     )
 
@@ -99,7 +83,7 @@ def run(root: Path, output: Path, chunksize: int, profile_path: Path | None = No
     for item in sorted(tick_inputs, key=lambda record: (record["role"], record["instrument"])):
         source = root / str(item["path"])
         stat_before = source.stat()
-        source_hash_before = sha256(source)
+        source_hash_before = file_sha256(source)
         if source_hash_before != item.get("observed_sha256"):
             raise ValueError(f"current source hash differs from quality profile: {item['path']}")
 
@@ -118,7 +102,7 @@ def run(root: Path, output: Path, chunksize: int, profile_path: Path | None = No
         )
 
         stat_after = source.stat()
-        source_hash_after = sha256(source)
+        source_hash_after = file_sha256(source)
         stable_identity = (
             stat_before.st_dev,
             stat_before.st_ino,
@@ -206,13 +190,13 @@ def run(root: Path, output: Path, chunksize: int, profile_path: Path | None = No
         "status": "complete_source_hash_verified_production_path_counts",
         "generated_from_repository_head": profile.get("repository_head"),
         "profile_path": str(PROFILE),
-        "profile_sha256": sha256(profile_path),
+        "profile_sha256": file_sha256(profile_path),
         "generator_path": "scripts/research/analysis/market_data/audit_tickbook_carry_forward.py",
-        "generator_sha256": sha256(Path(__file__).resolve()),
+        "generator_sha256": file_sha256(Path(__file__).resolve()),
         "tick_builder_path": "market_data/loading/ticks.py",
-        "tick_builder_sha256": sha256(root / "market_data/loading/ticks.py"),
+        "tick_builder_sha256": file_sha256(root / "market_data/loading/ticks.py"),
         "configuration_path": str(CONFIG),
-        "configuration_sha256": sha256(config_path),
+        "configuration_sha256": file_sha256(config_path),
         "method": "Each current source file is hash-checked before and after a sequential raw build. Counters are emitted by build_tick_book itself with no session-hour filter and no cache read.",
         "interpretation": {
             "side_carry_forward_is_a_transform": True,
@@ -236,7 +220,7 @@ def run(root: Path, output: Path, chunksize: int, profile_path: Path | None = No
         path for path in output.parent.iterdir() if path.is_file() and path.name != "SHA256SUMS"
     )
     checksum_path.write_text(
-        "\n".join(f"{sha256(path)}  {path.name}" for path in entries) + "\n",
+        "\n".join(f"{file_sha256(path)}  {path.name}" for path in entries) + "\n",
         encoding="utf-8",
     )
     print(json.dumps({"status": report["status"], "totals": totals}, indent=2), flush=True)

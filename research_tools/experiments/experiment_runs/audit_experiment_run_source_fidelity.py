@@ -11,16 +11,22 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from artifacts.identity import file_sha256
+
 
 def _sha256(path: Path) -> str | None:
+    """Return the file's SHA-256 digest, or ``None`` when the file cannot be read.
+
+    Args:
+        path: File to hash.
+
+    Returns:
+        The lowercase hexadecimal digest, or ``None``.
+    """
     try:
-        digest = hashlib.sha256()
-        with path.open("rb") as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                digest.update(chunk)
+        return file_sha256(path)
     except OSError:
         return None
-    return digest.hexdigest()
 
 
 def _repo_root(experiment_run_dir: Path) -> Path:

@@ -30,9 +30,9 @@ def test_crossover_robot_rejects_nonpaper_mode_without_account_guardrails() -> N
         )
 
 
-def test_headless_mt5_stub_remains_a_module() -> None:
+def test_headless_mt5_stub_exposes_the_h1_timeframe_constant() -> None:
     assert isinstance(sys.modules["MetaTrader5"], ModuleType)
-    assert isinstance(cast(Any, sys.modules["MetaTrader5"]).TIMEFRAME_H1, int)
+    assert cast(Any, sys.modules["MetaTrader5"]).TIMEFRAME_H1 == 16385
 
 
 def test_crossover_robot_keeps_paper_mode_available() -> None:

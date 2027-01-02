@@ -91,7 +91,10 @@ def test_survival_account_contract_reports_each_mode_and_hard_cap_mismatch(
         },
     }
 
-    assert _survival_account_contract_error(cfg) is not None
+    error = _survival_account_contract_error(cfg)
+
+    assert error is not None
+    assert f"ftmo.{field}" in error
 
 
 @pytest.mark.parametrize(

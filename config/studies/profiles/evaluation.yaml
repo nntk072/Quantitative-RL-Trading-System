@@ -118,6 +118,7 @@ api_paths:
 - evaluation/trade_ideas/settings.py
 - evaluation/trade_ideas/statistics.py
 caller_paths:
+- tests/unit/trading/test_account_drawdown.py
 - tests/unit/evaluation/test_stage_equity_figure.py
 - tests/unit/training/test_seed_runtime_validation_folder.py
 - tests/unit/evaluation/test_learning_diagnostics.py

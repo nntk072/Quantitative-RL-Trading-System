@@ -8,7 +8,6 @@ identified fill ledger. It never uses saved PnL fields to calculate cashflows.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -17,6 +16,7 @@ from typing import Any
 import pandas as pd
 from omegaconf import OmegaConf
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 from evaluation.reporting.run_manifest import dataframe_sha256
 from market_data.loading.bars import load_bars
@@ -36,14 +36,6 @@ FILL_TYPES = {
     "tp_partial_close",
 }
 CLOSE_TYPES = FILL_TYPES - {"open"}
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _json_default(value: Any) -> Any:
@@ -109,8 +101,8 @@ def _run_report(
     source_run = Path(reanalysis["source_run"])
     config_path = source_run / "config.yaml"
     expected_config_hash = reanalysis["source_config_sha256"]
-    config_hash = _sha256(config_path)
-    raw_hash = _sha256(raw_path)
+    config_hash = file_sha256(config_path)
+    raw_hash = file_sha256(raw_path)
 
     frame, frame_hash = _rebuild_frame(config_path, raw_path, partition)
     expected_frame = identity_partition["expected_run_frame"]
@@ -330,16 +322,16 @@ def _run_report(
             "config_path": config_path.as_posix(),
             "config_sha256": config_hash,
             "reanalysis_manifest_path": (run_dir.parent / "reanalysis_manifest.json").as_posix(),
-            "reanalysis_manifest_sha256": _sha256(run_dir.parent / "reanalysis_manifest.json"),
+            "reanalysis_manifest_sha256": file_sha256(run_dir.parent / "reanalysis_manifest.json"),
             "historical_run_manifest": identity_partition["historical_run_manifest"],
             "frame_sha256": frame_hash,
             "expected_frame_sha256": expected_frame["sha256"],
         },
         "inputs": {
             "equity_path": equity_path.as_posix(),
-            "equity_sha256": _sha256(equity_path),
+            "equity_sha256": file_sha256(equity_path),
             "fills_path": trades_path.as_posix(),
-            "fills_sha256": _sha256(trades_path),
+            "fills_sha256": file_sha256(trades_path),
             "equity_rows": len(values),
             "fill_event_rows": len(fills),
             "fill_event_types": event_count_by_type,
@@ -434,10 +426,10 @@ def audit_saved_equity_to_fills(
         "scope": "Independent account-equity reconstruction from hash-verified raw M1 bars and fill prices for the four preserved A4 partitions.",
         "status": overall,
         "analysis_script": Path(__file__).resolve().as_posix(),
-        "analysis_script_sha256": _sha256(Path(__file__)),
+        "analysis_script_sha256": file_sha256(Path(__file__)),
         "input_identity_report": {
             "path": identity_path.resolve().as_posix(),
-            "sha256": _sha256(identity_path),
+            "sha256": file_sha256(identity_path),
         },
         "results": results,
     }

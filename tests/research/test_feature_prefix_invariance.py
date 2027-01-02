@@ -9,6 +9,8 @@ import pytest
 from omegaconf import OmegaConf
 from research_tools.features.features import verify_real_market_feature_prefix_invariance as AUDIT
 
+_SPLIT = {"train_end": "2025-12-31", "test_start": "2026-01-01", "test_end": "2026-10-16"}
+
 
 def _stub_m1_input_hashes(cfg: Any) -> dict[str, str]:
     """Provide stable input identities for configuration-only tests."""
@@ -31,7 +33,7 @@ def test_feature_group_key_tracks_source_clock_model() -> None:
     cfg = OmegaConf.create(
         {
             "features": {},
-            "data": {"tz": "Etc/GMT-3", "timestamp_clock": "native"},
+            "data": {"tz": "Etc/GMT-3", "timestamp_clock": "native", "split": _SPLIT},
             "session": {"tz": "Etc/GMT-3"},
             "strategy": {"session": {"timezone": "Etc/GMT-3"}},
         }
@@ -97,7 +99,12 @@ def test_feature_group_key_tracks_configured_m1_content(
                 "timestamp_clock": "native",
                 "primary": "US100.cash",
                 "secondary": "US500.cash",
-                "split": {"train_start": "2024-12-30", "train_end": "2025-12-31"},
+                "split": {
+                    "train_start": "2024-12-30",
+                    "train_end": "2025-12-31",
+                    "test_start": "2026-01-01",
+                    "test_end": "2026-10-16",
+                },
             },
             "session": {"tz": "Etc/GMT-3"},
             "strategy": {"session": {"timezone": "Etc/GMT-3"}},
@@ -126,6 +133,7 @@ def test_feature_group_key_tracks_risk_point_size_and_price_grid() -> None:
         {
             "features": {},
             "data": {
+                "split": _SPLIT,
                 "tz": "Etc/GMT-3",
                 "timestamp_clock": "native",
                 "price_discretization": {"enabled": False, "increment": 0.25},

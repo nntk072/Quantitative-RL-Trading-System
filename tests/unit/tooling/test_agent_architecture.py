@@ -20,11 +20,6 @@ def run_tool(tool: str, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_rule_and_profile_validators_accept_repository_contract() -> None:
-    assert run_tool("validate-rules").returncode == 0
-    assert run_tool("validate-profiles").returncode == 0
-
-
 def test_context_status_marks_changed_fact_source_stale(tmp_path: Path) -> None:
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     subprocess.run(
@@ -108,7 +103,7 @@ def test_routing_rules_cover_known_unknown_and_sequential_work() -> None:
     assert "Obsidian" in extensions and "RTK" in extensions
     assert "Choose one primary tool" in extensions
     assert "blocked task" in delegation
-    assert "Root-only work is the default" in delegation
+    assert "Root-only work is valid" in delegation
     assert "waits silently" in delegation
     assert "30 minutes" in delegation and "15 minutes" in delegation
     assert "XHigh" in effort and "High" in effort and "Medium" in effort

@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
-import hashlib
 import json
 import math
 from collections import defaultdict
@@ -16,13 +15,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+from artifacts.identity import file_sha256
 
 
 def _finite(value: str | None) -> float | None:
@@ -64,7 +57,7 @@ def _daily_loss_event_reconciliation(
     if not config_path.is_file():
         return {"status": "incomplete", "reason": "source config file is unavailable"}
 
-    actual_config_hash = _sha256(config_path)
+    actual_config_hash = file_sha256(config_path)
     if actual_config_hash != expected_config_hash:
         return {
             "status": "incomplete",
@@ -250,7 +243,7 @@ def _max_loss_event_reconciliation(
     config_path = Path(source_run_value) / "config.yaml"
     if not config_path.is_file():
         return {"status": "incomplete", "reason": "source config file is unavailable"}
-    actual_config_hash = _sha256(config_path)
+    actual_config_hash = file_sha256(config_path)
     if actual_config_hash != expected_config_hash:
         return {
             "status": "incomplete",
@@ -375,7 +368,7 @@ def _max_loss_event_reconciliation(
         "breach_ledger": {
             "path": breach_path.as_posix(),
             "bytes": breach_path.stat().st_size,
-            "sha256": _sha256(breach_path),
+            "sha256": file_sha256(breach_path),
         },
         "source_configuration": {
             "path": config_path.as_posix(),
@@ -514,7 +507,7 @@ def _observed_session_equity_risk_screen(
         return {"status": "incomplete", "reason": "source run/config identity is absent"}
     source_run = Path(source_run_value)
     config_path = source_run / "config.yaml"
-    if not config_path.is_file() or _sha256(config_path) != expected_config_hash:
+    if not config_path.is_file() or file_sha256(config_path) != expected_config_hash:
         return {"status": "incomplete", "reason": "pinned source config is missing or changed"}
 
     import yaml
@@ -597,7 +590,7 @@ def _observed_session_equity_risk_screen(
     result["source_session_identity"] = source_identity
     result["active_risk_config"] = {
         "path": active_config_path.as_posix(),
-        "sha256": _sha256(active_config_path),
+        "sha256": file_sha256(active_config_path),
         "limit_value_mode": "percent_equity",
         "daily_loss_limit_pct": percentage,
     }
@@ -611,7 +604,7 @@ def _observed_session_equity_risk_screen(
     )
     result["m1_source"] = {
         "path": source_path.as_posix(),
-        "sha256": _sha256(source_path),
+        "sha256": file_sha256(source_path),
     }
     return result
 
@@ -758,12 +751,12 @@ def audit_recorded_equity_series(run_dir: Path) -> dict[str, Any]:
             "equity.csv": {
                 "path": equity_path.as_posix(),
                 "bytes": equity_path.stat().st_size,
-                "sha256": _sha256(equity_path),
+                "sha256": file_sha256(equity_path),
             },
             "metrics.json": {
                 "path": metrics_path.as_posix(),
                 "bytes": metrics_path.stat().st_size,
-                "sha256": _sha256(metrics_path),
+                "sha256": file_sha256(metrics_path),
             },
         },
         "observation_count": len(rows),

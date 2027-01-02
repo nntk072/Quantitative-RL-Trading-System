@@ -14,8 +14,9 @@ Typical use
         source_clock_model="europe_helsinki",
         cache_path=f"cache/US100.cash_ticks_{TICK_CACHE_VERSION}.parquet",
     )
-    train_ticks = tick_book.slice(pd.Timestamp("2025-01-01", tz="Etc/GMT-3"),
-                                  pd.Timestamp("2025-12-31 23:59", tz="Etc/GMT-3"))
+    first, last = get_training_window_config(cfg)  # data.split.train_start / train_end
+    train_ticks = tick_book.slice(pd.Timestamp(first, tz="Etc/GMT-3"),
+                                  pd.Timestamp(f"{last} 23:59", tz="Etc/GMT-3"))
 """
 
 from __future__ import annotations

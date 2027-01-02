@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 from collections import Counter, defaultdict
 from decimal import Decimal
@@ -19,20 +18,13 @@ from statistics import median
 from typing import Any
 
 from artifacts.atomic import write_json_atomic
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
 DEFAULT_ALIGNMENT = Path(
     "evidence/research/fill_quote_source_alignment/selected_campaign_fill_quote_alignment.json"
 )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _resolve(path: Path, root: Path) -> Path:
@@ -207,9 +199,9 @@ def build_report(
             {
                 "arm": arm,
                 "fill_ledger_path": arm_data["fills_identity"].relative_to(root).as_posix(),
-                "fill_ledger_sha256": _sha256(arm_data["fills_path"]),
+                "fill_ledger_sha256": file_sha256(arm_data["fills_path"]),
                 "position_ledger_path": arm_data["positions_identity"].relative_to(root).as_posix(),
-                "position_ledger_sha256": _sha256(arm_data["positions_path"]),
+                "position_ledger_sha256": file_sha256(arm_data["positions_path"]),
                 "positions_in_ledger": len(positions),
                 "carried_side_fill_events": len(events_for_arm),
                 "event_type_counts": dict(
@@ -227,7 +219,7 @@ def build_report(
     return {
         "schema": "qrl.carried_quote_side_cohort.v1",
         "alignment_report_path": alignment_path.relative_to(root.resolve()).as_posix(),
-        "alignment_report_sha256": _sha256(alignment_path),
+        "alignment_report_sha256": file_sha256(alignment_path),
         "alignment_schema_version": alignment.get("schema_version"),
         "campaign_tick_source_path": alignment.get("tick_source_path"),
         "campaign_tick_source_sha256": alignment.get("tick_source_sha256"),

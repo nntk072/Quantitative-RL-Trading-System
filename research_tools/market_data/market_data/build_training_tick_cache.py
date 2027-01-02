@@ -16,7 +16,9 @@ from pathlib import Path
 import pandas as pd
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
+from configuration import load_config
 from market_data.loading.ticks import build_tick_book
+from market_data.splits.definitions import get_training_window_config, inclusive_date_exclusive_end
 
 ROOT = Path(__file__).resolve().parents[3]
 SOURCE = ROOT / "data" / "US100.cash_202412300105_202610162349.csv"
@@ -31,11 +33,11 @@ COVERAGE_MANIFEST = (
     ROOT / "evidence" / "research" / "tick_quote_coverage" / "coverage_manifest.json"
 )
 TZ = "Europe/Helsinki"
-START = "2024-12-30"
-END = "2025-12-31"
 
 
-def verify(cache: Path, expected_rows: int) -> dict[str, object]:
+def verify(
+    cache: Path, expected_rows: int, start: pd.Timestamp, end_exclusive: pd.Timestamp
+) -> dict[str, object]:
     """Check row count and the wall-clock window of the written cache."""
     stamps = pq.read_table(cache, columns=["ts_ns"]).column("ts_ns").to_numpy()
     wall = pd.to_datetime(stamps, unit="ns", utc=True).tz_convert(TZ).tz_localize(None)
@@ -47,7 +49,7 @@ def verify(cache: Path, expected_rows: int) -> dict[str, object]:
     }
     if len(stamps) != expected_rows:
         raise SystemExit(f"row count {len(stamps)} differs from audit count {expected_rows}")
-    if wall.min() < pd.Timestamp(START) or wall.max() >= pd.Timestamp("2026-01-01"):
+    if wall.min() < start or wall.max() >= end_exclusive:
         raise SystemExit(f"cache spans {wall.min()} .. {wall.max()}: outside the training window")
     return result
 
@@ -60,20 +62,22 @@ def main() -> int:
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
 
+    first_date, last_date = get_training_window_config(load_config())
+    end_exclusive = inclusive_date_exclusive_end(last_date, None)
     build_tick_book(
         args.source,
         tz=TZ,
         cache_path=args.cache,
         force=args.force,
-        start_inclusive=START,
-        end_exclusive=pd.Timestamp("2026-01-01"),
-        end_date_inclusive=END,
+        start_inclusive=first_date,
+        end_exclusive=end_exclusive,
+        end_date_inclusive=last_date,
         source_clock_model="europe_helsinki",
     )
     expected = json.loads(COVERAGE_MANIFEST.read_text(encoding="utf-8"))[
         "raw_tick_rows_in_training_window"
     ]
-    result = verify(args.cache, int(expected))
+    result = verify(args.cache, int(expected), pd.Timestamp(first_date), end_exclusive)
     print(json.dumps(result, indent=2))
     return 0
 

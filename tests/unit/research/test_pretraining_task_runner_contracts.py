@@ -8,6 +8,8 @@ import pytest
 from research_tools.compute.audits import pretraining_readiness_task_runner as runner
 from research_tools.compute.audits.pretraining_readiness_plan import TaskSpec
 
+from artifacts.identity import file_sha256
+
 
 def _task(
     tmp_path: Path,
@@ -39,8 +41,8 @@ def test_artifact_hashes_distinguish_files_directories_and_missing_roots(tmp_pat
         (str(artifact), str(nested.parent), str(empty), str(tmp_path / "missing"))
     )
 
-    assert hashes[str(artifact)] == runner._sha256(artifact)
-    assert hashes[str(nested)] == runner._sha256(nested)
+    assert hashes[str(artifact)] == file_sha256(artifact)
+    assert hashes[str(nested)] == file_sha256(nested)
     assert hashes[f"EMPTY::{empty}"] == ""
     assert hashes[f"MISSING::{tmp_path / 'missing'}"] == ""
 
@@ -63,8 +65,8 @@ def test_run_task_persists_success_and_hashes_artifact_tree(
     assert result.return_code == 0
     assert result.depends_on == ("prerequisite",)
     assert result.resource_lock == "feature_cache"
-    assert result.artifact_sha256[str(output)] == runner._sha256(output)
-    assert result.log_sha256 == runner._sha256(Path(result.log_path or ""))
+    assert result.artifact_sha256[str(output)] == file_sha256(output)
+    assert result.log_sha256 == file_sha256(Path(result.log_path or ""))
     assert (tmp_path / "run/tasks/check/result.json").is_file()
 
 

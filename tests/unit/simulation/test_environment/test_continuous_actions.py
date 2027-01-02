@@ -150,14 +150,14 @@ class TestContinuousActionSpace:
             obs_window=10,
         )
         env.reset()
-
-        # Enter a position first (action 1 = enter_long)
-        action = 1
-        obs, _, _, _, _ = env.step(action)
+        quote = env._bar_quote(env._bar_at(env.step_idx))
+        env.position = env.broker.open_position(env.account, quote, 0.1, 1)
+        assert env.position is not None
 
         # Exit should be allowed
-        action = 19  # exit
-        obs, _, _, _, info = env.step(action)
+        env.step(19)
+
+        assert env.position is None
 
 
 class TestRiskFallback:

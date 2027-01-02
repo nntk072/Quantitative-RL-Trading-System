@@ -1,12 +1,12 @@
 # Market data · `splits.definitions`
 
-This page contains 15 public callable records owned by `market_data.splits.definitions`. Status reflects the exported contract, not a promise that all internal behavior is stable.
+This page contains 17 public callable records owned by `market_data.splits.definitions`. Status reflects the exported contract, not a promise that all internal behavior is stable.
 
 ## `get_split_config`
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.splits.definitions`
 
-**Purpose:** Extract *train_end* / *test_start* from config with fallback defaults.
+**Purpose:** Extract *train_end* / *test_start* from the run configuration.
 
 **Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:394](../../../../market_data/splits/definitions.py#L394)
 
@@ -21,21 +21,32 @@ This page contains 15 public callable records owned by `market_data.splits.defin
 - **Returns:**
 
   ```text
-  ``(train_end, test_start)`` as strings. A missing key falls back to ``"2025-12-31"`` and
-  ``"2026-01-01"`` respectively.
+  ``(train_end, test_start)`` as strings.
+  ```
+
+- **Raises:**
+
+  ```text
+  AttributeError: If the configuration has no ``data.split`` section.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_get_split_config_fallback`](../../../../tests/unit/market_data/test_data_split.py#L95)
+1. [test fixture: `test_get_split_config_reads_configured_dates_without_defaults`](../../../../tests/unit/market_data/test_data_split.py#L110)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_get_split_config_fallback():
-    train_end, test_start = get_split_config(None)
-    assert train_end == "2025-12-31"
-    assert test_start == "2026-01-01"
+# … caller setup omitted …
+                    "test_end": "2024-08-31",
+                }
+            }
+        }
+    )
+    assert get_split_config(cfg) == ("2024-06-30", "2024-07-01")
+    assert get_exposed_window_config(cfg) == ("2024-07-01", "2024-08-31")
+    with pytest.raises(AttributeError):
+        get_split_config(None)
 ```
 
 2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L152)
@@ -71,7 +82,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Return a boolean mask for the inclusive configured training date range.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:431](../../../../market_data/splits/definitions.py#L431)
+**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:468](../../../../market_data/splits/definitions.py#L468)
 
 **Inputs and outputs:**
 
@@ -110,7 +121,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert fit_mask.tolist() == [False, False, True]
 ```
 
-2. [test fixture: `test_inclusive_train_end_keeps_subsecond_rows_and_excludes_next_midnight`](../../../../tests/unit/market_data/test_data_split.py#L167)
+2. [test fixture: `test_inclusive_train_end_keeps_subsecond_rows_and_excludes_next_midnight`](../../../../tests/unit/market_data/test_data_split.py#L213)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -165,7 +176,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_smoke_fixture_spans_default_split`](../../../../tests/integration/test_scripts_smoke.py#L250)
+1. [test fixture: `test_smoke_fixture_spans_default_split`](../../../../tests/integration/test_scripts_smoke.py#L252)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -175,12 +186,12 @@ def test_smoke_fixture_spans_default_split(tmp_path: Path) -> None:
 
     bars = pd.read_csv(_make_bars_csv(tmp_path / "bars.csv"), index_col=0, parse_dates=True)
     features = bars.select_dtypes(include=["number"])
-    train_bars, test_bars, _, _ = split_train_test(bars, features)
+    train_bars, test_bars, _, _ = split_train_test(bars, features, "2025-12-31", "2026-01-01")
     assert not train_bars.empty
     assert not test_bars.empty
 ```
 
-2. [test fixture: `test_train_max_date`](../../../../tests/unit/market_data/test_data_split.py#L43)
+2. [test fixture: `test_train_max_date`](../../../../tests/unit/market_data/test_data_split.py#L45)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -366,11 +377,73 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - Semantic domain guide: {doc}`../../domains/data`
 - Generated package reference: {doc}`../../generated/market_data/index`
 
+## `get_exposed_window_config`
+
+**Kind:** function · **Status:** stable · **Owner:** `market_data.splits.definitions`
+
+**Purpose:** Return the inclusive exposed window ``(start, end)`` that is labeled report-only.
+
+**Exact API:** {py:obj}`market_data.splits.definitions.get_exposed_window_config` · **Source:** [market_data/splits/definitions.py:409](../../../../market_data/splits/definitions.py#L409)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  cfg: Run configuration; ``data.split`` must define ``test_start`` and ``test_end``.
+  ```
+
+- **Returns:**
+
+  ```text
+  ``(start, end)`` as inclusive ``YYYY-MM-DD`` strings.
+  ```
+
+- **Raises:**
+
+  ```text
+  AttributeError: If the configuration has no ``data.split`` section.
+  ```
+
+**Observed usage:**
+
+1. [test fixture: `test_base_config_exposed_window_is_the_report_only_window`](../../../../tests/research/test_score_rule_baselines_period_scope.py#L13)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_base_config_exposed_window_is_the_report_only_window() -> None:
+    assert get_exposed_window_config(load_config()) == EXPOSED
+```
+
+2. [test fixture: `test_get_split_config_reads_configured_dates_without_defaults`](../../../../tests/unit/market_data/test_data_split.py#L111)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+                }
+            }
+        }
+    )
+    assert get_split_config(cfg) == ("2024-06-30", "2024-07-01")
+    assert get_exposed_window_config(cfg) == ("2024-07-01", "2024-08-31")
+    with pytest.raises(AttributeError):
+        get_split_config(None)
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/data`
+- Generated package reference: {doc}`../../generated/market_data/index`
+
 ## `get_split_config`
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.splits.definitions`
 
-**Purpose:** Extract *train_end* / *test_start* from config with fallback defaults.
+**Purpose:** Extract *train_end* / *test_start* from the run configuration.
 
 **Exact API:** {py:obj}`market_data.splits.definitions.get_split_config` · **Source:** [market_data/splits/definitions.py:394](../../../../market_data/splits/definitions.py#L394)
 
@@ -385,21 +458,32 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 - **Returns:**
 
   ```text
-  ``(train_end, test_start)`` as strings. A missing key falls back to ``"2025-12-31"`` and
-  ``"2026-01-01"`` respectively.
+  ``(train_end, test_start)`` as strings.
+  ```
+
+- **Raises:**
+
+  ```text
+  AttributeError: If the configuration has no ``data.split`` section.
   ```
 
 **Observed usage:**
 
-1. [test fixture: `test_get_split_config_fallback`](../../../../tests/unit/market_data/test_data_split.py#L95)
+1. [test fixture: `test_get_split_config_reads_configured_dates_without_defaults`](../../../../tests/unit/market_data/test_data_split.py#L110)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 ```python
-def test_get_split_config_fallback():
-    train_end, test_start = get_split_config(None)
-    assert train_end == "2025-12-31"
-    assert test_start == "2026-01-01"
+# … caller setup omitted …
+                    "test_end": "2024-08-31",
+                }
+            }
+        }
+    )
+    assert get_split_config(cfg) == ("2024-06-30", "2024-07-01")
+    assert get_exposed_window_config(cfg) == ("2024-07-01", "2024-08-31")
+    with pytest.raises(AttributeError):
+        get_split_config(None)
 ```
 
 2. [production caller: `reconstruct_reanalysis_datasets`](../../../../evaluation/reanalysis/datasets.py#L152)
@@ -435,7 +519,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Purpose:** Read the optional first train date without changing legacy split config.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.get_train_start_config` · **Source:** [market_data/splits/definitions.py:415](../../../../market_data/splits/definitions.py#L415)
+**Exact API:** {py:obj}`market_data.splits.definitions.get_train_start_config` · **Source:** [market_data/splits/definitions.py:432](../../../../market_data/splits/definitions.py#L432)
 
 **Inputs and outputs:**
 
@@ -453,7 +537,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_optional_train_start_config_treats_missing_and_blank_as_unset`](../../../../tests/unit/market_data/test_data_split.py#L146)
+1. [test fixture: `test_optional_train_start_config_treats_missing_and_blank_as_unset`](../../../../tests/unit/market_data/test_data_split.py#L192)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -497,13 +581,81 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 - Semantic domain guide: {doc}`../../domains/data`
 - Generated package reference: {doc}`../../generated/market_data/index`
 
+## `get_training_window_config`
+
+**Kind:** function · **Status:** stable · **Owner:** `market_data.splits.definitions`
+
+**Purpose:** Return the inclusive training window ``(first_date, last_date)`` from the configuration.
+
+**Exact API:** {py:obj}`market_data.splits.definitions.get_training_window_config` · **Source:** [market_data/splits/definitions.py:448](../../../../market_data/splits/definitions.py#L448)
+
+**Inputs and outputs:**
+
+- **Args:**
+
+  ```text
+  cfg: Run configuration; ``data.split.train_start`` and ``data.split.train_end`` are read.
+  ```
+
+- **Returns:**
+
+  ```text
+  ``(first_date, last_date)`` as ``YYYY-MM-DD`` strings. Exclusive ends are derived with
+  ``inclusive_date_exclusive_end``.
+  ```
+
+- **Raises:**
+
+  ```text
+  ValueError: If ``data.split.train_start`` is not set.
+  ```
+
+**Observed usage:**
+
+1. [test fixture: `test_training_window_comes_from_configured_train_start_and_end`](../../../../tests/unit/market_data/test_data_split.py#L131)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+# … caller setup omitted …
+                }
+            }
+        }
+    )
+
+    assert get_training_window_config(cfg) == ("2024-12-30", "2025-12-31")
+    assert inclusive_date_exclusive_end("2025-12-31", None) == pd.Timestamp("2026-01-01")
+
+    cfg.data.split.train_start = None
+    with pytest.raises(ValueError, match="train_start"):
+        get_training_window_config(cfg)
+```
+
+2. [test fixture: `test_base_config_training_window_matches_the_frozen_design`](../../../../tests/unit/market_data/test_data_split.py#L143)
+
+Source excerpt (not standalone); follow the linked caller for imports and setup.
+
+```python
+def test_base_config_training_window_matches_the_frozen_design():
+    from configuration import load_config
+
+    assert get_training_window_config(load_config()) == ("2024-12-30", "2025-12-31")
+```
+
+These excerpts demonstrate the API with the named project fixtures; adapt their setup to the documented contract before reusing them.
+
+**Workflow context:**
+
+- Semantic domain guide: {doc}`../../domains/data`
+- Generated package reference: {doc}`../../generated/market_data/index`
+
 ## `make_train_mask`
 
 **Kind:** function · **Status:** stable · **Owner:** `market_data.splits.definitions`
 
 **Purpose:** Return a boolean mask for the inclusive configured training date range.
 
-**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:431](../../../../market_data/splits/definitions.py#L431)
+**Exact API:** {py:obj}`market_data.splits.definitions.make_train_mask` · **Source:** [market_data/splits/definitions.py:468](../../../../market_data/splits/definitions.py#L468)
 
 **Inputs and outputs:**
 
@@ -542,7 +694,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
     assert fit_mask.tolist() == [False, False, True]
 ```
 
-2. [test fixture: `test_inclusive_train_end_keeps_subsecond_rows_and_excludes_next_midnight`](../../../../tests/unit/market_data/test_data_split.py#L167)
+2. [test fixture: `test_inclusive_train_end_keeps_subsecond_rows_and_excludes_next_midnight`](../../../../tests/unit/market_data/test_data_split.py#L213)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -595,7 +747,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_split_bars_matches_split_train_test`](../../../../tests/unit/market_data/test_data_split.py#L122)
+1. [test fixture: `test_split_bars_matches_split_train_test`](../../../../tests/unit/market_data/test_data_split.py#L168)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -722,7 +874,7 @@ The input, output, and error contract above is the safe boundary for a caller. F
 
 **Observed usage:**
 
-1. [test fixture: `test_smoke_fixture_spans_default_split`](../../../../tests/integration/test_scripts_smoke.py#L250)
+1. [test fixture: `test_smoke_fixture_spans_default_split`](../../../../tests/integration/test_scripts_smoke.py#L252)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -732,12 +884,12 @@ def test_smoke_fixture_spans_default_split(tmp_path: Path) -> None:
 
     bars = pd.read_csv(_make_bars_csv(tmp_path / "bars.csv"), index_col=0, parse_dates=True)
     features = bars.select_dtypes(include=["number"])
-    train_bars, test_bars, _, _ = split_train_test(bars, features)
+    train_bars, test_bars, _, _ = split_train_test(bars, features, "2025-12-31", "2026-01-01")
     assert not train_bars.empty
     assert not test_bars.empty
 ```
 
-2. [test fixture: `test_train_max_date`](../../../../tests/unit/market_data/test_data_split.py#L43)
+2. [test fixture: `test_train_max_date`](../../../../tests/unit/market_data/test_data_split.py#L45)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

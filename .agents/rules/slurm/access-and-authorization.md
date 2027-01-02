@@ -32,6 +32,13 @@ description: "Use for Triton access rules: working directory, Slurm authorizatio
   terminal. Reuse an existing allocation through its existing tmux shell.
   Use `--immediate=60`; stop waiting/polling after 60 seconds and leave a
   pending request untouched while inspecting alternatives.
+- **CPU work uses one 12-hour allocation per session.** For CPU-only work,
+  request one allocation with `--time=12:00:00` from the named persistent tmux
+  session, and run every later CPU check (pytest, lint, mypy, build) in that
+  same shell. Reuse a CPU allocation that is already running before requesting
+  another. Do not request short CPU allocations one check at a time. The
+  12-hour value is the walltime of the allocation; the 60-second `--immediate`
+  wait below governs only how long to wait for a grant.
 - **Never run `scancel`.** Preserve active and pending jobs and allocations,
   including when training ends or a request waits too long. Never use
   `REPLACE=1`. Only change this rule if the user explicitly revises it later.
@@ -245,7 +252,7 @@ memory/CPU-intensive work must never run directly on the normal x86 login host
 or in login tmux. For CPU-only work, inspect a candidate CPU node's live CPU and
 host-RAM inventory, obtain any required approval, and run one substantive
 bounded `srun` from a named persistent login tmux session requesting enough
-CPUs and RAM. Execute the workload inside that CPU-node allocation; login tmux
+CPUs and RAM, with `--time=12:00:00` (see the CPU allocation rule above). Execute the workload inside that CPU-node allocation; login tmux
 is only the launch/monitor shell. Preserve logs and outputs on scratch.
 
 Full repository test runs, coverage collection, mutation testing, and other

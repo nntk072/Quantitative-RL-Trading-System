@@ -101,6 +101,28 @@ def test_preflight_allows_nonoverlapping_rows_across_dataset_splits(
     market_data_ingestion._preflight_bar_sources(specs, ["US100.cash"], ["M1"], end_inclusive=None)
 
 
+def test_preflight_rejects_overlapping_rows_across_dataset_splits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shared = pd.DatetimeIndex(["2025-01-02 10:00"])
+    frames = iter(
+        [
+            pd.DataFrame({"close": [100.0]}, index=shared),
+            pd.DataFrame({"close": [101.0]}, index=shared),
+        ]
+    )
+    monkeypatch.setattr(market_data_ingestion, "load_bars", lambda *_args, **_kwargs: next(frames))
+    specs: list[tuple[str, Path, dict[str, str], dict[str, Any], None, None]] = [
+        (name, tmp_path, {"US100.cash": "m1.csv"}, {}, None, None)
+        for name in ("training", "validation")
+    ]
+
+    with pytest.raises(ValueError, match="overlapping M1 rows across configured data splits"):
+        market_data_ingestion._preflight_bar_sources(
+            specs, ["US100.cash"], ["M1"], end_inclusive=None
+        )
+
+
 def test_preflight_rejects_dataset_date_bounds_in_reverse_order(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="start_date after end_date"):
         market_data_ingestion._preflight_bar_sources(

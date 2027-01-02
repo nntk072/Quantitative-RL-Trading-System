@@ -191,6 +191,10 @@ shell: `source scripts/compute/slurm/activate_venv.sh` (picks `.venv-arm` or `.v
 | CPUs | **`--cpus-per-task=48`** | **`--cpus-per-task=128`** (node has 144) |
 | Tasks | `--ntasks=1` | `--ntasks=1` |
 
+CPU-only allocations (no GPU): request `--time=12:00:00`, one per session, from
+the named persistent tmux session. Reuse a running CPU allocation before
+requesting another. Size `--cpus-per-task` and `--mem` to the live node inventory.
+
 Example, one TCN, GH200 free, user OK (one-GPU request, up to 12h):
 
 ```bash

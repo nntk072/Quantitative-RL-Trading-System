@@ -1,0 +1,21 @@
+# Registered study inputs of the trade-idea report (evaluation/trade_ideas/settings.py).
+# Kept out of config/base/default.yaml: a study's dates and its exposed period are its own
+# registered input, so a new study adds a file here instead of editing the base config.
+schema_version: trade-idea-periods-v1
+
+# Wall-clock dates in evaluation.trade_idea_report.wall_clock_tz; start inclusive, end exclusive.
+periods:
+  TRAIN: ["2025-01-02", "2026-01-01"]
+  TEST: ["2026-01-02", "2026-10-17"]
+
+# The period whose data the study has already seen. Its outputs carry evidence_note.
+exposed_period: TEST
+
+report_years: [2025, 2026]
+sample_orders:                          # chosen by position in the list, not by result
+  per_year: 5
+  order_by_year:
+    "2025": ["M1", "M5", "M15", "M30", "H1"]
+    "2026": ["M3", "M10", "H4", "D1", "M1"]
+
+evidence_note: "The latest period has been seen before: it describes, it proves nothing."

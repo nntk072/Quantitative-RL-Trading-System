@@ -29,6 +29,7 @@ from market_data.loading import BAR_CACHE_VERSION
 
 ROOT = repository_root(__file__)
 
+from artifacts.identity import file_sha256  # noqa: E402
 from configuration import load_config  # noqa: E402
 from market_data.loading.bars import load_bars  # noqa: E402
 from market_data.loading.ticks import TICK_CACHE_VERSION, TickBook, build_tick_book  # noqa: E402
@@ -45,22 +46,6 @@ from training.configuration.variant_resolution import (  # noqa: E402
 from training.setup.tick_execution_preflight import (  # noqa: E402
     tick_execution_split_coverage,
 )
-
-
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash. It is read in 8 MiB blocks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes (``str``).
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def array_sha256(*arrays: np.ndarray[Any, Any]) -> str:
@@ -242,12 +227,12 @@ def audit_symbol(
         "m1_source": {
             "path": str(m1_source),
             "bytes": m1_source.stat().st_size,
-            "sha256": sha256_file(m1_source),
+            "sha256": file_sha256(m1_source),
         },
         "m1_cache": {
             "path": str(m1_cache_path),
             "bytes": m1_cache_path.stat().st_size,
-            "sha256": sha256_file(m1_cache_path),
+            "sha256": file_sha256(m1_cache_path),
             "rows": len(m1_cache),
             "source_cache_exact_match": m1_cache_matches_source,
             "columns": [str(column) for column in m1_cache.columns],
@@ -257,12 +242,12 @@ def audit_symbol(
         "tick_source": {
             "path": str(tick_source),
             "bytes": tick_source.stat().st_size,
-            "sha256": sha256_file(tick_source),
+            "sha256": file_sha256(tick_source),
         },
         "tick_cache": {
             "path": str(tick_cache_path),
             "bytes": tick_cache_path.stat().st_size,
-            "sha256": sha256_file(tick_cache_path),
+            "sha256": file_sha256(tick_cache_path),
             "rows": len(cached_book),
             "array_sha256": array_sha256(cached_book._ts, cached_book._bid, cached_book._ask),
             "source_cache_exact_match": tick_cache_matches_source,
@@ -352,7 +337,7 @@ def main() -> int:
         "architecture": platform.machine(),
         "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
         "config_path": "config/base/default.yaml",
-        "config_sha256": sha256_file(ROOT / "config/base/default.yaml"),
+        "config_sha256": file_sha256(ROOT / "config/base/default.yaml"),
         "configured_primary": primary,
         "configured_secondary": str(cfg.data.secondary),
         "split": {
@@ -377,7 +362,7 @@ def main() -> int:
             else "BLOCKED_PRIMARY_TICK_COVERAGE_OR_CACHE_INPUT_MISMATCH"
         ),
         "symbols": symbol_reports,
-        "source_sha256": {str(path.relative_to(ROOT)): sha256_file(path) for path in source_paths},
+        "source_sha256": {str(path.relative_to(ROOT)): file_sha256(path) for path in source_paths},
         "runtime": {
             "python": platform.python_version(),
             "pandas": pd.__version__,

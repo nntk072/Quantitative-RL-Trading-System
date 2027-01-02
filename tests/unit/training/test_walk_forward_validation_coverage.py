@@ -81,6 +81,8 @@ def test_walk_forward_validation_is_a_noop_when_disabled(tmp_path: Path) -> None
         seed=42,
     )
 
+    assert list(tmp_path.iterdir()) == []
+
 
 def test_walk_forward_validation_trains_evaluates_and_persists_one_fold(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

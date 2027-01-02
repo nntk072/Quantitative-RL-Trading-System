@@ -318,6 +318,7 @@ def test_block_overnight_false_no_force_close() -> None:
     env.position.entry_atr = 2.0
     env.step(0)
     assert env.position is not None
+    assert env.position.size == pytest.approx(0.1)
 
 
 @pytest.mark.unit

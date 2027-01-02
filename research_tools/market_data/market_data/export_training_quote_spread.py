@@ -10,7 +10,6 @@ output is written.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,7 +24,10 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from numpy.typing import NDArray
 
+from artifacts.identity import file_sha256
+from configuration import load_config
 from market_data.loading.bars import iter_ticks_chunks  # noqa: E402
+from market_data.splits.definitions import get_training_window_config, inclusive_date_exclusive_end
 
 ROOT = Path(__file__).resolve().parents[3]
 TICK_PATH = ROOT / "data" / "US100.cash_202412300105_202610162349.csv"
@@ -33,23 +35,10 @@ COVERAGE_MANIFEST = (
     ROOT / "evidence" / "research" / "tick_quote_coverage" / "coverage_manifest.json"
 )
 OUT_DIR = ROOT / "evidence" / "research" / "quote_spread_train2025"
-TRAIN_START = pd.Timestamp("2024-12-30 00:00")
-TRAIN_END_EXCLUSIVE = pd.Timestamp("2026-01-01 00:00")
-FIRST_YEAR = 2024
-N_MONTH_SLOTS = 24  # 2024-12 .. 2025-12 fit in slots 11..23; slots 0..10 stay empty
 BIN_WIDTH = 0.01  # points; quantiles are reported to this resolution
 MAX_SPREAD = 50.0  # points; spreads at or above this go to the overflow bin
 N_BINS = round(MAX_SPREAD / BIN_WIDTH)
 CHUNK_ROWS = 500_000
-
-
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``, read in blocks."""
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def parse_wall_clock(frame: pd.DataFrame) -> pd.Series:
@@ -82,6 +71,13 @@ def main() -> int:
     (out / "tables").mkdir(parents=True, exist_ok=True)
     (out / "figures").mkdir(parents=True, exist_ok=True)
 
+    first_date, last_date = get_training_window_config(load_config())
+    train_start = pd.Timestamp(first_date)
+    train_end_exclusive = inclusive_date_exclusive_end(last_date, None)
+    # Monthly slots run from the first training month to the last one, one slot per month.
+    first_year = train_start.year
+    n_month_slots = (pd.Timestamp(last_date).year - first_year) * 12 + pd.Timestamp(last_date).month
+
     expected = json.loads(COVERAGE_MANIFEST.read_text(encoding="utf-8"))
     expected_rows = int(expected["raw_tick_rows_in_training_window"])
     expected_invalid = int(expected["raw_tick_rows_without_valid_quote"])
@@ -89,18 +85,18 @@ def main() -> int:
     total = invalid = nonfinite = nonpositive = crossed = zero_spread = 0
     first_stamp = None
     last_stamp = None
-    hist = np.zeros((N_MONTH_SLOTS, N_BINS + 1), dtype=np.int64)
-    month_sum = np.zeros(N_MONTH_SLOTS)
-    month_count = np.zeros(N_MONTH_SLOTS, dtype=np.int64)
-    month_zero = np.zeros(N_MONTH_SLOTS, dtype=np.int64)
-    month_min = np.full(N_MONTH_SLOTS, np.inf)
-    month_max = np.full(N_MONTH_SLOTS, -np.inf)
+    hist = np.zeros((n_month_slots, N_BINS + 1), dtype=np.int64)
+    month_sum = np.zeros(n_month_slots)
+    month_count = np.zeros(n_month_slots, dtype=np.int64)
+    month_zero = np.zeros(n_month_slots, dtype=np.int64)
+    month_min = np.full(n_month_slots, np.inf)
+    month_max = np.full(n_month_slots, -np.inf)
 
     for chunk in iter_ticks_chunks(
-        TICK_PATH, chunksize=CHUNK_ROWS, end_exclusive=TRAIN_END_EXCLUSIVE
+        TICK_PATH, chunksize=CHUNK_ROWS, end_exclusive=train_end_exclusive
     ):
         stamps = parse_wall_clock(chunk)
-        keep = stamps.notna() & (stamps >= TRAIN_START) & (stamps < TRAIN_END_EXCLUSIVE)
+        keep = stamps.notna() & (stamps >= train_start) & (stamps < train_end_exclusive)
         if not keep.any():
             continue
         rows = chunk.loc[keep]
@@ -120,13 +116,13 @@ def main() -> int:
         invalid += int((~valid).sum())
 
         spread = (ask - bid)[valid]
-        slots = ((stamps.dt.year.to_numpy() - FIRST_YEAR) * 12 + stamps.dt.month.to_numpy() - 1)[
+        slots = ((stamps.dt.year.to_numpy() - first_year) * 12 + stamps.dt.month.to_numpy() - 1)[
             valid
         ]
         zero_spread += int((spread == 0.0).sum())
         bins = np.minimum(np.floor(spread / BIN_WIDTH + 1e-9).astype(np.int64), N_BINS)
-        flat = np.bincount(slots * (N_BINS + 1) + bins, minlength=N_MONTH_SLOTS * (N_BINS + 1))
-        hist += flat.reshape(N_MONTH_SLOTS, N_BINS + 1)
+        flat = np.bincount(slots * (N_BINS + 1) + bins, minlength=n_month_slots * (N_BINS + 1))
+        hist += flat.reshape(n_month_slots, N_BINS + 1)
         np.add.at(month_sum, slots, spread)
         np.add.at(month_count, slots, 1)
         np.add.at(month_zero, slots[spread == 0.0], 1)
@@ -142,7 +138,7 @@ def main() -> int:
         raise SystemExit("monthly valid counts do not add up to the valid total")
     if first_stamp is None or last_stamp is None:
         raise SystemExit("no training ticks were read")
-    if first_stamp < TRAIN_START or last_stamp >= TRAIN_END_EXCLUSIVE:
+    if first_stamp < train_start or last_stamp >= train_end_exclusive:
         raise SystemExit(f"ticks span {first_stamp} .. {last_stamp}: outside the training window")
 
     overall = hist.sum(axis=0)
@@ -156,10 +152,10 @@ def main() -> int:
     max_spread = round(max_spread, 4)
 
     months = []
-    for slot in range(N_MONTH_SLOTS):
+    for slot in range(n_month_slots):
         if month_count[slot] == 0:
             continue
-        year = FIRST_YEAR + slot // 12
+        year = first_year + slot // 12
         month = slot % 12 + 1
         counts = hist[slot]
         months.append(
@@ -179,7 +175,7 @@ def main() -> int:
     month_frame.to_csv(out / "tables" / "quote_spread_by_month.csv", index=False)
 
     summary = {
-        "training_window": f"{TRAIN_START} to {TRAIN_END_EXCLUSIVE} (exclusive)",
+        "training_window": f"{train_start} to {train_end_exclusive} (exclusive)",
         "raw_tick_rows": int(total),
         "valid_two_sided_quotes": valid_total,
         "invalid_quote_rows": int(invalid),
@@ -237,15 +233,15 @@ def main() -> int:
         "schema": "quote spread, training window v1",
         "created_at_utc": datetime.now(UTC).isoformat(),
         "producer": "scripts/research/analysis/market_data/export_training_quote_spread.py",
-        "producer_sha256": sha256(Path(__file__)),
-        "input": {"path": str(TICK_PATH.relative_to(ROOT)), "sha256": sha256(TICK_PATH)},
+        "producer_sha256": file_sha256(Path(__file__)),
+        "input": {"path": str(TICK_PATH.relative_to(ROOT)), "sha256": file_sha256(TICK_PATH)},
         "coverage_manifest_checked": {
             "raw_tick_rows_in_training_window": expected_rows,
             "raw_tick_rows_without_valid_quote": expected_invalid,
         },
         "summary": summary,
         "outputs": {
-            str(p.relative_to(out)): sha256(p) for p in sorted(out.rglob("*")) if p.is_file()
+            str(p.relative_to(out)): file_sha256(p) for p in sorted(out.rglob("*")) if p.is_file()
         },
     }
     (out / "manifest.json").write_text(

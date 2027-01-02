@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import math
 from collections import Counter, defaultdict
@@ -13,18 +12,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from artifacts.identity import file_sha256
+
 _PARTIAL_CLOSE_TYPES = {"tp_partial_close"}
 _TERMINAL_CLOSE_TYPES = {"close", "stop_close", "eod_close", "forced_close"}
 _TOLERANCE = 1e-6
-
-
-def _sha256(path: Path) -> str:
-    """Hash a file using bounded memory."""
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _json(path: Path) -> dict[str, Any]:
@@ -558,7 +550,7 @@ def audit_bundle(bundle_dir: Path) -> dict[str, Any]:
                 path.relative_to(bundle_dir)
             except ValueError as exc:
                 raise ValueError(f"artifact path escapes the bundle: {path_value}") from exc
-            actual_hash = _sha256(path)
+            actual_hash = file_sha256(path)
             if actual_hash != digest_value:
                 raise ValueError(f"artifact hash mismatch: {path_value}")
             artifact_map[role_value] = {"path": path_value, "sha256": actual_hash}
@@ -604,9 +596,9 @@ def audit_bundle(bundle_dir: Path) -> dict[str, Any]:
         "initial_balance": initial_balance,
         "arms": reports,
         "status": "passed" if all(row["status"] == "passed" for row in reports) else "failed",
-        "manifest_sha256": _sha256(manifest_path),
-        "resolved_config_sha256": _sha256(bundle_dir / "resolved_config.json"),
-        "verifier_source_sha256": _sha256(Path(__file__).resolve()),
+        "manifest_sha256": file_sha256(manifest_path),
+        "resolved_config_sha256": file_sha256(bundle_dir / "resolved_config.json"),
+        "verifier_source_sha256": file_sha256(Path(__file__).resolve()),
     }
 
 
@@ -659,7 +651,7 @@ def write_packet(bundle_dir: Path, output_dir: Path) -> dict[str, Any]:
         encoding="utf-8",
     )
     checksums = [
-        f"{_sha256(path)}  {path.name}"
+        f"{file_sha256(path)}  {path.name}"
         for path in sorted((report_path, readme_path), key=lambda item: item.name)
     ]
     (output_dir / "OUTPUT_SHA256SUMS").write_text("\n".join(checksums) + "\n", encoding="utf-8")

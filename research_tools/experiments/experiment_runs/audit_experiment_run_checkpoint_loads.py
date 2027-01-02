@@ -14,13 +14,13 @@ import sys
 import tempfile
 from typing import Any
 
+from artifacts.identity import file_sha256
 from experiments.runs.checkpoint_lineage import (
     build_initial_checkpoint_map,
     validate_initial_checkpoints,
     verify_initial_checkpoint_models,
 )
 from experiments.runs.constants import ROOT
-from experiments.runs.source_snapshot import sha256_file
 from experiments.runs.state_store import atomic_json, utc
 
 
@@ -67,7 +67,7 @@ def _load_explicit_checkpoint_map(
         raise ValueError("checkpoint map must be inside this repository") from None
     if not source_path.is_file():
         raise FileNotFoundError(f"checkpoint map does not exist: {source_path}")
-    source_sha256 = sha256_file(source_path)
+    source_sha256 = file_sha256(source_path)
     raw = json.loads(source_path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict) or not isinstance(raw.get("checkpoints"), list):
         raise ValueError("checkpoint map must contain a checkpoints list")
@@ -86,7 +86,7 @@ def _load_explicit_checkpoint_map(
             json.dump(normalized, handle, indent=2, sort_keys=True)
             handle.write("\n")
         records = validate_initial_checkpoints(normalized_path, jobs, target_steps)
-        normalized_sha256 = sha256_file(normalized_path)
+        normalized_sha256 = file_sha256(normalized_path)
     finally:
         normalized_path.unlink(missing_ok=True)
     provenance = {
@@ -181,7 +181,7 @@ def main() -> int:
                 "input_schema_version": 1,
                 "normalized_schema_version": 1,
                 "schema_version_added": False,
-                "normalized_map_sha256": sha256_file(map_path),
+                "normalized_map_sha256": file_sha256(map_path),
             }
         finally:
             map_path.unlink(missing_ok=True)
@@ -204,10 +204,10 @@ def main() -> int:
             "status": "failed",
         }
         try:
-            if sha256_file(checkpoint) != expected_sha:
+            if file_sha256(checkpoint) != expected_sha:
                 raise ValueError("checkpoint changed after lineage validation")
             loaded_steps = verify_initial_checkpoint_models({key: checkpoint}, {key: record})
-            if sha256_file(checkpoint) != expected_sha:
+            if file_sha256(checkpoint) != expected_sha:
                 raise ValueError("checkpoint changed while loading")
             item["loaded_num_timesteps"] = loaded_steps[key]
             item["status"] = "passed"
@@ -238,10 +238,10 @@ def main() -> int:
                 if len(line) >= 4
             ],
             "audit_source_sha256": {
-                "scripts/research/experiment_runs/audit_experiment_run_checkpoint_loads.py": sha256_file(
+                "scripts/research/experiment_runs/audit_experiment_run_checkpoint_loads.py": file_sha256(
                     pathlib.Path(__file__).resolve()
                 ),
-                "experiments/runs/execution.py": sha256_file(
+                "experiments/runs/execution.py": file_sha256(
                     ROOT / "experiments/runs/execution.py"
                 ),
             },

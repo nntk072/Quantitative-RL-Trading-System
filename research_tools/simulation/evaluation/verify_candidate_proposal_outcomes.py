@@ -23,6 +23,7 @@ from research_tools.simulation.evaluation.candidate_outcome_reference import (
     independently_replay_outcomes,
 )
 
+from artifacts.identity import file_sha256
 from configuration.configuration_loader import load_config
 from configuration.paths import repository_root
 from evaluation.candidate_quote_coverage import CandidateQuoteCoverage
@@ -44,14 +45,6 @@ OUTCOME_SOURCE_FILES = {
     "scripts/research/analysis/evaluation/replay_candidate_proposal_outcomes.py",
     "trading/execution/quotes.py",
 }
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
@@ -128,7 +121,7 @@ def _verify_packet(packet: Path) -> None:
     """
     for line in (packet / "OUTPUT_SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, name = line.split(maxsplit=1)
-        if _sha256(packet / name.strip()) != expected:
+        if file_sha256(packet / name.strip()) != expected:
             raise ValueError(f"packet checksum mismatch: {packet / name.strip()}")
 
 
@@ -417,14 +410,14 @@ def verify_outcome_packet(
         raise ValueError("outcome packet does not transparently identify its config relationship")
     if outcome_manifest["status"] != "training_conditional_outcomes_with_coverage_dispositions":
         raise ValueError("outcome packet is a pilot or has an unsupported status")
-    if outcome_manifest["proposal_manifest_sha256"] != _sha256(
+    if outcome_manifest["proposal_manifest_sha256"] != file_sha256(
         proposal_dir / "proposal_ledger_manifest.json"
     ):
         raise ValueError("outcome packet references a different proposal manifest")
     proposal_path = proposal_dir / "candidate_proposals.parquet"
-    if outcome_manifest["proposal_parquet_sha256"] != _sha256(proposal_path):
+    if outcome_manifest["proposal_parquet_sha256"] != file_sha256(proposal_path):
         raise ValueError("outcome packet references a different proposal table")
-    if outcome_manifest["quote_coverage_manifest_sha256"] != _sha256(
+    if outcome_manifest["quote_coverage_manifest_sha256"] != file_sha256(
         coverage_dir / "coverage_manifest.json"
     ):
         raise ValueError("outcome packet references a different quote-coverage manifest")
@@ -474,13 +467,13 @@ def verify_outcome_packet(
             != "candidate-outcome-full-replay-value-comparison-v1"
             or replay_comparison.get("status") != "all_rows_exactly_equal"
             or replay_comparison.get("first_mismatch") is not None
-            or replay_comparison.get("reference_sha256") != _sha256(outcome_path)
+            or replay_comparison.get("reference_sha256") != file_sha256(outcome_path)
             or replay_comparison.get("reference_rows") != len(outcomes)
             or replay_comparison.get("replay_rows") != len(outcomes)
             or replay_comparison.get("rows_compared") != len(outcomes)
         ):
             raise ValueError("full replay value comparison does not match the canonical packet")
-        replay_comparison_artifact = _sha256(replay_comparison_path)
+        replay_comparison_artifact = file_sha256(replay_comparison_path)
         replay_comparison_rows = int(replay_comparison["rows_compared"])
     disposition_summary_path = outcome_dir / "outcome_disposition_summary.json"
     replay_sample_path = outcome_dir / "outcome_replay_sample_verification.json"
@@ -491,15 +484,15 @@ def verify_outcome_packet(
         plot_source = (
             ROOT / "scripts/research/analysis/evaluation/plot_candidate_outcome_coverage.py"
         )
-        if disposition_summary["plot_script_sha256"] != _sha256(plot_source):
+        if disposition_summary["plot_script_sha256"] != file_sha256(plot_source):
             raise ValueError("candidate outcome coverage plot source hash does not verify")
         for name, expected_hash in disposition_summary["output_sha256"].items():
             artifact_path = outcome_dir / name
-            if _sha256(artifact_path) != expected_hash:
+            if file_sha256(artifact_path) != expected_hash:
                 raise ValueError(f"candidate outcome coverage output hash does not verify: {name}")
             disposition_outputs.append(artifact_path)
             disposition_artifacts[name] = expected_hash
-        disposition_artifacts["outcome_disposition_summary.json"] = _sha256(
+        disposition_artifacts["outcome_disposition_summary.json"] = file_sha256(
             disposition_summary_path
         )
     replay_sample_artifact: str | None = None
@@ -511,15 +504,15 @@ def verify_outcome_packet(
         )
         if replay_sample.get("status") != "verified_stratified_replay_sample":
             raise ValueError("candidate outcome stratified replay sample did not pass")
-        if replay_sample.get("script_sha256") != _sha256(replay_script):
+        if replay_sample.get("script_sha256") != file_sha256(replay_script):
             raise ValueError("candidate outcome replay sample source hash does not verify")
-        if replay_sample.get("outcome_manifest_sha256") != _sha256(
+        if replay_sample.get("outcome_manifest_sha256") != file_sha256(
             outcome_dir / "outcome_manifest.json"
-        ) or replay_sample.get("outcome_parquet_sha256") != _sha256(outcome_path):
+        ) or replay_sample.get("outcome_parquet_sha256") != file_sha256(outcome_path):
             raise ValueError("candidate outcome replay sample references different packet inputs")
         if (
             replay_sample.get("proposal_manifest_sha256")
-            != _sha256(proposal_dir / "proposal_ledger_manifest.json")
+            != file_sha256(proposal_dir / "proposal_ledger_manifest.json")
             or replay_sample.get("tickbook_sha256") != outcome_manifest["tickbook_sha256"]
         ):
             raise ValueError(
@@ -537,7 +530,7 @@ def verify_outcome_packet(
             raise ValueError(
                 "candidate outcome replay sample does not contain exact passing matches"
             )
-        replay_sample_artifact = _sha256(replay_sample_path)
+        replay_sample_artifact = file_sha256(replay_sample_path)
         replay_sample_method = str(replay_sample.get("method", "unspecified"))
     coverage = CandidateQuoteCoverage.from_csv(
         coverage_dir / "minute_quote_coverage.csv", timezone=str(cfg.data.tz)
@@ -590,14 +583,14 @@ def verify_outcome_packet(
         raise ValueError("outcome manifest row count does not match outcome parquet")
     if dict(sorted(status_counts.items())) != outcome_manifest["outcome_status_counts"]:
         raise ValueError("outcome manifest status counts do not match parquet")
-    if outcome_manifest["output_sha256"].get("conditional_outcomes.parquet") != _sha256(
+    if outcome_manifest["output_sha256"].get("conditional_outcomes.parquet") != file_sha256(
         outcome_path
     ):
         raise ValueError("outcome manifest parquet hash does not verify")
     if set(outcome_manifest["source_sha256"]) != OUTCOME_SOURCE_FILES:
         raise ValueError("outcome manifest source inventory is incomplete or unexpected")
     for relative, expected_hash in outcome_manifest["source_sha256"].items():
-        if _sha256(ROOT / relative) != expected_hash:
+        if file_sha256(ROOT / relative) != expected_hash:
             raise ValueError(f"outcome source hash mismatch: {relative}")
     record_violations: list[str] = []
     allowed_statuses = {
@@ -790,17 +783,17 @@ def verify_outcome_packet(
             "outcome_replay_commit": outcome_manifest["source_commit"],
             "proposal_inputs_pinned_by_sha256": True,
         },
-        "proposal_manifest_sha256": _sha256(proposal_dir / "proposal_ledger_manifest.json"),
-        "coverage_manifest_sha256": _sha256(coverage_dir / "coverage_manifest.json"),
-        "outcome_manifest_sha256": _sha256(outcome_dir / "outcome_manifest.json"),
-        "outcome_parquet_sha256": _sha256(outcome_path),
+        "proposal_manifest_sha256": file_sha256(proposal_dir / "proposal_ledger_manifest.json"),
+        "coverage_manifest_sha256": file_sha256(coverage_dir / "coverage_manifest.json"),
+        "outcome_manifest_sha256": file_sha256(outcome_dir / "outcome_manifest.json"),
+        "outcome_parquet_sha256": file_sha256(outcome_path),
         "stratified_replay_sample_sha256": replay_sample_artifact,
         "disposition_artifacts_sha256": disposition_artifacts,
         "source_sha256": {
-            "scripts/research/analysis/evaluation/verify_candidate_proposal_outcomes.py": _sha256(
+            "scripts/research/analysis/evaluation/verify_candidate_proposal_outcomes.py": file_sha256(
                 ROOT / "scripts/research/analysis/evaluation/verify_candidate_proposal_outcomes.py"
             ),
-            "scripts/research/analysis/evaluation/candidate_outcome_reference.py": _sha256(
+            "scripts/research/analysis/evaluation/candidate_outcome_reference.py": file_sha256(
                 ROOT / "scripts/research/analysis/evaluation/candidate_outcome_reference.py"
             ),
         },
@@ -820,7 +813,7 @@ def verify_outcome_packet(
         report_path,
     ]
     (outcome_dir / "OUTPUT_SHA256SUMS").write_text(
-        "".join(f"{_sha256(path)}  {path.name}\n" for path in packet_files), encoding="utf-8"
+        "".join(f"{file_sha256(path)}  {path.name}\n" for path in packet_files), encoding="utf-8"
     )
     if independent_full_replay["status"] != "verified":
         raise ValueError(

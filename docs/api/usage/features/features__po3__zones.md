@@ -114,7 +114,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
 
 **Observed usage:**
 
-1. [test fixture: `test_zone_from_htf_fvg`](../../../../tests/unit/features/test_po3_config.py#L822)
+1. [test fixture: `test_zone_from_htf_fvg`](../../../../tests/unit/features/test_po3_config.py#L824)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -132,7 +132,7 @@ def test_zone_from_htf_fvg(self, fvg_bars: pd.DataFrame) -> None:
     assert z.start_ts < z.end_ts
 ```
 
-2. [test fixture: `test_zone_edge_dedup`](../../../../tests/unit/features/test_po3_config.py#L835)
+2. [test fixture: `test_zone_edge_dedup`](../../../../tests/unit/features/test_po3_config.py#L837)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -180,7 +180,7 @@ These excerpts demonstrate the API with the named project fixtures; adapt their 
 
 **Observed usage:**
 
-1. [test fixture: `test_ltf_plot_zone_starts_two_candles_before_confirmation`](../../../../tests/unit/features/test_po3_config.py#L1230)
+1. [test fixture: `test_ltf_plot_zone_starts_two_candles_before_confirmation`](../../../../tests/unit/features/test_po3_config.py#L1232)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 
@@ -197,7 +197,7 @@ Source excerpt (not standalone); follow the linked caller for imports and setup.
         assert bull[0].start_ts == pd.Timestamp("2025-01-02 10:10", tz="Etc/GMT-3")
 ```
 
-2. [test fixture: `test_plot_zone_starts_at_bar2_open`](../../../../tests/unit/features/test_po3_config.py#L1237)
+2. [test fixture: `test_plot_zone_starts_at_bar2_open`](../../../../tests/unit/features/test_po3_config.py#L1239)
 
 Source excerpt (not standalone); follow the linked caller for imports and setup.
 

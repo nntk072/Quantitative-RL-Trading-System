@@ -6,13 +6,19 @@ packages, not from tests, scripts, or repository tooling. The CI
 `research_tools.compute.audits.pretraining_readiness_task_runner` so its
 artifact SHA-256 provenance code stays visible in ordinary reports. Its
 `research_tools` row and the all-source aggregate are informational; product
-totals and the regression gate use only the 15 product packages listed below.
-The job combines unit and integration data, compares each product package and
-the product aggregate with the main baseline in
-`tools/quality/coverage_baseline.json`, and fails if line coverage falls below
-that baseline. Branch coverage is reported but is not gated. The product floor
-target remains 100% line coverage; the main-baseline regression rule is the
-enforced gate today.
+totals use only the 15 product packages listed below. The job combines unit and
+integration data and gates the lines and branches that a change touches, with
+`gate_changed_code` in `tools/quality/coverage_report.py` run with
+`QRL_COVERAGE_BASE=origin/main`. The gate fails when a changed product file is
+below the policy targets in `tools/quality/local_checks/policy.json`
+(statements 95%, branches 90%, and 100% for the critical prefixes), or when a
+changed line adds a `# pragma: no cover` exclusion. Product package and
+aggregate ratios, and the committed main baseline in
+`tools/quality/coverage_baseline.json`, are printed for context and do not fail
+the job. The product floor target remains 100% line coverage as a direction for
+the codebase, not a merge gate. Coverage is a signal that code was exercised,
+not a measure of whether a test checks behaviour; review the tests for each
+changed path.
 
 ## Latest measured coverage
 

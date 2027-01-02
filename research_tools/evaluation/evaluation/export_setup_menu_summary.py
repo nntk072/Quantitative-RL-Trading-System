@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,26 +19,34 @@ from typing import Any
 
 import pandas as pd
 
+from artifacts.identity import file_sha256
+from configuration import load_config
 from decisioning.trade_setup import NO_TRADE_ID, trade_setup_candidate
+from market_data.splits.definitions import get_split_config
 
-PERIOD_END_EXCLUSIVE = pd.Timestamp("2026-01-01")
 # The last cash session of the year can close on the midnight bar of 1 January (local time).
 MAX_BOUNDARY_STEPS = 1
 
 
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def read_menu(decisions: Path, period_end: pd.Timestamp) -> pd.DataFrame:
+    """Return one row per decision step with the size and make-up of the offered menu.
 
+    Args:
+        decisions: Decision log of the always-no-trade replay.
+        period_end: First timestamp outside the development period.
 
-def read_menu(decisions: Path) -> pd.DataFrame:
-    """Return one row per decision step with the size and make-up of the offered menu."""
+    Returns:
+        One row per decision step inside the period, with a ``month`` column.
+
+    Raises:
+        SystemExit: If more steps than the session-boundary allowance fall outside the period.
+    """
     frame = pd.read_csv(decisions, usecols=["decision_bar_time", "eligible_trade_setup_ids"])
     bar_time = pd.to_datetime(frame["decision_bar_time"].str[:19])
-    inside = bar_time < PERIOD_END_EXCLUSIVE
+    inside = bar_time < period_end
     dropped = int((~inside).sum())
     if dropped > MAX_BOUNDARY_STEPS:
-        raise SystemExit(f"{decisions}: {dropped} steps lie after the training year")
+        raise SystemExit(f"{decisions}: {dropped} steps lie after the development period")
     frame, bar_time = frame[inside], bar_time[inside]
     rows = []
     for text in frame["eligible_trade_setup_ids"]:
@@ -82,16 +89,18 @@ def main() -> int:
     summary: list[dict[str, Any]] = []
     monthly: list[dict[str, Any]] = []
     inputs: dict[str, Any] = {}
+    _, test_start = get_split_config(load_config())
+    period_end = pd.Timestamp(test_start)
     for spec in args.replays:
         name, root = spec.split("=", 1)
         (decisions,) = Path(root).glob("*/always_no_trade/decisions.csv")
-        menu = read_menu(decisions)
+        menu = read_menu(decisions, period_end)
         summary.append({"menu": name, **summarize(menu)})
         monthly.extend(
             {"menu": name, "month": month, **summarize(group)}
             for month, group in menu.groupby("month")
         )
-        inputs[name] = {"path": str(decisions), "sha256": sha256(decisions)}
+        inputs[name] = {"path": str(decisions), "sha256": file_sha256(decisions)}
 
     pd.DataFrame(summary).to_csv(args.out / "tables" / "menu_summary.csv", index=False)
     pd.DataFrame(monthly).to_csv(args.out / "tables" / "menu_by_month.csv", index=False)
@@ -99,10 +108,10 @@ def main() -> int:
         "schema": "eligible setup menu v1",
         "created_at_utc": datetime.now(UTC).isoformat(),
         "producer": "scripts/research/analysis/evaluation/export_setup_menu_summary.py",
-        "producer_sha256": sha256(Path(__file__)),
+        "producer_sha256": file_sha256(Path(__file__)),
         "inputs": inputs,
         "outputs": {
-            str(p.relative_to(args.out)): sha256(p) for p in sorted(args.out.rglob("*.csv"))
+            str(p.relative_to(args.out)): file_sha256(p) for p in sorted(args.out.rglob("*.csv"))
         },
     }
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")

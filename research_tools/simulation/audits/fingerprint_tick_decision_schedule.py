@@ -27,6 +27,7 @@ from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
 
+from artifacts.identity import file_sha256  # noqa: E402
 from configuration import load_config  # noqa: E402
 from market_data.loading import BAR_CACHE_VERSION  # noqa: E402
 from market_data.splits.definitions import (  # noqa: E402
@@ -35,22 +36,6 @@ from market_data.splits.definitions import (  # noqa: E402
     make_train_mask,
 )
 from training.setup.tick_execution_preflight import tick_execution_split_schedule  # noqa: E402
-
-
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash, read in 8 MiB blocks.
-
-    Returns:
-        Lowercase hexadecimal SHA-256 digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def timestamp_fingerprint(values: pd.DatetimeIndex) -> dict[str, Any]:
@@ -162,8 +147,8 @@ def main() -> int:
         source_path.relative_to(ROOT)
         frame = pd.read_parquet(cache_path)
         index = pd.DatetimeIndex(frame.index)
-        source_sha256 = sha256_file(source_path)
-        cache_sha256 = sha256_file(cache_path)
+        source_sha256 = file_sha256(source_path)
+        cache_sha256 = file_sha256(cache_path)
         prior_symbol_report = coverage_report["symbols"][symbol]
         if source_sha256 != prior_symbol_report["m1_source"]["sha256"]:
             raise ValueError(f"{symbol} M1 source hash changed after coverage audit")
@@ -207,12 +192,12 @@ def main() -> int:
             "m1_source": {
                 "path": str(source_path),
                 "bytes": source_path.stat().st_size,
-                "sha256": sha256_file(source_path),
+                "sha256": file_sha256(source_path),
             },
             "m1_cache": {
                 "path": str(cache_path),
                 "bytes": cache_path.stat().st_size,
-                "sha256": sha256_file(cache_path),
+                "sha256": file_sha256(cache_path),
                 "rows": len(frame),
                 "first_observed_bar": str(index[0]),
                 "last_observed_bar": str(index[-1]),
@@ -222,7 +207,7 @@ def main() -> int:
             },
         }
 
-    if coverage_report["config_sha256"] != sha256_file(config_path):
+    if coverage_report["config_sha256"] != file_sha256(config_path):
         raise ValueError("tick-coverage report config hash differs from current config")
     if not all(
         row["m1_cache"]["source_cache_exact_match"] for row in coverage_report["symbols"].values()
@@ -252,7 +237,7 @@ def main() -> int:
         "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
         "config": {
             "path": str(config_path.relative_to(ROOT)),
-            "sha256": sha256_file(config_path),
+            "sha256": file_sha256(config_path),
             "train_end_inclusive": train_end,
             "test_start_inclusive": test_start,
             "timezone": str(cfg.data.tz),
@@ -271,19 +256,19 @@ def main() -> int:
         "cross_references": {
             "tick_coverage_report": {
                 "path": str(coverage_path.relative_to(ROOT)),
-                "sha256": sha256_file(coverage_path),
+                "sha256": file_sha256(coverage_path),
                 "purpose": "Existing exact cache parity and randomized tick-coverage evidence; schedule counts are cross-checked here.",
                 "coverage_recomputed_by_this_script": False,
             },
             "observed_schedule_shape_report": {
                 "path": str(shape_path.relative_to(ROOT)),
-                "sha256": sha256_file(shape_path),
+                "sha256": file_sha256(shape_path),
                 "gap_semantics": {
                     symbol: shape_report[symbol]["gap_semantics"] for symbol in schedule_rows
                 },
             },
         },
-        "source_sha256": {str(path.relative_to(ROOT)): sha256_file(path) for path in source_files},
+        "source_sha256": {str(path.relative_to(ROOT)): file_sha256(path) for path in source_files},
         "limitations": [
             "This fingerprints an input schedule; it is not a model, backtest, experiment run, or strategy result.",
             "A timestamp fingerprint proves exact reproducibility of the observed schedule but does not prove market-data source identity, feed-use/publication rights, provider trading hours, or an untouched holdout.",

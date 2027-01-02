@@ -156,3 +156,115 @@ def test_coverage_report_main_accepts_existing_product_gaps_at_main_baseline(
     assert status == 0
     output = capsys.readouterr().out
     assert "Coverage meets the main baseline." in output
+
+
+def _write_inputs(tmp_path, *, baseline_lines: int) -> tuple[Any, Any]:
+    coverage_path = tmp_path / "coverage.json"
+    coverage_path.write_text(json.dumps(_report()), encoding="utf-8")
+    baseline = aggregate_coverage(_report(covered_lines=baseline_lines))
+    baseline_path = tmp_path / "baseline.json"
+    baseline_path.write_text(
+        json.dumps(
+            {
+                "source_branch": "main",
+                "source_commit": "0123456789abcdef0123456789abcdef01234567",
+                "overall": baseline["overall"],
+                "packages": baseline["packages"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    return coverage_path, baseline_path
+
+
+def test_base_gate_fails_on_changed_code_finding_and_ignores_baseline_drop(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import tools.quality.local_checks.coverage_tools as coverage_tools
+
+    coverage_path, baseline_path = _write_inputs(tmp_path, baseline_lines=10)
+    monkeypatch.setattr(
+        coverage_tools,
+        "analyze_local_coverage",
+        lambda report, base, full, baseline_manifest=None: {
+            "findings": ["artifacts/sample.py: changed statement coverage below advisory target"],
+            "merge_base": "abcdef1234567890",
+        },
+    )
+
+    status = main(
+        [
+            "--coverage-json",
+            str(coverage_path),
+            "--baseline",
+            str(baseline_path),
+            "--base",
+            "origin/main",
+        ]
+    )
+
+    output = capsys.readouterr().out
+    assert status == 1
+    assert "changed-code coverage: artifacts/sample.py" in output
+    assert "main baseline (informational): overall line coverage fell" in output
+
+
+def test_base_gate_passes_when_changed_code_has_no_finding(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import tools.quality.local_checks.coverage_tools as coverage_tools
+
+    coverage_path, baseline_path = _write_inputs(tmp_path, baseline_lines=10)
+    monkeypatch.setattr(
+        coverage_tools,
+        "analyze_local_coverage",
+        lambda report, base, full, baseline_manifest=None: {
+            "findings": [],
+            "merge_base": "abcdef1234567890",
+        },
+    )
+
+    status = main(
+        [
+            "--coverage-json",
+            str(coverage_path),
+            "--baseline",
+            str(baseline_path),
+            "--base",
+            "origin/main",
+        ]
+    )
+
+    assert status == 0
+    assert "Changed product code meets the policy targets against origin/main" in (
+        capsys.readouterr().out
+    )
+
+
+def test_base_gate_fails_when_the_base_ref_cannot_be_analysed(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import tools.quality.local_checks.coverage_tools as coverage_tools
+
+    coverage_path, baseline_path = _write_inputs(tmp_path, baseline_lines=8)
+
+    def unavailable(report, base, full, baseline_manifest=None):
+        raise ValueError("unknown revision")
+
+    monkeypatch.setattr(coverage_tools, "analyze_local_coverage", unavailable)
+
+    status = main(
+        [
+            "--coverage-json",
+            str(coverage_path),
+            "--baseline",
+            str(baseline_path),
+            "--base",
+            "origin/missing",
+        ]
+    )
+
+    assert status == 1
+    assert "changed-code coverage gate cannot run against origin/missing" in (
+        capsys.readouterr().out
+    )

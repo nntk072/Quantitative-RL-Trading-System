@@ -25,7 +25,11 @@ from evaluation.rollout.baseline_features import ensure_baseline_stop_features  
 from evaluation.rollout.episode_rollout import run_episode  # noqa: E402
 from features.technical.swings import TIMEFRAME_CONFIG  # noqa: E402
 from market_data.loading import run_pipeline  # noqa: E402
-from market_data.splits.definitions import get_split_config, split_bars  # noqa: E402
+from market_data.splits.definitions import (  # noqa: E402
+    get_exposed_window_config,
+    get_split_config,
+    split_bars,
+)
 from simulation.environment.env import TradingEnv  # noqa: E402
 from trading.baselines import (  # noqa: E402  # noqa: E402
     EMAMACDRSIStrategy,
@@ -40,22 +44,27 @@ RULES = (
     "session_momentum",
 )
 
-EXPOSED_REPORT_START = pd.Timestamp("2026-01-01").date()
-EXPOSED_REPORT_END = pd.Timestamp("2026-10-16").date()
 
+def _period_scope(index: pd.Index, exposed_window: tuple[str, str]) -> dict[str, object]:
+    """Classify an interval against the configured exposed report period.
 
-def _period_scope(index: pd.Index) -> dict[str, object]:
-    """Classify an interval against the project's exposed report period.
-
-    Overlap with the previously inspected 2026 interval is report-only. Other
+    Overlap with the previously inspected interval is report-only. Other
     intervals remain unclassified rather than being called a fresh holdout.
+
+    Args:
+        index: Timestamps of the evaluated bars.
+        exposed_window: Inclusive ``(start, end)`` dates of the exposed window.
+
+    Returns:
+        The role, confirmatory flag and covered dates.
     """
     if index.empty:
         return {"role": "empty", "confirmatory": False, "start": None, "end": None}
 
     start = pd.Timestamp(index.min()).date()
     end = pd.Timestamp(index.max()).date()
-    exposed = start <= EXPOSED_REPORT_END and end >= EXPOSED_REPORT_START
+    exposed_start, exposed_end = (pd.Timestamp(day).date() for day in exposed_window)
+    exposed = start <= exposed_end and end >= exposed_start
     return {
         "role": "exposed_report_only" if exposed else "unclassified_non_confirmatory",
         "confirmatory": False,
@@ -159,7 +168,7 @@ def main() -> None:
     evaluation_start = evaluation_period_start(cfg) or str(test_start)
     period_role = evaluation_period_role(cfg)
     train_bars, test_bars = split_bars(bars, train_end, evaluation_start)
-    report_scope = _period_scope(test_bars.index)
+    report_scope = _period_scope(test_bars.index, get_exposed_window_config(cfg))
     report_period_key = str(report_scope["role"])
     out = ROOT / "outputs" / "rule_baselines"
     out.mkdir(parents=True, exist_ok=True)

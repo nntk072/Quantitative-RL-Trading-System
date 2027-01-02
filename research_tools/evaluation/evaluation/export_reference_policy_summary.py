@@ -11,16 +11,18 @@ read.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
 
+from artifacts.identity import file_sha256
+from configuration import load_config
+from market_data.splits.definitions import get_split_config
+
 ROOT = Path(__file__).resolve().parents[3]
 OUT_DIR = ROOT / "evidence" / "research" / "reference_policies_fold1"
-DEVELOPMENT_END_EXCLUSIVE = pd.Timestamp("2026-01-01")
 DETERMINISTIC = ("always_no_trade", "structure_priority", "technical_rule")
 METRIC_KEYS = (
     "n_trades",
@@ -36,13 +38,17 @@ METRIC_KEYS = (
 )
 
 
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def read_bundle(bundle: Path, development_end: pd.Timestamp) -> list[dict[str, object]]:
+    """Return one row per policy in a bundle, with its metrics and evaluation period.
 
+    Args:
+        bundle: Matched-baseline bundle directory, one subdirectory per policy.
+        development_end: First timestamp outside the development period; an evaluation that
+            reaches it is refused.
 
-def read_bundle(bundle: Path) -> list[dict[str, object]]:
-    """Return one row per policy in a bundle, with its metrics and evaluation period."""
+    Returns:
+        One row per deterministic or random eligible-setup policy.
+    """
     rows: list[dict[str, object]] = []
     for policy_dir in sorted(p for p in bundle.iterdir() if p.is_dir()):
         policy = policy_dir.name
@@ -51,7 +57,7 @@ def read_bundle(bundle: Path) -> list[dict[str, object]]:
         metadata = json.loads((policy_dir / "policy_metadata.json").read_text(encoding="utf-8"))
         start = pd.Timestamp(metadata["evaluation_start"]).tz_localize(None)
         end = pd.Timestamp(metadata["evaluation_end"]).tz_localize(None)
-        if end >= DEVELOPMENT_END_EXCLUSIVE:
+        if end >= development_end:
             raise SystemExit(f"{bundle.name}/{policy} ends {end}: outside the development period")
         metrics = json.loads((policy_dir / "metrics.json").read_text(encoding="utf-8"))
         row: dict[str, object] = {
@@ -61,7 +67,7 @@ def read_bundle(bundle: Path) -> list[dict[str, object]]:
             "evaluation_end": str(end.date()),
             "period_role": metadata.get("period_role"),
             "bundle": bundle.name,
-            "metrics_sha256": sha256(policy_dir / "metrics.json"),
+            "metrics_sha256": file_sha256(policy_dir / "metrics.json"),
         }
         for key in METRIC_KEYS:
             row[key] = metrics.get(key)
@@ -78,9 +84,11 @@ def main() -> int:
     out = args.out
     (out / "tables").mkdir(parents=True, exist_ok=True)
 
+    _, test_start = get_split_config(load_config())
+    development_end = pd.Timestamp(test_start)
     rows: list[dict[str, object]] = []
     for bundle in sorted(p for p in args.bundles.iterdir() if p.is_dir()):
-        rows.extend(read_bundle(bundle))
+        rows.extend(read_bundle(bundle, development_end))
     if not rows:
         raise SystemExit(f"no reference-policy bundles under {args.bundles}")
     frame = pd.DataFrame(rows)
@@ -125,7 +133,7 @@ def main() -> int:
         "schema": "reference policies, fold 1 v1",
         "created_at_utc": datetime.now(UTC).isoformat(),
         "producer": "scripts/research/analysis/evaluation/export_reference_policy_summary.py",
-        "producer_sha256": sha256(Path(__file__)),
+        "producer_sha256": file_sha256(Path(__file__)),
         "bundles_root": str(args.bundles),
         "bundles": sorted({str(r["bundle"]) for r in rows}),
         "period_role": sorted({str(r["period_role"]) for r in rows}),
@@ -134,7 +142,7 @@ def main() -> int:
             str(frame["evaluation_end"].max()),
         ],
         "outputs": {
-            str(p.relative_to(out)): sha256(p) for p in sorted(out.rglob("*")) if p.is_file()
+            str(p.relative_to(out)): file_sha256(p) for p in sorted(out.rglob("*")) if p.is_file()
         },
     }
     (out / "manifest.json").write_text(

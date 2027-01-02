@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 import yaml
 
+from artifacts.identity import file_sha256
 from experiments.runs import identity_migration as migration
 from experiments.runs import source_snapshot
 
@@ -79,7 +80,7 @@ def _prepare_migration(
     )
     source_file = config_root / "source.py"
     source_file.write_text("SOURCE = 'frozen'\n", encoding="utf-8")
-    source_hash = source_snapshot.sha256_file(source_file)
+    source_hash = file_sha256(source_file)
     source_hashes = {source_file.relative_to(repo).as_posix(): source_hash}
     snapshot_path = run_root / "source_snapshot_original.zip"
     original_snapshot = source_snapshot.write_experiment_run_source_snapshot(

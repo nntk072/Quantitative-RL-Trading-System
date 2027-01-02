@@ -9,7 +9,6 @@ is neither evidence of full source-tape coverage nor MT5 broker fill parity.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -18,6 +17,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from artifacts.identity import file_sha256
 from configuration.paths import repository_root
 
 ROOT = repository_root(__file__)
@@ -52,22 +52,6 @@ IDENTICAL_INPUTS = (
 )
 
 
-def sha256(path: Path) -> str:
-    """Return the SHA-256 hex digest of ``path``.
-
-    Args:
-        path: File to hash. It is read in 8 MiB blocks.
-
-    Returns:
-        The lowercase hexadecimal SHA-256 digest of the file bytes.
-    """
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(8 * 1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def load_packet(packet_dir: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Load one replay packet's outcome table after verifying its manifest and hashes.
 
@@ -90,7 +74,7 @@ def load_packet(packet_dir: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     if manifest.get("status") != "training_conditional_outcomes_with_coverage_dispositions":
         raise ValueError(f"incomplete pilot or noncanonical replay: {packet_dir}")
     data_path = packet_dir / "conditional_outcomes.parquet"
-    if sha256(data_path) != manifest["output_sha256"][data_path.name]:
+    if file_sha256(data_path) != manifest["output_sha256"][data_path.name]:
         raise ValueError(f"conditional replay hash mismatch: {data_path}")
     frame = pd.read_parquet(data_path, columns=list(FIELDS))
     if len(frame) != manifest["conditional_outcome_rows"] or not frame["outcome_id"].is_unique:
@@ -273,8 +257,8 @@ def compare_packets(
         result = compare_frames(strict, other)
         comparisons[profile] = {
             **result,
-            "manifest_sha256": sha256(packet_dir / "outcome_manifest.json"),
-            "parquet_sha256": sha256(packet_dir / "conditional_outcomes.parquet"),
+            "manifest_sha256": file_sha256(packet_dir / "outcome_manifest.json"),
+            "parquet_sha256": file_sha256(packet_dir / "conditional_outcomes.parquet"),
             "quote_coverage_rule": other_manifest["quote_coverage_rule"],
         }
     output_dir.mkdir(parents=True, exist_ok=False)
@@ -284,14 +268,18 @@ def compare_packets(
         "estimand": "conditional_fixed_entry_only",
         "broker_equivalence_claim": False,
         "no_candidate_value_or_rl_performance_claim": True,
-        "strict_manifest_sha256": sha256(strict_dir / "outcome_manifest.json"),
-        "strict_parquet_sha256": sha256(strict_dir / "conditional_outcomes.parquet"),
-        "source_sha256": {str(Path(__file__).resolve().relative_to(ROOT)): sha256(Path(__file__))},
+        "strict_manifest_sha256": file_sha256(strict_dir / "outcome_manifest.json"),
+        "strict_parquet_sha256": file_sha256(strict_dir / "conditional_outcomes.parquet"),
+        "source_sha256": {
+            str(Path(__file__).resolve().relative_to(ROOT)): file_sha256(Path(__file__))
+        },
         "comparisons": comparisons,
     }
     report_path = output_dir / "comparison.json"
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n")
-    (output_dir / "OUTPUT_SHA256SUMS").write_text(f"{sha256(report_path)}  {report_path.name}\n")
+    (output_dir / "OUTPUT_SHA256SUMS").write_text(
+        f"{file_sha256(report_path)}  {report_path.name}\n"
+    )
     return report
 
 

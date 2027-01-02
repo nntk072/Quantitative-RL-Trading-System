@@ -14,14 +14,13 @@ from research_tools.artifacts.evidence.representation_run_artifacts import (
 
 from artifacts.atomic import write_json_atomic
 from training.configuration.representation_study import (
-    DEVELOPMENT_PERIOD,
     EQUAL_FIELDS,
     EXPECTED_SEEDS,
-    EXPOSED_PERIOD,
     PAYLOAD_SCHEMA,
     SCIENTIFIC_INVALID_REASONS,
     VALID_ECONOMIC_OUTCOMES,
     load_representation_study,
+    representation_period,
 )
 
 SOURCE_SCHEMA = "qrl.representation_pair_sources.v1"
@@ -156,9 +155,9 @@ def build_payload(spec: dict[str, Any], *, study_path: Path | None = None) -> di
     if purpose not in {"selection", "report_only"}:
         raise ValueError("purpose must be selection or report_only")
     if exposure == "development" and purpose == "selection":
-        period = DEVELOPMENT_PERIOD
+        period = representation_period("development")
     elif exposure == "exposed_report_only" and purpose == "report_only":
-        period = EXPOSED_PERIOD
+        period = representation_period("exposed_report_only")
     else:
         raise ValueError("exposed report-period results cannot be selected")
     declared = spec.get("declared_interval")

@@ -8,6 +8,8 @@ from typing import Any
 from omegaconf import OmegaConf
 from research_tools.features.features import audit_observation_warmup_validity_profiles as runner
 
+from artifacts.identity import file_sha256
+
 _observation_group_key = runner._observation_group_key
 group_profiles = runner.group_profiles
 
@@ -161,5 +163,5 @@ def test_source_hash_snapshot_uses_relative_paths_and_content_hashes(
     monkeypatch.setattr(runner, "SOURCE_PATHS", (source,))
 
     assert runner._source_hashes() == {
-        "audit.py": runner._sha256(source),
+        "audit.py": file_sha256(source),
     }

@@ -10,7 +10,7 @@ _ROOT = _Path(__file__).resolve().parents[4]
 if str(_ROOT) not in _sys.path:
     _sys.path.insert(0, str(_ROOT))
 
-_TARGET = "research_tools.evaluation.trade_ideas.export_trade_idea_figures_train2025"
+_TARGET = "research_tools.evaluation.trade_ideas.export_trade_idea_period"
 if __name__ == "__main__":
     _run_module(_TARGET, run_name="__main__", alter_sys=True)
 else:

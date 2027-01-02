@@ -10,11 +10,8 @@ import re
 import zipfile
 from typing import Any
 
-from experiments.runs.source_snapshot import (
-    action_space_matches_width,
-    cached_sha256_file,
-    sha256_file,
-)
+from artifacts.identity import file_sha256
+from experiments.runs.source_snapshot import action_space_matches_width, cached_sha256_file
 
 
 def validate_experiment_run_evaluation(value: object) -> dict[str, Any]:
@@ -284,7 +281,7 @@ def verify_run_artifacts(
         config_hash = payload.get("effective_config_sha256")
         if (
             not isinstance(config_hash, str)
-            or sha256_file(path.parent / "config.yaml") != config_hash
+            or file_sha256(path.parent / "config.yaml") != config_hash
         ):
             continue
         if any(
@@ -300,7 +297,7 @@ def verify_run_artifacts(
         model_file = path.parent / "model" / "ppo_final.zip"
         if not model_file.is_file() or model_file.stat().st_size == 0:
             continue
-        if cache_manifest_checkpoint_hash != sha256_file(model_file):
+        if cache_manifest_checkpoint_hash != file_sha256(model_file):
             continue
         try:
             with zipfile.ZipFile(model_file) as archive:
@@ -354,7 +351,7 @@ def hash_run_artifacts(run_out: pathlib.Path) -> dict[str, str]:
         "attempt_provenance.json",
     }
     return {
-        str(path.relative_to(run_out)): sha256_file(path)
+        str(path.relative_to(run_out)): file_sha256(path)
         for path in run_out.rglob("*")
         if path.is_file() and (path.name in suffixes or path.name == "resolved_config.json")
     }
